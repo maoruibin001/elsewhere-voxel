@@ -13,7 +13,9 @@ import { module as webLevelsModule } from './src/levels/web/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { bootstrap } from './src/kernel/index.ts';
+import { createPrairieAdmissionClock } from './game-structure-host.ts';
 
+export { createPrairieStructureHost, describeStructureSurfaces } from './game-structure-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';
@@ -23,7 +25,7 @@ export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
 
 export const gameSeed = 0;
 
-export function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {
+export async function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {
   const sceneCapture: ModuleDef = {
     id: 'scene-capture-host',
     requires: [SceneCaptureEncoder],
@@ -37,8 +39,10 @@ export function startGameModules(source: SceneCaptureSource, record: (simTick: n
       });
     },
   };
-  return bootstrap([
+  const structureAdmissionClock = createPrairieAdmissionClock();
+  const runtime = await bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
-    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, sceneCapture,
+    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, sceneCapture, structureAdmissionClock.module,
   ], { seed: gameSeed });
+  return Object.assign(runtime, { structureAdmissionClock });
 }

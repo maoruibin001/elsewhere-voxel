@@ -49,6 +49,9 @@ let latestFrame = null;
 let modelStatusVersion = 0;
 let moduleRuntime;
 let localCommandRouter;
+let createPrairieStructureHost;
+let storedStructures;
+let lggCompiler;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -106,15 +109,17 @@ function refresh() {
   const state = store.state;
   const house = state.houses.find(current => current.id === state.lastHouseId);
   const floor = house ? scene.inside(house) : 0;
+  const structures = state.structureState?.structures ?? [];
   $('property').textContent = house
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
-    : '草原里还没有小屋';
+    : structures.length ? '草原中的结构：' + structures.length : '草原里还没有小屋';
   $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在草原';
   $('save-status').textContent = state.revision ? '已保存 · 版本 ' + state.revision : '本地新档';
   window.elsewhereObservation = Object.freeze({
     engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
     modelingGitlink: '77f74892193cbf5fc4f57b839b5450b6a0fb60bb',
-    revision: state.revision, house, houses: state.houses, count: state.houses.length, floor, player: scene.position(),
+    revision: state.revision, house, houses: state.houses, count: state.houses.length,
+    structures: structures.map(({ id }) => id), floor, player: scene.position(),
     receipt: lastReceipt, frame: latestFrame,
     runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
     inputTick: moduleRuntime?.simTick ?? null,
@@ -158,6 +163,18 @@ async function planningService() {
   return moduleRuntime.read(PlannerService);
 }
 
+async function openPrairieScene() {
+  const structureHost = createPrairieStructureHost
+    ? await createPrairieStructureHost(moduleRuntime, { live: () => lastFrameTime !== undefined && !document.hidden })
+    : undefined;
+  try {
+    return await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost);
+  } catch (error) {
+    structureHost?.close();
+    throw error;
+  }
+}
+
 function setChanging(value) {
   changing = value;
   if (value) {
@@ -173,7 +190,7 @@ async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  let command, requestId, planning;
+  let command, structure, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
     requestId = crypto.randomUUID();
     modelStatusVersion++;
@@ -183,7 +200,7 @@ async function submit(text, origin) {
     try {
       const planner = await planningService();
       if (!running) return;
-      const plan = await planner.plan(requestId, input);
+      const plan = await planner.plan(requestId, input, storedStructures ? { accepts: 'structure-v1' } : undefined);
       if (!running) return;
       if (!plan.ok) {
         modelStatus.textContent = '真实模型未完成规划';
@@ -195,7 +212,8 @@ async function submit(text, origin) {
         message('mimi', plan.result.message);
         return;
       }
-      command = plan.result.command;
+      if (plan.result.kind === 'structure') structure = plan.result;
+      else command = plan.result.command;
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
@@ -209,29 +227,43 @@ async function submit(text, origin) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command) {
+  if (!command && !structure) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
     return;
   }
   setChanging(true);
   try {
     const before = store.state;
-    const checkpointUndo = command.type === 'undo'
+    const checkpointUndo = command?.type === 'undo'
       ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
     if (!running) return;
-    const plan = checkpointUndo ?? planWorldCommand(before, command, {
-      anchor: scene.buildAnchor(), player: scene.position(), houseGeometry: geometry,
-    });
+    const player = scene.position();
+    const anchor = scene.buildAnchor();
+    const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const plan = structure
+      ? await storedStructures.placeModelStructure(before, structure, anchor, {
+        compiler: lggCompiler, allowedMaterials: new Set(['stone']),
+        playerBoundsMeters: {
+          min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
+          max: [player.x + 0.23, player.y + 0.49, player.z + 0.23],
+        },
+      })
+      : checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    if (!running) return;
     if (!plan.ok) {
       message('error', plan.message);
       return;
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
-      fingerprint: JSON.stringify({ command, revision: before.revision }),
+      fingerprint: JSON.stringify({ command, structure, revision: before.revision }),
     });
     if (committed) {
-      message('mimi', checkpointUndo ? '已撤销检查点恢复。' : outcome(command, committed.state, committed.receipt));
+      const feedback = checkpointUndo ? '已撤销检查点恢复。'
+        : structureUndo ? '已撤销刚才的结构。'
+        : structure ? '结构已经建好。'
+        : outcome(command, committed.state, committed.receipt);
+      message('mimi', feedback);
       field.value = '';
       canvas.focus();
     }
@@ -242,25 +274,29 @@ async function submit(text, origin) {
 
 async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning }) {
   try {
-    await scene.apply(before, plan.nextState);
-    const committed = await store.commit({
-      requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
-      receipt: plan.receipt, admittedTick: scene.observe().tick,
+    let committed;
+    await scene.apply(before, plan.nextState, async () => {
+      committed = await store.commit({
+        requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
+        receipt: plan.receipt, admittedTick: scene.observe().tick,
+      });
+      if (!committed.ok) throw new Error(committed.message);
+      logWorldEpisodeAction((journal, admittedTick) => {
+        journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
+      });
+      lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
+      if (planning) lastReceipt.modelRoute = planning.route;
     });
-    if (!committed.ok) throw new Error(committed.message);
-    logWorldEpisodeAction((journal, admittedTick) => {
-      journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
-    });
-    lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
-    if (planning) lastReceipt.modelRoute = planning.route;
     latestFrame = await scene.renderCommitted();
     refresh();
     return committed;
   } catch (error) {
     const authoritative = store.state;
     try {
-      scene.close();
-      scene = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost);
+      try { scene.close(); }
+      catch (cleanupError) { console.error('更换草原场景时清理失败', cleanupError); }
+      scene = await openPrairieScene();
+      scene.setPending(changing);
       await scene.apply(initialWorldState(), authoritative);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
@@ -812,15 +848,17 @@ try {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
-    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
+    const [{ startGameModules, createPrairieStructureHost: createStructureHost, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
-      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }, { RouterService }] = await Promise.all([
+      { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
+      { StoredStructureService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
       import('./src/contracts/services/content.js'),
       import('./src/contracts/services/capture.js'),
       import('./src/contracts/services/router.js'),
+      import('./src/contracts/services/stored-structures.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -850,6 +888,9 @@ try {
     });
     storeService = moduleRuntime.read(StoreService);
     localCommandRouter = moduleRuntime.read(RouterService);
+    createPrairieStructureHost = createStructureHost;
+    storedStructures = moduleRuntime.read(StoredStructureService);
+    lggCompiler = moduleRuntime.read(LggCompiler);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
@@ -878,7 +919,7 @@ try {
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }
-  scene = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost);
+  scene = await openPrairieScene();
   await scene.apply(initialWorldState(), store.state);
   latestFrame = await scene.renderCommitted();
   if (store.listCheckpoints) await refreshCheckpoints();

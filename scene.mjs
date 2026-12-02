@@ -64,7 +64,7 @@ function surfaceMesh(regions) {
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost) {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost) {
   const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
   const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
     shaderManifestUrl: '/shaders/manifest.json',
@@ -160,6 +160,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   const hidden = shape(surfaceMesh(placeholder));
   const source = renderer.attach(world).unwrap();
   const handles = new Map();
+  const structureEntities = new Map();
   const step = () => world.update(1 / 60).unwrap();
   let revision = 0;
   let lastPublication = [];
@@ -169,6 +170,32 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let pending = false;
   let liveChanges = [];
   let houses = [];
+  let hasPresented = false;
+  let stone;
+  const structures = structureHost?.attach({
+    world, renderer, assets, step,
+    hasBody: entity => physics.hasBody(entity),
+    resolveMaterial(id) {
+      if (id !== 'stone') throw new Error('未知的结构材质：' + id);
+      return stone ??= material([0.56, 0.54, 0.49, 1], 0.88);
+    },
+    paintPreparation,
+    async ensurePreparationView(onReceipt) {
+      if (!hasPresented) await paintPreparation(onReceipt);
+    },
+    bindSurface(key, binding) {
+      const previous = structureEntities.get(key);
+      if (previous !== undefined) {
+        surfaceLabels?.delete(previous);
+        structureEntities.delete(key);
+      }
+      if (binding) {
+        structureEntities.set(key, binding.entityKey);
+        surfaceLabels?.set(binding.entityKey, binding);
+      }
+      surfaceSnapshot = undefined;
+    },
+  });
   step();
 
   function position() {
@@ -224,7 +251,18 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return handles.get(house.id);
   }
 
-  async function apply(before, after) {
+  async function apply(before, after, onNativeReady) {
+    let finalizeStructures;
+    if (before.structureState || after.structureState) {
+      if (!structures) throw new Error('此入口无法打开带结构的存档。请使用正式游戏构建。');
+      finalizeStructures = await structures.stage(before, after);
+    }
+    await applyHouses(before, after);
+    if (onNativeReady) await onNativeReady();
+    finalizeStructures?.();
+  }
+
+  async function applyHouses(before, after) {
     const prior = new Map(before.houses.map(house => [house.id, house]));
     const next = new Map(after.houses.map(house => [house.id, house]));
     const changes = [];
@@ -294,10 +332,24 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     liveChanges = [];
   }
 
-  async function renderCommitted() {
+  async function drawScene(rendererForDraw) {
     updateCamera();
     propagateTransforms(world).unwrap();
-    const frame = await drawReadyFrame(renderer, { source }, undefined, { timeoutMs: 16000 });
+    const frame = await drawReadyFrame(rendererForDraw, { source }, undefined, { timeoutMs: 16000 });
+    hasPresented = true;
+    return frame;
+  }
+
+  function paintPreparation(onReceipt) {
+    return drawScene({ draw(request) {
+      const result = renderer.draw(request);
+      if (result.ok) onReceipt(result.value);
+      return result;
+    } });
+  }
+
+  async function renderCommitted() {
+    const frame = await drawScene(renderer);
     return {
       frameId: frame.frameId,
       geometry: lastPublication.map(candidate => {
@@ -376,8 +428,18 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       if (!withinHouse(point, house)) return 0;
       return point.y > 2.3 ? 2 : 1;
     },
-    observe() { return { tick: world.getResource(FixedTime).tick, renderError: renderError ?? null, pendingCandidates: liveChanges.length }; },
-    close() { releasePhysics(); renderer.dispose(); worldContext.dispose?.(); },
+    observe() {
+      return { tick: world.getResource(FixedTime).tick, renderError: renderError ?? null,
+        pendingCandidates: liveChanges.length, structureSurfaces: structureEntities.size };
+    },
+    close() {
+      try { structures?.close(); }
+      finally {
+        releasePhysics();
+        renderer.dispose();
+        worldContext.dispose?.();
+      }
+    },
   };
 }
 
