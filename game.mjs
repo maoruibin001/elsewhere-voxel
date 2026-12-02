@@ -34,6 +34,7 @@ const recipeTarget = $('recipe-target');
 const recipeName = $('recipe-name');
 const recipeStatus = $('recipe-status');
 const capturePanel = $('capture-panel');
+const reviewPanel = $('scene-review');
 const captureStart = $('capture-start');
 const captureStatus = $('capture-status');
 const captureProfileLink = $('capture-profile');
@@ -69,6 +70,11 @@ let modelStatusVersion = 0;
 let activePlanning;
 let companionService;
 let companionHost;
+let reviewService;
+let sceneReview;
+let reviewCaptureBusy = false;
+const reviewFrameTimes = new Float64Array(240);
+let reviewFrameCount = 0;
 let moduleRuntime;
 let localCommandRouter;
 let createPrairieStructureHost;
@@ -188,6 +194,50 @@ function openCompanionHost() {
   }).catch(error => console.error('网页伙伴暂时不可用', error));
 }
 
+function startSceneReview(mount, encodeFrame, encoder) {
+  function reviewStamp() {
+    return { candidateId: captureCandidate, worldId: worldSlot, sessionEpoch: activeWriterEpoch,
+      worldRevision: store.state.revision, simTick: moduleRuntime.simTick };
+  }
+  const review = reviewService.bind({
+    observe() {
+      if (!scene || !store || activeWriterEpoch === undefined) {
+        return { ok: false, reason: 'NOT_READY', message: '正在打开场景。' };
+      }
+      if (changing || activeCapture || capturePreparation) {
+        return { ok: false, reason: 'BUSY', message: '场景正在编辑或采集。' };
+      }
+      return { ok: true, stamp: reviewStamp(), camera: scene.readReviewCamera() };
+    },
+    raycast(ray) { return scene.reviewRaycast(ray, worldSlot); },
+    async capture(camera, signal) {
+      const source = scene;
+      const stamp = reviewStamp();
+      reviewCaptureBusy = true;
+      controls();
+      try { return await encodeFrame(encoder, stamp, camera, source.sampleReview, signal); }
+      finally {
+        reviewCaptureBusy = false;
+        if (running) {
+          controls();
+          if (scene === source) source.presentMotion();
+        }
+      }
+    },
+  });
+  sceneReview = mount(review, {
+    form: $('review-sightline'), coordinates: [$('review-x'), $('review-y'), $('review-z')], slot: $('review-slot'),
+    captureA: $('review-capture-a'), captureB: $('review-capture-b'), cancel: $('review-cancel'),
+    status: $('review-status'), line: $('review-line'), timing: $('review-timing'),
+    downloads: { a: $('review-download-a'), b: $('review-download-b'), data: $('review-download-data') },
+  }, () => {
+    const count = Math.min(reviewFrameCount, reviewFrameTimes.length);
+    return { ...reviewStamp(), frameMs: Array.from({ length: count }, (_, index) =>
+      reviewFrameTimes[(reviewFrameCount - count + index) % reviewFrameTimes.length]) };
+  });
+  reviewPanel.hidden = false;
+}
+
 function houseTitle(house) {
   return '小屋 ' + house.id.slice('house-'.length);
 }
@@ -222,7 +272,7 @@ function refresh() {
 
 function controls() {
   field.disabled = !store || changing;
-  send.disabled = !store || changing || Boolean(referenceImages?.blocked);
+  send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked);
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
   commandRoute.disabled = !store || changing;
@@ -238,9 +288,9 @@ function controls() {
   $('recipe-place').disabled = !recipe || !store || changing;
   capturePanel.hidden = !captureService;
   levelControls.hidden = !levelHost;
-  levelChoice.disabled = !scene || changing || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
-  captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
-  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || Boolean(capturePreparation || activeCapture);
+  levelChoice.disabled = !scene || changing || reviewCaptureBusy || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
+  captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
@@ -410,6 +460,8 @@ async function enterSelectedLevel() {
     published = true;
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
+    sceneReview?.reset();
+    reviewFrameCount = 0;
     companionHost?.publish();
     checkpointStatus.textContent = '';
     refresh();
@@ -583,7 +635,7 @@ function setChanging(value) {
 
 async function submit(text, origin, companionRequest) {
   if (companionRequest?.signal.aborted) return commandReceipt('cancelled', '已取消规划。');
-  if (changing || !store || (origin === 'text' && referenceImages?.blocked)) {
+  if (changing || reviewCaptureBusy || !store || (origin === 'text' && referenceImages?.blocked)) {
     return commandReceipt('rejected', '当前游戏正在处理操作，请稍后重试。');
   }
   const input = text.trim();
@@ -1378,7 +1430,9 @@ bindCanvasInput(canvas);
 function animate(timestamp) {
   if (!running) return;
   if (playerInput) {
-    const frame = lastFrameTime === undefined ? undefined : moduleRuntime.advanceFrame(timestamp - lastFrameTime);
+    const delta = lastFrameTime === undefined ? undefined : timestamp - lastFrameTime;
+    const frame = delta === undefined ? undefined : moduleRuntime.advanceFrame(delta);
+    if (delta > 0) reviewFrameTimes[reviewFrameCount++ % reviewFrameTimes.length] = delta;
     lastFrameTime = timestamp;
     if (activeCapture) {
       captureTrace.push({ event: 'raf', simTick: moduleRuntime.simTick, timestamp, atMs: performance.now(),
@@ -1394,7 +1448,7 @@ function animate(timestamp) {
     }
     drawConstruction();
     if (playerInput.consumeMotionChange() && !changing) {
-      if (!capturePreparation && !activeCapture) scene.presentMotion();
+      if (!capturePreparation && !activeCapture && !reviewCaptureBusy) scene.presentMotion();
       refresh();
     }
   } else if (scene && !changing && scene.move(keys)) {
@@ -1407,6 +1461,7 @@ function animate(timestamp) {
 window.addEventListener('pagehide', () => {
   running = false;
   companionHost?.close();
+  sceneReview?.close();
   unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
@@ -1425,7 +1480,7 @@ window.addEventListener('pageshow', event => {
 
 try {
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
-  let createLevelHost, levelService, chunkPatchServiceId;
+  let createLevelHost, levelService, chunkPatchServiceId, mountReview, encodeReviewFrame, sceneEncoder;
   const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
   if (manifest.status === 404) {
     commandRoute.value = 'local';
@@ -1437,14 +1492,15 @@ try {
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       capturePrairieEditContext: captureEditContext,
       defaultStoredStructureName: nameStructure,
+      encodePrairieReviewFrame, mountPrairieReview,
       bindPrairiePlayerCamera: bindPlayerCamera,
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
-      { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
+      { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
-      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }] = await Promise.all([
+      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1459,6 +1515,7 @@ try {
       import('./src/contracts/services/reference-images.js'),
       import('./src/contracts/services/structure-menu.js'),
       import('./src/contracts/services/companion.js'),
+      import('./src/contracts/services/scene-review.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1499,6 +1556,10 @@ try {
     storedStructures = moduleRuntime.read(StoredStructureService);
     structureEditService = moduleRuntime.read(StructureEditService);
     companionService = moduleRuntime.read(CompanionService);
+    reviewService = moduleRuntime.read(SceneReviewService);
+    sceneEncoder = moduleRuntime.read(SceneCaptureEncoder);
+    mountReview = mountPrairieReview;
+    encodeReviewFrame = encodePrairieReviewFrame;
     capturePrairieEditContext = captureEditContext;
     defaultStoredStructureName = nameStructure;
     structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {
@@ -1570,6 +1631,7 @@ try {
   canvas.focus();
   requestAnimationFrame(animate);
   openCompanionHost();
+  if (reviewService) startSceneReview(mountReview, encodeReviewFrame, sceneEncoder);
 } catch (error) {
   try { scene?.close(); }
   catch (cleanupError) { console.error('清理未打开的草原场景失败', cleanupError); }

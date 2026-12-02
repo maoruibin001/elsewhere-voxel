@@ -47,7 +47,15 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 #construction-status { flex-basis: 100%; color: #d4dec5; font-size: 12px; }
 #construction-controls button { padding: 5px 8px; font: inherit; font-size: 12px; }
-#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#review-sightline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+#review-sightline input { display: block; width: 100%; }
+#review-sightline button { grid-column: 1 / -1; }
+#scene-review input, #scene-review button, #scene-review select { padding: 5px 6px; font: inherit; }
+.review-capture-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.review-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.review-comparison img { display: block; width: 100%; }
+#scene-review output:not(:empty), #review-download-data:not([hidden]), #review-timing { display: block; margin-top: 5px; }
 #structure-objects label, #structure-objects select { display: block; margin-top: 7px; }
 #structure-target { width: 100%; padding: 5px 6px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; }
 .structure-menu-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }

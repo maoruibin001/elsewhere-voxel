@@ -136,7 +136,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
   const fixedBody = { component: RigidBody, data: { type: RigidBodyTypeValue.static } };
   const groundTop = levelBase ? -0.75 : 0;
-  spawnVisual(box(128, 0.25, 128), [dirt], [0, groundTop - 0.125, 0], [
+  const terrain = spawnVisual(box(128, 0.25, 128), [dirt], [0, groundTop - 0.125, 0], [
     fixedBody,
     { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [64, 0.125, 64] } },
   ], 'prairie/ground', 'prairie/ground/surface', 'terrain/soil');
@@ -465,6 +465,44 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     captureScene.prepare();
   } });
   const fullCapture = attachmentCapture?.bind(captureScene);
+  const reviewCapture = createCaptureSource?.({ ...captureScene, prepare() { propagateTransforms(world).unwrap(); } });
+
+  function readReviewCamera() {
+    const transform = world.get(camera, Transform).unwrap();
+    const settings = world.get(camera, Camera).unwrap();
+    return { positionMeters: [...transform.pos], orientation: [...transform.quat], verticalFovRadians: settings.fov,
+      nearMeters: settings.near, farMeters: settings.far, width: canvas.width, height: canvas.height };
+  }
+
+  async function sampleReview(frame, requested) {
+    if (pending || renderError || !reviewCapture) throw new Error('当前场景不能读取评审截图。');
+    const settings = { ...world.get(camera, Camera).unwrap() };
+    const { pos, quat } = world.get(camera, Transform).unwrap();
+    const live = { pos: [...pos], quat: [...quat] };
+    let submitted, actual;
+    try {
+      world.set(camera, Camera, { ...settings, fov: requested.verticalFovRadians,
+        near: requested.nearMeters, far: requested.farMeters }).unwrap();
+      world.set(camera, Transform, { pos: requested.positionMeters, quat: requested.orientation }).unwrap();
+      actual = readReviewCamera();
+      submitted = reviewCapture.sample(frame);
+    } finally {
+      world.set(camera, Camera, settings).unwrap();
+      world.set(camera, Transform, live).unwrap();
+      propagateTransforms(world).unwrap();
+    }
+    return { sample: await submitted, camera: actual };
+  }
+
+  function reviewRaycast({ fromMeters, direction, distanceMeters }, worldId) {
+    const native = physics.raycast(vec3.create(...fromMeters), vec3.create(...direction), distanceMeters,
+      undefined, { excludeEntities: [player], includeSensors: false });
+    if (!native) return { ok: true, hit: null };
+    let entityId = native.entity === terrain ? 'terrain/soil' : undefined;
+    for (const [id, { body }] of handles) if (native.entity === body) { entityId = id; break; }
+    return { ok: true, hit: { pointMeters: [...native.point], distanceMeters: native.timeOfImpact,
+      ref: entityId ? { worldId, entityId } : null } };
+  }
 
   return {
     apply,
@@ -476,6 +514,9 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     },
     capture,
     fullCapture,
+    readReviewCamera,
+    reviewRaycast,
+    sampleReview,
     setConstructionCapture(value) { captureConstruction = value; },
     surfaceBindings: fullCapture ? () => {
       surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);

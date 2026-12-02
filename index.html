@@ -107,6 +107,30 @@
         </div>
         <output id="recipe-status" aria-live="polite"></output>
       </details>
+      <details id="scene-review" hidden>
+        <summary>场景评审</summary>
+        <form id="review-sightline">
+          <label>目标 X（m）<input id="review-x" type="number" step="any" required></label>
+          <label>目标 Y（m）<input id="review-y" type="number" step="any" required></label>
+          <label>目标 Z（m）<input id="review-z" type="number" step="any" required></label>
+          <button type="submit">检查视线</button>
+        </form>
+        <output id="review-line" aria-live="polite"></output>
+        <div class="review-capture-controls">
+          <label for="review-slot">机位</label>
+          <select id="review-slot"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          <button id="review-capture-a" type="button">截图 A</button>
+          <button id="review-capture-b" type="button">截图 B</button>
+          <button id="review-cancel" type="button" hidden>取消截图</button>
+        </div>
+        <output id="review-status" aria-live="polite"></output>
+        <div class="review-comparison">
+          <a id="review-download-a" download="review-A.png" hidden><img alt="截图 A">下载 A</a>
+          <a id="review-download-b" download="review-B.png" hidden><img alt="截图 B">下载 B</a>
+        </div>
+        <a id="review-download-data" download="review.json" hidden>下载评审读回</a>
+        <button id="review-timing" type="button">下载最近帧时</button>
+      </details>
       <details id="capture-panel" hidden>
         <summary>RGB 与相机试采集</summary>
         <button id="capture-start" type="button">录制 1 秒</button>
