@@ -30,11 +30,21 @@
       </div>
       <div class="property" id="property">草原里还没有小屋</div>
       <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
-      <form id="command-form">
-        <label class="sr-only" for="command">世界指令</label>
-        <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
-        <button id="send" type="submit" disabled>发送</button>
-      </form>
+      <div class="command-controls">
+        <div class="model-route">
+          <label for="command-route">指令处理</label>
+          <select id="command-route" disabled>
+            <option value="local">本地快道</option>
+            <option value="codex">真实模型</option>
+          </select>
+          <output id="model-status" aria-live="polite" hidden></output>
+        </div>
+        <form id="command-form">
+          <label class="sr-only" for="command">世界指令</label>
+          <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
+          <button id="send" type="submit" disabled>发送</button>
+        </form>
+      </div>
       <button class="voice" id="microphone" type="button" disabled>开始说话</button>
       <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
     </aside>

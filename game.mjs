@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 const canvas = $('world');
 const field = $('command');
 const send = $('send');
+const commandRoute = $('command-route');
+const modelStatus = $('model-status');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -20,6 +22,7 @@ let changing = false;
 let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
+let modelStatusVersion = 0;
 let running = true;
 
 function interpret(text) {
@@ -68,6 +71,7 @@ function refresh() {
 function controls() {
   field.disabled = !store || changing;
   send.disabled = !store || changing;
+  commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
 }
 
@@ -79,11 +83,51 @@ function outcome(command, state, receipt) {
   return house ? '已撤销上一次编辑。' + houseTitle(house) + '现在是' + house.floors + '层。' : '已撤销刚才的建造。';
 }
 
+function setChanging(value) {
+  changing = value;
+  if (value) keys.clear();
+  scene?.setPending(value);
+  controls();
+}
+
 async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  const command = interpret(input);
+  let command, requestId, modelRoute;
+  if (origin === 'text' && commandRoute.value === 'codex') {
+    requestId = crypto.randomUUID();
+    modelStatusVersion++;
+    modelStatus.hidden = false;
+    modelStatus.textContent = '正在等待真实模型';
+    setChanging(true);
+    try {
+      const { requestModelPlan } = await import('./src/command/planner/client.js');
+      const plan = await requestModelPlan(requestId, input);
+      if (!running) return;
+      if (!plan.ok) {
+        modelStatus.textContent = '真实模型未完成规划';
+        message('error', plan.message);
+        return;
+      }
+      modelRoute = plan.route;
+      modelStatus.textContent = 'Codex · ' + modelRoute.model;
+      if (plan.result.kind === 'clarification') {
+        message('mimi', plan.result.message);
+        return;
+      }
+      command = plan.result.command;
+    } catch {
+      if (!running) return;
+      modelStatus.textContent = '真实模型连接失败';
+      message('error', '未能连接真实模型，请检查 MIMI Codex 配置后重试。');
+      return;
+    } finally {
+      if (running) setChanging(false);
+    }
+  } else {
+    command = interpret(input);
+  }
   if (!command) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
     return;
@@ -96,12 +140,9 @@ async function submit(text, origin) {
     message('error', plan.message);
     return;
   }
-  changing = true;
-  keys.clear();
-  scene.setPending(true);
-  controls();
+  setChanging(true);
   try {
-    const requestId = crypto.randomUUID();
+    requestId ??= crypto.randomUUID();
     const fingerprint = JSON.stringify({ command, revision: before.revision });
     await scene.apply(before, plan.nextState);
     const committed = await store.commit({
@@ -109,6 +150,7 @@ async function submit(text, origin) {
     });
     if (!committed.ok) throw new Error(committed.message);
     lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
+    if (modelRoute) lastReceipt.modelRoute = modelRoute;
     latestFrame = await scene.renderCommitted();
     message('mimi', outcome(command, committed.state, committed.receipt));
     field.value = '';
@@ -131,11 +173,24 @@ async function submit(text, origin) {
       message('error', '世界暂时无法恢复。请刷新以打开最近的存档。');
     }
   } finally {
-    changing = false;
-    scene?.setPending(false);
-    controls();
+    if (running) setChanging(false);
   }
 }
+
+commandRoute.addEventListener('change', async () => {
+  const version = ++modelStatusVersion;
+  modelStatus.hidden = commandRoute.value !== 'codex';
+  if (modelStatus.hidden) return;
+  modelStatus.textContent = '正在检查 MIMI Codex 配置';
+  try {
+    const { getModelPlanStatus } = await import('./src/command/planner/client.js');
+    const status = await getModelPlanStatus();
+    if (!running || version !== modelStatusVersion) return;
+    modelStatus.textContent = status.configured ? '已配置 Codex · ' + status.model : '尚未配置 MIMI Codex';
+  } catch {
+    if (running && version === modelStatusVersion) modelStatus.textContent = '真实模型接入不可用';
+  }
+});
 
 $('command-form').addEventListener('submit', event => {
   event.preventDefault();
