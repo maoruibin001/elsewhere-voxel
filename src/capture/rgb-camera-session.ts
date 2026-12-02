@@ -1,5 +1,6 @@
 import type { FrameMetadata } from '../contracts/capture.ts';
 import type { CaptureService, EncodedCaptureChannel } from '../contracts/services/capture.ts';
+import { sceneCaptureCapacity } from './internal/scene-frames.ts';
 
 interface SessionOptions {
   readonly capture: CaptureService;
@@ -38,8 +39,9 @@ export function createRgbCameraSession(options: SessionOptions) {
   const samples: Sample[] = [];
   let storedBytes = 0;
   let scheduled = 0;
+  let completed = 0;
   let nextTick = startTick + frameTickStride - startTick % frameTickStride;
-  let pending = false;
+  let pending = 0;
   let finished = false;
   let resolveResult!: (value: readonly Sample[]) => void;
   let rejectResult!: (reason: Error) => void;
@@ -67,8 +69,8 @@ export function createRgbCameraSession(options: SessionOptions) {
       fail(new Error(`Missed RGB and camera capture tick ${nextTick}`));
       return false;
     }
-    if (pending) {
-      fail(new Error(`RGB and camera readback is still active at tick ${nextTick}`));
+    if (pending >= sceneCaptureCapacity) {
+      fail(new Error(`RGB and camera capture queue is full at tick ${nextTick}`));
       return false;
     }
 
@@ -85,11 +87,11 @@ export function createRgbCameraSession(options: SessionOptions) {
     }
     scheduled++;
     nextTick += frameTickStride;
-    pending = true;
+    pending++;
 
     void Promise.all(requests).then(([rgb, camera]) => {
       if (finished) return;
-      pending = false;
+      pending--;
       if (!rgb || rgb.metadata.encoding !== 'png' || !camera || camera.metadata.encoding !== 'jsonl') {
         fail(new Error(`RGB or camera readback was unavailable at tick ${simTick}`));
         return;
@@ -99,8 +101,9 @@ export function createRgbCameraSession(options: SessionOptions) {
         fail(new Error('RGB and camera diagnostic exceeded its in-memory limit'));
         return;
       }
-      samples.push({ rgb, camera });
-      if (samples.length === frameCount) {
+      samples[frame.frameId] = { rgb, camera };
+      completed++;
+      if (completed === frameCount) {
         finished = true;
         resolveResult(samples);
       }

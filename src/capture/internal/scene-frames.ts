@@ -5,6 +5,7 @@ import { frameMismatch } from './frame-identity.ts';
 import type { ScenePngPixels } from './scene-png-worker.ts';
 
 const displayFormats = new Set(['rgba8unorm', 'bgra8unorm', 'rgba8unorm-srgb', 'bgra8unorm-srgb']);
+export const sceneCaptureCapacity = 2;
 
 function checkFrame(frame: FrameMetadata, sample: SceneCaptureFrame) {
   const { camera, rendererFrameId, deviceGeneration, graphGeneration, format, colorSpace, bytesPerRow, bytes } = sample;
@@ -39,18 +40,17 @@ export function createSceneEncoder(workers: WorkerPool, workerScript: URL): Scen
 
   function pair(source: SceneCaptureSource): ReturnType<SceneCaptureEncoder['pair']> {
     type Pair = Readonly<Record<'rgb' | 'camera', EncodedCaptureChannel>>;
-    let current: { readonly frame: FrameMetadata; readonly result: Promise<Pair> } | undefined;
+    type Request = { readonly frame: FrameMetadata; readonly result: Promise<Pair> };
+    let current: Request | undefined;
+    let previous: Request | undefined;
     let lastRendererFrame = 0;
     let deviceGeneration: number | undefined;
-    let busy = false;
+    let gpuInFlight = false;
+    let unfinished = 0;
+    let encodeTail = Promise.resolve();
     let failed = false;
 
-    async function encode(frame: FrameMetadata, sameEpisode: boolean): Promise<Pair> {
-      const sample = await source.sample(frame);
-      checkFrame(frame, sample);
-      if (sameEpisode && (sample.rendererFrameId <= lastRendererFrame || sample.deviceGeneration !== deviceGeneration)) {
-        throw new Error('Scene capture reused a renderer frame or changed its device generation');
-      }
+    async function encode(frame: FrameMetadata, sample: SceneCaptureFrame): Promise<Pair> {
       const png = await workers.submit<ScenePngPixels, ArrayBuffer>({
         script: workerScript,
         payload: {
@@ -68,31 +68,68 @@ export function createSceneEncoder(workers: WorkerPool, workerScript: URL): Scen
         ...sample.camera,
         renderer: { frameId: sample.rendererFrameId, deviceGeneration: sample.deviceGeneration, graphGeneration: sample.graphGeneration },
       }) + '\n';
-      lastRendererFrame = sample.rendererFrameId;
-      deviceGeneration = sample.deviceGeneration;
       return {
         rgb: { metadata: { ...frame, channel: 'rgb', encoding: 'png' }, bytes: new Uint8Array(png) },
         camera: { metadata: { ...frame, channel: 'camera', encoding: 'jsonl' }, bytes: text.encode(cameraJsonl) },
       };
     }
 
+    async function readFrame(frame: FrameMetadata, sameEpisode: boolean): Promise<SceneCaptureFrame> {
+      try {
+        const sample = await source.sample(frame);
+        checkFrame(frame, sample);
+        if (sameEpisode && (sample.rendererFrameId <= lastRendererFrame || sample.deviceGeneration !== deviceGeneration)) {
+          throw new Error('Scene capture reused a renderer frame or changed its device generation');
+        }
+        lastRendererFrame = sample.rendererFrameId;
+        deviceGeneration = sample.deviceGeneration;
+        return sample;
+      } finally {
+        gpuInFlight = false;
+      }
+    }
+
+    async function readAndEncode(frame: FrameMetadata, sameEpisode: boolean): Promise<Pair> {
+      const sample = await readFrame(frame, sameEpisode);
+      const result = encodeTail.then(() => {
+        if (failed) throw new Error('Scene capture episode failed before PNG encoding');
+        return encode(frame, sample);
+      });
+      // Keep submission FIFO even if the shared kernel worker pool has other idle slots.
+      encodeTail = result.then(() => {}, () => { failed = true; });
+      return result;
+    }
+
     function capturePair(frame: FrameMetadata): Promise<Pair> {
       if (current && !frameMismatch(current.frame, frame)) return current.result;
-      if (busy) return Promise.reject(new Error('Scene capture is busy with another frame'));
+      if (previous && !frameMismatch(previous.frame, frame)) return previous.result;
       const sameEpisode = current?.frame.episodeId === frame.episodeId && current.frame.candidateId === frame.candidateId;
+      if (!sameEpisode && unfinished) {
+        return Promise.reject(new Error('Scene capture is still finishing a previous episode'));
+      }
       if (sameEpisode && current && (failed || frame.frameId !== current.frame.frameId + 1 ||
           frame.simTick <= current.frame.simTick || frame.worldRevision < current.frame.worldRevision ||
           frame.width !== current.frame.width || frame.height !== current.frame.height)) {
         return Promise.reject(new Error('Scene capture requires the next frame of a healthy episode at matching dimensions'));
       }
+      if (gpuInFlight) {
+        failed = true;
+        return Promise.reject(new Error(`Scene GPU readback is still active at tick ${frame.simTick}`));
+      }
+      if (unfinished >= sceneCaptureCapacity) {
+        failed = true;
+        return Promise.reject(new Error(`Scene PNG queue is full at tick ${frame.simTick}`));
+      }
       // Copy the identity before awaiting the source, which may pause on the GPU queue.
       const identity = { ...frame };
-      busy = true;
-      failed = false;
-      const result = encode(identity, sameEpisode).catch(error => {
+      gpuInFlight = true;
+      unfinished++;
+      if (!sameEpisode) failed = false;
+      const result = readAndEncode(identity, sameEpisode).catch(error => {
         failed = true;
         throw error;
-      }).finally(() => { busy = false; });
+      }).finally(() => { unfinished--; });
+      previous = sameEpisode ? current : undefined;
       current = { frame: identity, result };
       return result;
     }
