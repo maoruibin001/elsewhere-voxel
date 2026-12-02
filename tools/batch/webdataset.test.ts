@@ -183,6 +183,46 @@ test('readback failure, dropped frames and divergent tick hashes prevent publica
   });
 });
 
+test('absolute authoritative hashes require the initial boundary, continuity, and final sampled tick', async () => {
+  await withTemporaryRoot(async (root) => {
+    const firstTick = 101;
+    const options = exportOptions(join(root, 'dataset'));
+    const frames = options.frames.map(frame => ({
+      camera: { ...frame.camera, simTick: frame.camera.simTick + firstTick },
+      channels: Object.fromEntries(pixelChannels.map(channel => {
+        const source = frame.channels[channel];
+        return [channel, { ...source, metadata: { ...source.metadata, simTick: source.metadata.simTick + firstTick } }];
+      })) as CapturedFrame['channels'],
+    }));
+    const hashes = Array.from({ length: 6 }, (_, offset) => ({ simTick: offset + 98, sha256: digest(String(offset)) }));
+    const replay = {
+      ...options.replay, capturedHashes: hashes, replayedHashes: hashes.map(value => ({ ...value })),
+      hashWindow: { firstInputTick: 99, endTick: 103, scope: 'authoritative-world' as const },
+    };
+    const absolute = { ...options, episode: { ...options.episode, firstTick }, frames, replay };
+    await assert.rejects(writeEpisodeWebDataset({ ...absolute, replay: { ...replay,
+      hashWindow: { ...replay.hashWindow, firstInputTick: 102 },
+    } }), /initial hash before the first sampled tick/);
+    await assert.rejects(writeEpisodeWebDataset({ ...absolute, replay: { ...replay,
+      hashWindow: { ...replay.hashWindow, endTick: 102 },
+    } }), /cover the final frame tick/);
+    await assert.rejects(writeEpisodeWebDataset({ ...absolute, replay: { ...replay,
+      capturedHashes: hashes.slice(1), replayedHashes: hashes.slice(1),
+    } }), /declared absolute tick window/);
+    const gap = hashes.map((hash, index) => index === 2 ? { ...hash, simTick: 101 } : hash);
+    await assert.rejects(writeEpisodeWebDataset({ ...absolute, replay: { ...replay,
+      capturedHashes: gap, replayedHashes: gap,
+    } }), /Replay hash mismatch at tick 100/);
+    assert.deepEqual(await readdir(root), []);
+
+    await writeEpisodeWebDataset(absolute);
+    const manifest = JSON.parse(execFileSync('tar', ['-xOf', join(absolute.destination, 'shard-000000.tar'),
+      'synthetic-planes-meta.manifest.json'], { encoding: 'utf8' }));
+    assert.deepEqual(manifest.replayVerification, { firstInputTick: 99, endTick: 103, initialTick: 98,
+      scope: 'authoritative-world', physics: 'unverified', onlineOfflinePixels: 'unverified' });
+  });
+});
+
 test('another writer cannot replace an already published episode', async () => {
   await withTemporaryRoot(async (root) => {
     const dest = join(root, 'dataset');

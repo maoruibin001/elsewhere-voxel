@@ -1,6 +1,7 @@
 import type {
   CameraMetadata, CandidateManifest, CaptureChannelId, FrameChannelMetadata, FrameMetadata, JsonObject, TickHash,
 } from '../../contracts/index.ts';
+import type { RawCaptureReceipt, RawFrameIndex, rawFrameFiles } from '../raw-episode-format.ts';
 
 export const pixelChannels = [
   'rgb', 'depth', 'normal', 'instanceId', 'partId', 'semanticId', 'motionVector',
@@ -15,6 +16,12 @@ interface EncodedChannel {
 export interface CapturedFrame {
   readonly camera: CameraMetadata;
   readonly channels: Readonly<Record<PixelChannel, EncodedChannel>>;
+  readonly provenance?: {
+    readonly renderer: RawCaptureReceipt;
+    readonly readbacks: Pick<RawFrameIndex, 'rgb' | 'depth' | 'temporal' | 'visible'>;
+    readonly sourceSha256: Readonly<Record<typeof rawFrameFiles[number], string>>;
+    readonly covered: number;
+  };
 }
 
 export interface CaptureEpisode {
@@ -133,12 +140,19 @@ export function validateFrame(
   }
 }
 
-/** C's replay produces one ordered SHA-256 at each tick including tick zero. */
-export function assertMatchingReplayHashes(capture: readonly TickHash[], replay: readonly TickHash[]): void {
+/** Compare every sampled logical tick. With no window the legacy replay starts at tick zero. */
+export function assertMatchingReplayHashes(capture: readonly TickHash[], replay: readonly TickHash[],
+  window?: { readonly initialTick: number; readonly endTick: number }): void {
   if (capture.length === 0 || capture.length !== replay.length) throw new Error('Replay tick count mismatch');
-  for (let tick = 0; tick < capture.length; tick += 1) {
-    const recorded = capture[tick];
-    const rerendered = replay[tick];
+  const start = window?.initialTick ?? 0;
+  if (window && (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(window.endTick) ||
+      window.endTick < start || window.endTick - start + 1 !== capture.length)) {
+    throw new Error('Replay hashes do not cover the declared absolute tick window');
+  }
+  for (let index = 0; index < capture.length; index++) {
+    const tick = start + index;
+    const recorded = capture[index];
+    const rerendered = replay[index];
     if (recorded.simTick !== tick || rerendered.simTick !== tick ||
         !digestPattern.test(recorded.sha256) || recorded.sha256 !== rerendered.sha256) {
       throw new Error(`Replay hash mismatch at tick ${tick}`);
