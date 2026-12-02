@@ -419,3 +419,9 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `808d7eb` 用实际普通菜单对建好的门廊输入 150%，世界保持版本 2，反馈说明比例无法保留格点边界。输入 200% 后生成版本 3，原 ID 与名称不变。在 x≈1.755 m 的同一路线上，角色在原门洞被阻于 z≈0.990 m，放大后实际走到 z≈−0.285 m，撤销后两次接触位置仅差 0.0001 m 以内。重开保留放大后的原 ID 和名称，撤销、取消删除、确认删除及恢复通过。关卡切换后 Escape 实际把焦点交给已连接的新画布。[缩放及碰撞读回](../../acceptance/infrastructure/808d7eb/scale/readback.json) · [放大重开](../../acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png) · [换场焦点](../../acceptance/infrastructure/808d7eb/levels/readback.json)
 
 固定 SDK、348 Node、1 Vitest、架构边界、真实 Chrome WebGPU 和 19 项有头正式性能通过。施工建造来源为已标注的本地回执夹具，未产生真实模型成功回合，正式对等仍为 0/90。缩放功能的实景校核使用有效门廊和实际玩家碰撞，其他地形上的通用结构支撑另待测。[全量构建](../../acceptance/infrastructure/808d7eb/full-ci.log) · [性能样本](../../acceptance/infrastructure/808d7eb/perf-headed.json)
+
+## 同源网页伙伴与参考图隔离
+
+`252cf79` 从普通主游戏建出 `house-1`，再打开网页伙伴按正常输入「给刚才那间加一层」。主游戏与伙伴的请求编号相同，原件 ID 保留，持久版本从 1 到 2。伙伴发令期间主游戏的可见性为 `visible`。取消另一次指令时，实际同源 HTTP 返回 `net::ERR_ABORTED` 并保留版本 2，主游戏未发送的草稿仍在。随后让伙伴页离开、主游戏把门刷蓝并持久化到版本 3，再关掉主游戏。从原伙伴页回去并重开主游戏后，按原请求编号查得已存回执，整个旅程 4 次夹具 POST，断线后的提交重发为 0。[伙伴实景读回](../../acceptance/infrastructure/252cf79/companion/readback.json) · [原件续改](../../acceptance/infrastructure/252cf79/companion/01-companion-same-house.png) · [重连接回执](../../acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png)
+
+固定 SDK 在普通入口另验证了草原和碎石庭院 A/B 的三组参考图。三份浏览器归一图摘要不同，目标素材失败保留 A 图，成功换档取回各槽原图与草稿，页面完全重开后本页图片草稿为空。351 Node、1 Vitest、边界、固定 SDK 真 WebGPU、19 项有头正式性能以及普通无模型配置回归通过。真实模型成功仍为 0。22 项有体素侧记录，90 项待原版成对签收。[按槽读回](../../acceptance/infrastructure/252cf79/level-image-slots/readback.json) · [正式性能](../../acceptance/infrastructure/252cf79/perf-headed.json) · [真实配置检查](../../acceptance/infrastructure/252cf79/model-unconfigured/readback.json)
