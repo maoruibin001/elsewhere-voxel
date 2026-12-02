@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -23,6 +24,22 @@ function fixtureWall(z: number) {
   return {
     plan: { planId: 'stone-wall', bounds, modules: [{ moduleId: 'wall', bounds, dependsOn: [] }] },
     modules: [{ moduleId: 'wall', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } }],
+  };
+}
+
+function fixtureOpening() {
+  const bottom = { min: [-6, 0, 0], max: [6, 8, 2] };
+  const top = { min: [-6, 8, 0], max: [6, 10, 2] };
+  return {
+    plan: { planId: 'stone-opening', bounds: { min: [-6, 0, 0], max: [6, 10, 2] }, modules: [
+      { moduleId: 'columns', bounds: bottom, dependsOn: [] },
+      { moduleId: 'lintel', bounds: top, dependsOn: ['columns'] },
+    ] },
+    modules: [
+      { moduleId: 'columns', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone',
+        cutout: { min: [-4, 0, 0], max: [4, 8, 2] } } },
+      { moduleId: 'lintel', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } },
+    ],
   };
 }
 
@@ -50,8 +67,8 @@ async function walkForward(page: Page, ticks: number) {
 }
 
 const [stageArg, outputArg, mode] = process.argv.slice(2);
-assert.ok(stageArg && outputArg && (!mode || mode === '--record-episode'),
-  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode]');
+assert.ok(stageArg && outputArg && (!mode || mode === '--record-episode' || mode === '--with-construction'),
+  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --with-construction]');
 const stage = resolve(stageArg), out = resolve(outputArg);
 const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
 assert.equal(identity.trackedClean, true);
@@ -76,7 +93,7 @@ try {
     requests.push(request);
     const routeIdentity = { kind: 'codex', provider: 'openai', model: 'local-acceptance-fixture',
       threadId: 'fixture-thread', turnId: 'fixture-turn-' + requests.length };
-    const structure = fixtureWall(request.input.includes('不可放置') ? 26 : 0);
+    const structure = request.input.includes('石门廊') ? fixtureOpening() : fixtureWall(request.input.includes('不可放置') ? 26 : 0);
     const result = { kind: 'structure', ...structure };
     const rawOutput = JSON.stringify({ action: 'structure', color: null, message: null, structure });
     await route.fulfill({ json: { ok: true, requestId: request.requestId, route: routeIdentity, result, rawOutput } });
@@ -156,8 +173,79 @@ try {
 
   if (mode === '--record-episode') {
     await recordEpisode();
+  } else if (mode === '--with-construction') {
+    await verifyConstruction();
   } else {
     await verifyStructureEntry();
+  }
+
+  async function verifyConstruction() {
+    const site = page.locator('#world');
+    const controls = page.locator('#construction-controls');
+    const range = page.getByText('施工范围已显示。', { exact: true });
+    const building = page.getByText('正在逐段施工。', { exact: true });
+    const cancelled = log.getByText('已取消建造。', { exact: true });
+    async function picture(name: string) {
+      return createHash('sha256').update(await site.screenshot({ path: join(out, name + '.png') })).digest('hex');
+    }
+    async function draft(input: string) {
+      await lane.selectOption('codex');
+      const started = performance.now();
+      await submit(input);
+      await range.waitFor({ timeout: 5_000 });
+      return performance.now() - started;
+    }
+    const empty = await picture('00-empty');
+    const coarseMs = await draft('建一个石门廊，准备取消');
+    const coarse = await picture('01-coarse');
+    assert.notEqual(coarse, empty);
+    await building.waitFor({ timeout: 5_000 });
+    await site.waitFor({ state: 'visible' });
+    await page.waitForTimeout(300);
+    const growth = await picture('02-growth');
+    assert.notEqual(growth, coarse);
+    assert.deepEqual((await observe(page)).structures, []);
+    await page.getByRole('button', { name: '取消建造', exact: true }).click();
+    await cancelled.first().waitFor();
+    await controls.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#send')?.disabled);
+    assert.equal((await observe(page)).revision, 0);
+    const afterCancel = await picture('03-cancelled');
+    assert.equal(afterCancel, empty);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.deepEqual((await waitRevision(page, 0)).structures, []);
+    await draft('建一个石门廊，准备测试断网');
+    await building.waitFor({ timeout: 5_000 });
+    await page.context().setOffline(true);
+    await cancelled.first().waitFor({ timeout: 5_000 });
+    await controls.waitFor({ state: 'hidden' });
+    await page.context().setOffline(false);
+    const afterDisconnect = await observe(page);
+    assert.equal(afterDisconnect.revision, 0);
+    assert.equal(afterDisconnect.structureSurfaces, 0);
+
+    await draft('建一个石门廊，准备跳过演出');
+    const skippedAt = performance.now();
+    await page.keyboard.press('Escape');
+    const built = await waitRevision(page, 1);
+    const skipMs = performance.now() - skippedAt;
+    assert.deepEqual(built.structures, ['structure-1']);
+    assert.equal(built.receipt?.requestId, requests[2]?.requestId);
+    const complete = await picture('04-skipped-and-saved');
+    assert.notEqual(complete, empty);
+    await lane.selectOption('local');
+    await submit('撤销刚才的操作');
+    const undone = await waitRevision(page, 2);
+    assert.deepEqual(undone.structures, []);
+    assert.equal(requests.length, 3);
+    assert.deepEqual(pageErrors, []);
+    await writeFile(join(out, 'readback.json'), JSON.stringify({
+      scope: 'ordinary player construction UI; real Chrome WebGPU, Rapier and IndexedDB; local HTTP design fixture',
+      candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome, requests,
+      noModelCalls: true, measurementsMs: { coarseMs, skipMs },
+      screenshots: { empty, coarse, growth, afterCancel, complete }, afterDisconnect, built, undone, pageErrors,
+    }, null, 2) + '\n');
   }
 
   async function verifyStructureEntry() {

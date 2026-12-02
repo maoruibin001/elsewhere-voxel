@@ -64,7 +64,7 @@ function surfaceMesh(regions) {
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost) {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService) {
   const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
   const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
     shaderManifestUrl: '/shaders/manifest.json',
@@ -172,6 +172,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let houses = [];
   let hasPresented = false;
   let stone;
+  const constructionPreview = previewService?.create({ world, assets });
   const structures = structureHost?.attach({
     world, renderer, assets, step,
     hasBody: entity => physics.hasBody(entity),
@@ -379,12 +380,18 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return true;
   }
 
-  function presentMotion() {
-    if (pending || renderError) return;
+  function presentScene() {
+    if (renderError) return null;
     updateCamera();
     propagateTransforms(world).unwrap();
     const frame = renderer.draw({ source });
-    if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
+    if (frame.ok) return frame.value.frameId;
+    if (frame.error.code === 'frame-submit-rejected') return null;
+    throw frame.error;
+  }
+
+  function presentMotion() {
+    if (!pending) presentScene();
   }
 
   const captureScene = {
@@ -400,6 +407,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
   return {
     apply,
+    constructionPreview,
     capture,
     fullCapture,
     surfaceBindings: fullCapture ? () => {
@@ -409,6 +417,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     renderCommitted,
     move,
     presentMotion,
+    presentConstruction() {
+      if (renderError) throw new Error(renderError);
+      return presentScene();
+    },
     position,
     readPlayerKinematics,
     setPending(value) { pending = value; },
@@ -433,11 +445,14 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         pendingCandidates: liveChanges.length, structureSurfaces: structureEntities.size };
     },
     close() {
-      try { structures?.close(); }
+      try { constructionPreview?.dispose(); }
       finally {
-        releasePhysics();
-        renderer.dispose();
-        worldContext.dispose?.();
+        try { structures?.close(); }
+        finally {
+          releasePhysics();
+          renderer.dispose();
+          worldContext.dispose?.();
+        }
       }
     },
   };

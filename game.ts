@@ -14,6 +14,7 @@ import { module as presentationModule } from './src/presentation/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { bootstrap } from './src/kernel/index.ts';
+import { createPrairieConstructionClock } from './game-construction-host.ts';
 import { createPrairieAdmissionClock } from './game-structure-host.ts';
 
 export { createPrairieStructureHost, describeStructureSurfaces } from './game-structure-host.ts';
@@ -41,10 +42,11 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
     },
   };
   const structureAdmissionClock = createPrairieAdmissionClock();
+  const constructionClock = createPrairieConstructionClock();
   const runtime = await bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
     worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, presentationModule,
-    sceneCapture, structureAdmissionClock.module,
+    sceneCapture, structureAdmissionClock.module, constructionClock.module,
   ], { seed: gameSeed });
-  return Object.assign(runtime, { structureAdmissionClock });
+  return Object.assign(runtime, { structureAdmissionClock, constructionClock });
 }

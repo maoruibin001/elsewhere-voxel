@@ -9,6 +9,10 @@ const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
+const constructionControls = $('construction-controls');
+const constructionStatus = $('construction-status');
+const constructionSkip = $('construction-skip');
+const constructionCancel = $('construction-cancel');
 const checkpointPanel = $('checkpoint-panel');
 const checkpointName = $('checkpoint-name');
 const checkpointTarget = $('checkpoint-target');
@@ -52,6 +56,9 @@ let localCommandRouter;
 let createPrairieStructureHost;
 let storedStructures;
 let lggCompiler;
+let presenter;
+let previewRenderer;
+let activeConstruction;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -168,12 +175,91 @@ async function openPrairieScene() {
     ? await createPrairieStructureHost(moduleRuntime, { live: () => lastFrameTime !== undefined && !document.hidden })
     : undefined;
   try {
-    return await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost);
+    return await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer);
   } catch (error) {
     structureHost?.close();
     throw error;
   }
 }
+
+function openConstruction(plan, anchor) {
+  const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
+  const handle = presenter.open(plan, {
+    firstTick: moduleRuntime.simTick + 1, previewTicks: 12,
+    moduleTicks: plan.modules.length === 1 ? 300 : 180, mode: 'staged',
+  });
+  try {
+    const lease = scene.constructionPreview.open(handle, anchorMeters);
+    let confirmCoarse;
+    const firstDraw = new Promise(resolve => { confirmCoarse = resolve; });
+    const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse,
+      dirty: true, drawnPhase: undefined, error: undefined };
+    constructionControls.hidden = false;
+    constructionSkip.disabled = false;
+    constructionCancel.disabled = false;
+    constructionStatus.textContent = '正在绘制施工范围。';
+    activeConstruction = construction;
+    return construction;
+  } catch (error) {
+    presenter.close(handle);
+    throw error;
+  }
+}
+
+function closeConstruction(construction) {
+  if (!construction || activeConstruction !== construction) return false;
+  activeConstruction = undefined;
+  constructionControls.hidden = true;
+  construction.confirmCoarse(false);
+  try { construction.lease.close(); }
+  finally { presenter.close(construction.handle); }
+  return true;
+}
+
+function drawConstruction() {
+  const construction = activeConstruction;
+  if (!construction) return;
+  try {
+    if (construction.lease.sync()) construction.dirty = true;
+    const { phase } = construction.handle;
+    if (phase === 'cancelled') construction.confirmCoarse(false);
+    if (!construction.dirty || scene.presentConstruction() === null) return;
+    construction.dirty = false;
+    if (construction.drawnPhase === phase) return;
+    construction.drawnPhase = phase;
+    if (phase === 'preview') {
+      construction.confirmCoarse(true);
+      constructionStatus.textContent = '施工范围已显示。';
+    }
+    else if (phase === 'building') constructionStatus.textContent = '正在逐段施工。';
+    else if (phase === 'completed') constructionStatus.textContent = '正在保存结构。';
+  } catch (error) {
+    construction.error = error;
+    construction.confirmCoarse(false);
+    construction.handle.requestCancel();
+  }
+}
+
+function skipConstruction() {
+  if (!activeConstruction?.handle.requestSkip()) return;
+  constructionSkip.disabled = true;
+}
+
+function cancelConstruction() {
+  if (!activeConstruction?.handle.requestCancel()) return;
+  constructionCancel.disabled = true;
+  constructionSkip.disabled = true;
+  constructionStatus.textContent = '正在取消建造。';
+}
+
+constructionSkip.addEventListener('click', skipConstruction);
+constructionCancel.addEventListener('click', cancelConstruction);
+window.addEventListener('keydown', event => {
+  if (event.code !== 'Escape' || !activeConstruction) return;
+  event.preventDefault();
+  skipConstruction();
+});
+window.addEventListener('offline', cancelConstruction);
 
 function setChanging(value) {
   changing = value;
@@ -232,6 +318,7 @@ async function submit(text, origin) {
     return;
   }
   setChanging(true);
+  let construction;
   try {
     const before = store.state;
     const checkpointUndo = command?.type === 'undo'
@@ -240,6 +327,7 @@ async function submit(text, origin) {
     const player = scene.position();
     const anchor = scene.buildAnchor();
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor);
     const plan = structure
       ? await storedStructures.placeModelStructure(before, structure, anchor, {
         compiler: lggCompiler, allowedMaterials: new Set(['stone']),
@@ -250,13 +338,42 @@ async function submit(text, origin) {
       })
       : checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running) return;
+    if (construction?.error) throw construction.error;
+    if (construction?.handle.phase === 'cancelled') {
+      message('mimi', '已取消建造。');
+      return;
+    }
     if (!plan.ok) {
       message('error', plan.message);
       return;
     }
+    if (construction) {
+      if (!plan.preview || !plan.preview.anchorMeters.every((value, axis) => value === construction.anchorMeters[axis])) {
+        throw new Error('结构的施工预览与提交方案不一致。');
+      }
+      const coarseVisible = await construction.firstDraw;
+      if (!running) return;
+      if (construction.error) throw construction.error;
+      if (coarseVisible) {
+        for (const { moduleId, occupiedLocalCells } of plan.preview.modules) {
+          construction.lease.setModuleBoxes(moduleId, occupiedLocalCells);
+          construction.handle.markReady(moduleId);
+        }
+      }
+      const allowed = await moduleRuntime.constructionClock.waitForAdmission(construction.handle);
+      if (!running) return;
+      if (construction.error) throw construction.error;
+      if (!allowed) {
+        message('mimi', '已取消建造。');
+        return;
+      }
+      constructionSkip.disabled = true;
+      constructionCancel.disabled = true;
+    }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
       fingerprint: JSON.stringify({ command, structure, revision: before.revision }),
+      onSaved: construction ? () => { closeConstruction(construction); } : undefined,
     });
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
@@ -267,12 +384,23 @@ async function submit(text, origin) {
       field.value = '';
       canvas.focus();
     }
+  } catch (error) {
+    if (running) message('error', error.message);
   } finally {
-    if (running) setChanging(false);
+    try {
+      if (closeConstruction(construction) && running && scene) {
+        latestFrame = await scene.renderCommitted();
+        refresh();
+      }
+    } catch (error) {
+      if (running) message('error', error.message);
+    } finally {
+      if (running) setChanging(false);
+    }
   }
 }
 
-async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning }) {
+async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning, onSaved }) {
   try {
     let committed;
     await scene.apply(before, plan.nextState, async () => {
@@ -286,6 +414,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       });
       lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
       if (planning) lastReceipt.modelRoute = planning.route;
+      onSaved?.();
     });
     latestFrame = await scene.renderCommitted();
     refresh();
@@ -815,6 +944,7 @@ function animate(timestamp) {
         cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
       } else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
     }
+    drawConstruction();
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();
       refresh();
@@ -831,6 +961,7 @@ window.addEventListener('pagehide', () => {
   resetInput();
   resetEpisodeDownload();
   void releaseRawEpisode().catch(() => {});
+  closeConstruction(activeConstruction);
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -851,7 +982,7 @@ try {
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
-      { StoredStructureService }] = await Promise.all([
+      { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -859,6 +990,8 @@ try {
       import('./src/contracts/services/capture.js'),
       import('./src/contracts/services/router.js'),
       import('./src/contracts/services/stored-structures.js'),
+      import('./src/contracts/services/presenter.js'),
+      import('./src/contracts/services/render.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -891,6 +1024,8 @@ try {
     createPrairieStructureHost = createStructureHost;
     storedStructures = moduleRuntime.read(StoredStructureService);
     lggCompiler = moduleRuntime.read(LggCompiler);
+    presenter = moduleRuntime.read(PresenterService);
+    previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
