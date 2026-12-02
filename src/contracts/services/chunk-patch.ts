@@ -35,6 +35,17 @@ export type ChunkPatchPreparation =
   | { readonly ok: true; readonly prepared: PreparedChunkPatch }
   | ChunkPatchFailure;
 
+export type ChunkPatchInspection =
+  | {
+      readonly ok: true;
+      readonly snapshot: ChunkPatchSnapshot;
+      /** Canonical key order. Includes removed chunks and excludes net no-ops. */
+      readonly changedChunkKeys: readonly ChunkKey[];
+    }
+  | ChunkPatchFailure;
+
+export type ChunkPatchCancellation = { readonly ok: true } | ChunkPatchFailure;
+
 export type ChunkPatchPublication =
   | { readonly ok: true; readonly snapshot: ChunkPatchSnapshot; readonly chunkDiffs: readonly ChunkDiff[] }
   | ChunkPatchFailure;
@@ -48,6 +59,13 @@ export interface ChunkPatchPublisher {
    * writes per patch. Overlaps count toward the write limit.
    */
   prepare(patch: WorldPatch): ChunkPatchPreparation;
+  /**
+   * Cold readback of a live candidate from this publisher at the current base revision.
+   * A caller may prepare meshes or collision without consuming the handle.
+   */
+  inspectPrepared(prepared: PreparedChunkPatch): ChunkPatchInspection;
+  /** Discards a live handle before publication. The published snapshot is unaffected. */
+  cancel(prepared: PreparedChunkPatch): ChunkPatchCancellation;
   /**
    * Call once at the fixed-step publication boundary after any external admission.
    * Advances the world revision on success. Only changed chunks get the new revision.
