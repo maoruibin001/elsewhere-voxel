@@ -31,6 +31,7 @@ const fullCaptureStatus = $('full-capture-status');
 const fullCaptureDownload = $('full-capture-download');
 const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';
 const fullCaptureFrameCount = 8;
+const coarseDisplayTicks = 12;
 const episodeStart = $('input-episode-start');
 const worldEpisodeStart = $('world-episode-start');
 const episodeCancel = $('input-episode-cancel');
@@ -185,7 +186,7 @@ async function openPrairieScene() {
 function openConstruction(plan, anchor) {
   const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
   const handle = presenter.open(plan, {
-    firstTick: moduleRuntime.simTick + 1, previewTicks: 12,
+    firstTick: moduleRuntime.simTick + 1, previewTicks: coarseDisplayTicks,
     moduleTicks: plan.modules.length === 1 ? 300 : 180, mode: 'staged',
   });
   try {
@@ -210,7 +211,7 @@ function closeConstruction(construction) {
   if (!construction || activeConstruction !== construction) return false;
   activeConstruction = undefined;
   constructionControls.hidden = true;
-  construction.confirmCoarse(false);
+  construction.confirmCoarse(null);
   try { construction.lease.close(); }
   finally { presenter.close(construction.handle); }
   return true;
@@ -221,13 +222,13 @@ function drawConstruction() {
   if (!construction || construction.paint || construction.error) return;
   function fail(error) {
     construction.error = error;
-    construction.confirmCoarse(false);
+    construction.confirmCoarse(null);
     construction.handle.requestCancel();
   }
   try {
     if (construction.lease.sync()) construction.dirty = true;
     const { phase } = construction.handle;
-    if (phase === 'cancelled') construction.confirmCoarse(false);
+    if (phase === 'cancelled') construction.confirmCoarse(null);
     if (!construction.dirty) return;
     construction.dirty = false;
     construction.paint = scene.presentConstruction().then(frame => {
@@ -235,7 +236,7 @@ function drawConstruction() {
       construction.drawnPhase = phase;
       if (phase === 'preview') {
         if (!frame.editorAssistance) throw new Error('施工范围未出现在绘制回执。');
-        construction.confirmCoarse(true);
+        construction.confirmCoarse(moduleRuntime.simTick);
         constructionStatus.textContent = '施工范围已显示。';
       } else if (phase === 'building') constructionStatus.textContent = '正在逐段施工。';
       else if (phase === 'completed') constructionStatus.textContent = '正在保存结构。';
@@ -356,16 +357,17 @@ async function submit(text, origin) {
       if (!plan.preview || !plan.preview.anchorMeters.every((value, axis) => value === construction.anchorMeters[axis])) {
         throw new Error('结构的施工预览与提交方案不一致。');
       }
-      const coarseVisible = await construction.firstDraw;
+      const coarseTick = await construction.firstDraw;
       if (!running) return;
       if (construction.error) throw construction.error;
-      if (coarseVisible) {
+      let preparation;
+      if (coarseTick !== null && construction.handle.phase !== 'cancelled') {
         for (const { moduleId, occupiedLocalCells } of plan.preview.modules) {
           construction.lease.setModuleBoxes(moduleId, occupiedLocalCells);
-          construction.handle.markReady(moduleId);
         }
+        preparation = { readyAfterTick: coarseTick + coarseDisplayTicks, moduleIds: plan.preview.modules.map(module => module.moduleId) };
       }
-      const allowed = await moduleRuntime.constructionClock.waitForAdmission(construction.handle);
+      const allowed = await moduleRuntime.constructionClock.waitForAdmission(construction.handle, preparation);
       if (!running) return;
       if (construction.error) throw construction.error;
       if (!allowed) {

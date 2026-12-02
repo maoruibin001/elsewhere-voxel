@@ -192,7 +192,15 @@ try {
       await lane.selectOption('codex');
       const started = performance.now();
       await submit(input);
-      await range.waitFor({ timeout: 5_000 });
+      try {
+        await range.waitFor({ timeout: 5_000 });
+      } catch (error) {
+        const details = { model: await page.locator('#model-status').textContent(),
+          construction: await page.locator('#construction-status').textContent(), log: await log.innerText(),
+          observation: await observe(page), input, pageErrors };
+        await writeFile(join(out, 'preview-failure.json'), JSON.stringify(details, null, 2) + '\n');
+        throw new Error('The ordinary game did not show its coarse preview: ' + JSON.stringify(details), { cause: error });
+      }
       return performance.now() - started;
     }
     const empty = await picture('00-empty');
