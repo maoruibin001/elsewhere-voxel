@@ -429,6 +429,22 @@ export const scenario: PerfScenario = {
             JSON.stringify(unnamed.state.structureState?.structures[0]) === JSON.stringify(target),
           'undo rename did not restore the exact original record');
           checks.push('display name and request receipt survive reopen, undo retains the same ID and original geometry');
+
+          assert(structures.planScale, 'structure scale service is unavailable');
+          const grown = await edit(branch, structures.planScale(branch.state, {
+            expectedRevision: branch.state.revision, structureId: target.id, factor: { numerator: 2, denominator: 1 },
+            playerBoundsMeters: { min: [10, 0, 10], max: [11, 2, 11] },
+          }), 'level-scale');
+          assert(grown.ok && grown.receipt.type === 'scale-structure', 'could not persist exact uniform scale');
+          await branch.close();
+          branch = await store.openWorld(terrainOptions);
+          const scaleUndo = structures.planUndo(branch.state);
+          assert(scaleUndo?.ok && JSON.stringify(branch.state.structureState) === JSON.stringify(grown.state.structureState),
+            'reopened scale lost new boxes or undo provenance');
+          const original = await edit(branch, scaleUndo, 'level-undo-scale');
+          assert(original.ok && original.receipt.structureId === target.id &&
+            JSON.stringify(original.state.structureState?.structures[0]) === JSON.stringify(target), 'undo scale lost original geometry');
+          checks.push('exact scale and undo preserve original boxes after reopening');
         } finally {
           await Promise.all([branch.close(), spare?.close()]);
         }
