@@ -118,3 +118,11 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 `replayStoredWorldEpisode(blob)` 核验 `{world, checkpoints}`，其中 `world` 包含存档已有的撤销数据。适配器按已持久效果推进，逐 tick 对齐输入并暴露首个权威摘要分歧。当前 head 的检查点指针、logTail、slot 与 writerEpoch 属于此投影之外的存档元数据，立即撤销恢复的事务历史也单独保留。玩家运动、Rapier 位姿、暂存 scene 和绘制像素需要各自的确定性回放和比对。
 
 严格 TypeScript、95 项 Node、1 项 Vitest 和模块边界检查通过。[适配器测试](../../src/kernel/stored-world-episode.test.ts) 覆盖两个旧检查点、同 tick 的两次持久编辑和中间检查点、重复回执、末帧之后确认及首个分歧 tick。在单次 Node CPU 合成运行中，36,000 个输入 tick 加初态展开 36,001 条哈希，归档为 5,342,922 字节，封存 285.6 ms，权威验证 1,708.7 ms。此次没有 GPU 或模型请求。普通入口录制、实际十分钟事务轨迹和完整物理仍等待 H 的合流验收。
+
+## 压缩格点发布内核
+
+`chunk-patch@1` 提供相互隔离的区块发布器。[服务契约](../../src/contracts/services/chunk-patch.ts) · [实现](../../src/world/internal/chunk-patch.ts) · [Node 回归](../../src/world/chunk-patch.test.ts)
+
+- 冷路径从当前索引预备半开整数盒填充。清单必须精确覆盖盒子的区块，单次最多 256 盒、256 块及 1,048,576 次格写入，重叠记入预算。按 patch 顺序后写覆盖，`null` 表示空气。仅改变的区块写入新记录，输出本地脏盒的 RLE 或紧凑整型格数据。
+- 固定接纳阶段核对本发行方的一次性句柄、世界版本及触及区块版本，再一次换入私有只读索引。旧快照和未触及区块共享未变的索引路径，返回的副本和差分缓冲不能改写权威格值。区块删后重建使用新的世界版本号。没有净变化的有效 patch 也推进世界版本，原区块版本保留。
+- 严格 TypeScript、模块边界和 7 项 Node 定向测试通过。测试覆盖真实 kernel 接纳阶段、负坐标、重叠、两种差分、旧缓冲、超预算与错版本拒绝、回滚保护以及两次重放的逐 tick 世界摘要。实机 Chrome、业务请求去重、完整 CommandBus、浏览器存档、网格和碰撞接纳及区块编辑性能均待宿主接线核验。
