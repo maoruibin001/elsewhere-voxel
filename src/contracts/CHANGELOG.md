@@ -1,5 +1,10 @@
 # 契约变更记录
 
+## v1.12 · 2026-12-03
+
+- 发布 D1-02 的 `lgg-compiler@1`。`description.kind = 'grid-box-v1'` 显式选择 XYZ 世界整数格和半开包围盒，格长 0.25 m。现有 `LggPlan`、`LggModule` 和米制调用保留原义。未知描述返回 `INVALID_INPUT`。
+- 宿主提供采样时的世界版本和允许的材质。编译结果使用 `WorldPatch` 与 `fillBox`，切口保留原世界，命中区块按 32³ 网格精确计算，`dependencies.worldRevision` 保留观察版本。编译不提交世界编辑。
+
 ## v1.11 · 2026-12-03
 
 - `player-input@1` 发布 D2-04 的玩家状态轨迹契约。提供者可追加 `createStateTrace` 和 `compareStateTraces`，消费方在录制前核对两项能力。EWPS v1 按逻辑 tick 保存玩家位置、四元数、垂直速度、模拟视角和 grounded，支持初态与 36,000 次固定步，浮点比较区分正负零。轨迹独立于原 EWPI 输入档和持久世界日志。
