@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.10 · 2026-12-03
+
+- 新增存档世界的录制和验证适配器。它将现有权威初态、持久编辑和检查点保存统一为 `world-edit-episode` v1 的 `{world, checkpoints}` 投影。既有存档和 EWPI 版本保持不变。
+
 ## v1.9 · 2026-12-03
 
 - `store@1` 增加 `readAuthoritativeReplayBase()`。绑定同一写入会话的只读事务返回世界、head 与此槽全部检查点快照。slot 和 writerEpoch 用于识别源会话，世界语义哈希排除它们。数据库继续采用现有 schema v2。

@@ -6,6 +6,7 @@ export type * from './command.ts';
 export * from './events.ts';
 export * from './kernel.ts';
 export type * from './replay.ts';
+export type * from './stored-world-episode.ts';
 export type * from './workers.ts';
 export type * from './world.ts';
 export type * from './world-edit-episode.ts';

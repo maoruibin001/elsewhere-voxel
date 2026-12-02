@@ -11,3 +11,4 @@ export {
   hashWorldEditTimeline,
   replayWorldEditEpisode, type WorldEditEpisodeRecorder, type WorldEditReplaySimulation,
 } from './world-edit-episode.ts';
+export { createStoredWorldEpisodeRecorder, replayStoredWorldEpisode, type StoredWorldEpisodeRecorder } from './stored-world-episode.ts';

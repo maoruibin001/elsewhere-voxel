@@ -110,3 +110,11 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 装配方可用该基线初始化权威世界和录制前已有的检查点集合。返回的 slot 与 writerEpoch 只提供来源标识；重开会分配新的 writerEpoch，世界语义摘要排除它们。立即撤销恢复的历史日志与其他持久库不在这个读回范围内；回放仍应用已持久效果。
 
 严格 TypeScript、91 项 Node、1 项 Vitest 和模块边界检查通过。[C-idb-store](../../perf/scenarios/C-idb-store.ts) 增加 v1 迁移读回、并发入队读写、v2 重开后完整检查点、事务中止和 writer 失效断言。固定候选的实际 CPU Chrome 回执路径为本工作树 `test-results/C-authoritative-replay-base/readback.json`。
+
+## 存档世界日志适配器
+
+`createStoredWorldEpisodeRecorder(metadata, base)` 收取一次已校验的权威存档读回，校验 seed 与初始版本。它在持久确认后接收 `recordCommit` 或 `recordCheckpoint`，保留同逻辑 tick 的完整顺序，忽略存档重复回执和末 tick 之后的确认。保存检查点要求与当时的持久版本完全相符，并复制该版本的世界。区间投影在同 tick 取最后一次持久结果，`finish(playerInput)` 封存后再计算 SHA-256 并返回 Blob。旧有检查点和后续保存的检查点都按稳定名称键序投影。[契约](../../src/contracts/stored-world-episode.ts) · [Kernel API](../../src/kernel/stored-world-episode.ts)
+
+`replayStoredWorldEpisode(blob)` 核验 `{world, checkpoints}`，其中 `world` 包含存档已有的撤销数据。适配器按已持久效果推进，逐 tick 对齐输入并暴露首个权威摘要分歧。当前 head 的检查点指针、logTail、slot 与 writerEpoch 属于此投影之外的存档元数据，立即撤销恢复的事务历史也单独保留。玩家运动、Rapier 位姿、暂存 scene 和绘制像素需要各自的确定性回放和比对。
+
+严格 TypeScript、95 项 Node、1 项 Vitest 和模块边界检查通过。[适配器测试](../../src/kernel/stored-world-episode.test.ts) 覆盖两个旧检查点、同 tick 的两次持久编辑和中间检查点、重复回执、末帧之后确认及首个分歧 tick。在单次 Node CPU 合成运行中，36,000 个输入 tick 加初态展开 36,001 条哈希，归档为 5,342,922 字节，封存 285.6 ms，权威验证 1,708.7 ms。此次没有 GPU 或模型请求。普通入口录制、实际十分钟事务轨迹和完整物理仍等待 H 的合流验收。
