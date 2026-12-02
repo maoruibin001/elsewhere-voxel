@@ -1,0 +1,29 @@
+{
+  "candidate": "9f5161a",
+  "scope": "Offline synthetic fixture without renderer or physics",
+  "seed": 762,
+  "tickRateHz": 60,
+  "endTick": 36000,
+  "inputCount": 180,
+  "inputPattern": {
+    "firstTick": 1,
+    "tickInterval": 200,
+    "firstValue": 1,
+    "increment": 1
+  },
+  "initialState": {
+    "sum": 0,
+    "counter": 0
+  },
+  "step": "For each input, add input × (1 + nextUint32() % 29) to sum. On multiples of 11, increment counter.",
+  "runs": 2,
+  "auditedHashes": 36001,
+  "tickHashDifferences": 0,
+  "initialHash": "f06591ae68d6e53f4724adbc9d01104d923b02c45bed2da080ddaa56b85fd183",
+  "finalHash": "456f26c88baea532ab05f0f6eb116e5179453c39437d98ea75859f0237930017",
+  "streamSha256": "891d8eba6f5b2c0e58e1268656e534db4ed01de9c55eae0de198a56c7f98a653",
+  "elapsedSamplesMs": [
+    590.092542,
+    580.3097920000001
+  ]
+}
