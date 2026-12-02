@@ -13,6 +13,10 @@ const checkpointPanel = $('checkpoint-panel');
 const checkpointName = $('checkpoint-name');
 const checkpointTarget = $('checkpoint-target');
 const checkpointStatus = $('checkpoint-status');
+const recipePanel = $('recipe-panel');
+const recipeTarget = $('recipe-target');
+const recipeName = $('recipe-name');
+const recipeStatus = $('recipe-status');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -29,6 +33,8 @@ let latestFrame = null;
 let modelStatusVersion = 0;
 let moduleRuntime;
 let playerInput;
+let recipeRegistry;
+let recipes = [];
 let lastFrameTime;
 let running = true;
 
@@ -70,7 +76,7 @@ function refresh() {
   window.elsewhereObservation = Object.freeze({
     engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
     modelingGitlink: '77f74892193cbf5fc4f57b839b5450b6a0fb60bb',
-    revision: state.revision, house, count: state.houses.length, floor, player: scene.position(),
+    revision: state.revision, house, houses: state.houses, count: state.houses.length, floor, player: scene.position(),
     receipt: lastReceipt, frame: latestFrame,
     runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
     inputTick: moduleRuntime?.simTick ?? null,
@@ -86,6 +92,12 @@ function controls() {
   checkpointPanel.hidden = !store?.saveCheckpoint;
   $('checkpoint-save').disabled = !store || changing;
   $('checkpoint-restore').disabled = !store || changing || !checkpointTarget.value;
+  recipePanel.hidden = !recipeRegistry;
+  const recipe = recipes[recipeTarget.selectedIndex];
+  $('recipe-save').disabled = !recipeRegistry || !store?.state.lastHouseId || changing;
+  $('recipe-copy').disabled = !recipe || changing;
+  $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || changing;
+  $('recipe-place').disabled = !recipe || !store || changing;
 }
 
 function outcome(command, state, receipt) {
@@ -261,6 +273,81 @@ $('checkpoint-restore').addEventListener('click', async () => {
   }
 });
 
+async function loadRecipes(selected = recipeTarget.value) {
+  recipes = await recipeRegistry.list();
+  recipeTarget.replaceChildren(...recipes.map(({ name, revision }) => {
+    return new Option(name + ' · 第 ' + revision + ' 版', name, false, name === selected);
+  }));
+  controls();
+}
+
+function runRecipeAction(action) {
+  return async () => {
+    if (changing || !store || !recipeRegistry) return;
+    setChanging(true);
+    try {
+      await action(recipes[recipeTarget.selectedIndex]);
+    } catch {
+      recipeStatus.textContent = '暂时无法读取或写入配方。';
+    } finally {
+      if (running) setChanging(false);
+    }
+  };
+}
+
+async function showRecipeWrite(result, message) {
+  if (!result.ok) {
+    recipeStatus.textContent = result.message;
+    return;
+  }
+  await loadRecipes(result.recipe.name);
+  recipeName.value = '';
+  recipeStatus.textContent = message + '「' + result.recipe.name + '」第 ' + result.recipe.revision + ' 版。';
+}
+
+function currentAppearance() {
+  const state = store.state;
+  const house = state.houses.find(current => current.id === state.lastHouseId);
+  return { floors: house.floors, doorColor: house.doorColor };
+}
+
+$('recipe-save').addEventListener('click', runRecipeAction(async () => {
+  await showRecipeWrite(await recipeRegistry.save(recipeName.value, currentAppearance(), 0), '已保存');
+}));
+$('recipe-publish').addEventListener('click', runRecipeAction(async selected => {
+  await showRecipeWrite(await recipeRegistry.save(selected.name, currentAppearance(), selected.revision), '已发布');
+}));
+$('recipe-copy').addEventListener('click', runRecipeAction(async selected => {
+  await showRecipeWrite(await recipeRegistry.copy(selected, recipeName.value), '已复制');
+}));
+$('recipe-place').addEventListener('click', runRecipeAction(async selected => {
+  const recipe = await recipeRegistry.read(selected);
+  if (!running) return;
+  if (!recipe) {
+    recipeStatus.textContent = '所选配方版本已无法读取。';
+    return;
+  }
+  const before = store.state;
+  const plan = planWorldCommand(before, { type: 'build', appearance: recipe.appearance }, {
+    anchor: scene.buildAnchor(), player: scene.position(), houseGeometry: geometry,
+  });
+  if (!plan.ok) {
+    recipeStatus.textContent = plan.message;
+    return;
+  }
+  const committed = await commitWorldPlan(before, plan, {
+    requestId: crypto.randomUUID(), origin: 'recipe',
+    fingerprint: JSON.stringify({ type: 'build-recipe', name: recipe.name, recipeRevision: recipe.revision, worldRevision: before.revision }),
+  });
+  recipeStatus.textContent = committed ? '已放置「' + recipe.name + '」第 ' + recipe.revision + ' 版。' : '放置未完成。';
+  if (committed) canvas.focus();
+}));
+recipeTarget.addEventListener('change', controls);
+recipePanel.addEventListener('toggle', () => {
+  if (!recipePanel.open || !recipeRegistry) return;
+  void loadRecipes().catch(() => { recipeStatus.textContent = '暂时无法读取配方。'; });
+});
+
 commandRoute.addEventListener('change', async () => {
   const version = ++modelStatusVersion;
   modelStatus.hidden = commandRoute.value !== 'codex';
@@ -392,14 +479,16 @@ try {
     store = await openWorldStore(options);
   } else {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
-    const [{ startGameModules }, { StoreService }, { PlayerInputService }] = await Promise.all([
+    const [{ startGameModules }, { StoreService }, { PlayerInputService }, { RecipeRegistry }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
+      import('./src/contracts/services/content.js'),
     ]);
     moduleRuntime = await startGameModules();
     store = await moduleRuntime.read(StoreService).openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
+    recipeRegistry = moduleRuntime.read(RecipeRegistry);
     playerInput.bindMotion({
       move: pressed => scene?.move(pressed) ?? false,
       turn: (dx, dy) => scene?.turn(dx, dy),

@@ -59,6 +59,20 @@
         </div>
         <output id="checkpoint-status" aria-live="polite"></output>
       </details>
+      <details id="recipe-panel" hidden>
+        <summary>小屋配方</summary>
+        <div class="recipe-controls">
+          <label for="recipe-name">配方名称</label>
+          <input id="recipe-name" maxlength="40" autocomplete="off">
+          <button id="recipe-save" type="button">保存当前小屋</button>
+          <label for="recipe-target">已保存的配方</label>
+          <select id="recipe-target"></select>
+          <button id="recipe-place" type="button">放置小屋</button>
+          <button id="recipe-copy" type="button">复制为新配方</button>
+          <button id="recipe-publish" type="button">发布新版本</button>
+        </div>
+        <output id="recipe-status" aria-live="polite"></output>
+      </details>
       <button class="voice" id="microphone" type="button" disabled>开始说话</button>
       <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
     </aside>
