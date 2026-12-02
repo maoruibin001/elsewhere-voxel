@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { LggCompileContext, LggCompiler } from '../contracts/services/content.ts';
+import type { LggCompileContext, LggCompiledModuleRange, LggCompiler } from '../contracts/services/content.ts';
 import type { ModelStructureResult } from '../contracts/services/planner.ts';
 import { StoredStructureService } from '../contracts/services/stored-structures.ts';
 import type { BrowserWorldState, StoredStructureFill } from '../contracts/services/world.ts';
@@ -65,6 +65,7 @@ test('normal placement translates plan, module and opening once and preserves th
     proceed();
     const result = await pending;
     assert.ok(result.ok);
+    assert.equal(Object.hasOwn(result, 'preview'), false);
     assert.deepEqual(result.receipt, { type: 'build-structure', revision: 8, structureId: 'structure-8' });
     assert.deepEqual(result.nextState.structureState?.structures[0]?.ops[0]?.aabb, {
       min: [-1, 0, -3], max: [0, 3, -1],
@@ -157,4 +158,92 @@ test('legacy, house-only, and geometrically identical edits skip layer admission
   assert.ok(!stale.ok && stale.reason === 'CONFLICT');
   const sameRevision = storedStructures.prepareLayer({ ...base, revision: recolored.revision }, recolored);
   assert.ok(!sameRevision.ok && sameRevision.reason === 'CONFLICT');
+});
+
+
+const assembledBounds = { min: [0, 0, 0], max: [4, 4, 4] } as const satisfies Aabb;
+const insetBounds = { min: [1, 1, 1], max: [2, 2, 2] } as const satisfies Aabb;
+const slotted: ModelStructureResult = {
+  kind: 'structure',
+  plan: {
+    planId: 'inset',
+    bounds: assembledBounds,
+    modules: [
+      { moduleId: 'insert', bounds: insetBounds, dependsOn: ['shell'] },
+      { moduleId: 'shell', bounds: assembledBounds, dependsOn: [] },
+    ],
+  },
+  modules: [
+    { moduleId: 'insert', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } },
+    { moduleId: 'shell', revision: 1, description: {
+      kind: 'grid-box-v1', materialId: 'stone', cutout: { min: [1, 1, 1], max: [3, 3, 3] },
+    } },
+  ],
+};
+
+test('uses same-compile ranges to preserve per-module geometry and returns detached immutable local boxes', async () => {
+  const firstMin: [number, number, number] = [-3, 0, 2];
+  const emitted = [
+    solid({ min: firstMin, max: [-2, 4, 6] }),
+    solid({ min: [-2, 1, 3], max: [-1, 2, 4] }),
+  ];
+  const ranges = [
+    { moduleId: 'shell', firstOp: 0, opCount: 1 },
+    { moduleId: 'insert', firstOp: 1, opCount: 1 },
+  ];
+  let compiles = 0;
+  const compiler: LggCompiler = {
+    async compile(_plan, _modules, context) {
+      compiles++;
+      return { ...fromOps(context, ...emitted), moduleRanges: ranges };
+    },
+  };
+  const result = await storedStructures.placeModelStructure(initial, slotted, { x: -0.76, z: 0.53 }, {
+    compiler, allowedMaterials: new Set(['stone']), playerBoundsMeters: outsidePlayer,
+  });
+
+  assert.ok(result.ok && result.preview);
+  assert.equal(compiles, 1);
+  assert.deepEqual(result.preview.anchorMeters, [-0.75, 0, 0.5]);
+  assert.deepEqual(result.preview.plan, slotted.plan);
+  assert.deepEqual(result.preview.modules, [
+    { moduleId: 'insert', occupiedLocalCells: [insetBounds] },
+    { moduleId: 'shell', occupiedLocalCells: [{ min: [0, 0, 0], max: [1, 4, 4] }] },
+  ]);
+  assert.ok(Object.isFrozen(result.preview));
+  assert.ok(Object.isFrozen(result.preview.anchorMeters));
+  assert.ok(Object.isFrozen(result.preview.plan.modules[0]?.dependsOn));
+  assert.ok(Object.isFrozen(result.preview.modules[0]?.occupiedLocalCells[0]?.min));
+
+  firstMin[0] = 999;
+  ranges[0]!.moduleId = 'altered';
+  assert.equal(result.nextState.structureState?.structures[0]?.ops[0]?.aabb.min[0], -3);
+  assert.equal(result.preview.modules[1]?.moduleId, 'shell');
+  assert.equal(result.preview.modules[1]?.occupiedLocalCells[0]?.min[0], 0);
+});
+
+test('rejects mispartitioned or overlapping compiled boxes without producing a durable plan', async () => {
+  const shell = solid({ min: [0, 0, 0], max: [1, 4, 4] });
+  const insert = solid(insetBounds);
+  const valid = [
+    { moduleId: 'shell', firstOp: 0, opCount: 1 },
+    { moduleId: 'insert', firstOp: 1, opCount: 1 },
+  ] as const satisfies readonly LggCompiledModuleRange[];
+  const candidates = [
+    { ops: [shell, insert], ranges: [] },
+    { ops: [shell, insert], ranges: [{ ...valid[0], firstOp: 1 }, valid[1]] },
+    { ops: [shell, insert], ranges: [{ ...valid[0], moduleId: 'insert' }, valid[1]] },
+    { ops: [shell, insert], ranges: [{ ...valid[0], opCount: 2 }, valid[1]] },
+    { ops: [shell, insert, insert], ranges: valid },
+    { ops: [shell, { ...insert, aabb: { min: [1, 0, 1], max: [2, 2, 2] } }], ranges: valid },
+    { ops: [solid(assembledBounds), insert], ranges: valid },
+  ] satisfies readonly { ops: readonly StoredStructureFill[]; ranges: readonly LggCompiledModuleRange[] }[];
+
+  for (const { ops, ranges } of candidates) {
+    const result = await storedStructures.placeModelStructure(initial, slotted, { x: 0, z: 0 }, {
+      compiler: { async compile(_plan, _modules, context) { return { ...fromOps(context, ...ops), moduleRanges: ranges }; } },
+      allowedMaterials: new Set(['stone']), playerBoundsMeters: outsidePlayer,
+    });
+    assert.ok(!result.ok && result.reason === 'INVALID_INPUT');
+  }
 });

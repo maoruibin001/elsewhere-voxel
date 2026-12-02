@@ -60,15 +60,17 @@ export interface ModelPlanStatus {
 
 export interface ModelPlanOptions {
   /** Allows structure results alongside the existing command and clarification results. */
-  readonly accepts: 'structure-v1';
+  readonly accepts?: 'structure-v1';
+  /** Cancels this caller's pending response read. It stays local to the client. */
+  readonly signal?: AbortSignal;
 }
 
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
   /**
-   * Produces a validated wire proposal or clarification. With no options, the
-   * caller accepts legacy results. The host compiles opted-in structures and
-   * admits world writes through its transaction path.
+   * Produces a validated wire proposal or clarification. Omit accepts for the
+   * legacy result set. Caller cancellation returns MODEL_PLAN_CANCELLED with the
+   * request ID. The world transaction path owns already admitted writes.
    */
   plan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse>;
 }
