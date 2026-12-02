@@ -380,18 +380,12 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return true;
   }
 
-  function presentScene() {
-    if (renderError) return null;
+  function presentMotion() {
+    if (pending || renderError) return;
     updateCamera();
     propagateTransforms(world).unwrap();
     const frame = renderer.draw({ source });
-    if (frame.ok) return frame.value.frameId;
-    if (frame.error.code === 'frame-submit-rejected') return null;
-    throw frame.error;
-  }
-
-  function presentMotion() {
-    if (!pending) presentScene();
+    if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
   }
 
   const captureScene = {
@@ -417,9 +411,9 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     renderCommitted,
     move,
     presentMotion,
-    presentConstruction() {
+    async presentConstruction() {
       if (renderError) throw new Error(renderError);
-      return presentScene();
+      return drawScene(renderer);
     },
     position,
     readPlayerKinematics,

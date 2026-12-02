@@ -193,7 +193,7 @@ function openConstruction(plan, anchor) {
     let confirmCoarse;
     const firstDraw = new Promise(resolve => { confirmCoarse = resolve; });
     const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse,
-      dirty: true, drawnPhase: undefined, error: undefined };
+      dirty: true, drawnPhase: undefined, paint: undefined, error: undefined };
     constructionControls.hidden = false;
     constructionSkip.disabled = false;
     constructionCancel.disabled = false;
@@ -218,25 +218,30 @@ function closeConstruction(construction) {
 
 function drawConstruction() {
   const construction = activeConstruction;
-  if (!construction) return;
+  if (!construction || construction.paint || construction.error) return;
+  function fail(error) {
+    construction.error = error;
+    construction.confirmCoarse(false);
+    construction.handle.requestCancel();
+  }
   try {
     if (construction.lease.sync()) construction.dirty = true;
     const { phase } = construction.handle;
     if (phase === 'cancelled') construction.confirmCoarse(false);
-    if (!construction.dirty || scene.presentConstruction() === null) return;
+    if (!construction.dirty) return;
     construction.dirty = false;
-    if (construction.drawnPhase === phase) return;
-    construction.drawnPhase = phase;
-    if (phase === 'preview') {
-      construction.confirmCoarse(true);
-      constructionStatus.textContent = '施工范围已显示。';
-    }
-    else if (phase === 'building') constructionStatus.textContent = '正在逐段施工。';
-    else if (phase === 'completed') constructionStatus.textContent = '正在保存结构。';
+    construction.paint = scene.presentConstruction().then(frame => {
+      if (activeConstruction !== construction || construction.drawnPhase === phase) return;
+      construction.drawnPhase = phase;
+      if (phase === 'preview') {
+        if (!frame.editorAssistance) throw new Error('施工范围未出现在绘制回执。');
+        construction.confirmCoarse(true);
+        constructionStatus.textContent = '施工范围已显示。';
+      } else if (phase === 'building') constructionStatus.textContent = '正在逐段施工。';
+      else if (phase === 'completed') constructionStatus.textContent = '正在保存结构。';
+    }).catch(fail).finally(() => { construction.paint = undefined; });
   } catch (error) {
-    construction.error = error;
-    construction.confirmCoarse(false);
-    construction.handle.requestCancel();
+    fail(error);
   }
 }
 
@@ -388,6 +393,7 @@ async function submit(text, origin) {
     if (running) message('error', error.message);
   } finally {
     try {
+      if (construction?.paint) await construction.paint;
       if (closeConstruction(construction) && running && scene) {
         latestFrame = await scene.renderCommitted();
         refresh();
