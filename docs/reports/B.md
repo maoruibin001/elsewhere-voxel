@@ -5,7 +5,7 @@
 ## 交付
 
 - `npm ci` 从任务指定的本机固定 `file:` 归档安装 ForgeaX。启动前使用归档 SHA-256、安装版本、npm lock SHA-512 和关键运行时字节校验。Engine 为 `aca315b7e93a50ce3266c2432e82171bde1073e0`，Modeling gitlink 为 `77f74892193cbf5fc4f57b839b5450b6a0fb60bb`。归档 SHA-256 为 `070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b`。
-- `npm run build` 运行 strict TypeScript 检查，再使用 esbuild 产出浏览器 ESM。stage 根据 SDK 内各 package 的 exports 生成 import map。锁定包的 `buildEngineShaderTemplateManifest({ hdrpSsao: true })` 从所附 shader 源生成 `shaders/manifest.json`。在两处独立目录生成的摘要一致，为 `b0c9e2acaa390f7b52735d08c44175e063e2aad4d1ae8f3d264a93cb5ab395e0`。
+- `npm run build` 运行 strict TypeScript 检查，再使用 esbuild 产出浏览器 ESM。stage 根据 SDK 内各 package 的 exports 生成 import map。锁定包的 `buildEngineShaderTemplateManifest({ hdrpSsao: true })` 从所附 shader 源生成 `shaders/manifest.json`。干净 npm 克隆生成并由 Chrome 读回的摘要为 `2802a1acd43f73c0b3926bb5041eb0fa99018c307a7817c0ab9995a99152b0ec`。Builder 将 `ray-screen-probe-atlas.wgsl` 的绝对安装路径用作一项 program 标识，所以跨目录发布的完整 JSON 摘要可能不同；以每次候选清单记录的实际发布字节复核。
 - `npm run dev` 组装后只监听 `127.0.0.1`，端口默认 29341，可通过 `EW_PROBE_PORT` 指定。根 `/` 保留现有游戏入口。空场景入口为 `/runtime/empty.html`，只读结果位于 `#probe-readback`。`python3 runtime/stage.py --sdk <固定归档>` 复用同一组装路径。原 `launch.py` 和 legacy CI 三参数路径继续可用，历史语音资源安装仍属原启动路径。
 - `runtime/bootstrap.ts` 的 `createAppContext(canvas)` 提供同 realm 的 World、资产注册表、Renderer 和 Rapier；注册 `onFixedUpdate` 的系统可由调用方按 1/60 s 调用 `stepFixed`。签名已与 C 对接，可在 H 接线时加契约的类型级约束。现有根游戏继续走自己的装配和时钟。
 - `npm test` 运行 Node 测试及 Vitest 的 `*.vitest.test.ts`。H 可从 `npm run build` 的最后一行取得 stage 路径，再执行 `npm run test:browser -- --stage <路径> --out <目录>`。stage 的 `candidate-manifest.json` 记录锁、CLI、引擎、JS、WASM、shader 和 Pack 字节身份。
@@ -19,7 +19,7 @@
 | WebGPU 空场景 | 桌面 Chrome 158.0.8127.89，Apple M2 Pro，1280×720。预热 60 帧，采集 240 个连续 `requestAnimationFrame` 间隔，每次等待对应真实 WebGPU receipt 完成。119.98 FPS，p50 8.3 ms，p95 9.1 ms，p99 9.2 ms。FixedUpdate 顺序 1–300 | [截图](../../runtime/evidence/w0/empty-webgpu.png) · [原始帧时](../../runtime/evidence/w0/readback.json) |
 | 根入口兼容 | 同源码的本地工作树候选从 Chrome 的文本框建屋，走过门洞、加层并登楼、尝试危险撤销、安全撤销，正常关闭 Chrome 后重开并改同一原件门框。9 步完成，页面错误 0。建屋提交至已保存可见帧单样本 147 ms | [根入口轨迹](../../runtime/evidence/w0/legacy-text-journey.json) |
 
-根入口兼容回归来自同一提交的初次 stage。工作树另有未跟踪文件，此项用来检查已有用户路径。空场景证据来自干净 clone。根入口单样本未计算百分位。空场景 FPS 只覆盖 W0 基础场景，游戏负载与长时性能由 H 后续签收。
+根入口兼容回归来自同一提交的初次 stage。工作树另有未跟踪文件，此项用来检查已有用户路径。空场景证据来自干净 npm clone。其首个 ready 帧耗时 936.7 ms，为单次冷启动观测。根入口单样本未计算百分位。空场景 FPS 只覆盖 W0 基础场景，游戏负载与长时性能由 H 后续签收。
 
 ## Modeling 与浏览器身份
 
