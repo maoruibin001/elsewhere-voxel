@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["game.ts", "src/**/*.ts", "runtime/**/*.ts", "tools/**/*.ts", "server/**/*.ts"]
+  "include": ["game.ts", "src/**/*.ts", "runtime/**/*.ts", "tools/**/*.ts", "server/**/*.ts", "perf/**/*.ts", "browser-acceptance*.ts"]
 }
