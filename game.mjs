@@ -476,7 +476,7 @@ fullCaptureStart.addEventListener('click', async () => {
     await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
     if (!running || preparation.cancelled) return;
     const session = await openRawEpisode({
-      ...plan, idMap, frameCount: fullCaptureFrameCount, startTick: () => moduleRuntime.simTick,
+      ...plan, idMap, frameCount: fullCaptureFrameCount, liveBurst: true, startTick: () => moduleRuntime.simTick,
       onProgress(progress) {
         trace.push({ event: 'raw-' + progress.stage, ...progress, atMs: performance.now() });
       },

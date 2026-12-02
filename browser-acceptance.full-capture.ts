@@ -8,7 +8,10 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, type Page } from 'playwright';
 
-type CaptureProgress = { stage?: string; simTick: number; gpuPending: number; pending: number; bytes?: number; atMs: number };
+type CaptureProgress = {
+  stage?: string; simTick: number; gpuPending: number; pending: number; bytes?: number;
+  bufferedBytes: number; archiveBytes: number; atMs: number;
+};
 type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureProgress[] };
 
 const [stageArg, outArg] = process.argv.slice(2);
@@ -62,7 +65,8 @@ try {
   for (const phase of ['gpu-settled', 'write-start', 'write-settled']) {
     assert.deepEqual(progress.filter(row => row.stage === phase).map(row => row.simTick).sort((a, b) => a - b), ticks);
   }
-  assert.ok(progress.every(row => row.gpuPending >= 0 && row.gpuPending <= 2 && row.pending >= 0 && row.pending <= 4));
+  assert.ok(progress.every(row => row.gpuPending >= 0 && row.gpuPending <= 2 && row.pending >= 0 && row.pending <= 8));
+  assert.ok(progress.every(row => row.bufferedBytes >= 0 && row.bufferedBytes <= row.archiveBytes && row.archiveBytes <= 256 * 1024 ** 2));
   assert.ok(progress.filter(row => row.stage === 'write-settled').every(row => (row.bytes ?? 0) >= 1280 * 720 * 32));
   const download = page.waitForEvent('download', { timeout: 12_000 });
   await page.getByRole('link', { name: '下载八通道原始记录', exact: true }).click();
