@@ -48,6 +48,7 @@ let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
 let moduleRuntime;
+let localCommandRouter;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -206,7 +207,7 @@ async function submit(text, origin) {
       if (running) setChanging(false);
     }
   } else {
-    command = interpret(input);
+    command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
   if (!command) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
@@ -813,12 +814,13 @@ try {
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
-      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
+      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }, { RouterService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
       import('./src/contracts/services/content.js'),
       import('./src/contracts/services/capture.js'),
+      import('./src/contracts/services/router.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -847,6 +849,7 @@ try {
       }
     });
     storeService = moduleRuntime.read(StoreService);
+    localCommandRouter = moduleRuntime.read(RouterService);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
