@@ -1,0 +1,11 @@
+{
+  "gameSha": "19e85f9e8665679920128dbfb89363ab96312535",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "nodeVersion": "v24.14.1",
+  "chrome": "158.0.8127.108",
+  "browserBackend": "Chrome, GPU disabled, isolated C/E3 DOM fixture",
+  "queryDigest": "8b554ad666de57d2a17aa01dec5b296dd6047b84a43ca2fddadb975a24983769",
+  "worldDigest": "f88f1b9bbdbfa2cf4afb9274887876c61d81a2eb95d72daac06376c5e58843b4",
+  "stageManifest": "test-results/E3/qs02/candidate-manifest.json"
+}
