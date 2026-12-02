@@ -6,3 +6,8 @@ export {
 export { hashWorldState, replayInputLog, type ReplayLog, type ReplaySimulation } from './replay.ts';
 export { createSeededRandom, type SeededRandom } from './seeded-random.ts';
 export type { TickHash } from '../contracts/replay.ts';
+export {
+  createWorldEditEpisodeRecorder, decodeWorldEditEpisode, encodeWorldEditEpisode, hashWorldEditProjection,
+  hashWorldEditTimeline,
+  replayWorldEditEpisode, type WorldEditEpisodeRecorder, type WorldEditReplaySimulation,
+} from './world-edit-episode.ts';

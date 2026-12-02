@@ -8,3 +8,4 @@ export * from './kernel.ts';
 export type * from './replay.ts';
 export type * from './workers.ts';
 export type * from './world.ts';
+export type * from './world-edit-episode.ts';
