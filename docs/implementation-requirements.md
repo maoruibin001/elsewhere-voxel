@@ -1,6 +1,13 @@
 # Elsewhere 体素版 · 实现方案与需求文档
 
-2026-12-02 · v0.4 · 依据 [architecture-and-agent-brief.md](architecture-and-agent-brief.md)，以及 elsewhere-ue `docs/forgeax-migration/` 的 01（91 项能力清单）、03（体素重制与言出法随方案）、06（接口契约）。基线 `ffdb8ba`、Engine `aca315b7e93a`、Modeling `77f74892193c`。本文是方案评审稿，不涉及代码实施。
+2026-12-02 · v0.5 · 依据 [architecture-and-agent-brief.md](architecture-and-agent-brief.md)，以及 elsewhere-ue `docs/forgeax-migration/` 的 01（91 项能力清单）、03（体素重制与言出法随方案）、06（接口契约）。基线 `ffdb8ba`、Engine `aca315b7e93a`、Modeling `77f74892193c`。本文是方案评审稿，不涉及代码实施。
+
+**v0.5 相对 v0.4 的变化（架构与性能）**
+
+1. **模块化架构成为一等需求。** 新增 `docs/dispatch/ARCHITECTURE.md` 作为架构与性能的权威规范，与本文冲突时以它为准。要点见新增的 §5.6。
+2. **新增玩法只加文件，不改核心。** `Intent`、`WorldOp`、事件改为可声明合并扩展；配方、材质、行为、规则、环境预设、关卡都走注册表。
+3. **性能写进设计约束和门禁。** 大编辑用压缩形式、热路径零分配、脏集合驱动、重活进 Worker、每系统有毫秒预算；每单交付性能场景，`npm run perf` 超线不能合入（§3.3）。
+4. **模块入口改为导出 `ModuleDef`**，取代 `install(app)`；依赖只经服务 token。
 
 **v0.4 相对 v0.3 的变化**
 
@@ -182,6 +189,19 @@
 
 ---
 
+### 3.3 性能架构与门禁（v0.5 新增）
+
+速度线（§3.1）靠设计手段达成，也靠门禁守住：
+
+1. **数据形状**：批量编辑用盒、游程、整块压缩数据，不用逐格对象（`CellEdit[]` 只限 ≤ 64 格）；`ChunkDiff` 带脏盒加压缩数据；LGG 编译器输出盒与游程。
+2. **热路径零分配**：固定步和渲染帧内不得出现 JSON、字符串拼接、新闭包、`Array.from`、展开运算符；日志写环形缓冲。
+3. **脏集合驱动**：只处理 `WorldCommitted.chunkDiffs` 命中的区块，禁止每帧或每步全场扫描；查询走空间索引。
+4. **线程与预算**：网格化、碰撞合并、LGG 编译、采集编码、存档序列化放 Worker（可转移缓冲）；接纳每帧 ≤ 4 ms；固定步单步总预算 ≤ 6 ms；每个系统声明 `budgetMs`，超出记入遥测。
+5. **缓存有上限**：区块网格、碰撞体、纹理用 LRU，远区块降级或驱逐。
+6. **渲染与物理**：一个区块一种材质一个 draw，视锥剔除，远处合并网格；碰撞体按区块合并成 box，休眠体不更新，CCD 只给快速物体；shader 与管线启动时预热。
+7. **追赶上限**：每帧最多追赶 5 个固定步，超出丢弃并记 `dropped_steps`，不出现死亡螺旋。
+8. **门禁**：预算写入 `perf/budgets.json`；每单提交至少一个性能场景 `perf/scenarios/<单号>-*.ts`；`npm run perf` 在真实 Chrome 中对照预算，超线失败；H 合流时性能回退超过预算 10% 的合并退回。
+
 ## 4. 必要元素需求（物理 · 光影 · 交互）
 
 ### 4.1 物理（PH）
@@ -327,6 +347,25 @@ interface CommandReceipt {
 | `src/capture/*`、`tools/batch/*` | 录制、重放、多通道、导出、批量 | I |
 | `acceptance/parity/*`、`tools/parity/*` | 原版基线、成对截图、读回比对、报告页 | O / H |
 | `runtime/*`、`launch.py` | tgz stage、候选清单 | B |
+| `src/kernel/*`、`src/contracts/services/*`、`perf/budgets.json` | 模块宿主、服务、注册表、调度、遥测、Worker 池、预算 | C |
+| `tools/build/{check-boundaries,new-module}.ts`、`perf/runner/*` | 边界检查、模块脚手架、性能框架 | B |
+| `perf/scenarios/<单号>-*.ts` | 各单的性能场景 | 各单 |
+
+### 5.6 模块化架构（v0.5 新增，详见 ARCHITECTURE.md）
+
+**分层**：L0 契约（纯类型）→ L1 内核（模块宿主、服务、注册表、事件、调度、固定步、遥测、Worker 池，C 单）→ L2 功能模块 → L3 关卡与界面 → L4 装配（`game.ts` 只是模块清单）。模块只能 import 契约和内核，禁止 import 其他模块；跨模块能力一律走服务 token。
+
+**模块**：每个目录的 `index.ts` 导出一个 `ModuleDef { id, requires, provides, capabilities, deterministic, install }`。内核按依赖拓扑排序，缺依赖、环依赖、重复提供在启动时报错；并列时按 `id` 字典序。任一模块可从清单摘除，其余仍能启动。
+
+**服务**（接口在 `src/contracts/services/`）：`WorldService`、`CommandBus`、`StoreService`（C）；`MaterialRegistry`、`PrototypeRegistry`、`RecipeRegistry`、`LggCompiler`（D1）；`PhysicsService`、`PlayerService`、`CameraService`（D2）；`EnvironmentService`、`RenderService`（D3）；`RouterService`、`PresenterService`（E1）；`PlannerService`（E2）；`BehaviorService`、`RuleService`（J）；`FieldService`（F）；`LevelService`（W）；`CaptureService`（I）。写入只走 `CommandBus`。
+
+**扩展点**（注册表，重复注册抛错，`list()` 有序）：`IntentHandlers`、`OpAppliers`、`Prototypes`/`Recipes`、`Materials`、`BodyKinds`、`BehaviorKinds`/`RuleKinds`、`FieldKinds`、`EnvPresets`、`ParserRules`、`PlannerTools`、`Levels`、`CaptureChannels`、`UiPanels`。`Intent`、`WorldOp`、`Event` 用声明合并扩展，新玩法放在自己的 `types.ts`，不改 `src/contracts/`。
+
+**确定性调度**：固定步阶段为 `input → control → physics-pre → physics → behavior → sim → rules → growth → admit → post → record`，执行顺序 = (阶段, order, id)，与安装顺序无关。随机数只用 `ctx.rng(流名)`，每个模块一条独立播种流。
+
+**强制手段**：`tools/build/check-boundaries.ts` 检查 import 边界、确定性禁用 API、`@hot` 文件的热路径分配、每目录恰好一个 `ModuleDef`；`npm run new:module <id>` 生成模块骨架。
+
+**验收**：边界检查、测试、性能三项全绿才能合入 `integration`；M1 前由 H 演示「新增一种意图、一个配方、一个材质、一个环境预设、一个关卡，`git diff` 中不出现 `src/contracts/`、`src/kernel/`、`game.ts`」；同一日志在不同模块安装顺序下重放，逐 tick 哈希一致。
 
 ---
 
@@ -593,10 +632,14 @@ acceptance/parity/<AC-ID>/
 | H-7 | `dawn-node` 能在浏览器外跑同一场景 | GPU Chrome |
 | H-8 | Linux Chrome 的 WebGPU（Vulkan）可用，且画面与 macOS 一致 | macOS / Windows 机群 |
 | H-9 | 实时阴影加 60 FPS 在 1280×720 桌面基准上可达 | 降低阴影级联和分辨率，采集档离线补高质量阴影 |
+| H-11 | 内核的阶段调度加服务查找在热路径上开销可忽略（每步 < 0.2 ms） | 编译期把系统列表固化成数组，运行时不查表 |
+| H-12 | Worker 通信用可转移缓冲，往返 < 2 ms | 合并消息批量传输，或共享内存 |
 | H-10 | MIMI Codex 会话的首个 token 加 `plan` 调用能在 3 s 内到达 | 本地先按目录出粗框，模型只补模块；或换更快的模型路由（AI-04 面板） |
 
 **风险**：
 
+- 模块边界被绕过（偷偷 import 内部文件、旁路写世界）会让扩展性退化，所以用边界检查器自动拦截，而不是靠约定。
+- 性能回退不易被发现，所以每单交付性能场景，性能门禁与合流绑定。
 - 确定性晚加会导致返工，所以固定步放进 M1。
 - 开放规划可能超出单事务的物理候选上限：规划时按块数和格数限制，超限明确拒绝。
 - 模型服务条款不允许用输出训练，会让数据作废，见 D-29。

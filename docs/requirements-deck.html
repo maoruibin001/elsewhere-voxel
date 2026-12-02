@@ -254,11 +254,11 @@
 <header>
   <div class="brand">
     <b>Elsewhere 体素版</b>
-    <span>v0.4</span>
-    <span class="sub">实现方案与需求 · 缺口与处理</span>
+    <span>v0.5</span>
+    <span class="sub">实现方案与需求 · 架构 · 性能 · 缺口与处理</span>
   </div>
   <nav class="nav" aria-label="幻灯片导航">
-    <span class="count" id="count">01 / 17</span>
+    <span class="count" id="count">01 / 19</span>
     <button class="navbtn" id="prev" aria-label="上一页">↑</button>
     <button class="navbtn" id="next" aria-label="下一页">↓</button>
   </nav>
@@ -276,6 +276,7 @@
       <span class="chip">16 个工作单并行</span>
       <span class="chip">Engine aca315b7</span>
       <span class="chip">Modeling 77f7489</span>
+      <span class="chip hot">模块化 + 性能门禁</span>
       <span class="chip">M0–M5</span>
     </div>
     <div class="voxel-art" aria-hidden="true">
@@ -285,7 +286,7 @@
       <i></i><i></i><i></i><i class="mid"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="mid"></i><i></i><i></i><i></i>
       <i></i><i></i><i class="mid"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="mid"></i><i></i><i></i>
     </div>
-    <p class="note">来源：docs/implementation-requirements.md v0.4 · docs/dispatch/COMMON.md · docs/dispatch/ORDERS.md</p>
+    <p class="note">来源：docs/implementation-requirements.md v0.5 · docs/dispatch/COMMON.md · docs/dispatch/ORDERS.md</p>
   </section>
 
   <!-- 02 一页结论 -->
@@ -376,7 +377,7 @@
   <!-- 04 缺口 A：代码现状 -->
   <section class="slide" id="s4">
     <div class="eyebrow"><span class="no">04</span><span>缺口 · 代码现状</span></div>
-    <h2>基线 ffdb8ba 离目标最远的七处</h2>
+    <h2>基线 ffdb8ba 离目标最远的九处</h2>
     <p class="lead">这些是现状里会直接卡住 M1 的问题，每一处都对应到明确的处理方案和责任单。</p>
     <div class="scroll">
       <table>
@@ -388,6 +389,8 @@
           <tr><td>移动跑在 rAF + 墙钟上，无法重放</td><td class="dim">FixedUpdate 成为唯一时钟，玩家、KCC、行为、生长、接纳全部进固定步；渲染只插值</td><td><span class="id">C · D2</span></td><td class="num">M1</td></tr>
           <tr><td>解析只有几条正则</td><td class="dim">三级分流：本地完整命中直接执行；目录命中先出粗框；开放描述交模型。配方目录走热路径</td><td><span class="id">E1 · E2</span></td><td class="num">M1–M2</td></tr>
           <tr><td>没有光影预设、动态物体、施工演出</td><td class="dim">太阳阴影/天空/雾进 M1；Rapier 动态体与施工生长轨进 M1；环境预设事务进 M2</td><td><span class="id">D3 · D2 · E1</span></td><td class="num">M1–M2</td></tr>
+          <tr><td>接线只有 engine、logger 和 onFixedUpdate；Intent 与 WorldOp 是封闭联合类型</td><td class="dim">C 单 24 小时内落地 src/kernel 与契约 v1：ModuleDef、服务 token、注册表、声明合并扩展；其余单先对着签名写接口</td><td><span class="id">C · B</span></td><td class="num">M0</td></tr>
+          <tr><td>编辑是逐格对象，没有预算、遥测和性能门禁</td><td class="dim">压缩 op 与压缩 ChunkDiff；系统预算与遥测；perf/budgets.json 加 npm run perf；每单交付性能场景</td><td><span class="id">C · B · 各单</span></td><td class="num">M0–M1</td></tr>
           <tr><td>语音代码 voice.mjs</td><td class="dim">本次不做；CommandRouter 保留 <span class="mono">ui.voice</span> 来源，以后可接入</td><td><span class="id">—</span></td><td class="num">不做</td></tr>
         </tbody>
       </table>
@@ -398,8 +401,8 @@
   <!-- 05 缺口 B：待证假设 -->
   <section class="slide" id="s5">
     <div class="eyebrow"><span class="no">05</span><span>缺口 · 待证假设</span></div>
-    <h2>十个工程假设，每个都有退路</h2>
-    <p class="lead">这些不是已知 bug，而是方案成立的前提。H-1 到 H-10 全部在 M1–M2 内用真实 Chrome 验证，证伪就走右侧退路，不推倒重来。</p>
+    <h2>十二个工程假设，每个都有退路</h2>
+    <p class="lead">这些不是已知 bug，而是方案成立的前提。H-1 到 H-12 全部在 M1–M2 内用真实 Chrome 验证，证伪就走右侧退路，不推倒重来。</p>
     <div class="scroll">
       <table>
         <thead><tr><th>ID</th><th>假设</th><th>证伪后的退路</th></tr></thead>
@@ -413,6 +416,8 @@
           <tr><td class="id">H-7</td><td>dawn-node 能在浏览器外跑同一场景</td><td class="dim">GPU Chrome</td></tr>
           <tr><td class="id">H-8</td><td>Linux Chrome 的 WebGPU 可用且画面与 macOS 一致</td><td class="dim">macOS / Windows 机群</td></tr>
           <tr><td class="id">H-9</td><td>实时阴影 + 60 FPS 在 1280×720 可达</td><td class="dim">降级联和阴影分辨率，采集档离线补高质量阴影</td></tr>
+          <tr><td class="id">H-11</td><td>内核阶段调度与服务查找在热路径上开销可忽略（每步 &lt; 0.2 ms）</td><td class="dim">编译期固化系统列表成数组，运行时不查表</td></tr>
+          <tr><td class="id">H-12</td><td>Worker 用可转移缓冲，往返 &lt; 2 ms</td><td class="dim">批量合并消息，或共享内存</td></tr>
           <tr><td class="id">H-10</td><td>Codex 首 token 加 plan 调用 3 秒内到达</td><td class="dim">本地按目录先出粗框，模型只补模块；或换更快路由</td></tr>
         </tbody>
       </table>
@@ -517,9 +522,86 @@
     </div>
   </section>
 
+
+  <!-- A1 模块化架构 -->
+  <section class="slide" id="sA1">
+    <div class="eyebrow"><span class="no">09</span><span>模块化 · v0.5 新增</span></div>
+    <h2>新增玩法只加文件，不改核心</h2>
+    <p class="lead">不是把功能堆进同一个仓库，而是五层结构、服务通信、注册表扩展。每个模块都能单独摘掉，其余照常启动。</p>
+    <div class="flow">
+      <div class="frow"><div class="fbox"><b>L4 装配</b>game.ts 只是模块清单，不含逻辑 · H</div></div>
+      <div class="frow"><div class="fbox"><b>L3 关卡与界面</b>Arena · Robocraft · 旧 Web 关卡 · UI 面板，只消费服务</div></div>
+      <div class="frow">
+        <div class="fbox"><b>L2 功能模块</b>world · physics · player · content · render · command · behavior · sim · capture …</div>
+      </div>
+      <div class="frow"><div class="fbox core"><b>L1 内核（C）</b>模块宿主 · 服务 token · 注册表 · 事件总线 · 阶段调度 · 固定步驱动器 · 遥测 · Worker 池</div></div>
+      <div class="frow"><div class="fbox actor"><b>L0 契约</b>纯类型与 token，无运行时逻辑；只有 C 可改</div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card">
+        <span class="k">依赖规则</span>
+        <h3>只能向下，只经契约</h3>
+        <p>模块只能 import 契约和内核。禁止 import 其他模块的任何文件，包括它的 index。跨模块能力走服务 token，由边界检查器自动拦截。</p>
+      </div>
+      <div class="card">
+        <span class="k">扩展点</span>
+        <h3>十四类注册表</h3>
+        <p>意图、配方、材质、刚体类别、行为、规则、场、环境预设、解析规则、规划工具、关卡、采集通道、UI 面板。重复注册抛错，列表有序。</p>
+      </div>
+      <div class="card hot">
+        <span class="k">验收判据</span>
+        <h3>diff 里不出现核心</h3>
+        <p>新增一种意图、一个配方、一个材质、一个预设、一个关卡，各自只新增文件，不出现 contracts、kernel、game.ts 的改动。H 在 M1 前演示。</p>
+      </div>
+    </div>
+    <pre class="code"><span class="c">// F 单自己的 types.ts，不碰契约</span>
+declare module '../contracts/command.ts' {
+  interface IntentMap { <span class="s">ignite</span>: { target: Ref; radiusMeters: number } }
+}
+<span class="c">// F 单的 index.ts</span>
+ctx.extend(IntentHandlers, <span class="s">'ignite'</span>, { validate, plan })</pre>
+  </section>
+
+  <!-- A2 确定性与性能 -->
+  <section class="slide" id="sA2">
+    <div class="eyebrow"><span class="no">10</span><span>架构层面的性能约束 · v0.5 新增</span></div>
+    <h2>性能写进设计，再用门禁守住</h2>
+    <div class="split">
+      <div class="grid" style="gap:12px">
+        <div class="card"><span class="k">数据形状</span><h3>压缩编辑，不用逐格对象</h3><p>大编辑用 fillBox、游程、整块压缩数据；CellEdit 只限 ≤ 64 格。ChunkDiff 带脏盒。LGG 编译、配方输出盒与游程。</p></div>
+        <div class="card"><span class="k">热路径</span><h3>固定步和渲染帧零分配</h3><p>不出现 JSON、字符串拼接、新闭包、Array.from、展开运算符。日志写环形缓冲，批量刷出。</p></div>
+        <div class="card"><span class="k">脏集合</span><h3>只处理变了的区块</h3><p>订阅 chunkDiffs，禁止每帧全场扫描；查询走空间索引；缓存 LRU 有上限，远区块降级或驱逐。</p></div>
+        <div class="card"><span class="k">线程</span><h3>重活进 Worker</h3><p>网格化、碰撞合并、LGG 编译、采集编码、存档序列化。可转移缓冲，往返目标 &lt; 2 ms。</p></div>
+      </div>
+      <div>
+        <div class="scroll">
+          <table style="min-width:0">
+            <thead><tr><th>预算</th><th>数值</th></tr></thead>
+            <tbody>
+              <tr><td>帧耗</td><td class="num">p95 ≤ 20 ms · p99 ≤ 33 ms</td></tr>
+              <tr><td>固定步（60 Hz）单步总预算</td><td class="num">≤ 6 ms</td></tr>
+              <tr><td>接纳每帧</td><td class="num">≤ 4 ms</td></tr>
+              <tr><td>区块编辑</td><td class="num">p95 ≤ 120 ms</td></tr>
+              <tr><td>每帧追赶步数</td><td class="num">≤ 5，超出记 dropped_steps</td></tr>
+              <tr><td>每个系统</td><td class="dim">声明 budgetMs，超出记遥测</td></tr>
+              <tr><td>渲染</td><td class="dim">一区块一材质一 draw，视锥剔除，远处合并</td></tr>
+              <tr><td>物理</td><td class="dim">碰撞按区块合并成 box，休眠不更新，CCD 仅快速体</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card hot" style="margin-top:12px">
+          <span class="k">门禁</span>
+          <h3>三项全绿才能合入 integration</h3>
+          <p>边界检查 · 测试 · <span class="mono">npm run perf</span>（真实 Chrome 对照 perf/budgets.json）。每单必须交付至少一个性能场景。性能回退超预算 10% 的合并退回。</p>
+        </div>
+        <p class="note" style="margin-top:12px">确定性调度：固定步 11 个阶段，顺序 = (阶段, order, id)，与安装顺序无关；随机数用 ctx.rng(流名)，每个模块一条独立播种流。</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 09 速度线 -->
   <section class="slide" id="s9">
-    <div class="eyebrow"><span class="no">09</span><span>速度 · 硬验收</span></div>
+    <div class="eyebrow"><span class="no">11</span><span>速度 · 硬验收</span></div>
     <h2>每条路径都有毫秒线</h2>
     <p class="lead">数字直接取自原版 03 号方案的速度预算，不是拍脑袋目标。超出任意一条，该期不签收。</p>
     <div class="scroll">
@@ -544,7 +626,7 @@
 
   <!-- 10 速度手段 -->
   <section class="slide" id="s10">
-    <div class="eyebrow"><span class="no">10</span><span>速度 · 手段</span></div>
+    <div class="eyebrow"><span class="no">12</span><span>速度 · 手段</span></div>
     <h2>七条手段，把秒压到毫秒</h2>
     <ol class="steps">
       <li><div class="n">01</div><div><b>三级分流，能本地就不走模型。</b><p>完整命中直接执行（配方、加层、改色、撤销、检查点、环境预设名）；目录命中但参数待定，本地出粗框、模型补参数；完全开放才交给模型。</p></div></li>
@@ -559,7 +641,7 @@
 
   <!-- 11 心想事成链路 -->
   <section class="slide" id="s11">
-    <div class="eyebrow"><span class="no">11</span><span>核心体验</span></div>
+    <div class="eyebrow"><span class="no">13</span><span>核心体验</span></div>
     <h2>心想事成：从一句话到能走进去</h2>
     <div class="rail">
       <div class="stop"><div class="when">0 ms</div><div class="what"><b>输入框发消息。</b>焦点随时可聚焦，聚焦时移动键不泄漏进游戏。</div></div>
@@ -578,7 +660,7 @@
 
   <!-- 12 必要元素 -->
   <section class="slide" id="s12">
-    <div class="eyebrow"><span class="no">12</span><span>必要元素</span></div>
+    <div class="eyebrow"><span class="no">14</span><span>必要元素</span></div>
     <h2>物理、光影、交互，各有硬编号</h2>
     <div class="grid g3">
       <div class="card">
@@ -606,7 +688,7 @@
 
   <!-- 13 训练数据 -->
   <section class="slide" id="s13">
-    <div class="eyebrow"><span class="no">13</span><span>训练数据</span></div>
+    <div class="eyebrow"><span class="no">15</span><span>训练数据</span></div>
     <h2>录可重放的源，离线重渲染</h2>
     <p class="lead">游戏的产出要训练视频模型、并被视频模型增强渲染。所以在线只录「源」：初始快照、种子、逐 tick 输入、命令、规划原文、哈希；画面按任意分辨率帧率离线重渲。</p>
     <div class="split">
@@ -646,7 +728,7 @@
 
   <!-- 14 对照验收 -->
   <section class="slide" id="s14">
-    <div class="eyebrow"><span class="no">14</span><span>验收</span></div>
+    <div class="eyebrow"><span class="no">16</span><span>验收</span></div>
     <h2>与原版一一对比，而不是自己定标准</h2>
     <div class="split">
       <div>
@@ -680,7 +762,7 @@
 
   <!-- 15 里程碑 -->
   <section class="slide" id="s15">
-    <div class="eyebrow"><span class="no">15</span><span>里程碑</span></div>
+    <div class="eyebrow"><span class="no">17</span><span>里程碑</span></div>
     <h2>六个里程碑，每期都带成对证据</h2>
     <div class="scroll">
       <table>
@@ -700,15 +782,15 @@
 
   <!-- 16 并行派工 -->
   <section class="slide" id="s16">
-    <div class="eyebrow"><span class="no">16</span><span>组织</span></div>
+    <div class="eyebrow"><span class="no">18</span><span>组织</span></div>
     <h2>16 个工作单，文件归属先行</h2>
-    <p class="lead">一单一个 git worktree、一个分支，不建远端；契约只有 C 能改，装配入口只有 H 能改。</p>
+    <p class="lead">一单一个 git worktree、一个分支，不建远端；契约和内核只有 C 能改，装配清单只有 H 能改。每单导出一个 ModuleDef，并交付自己的性能场景。</p>
     <div class="scroll">
       <table>
         <thead><tr><th>单</th><th>主题</th><th class="num">能力</th><th>拥有的路径</th></tr></thead>
         <tbody>
-          <tr><td class="id">B</td><td>SDK、工具链、stage</td><td class="num">—</td><td class="dim">runtime/ · launch.py · tools/build/</td></tr>
-          <tr><td class="id">C</td><td>契约、世界、事务、存档、固定步</td><td class="num">6</td><td class="dim">contracts/ · world/ · store/ · engine/ · terrain/</td></tr>
+          <tr><td class="id">B</td><td>SDK、工具链、stage</td><td class="num">—</td><td class="dim">runtime/ · tools/build/（含边界检查、脚手架）· perf/runner/</td></tr>
+          <tr><td class="id">C</td><td>契约、世界、事务、存档、固定步</td><td class="num">6</td><td class="dim">kernel/ · contracts/ · world/ · store/ · engine/ · terrain/</td></tr>
           <tr><td class="id">D1</td><td>配方、LGG 编译、材质、资产库</td><td class="num">7</td><td class="dim">src/content/</td></tr>
           <tr><td class="id">D2</td><td>3C 与物理</td><td class="num">7</td><td class="dim">src/player/ · src/physics/</td></tr>
           <tr><td class="id">D3</td><td>光影、环境、截图评审</td><td class="num">2</td><td class="dim">src/render/</td></tr>
@@ -730,7 +812,7 @@
 
   <!-- 17 owner 待办 -->
   <section class="slide" id="s17">
-    <div class="eyebrow"><span class="no">17</span><span>开工前</span></div>
+    <div class="eyebrow"><span class="no">19</span><span>开工前</span></div>
     <h2>只有四件事等你，其余都已定案</h2>
     <div class="grid g2">
       <div class="card hot">
@@ -756,7 +838,7 @@
     </div>
     <div class="card">
       <span class="k">已经定下来的（无需再问）</span>
-      <h3>八项决策 + 十二项技术选型</h3>
+      <h3>八项决策 + 十二项技术选型 + 架构规范 v0.5</h3>
       <p>语音不做；训练片段两类都要、全通道先做、720p30、失败片段保留、增强结果不回游戏、指令走模板加 LLM、规划全部走 Codex、原版补 UE 不补 Windows。开发按本机 worktree、一单一分支、专职合流会话、全部同时开工执行。</p>
     </div>
     <p class="note">派单文件：docs/dispatch/COMMON.md（通用规则）· docs/dispatch/ORDERS.md（16 单任务书与能力分配）</p>
@@ -765,7 +847,7 @@
 </main>
 
 <footer class="deckfoot">
-  Elsewhere 体素版 · 实现方案与需求 v0.4 · 2026-12-02 · 依据 elsewhere-ue/docs/forgeax-migration 01/03/06/08
+  Elsewhere 体素版 · 实现方案与需求 v0.5 · 2026-12-02 · 依据 elsewhere-ue/docs/forgeax-migration 01/03/06/08
 </footer>
 
 <nav class="dots" id="dots" aria-label="页面跳转"></nav>
