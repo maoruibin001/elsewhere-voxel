@@ -241,6 +241,12 @@ H 用 `b2190b3` 在单独 Chrome 会话重测。开场载入重新打开的版�
 
 `b2190b3` 通过固定 SDK、构建、109 项 Node、1 项 Vitest、模块边界、有头 WebGPU、九项 Chrome 性能、普通入口双通道和旧档迁移。240 个空场景帧间隔为 60.0030 FPS，p95 16.7 ms、p99 16.8 ms。200 次本地改色成功，提交 p50 26.3 ms、p95 29.8 ms，输入回显代理 p95 30.8 ms。代码和证据已合流。本次长录摘要覆盖持久世界与检查点，Rapier 运动全量状态和 18,000 帧媒体分片待验。[旧档迁移](../../acceptance/infrastructure/b2190b3/world-episode/storage-readback.json) · [性能原始样本](../../acceptance/infrastructure/b2190b3/perf-report.json)
 
+### 玩家运动轨迹和直接分片合流
+
+`83bdd99` 接入 C 的可选轨迹契约、D2 的 EWPS v1 和 I 的流式 WebDataset 写入。H 重新执行 D2 定向测试 6/6。隔离原生 Rapier 精确核对玩家运动状态，包含采用实际 `-0` 的数值比较，修改一个鼠标输入后定位到首个分歧 tick 和字段。输入和世界记录的普通入口均沿用现有数据格式。[D2 报告](D2.md) · [普通 Chrome 控制器回归](../../acceptance/infrastructure/83bdd99/fixed/readback.json)
+
+I 的逐帧管线使用已有真机短录复核，同一批输出对应的 40 个源附件摘要和 64 个八通道摘要一致。WDS 支持按真实绝对 tick 核对权威世界，并在清单明确记录物理和完整在线与离线像素核验的状态。经过固定 SDK、构建、116 项 Node、1 项 Vitest、模块边界、有头 WebGPU 和九项性能，普通游戏控制、八帧短录均通过。空场景测得 60.0030 FPS，帧时 p95 16.7 ms、p99 16.8 ms。改色 200/200，提交 p50 26.1 ms、p95 29.3 ms，回显代理 p95 30.5 ms。[真实原件编码复核](../../acceptance/infrastructure/83bdd99/stream-69f5984.json) · [性能原件](../../acceptance/infrastructure/83bdd99/perf-report.json) · [候选身份](../../acceptance/infrastructure/83bdd99/candidate-manifest.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
