@@ -1,0 +1,124 @@
+import type {
+  BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
+} from '../../contracts/services/world.ts';
+import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
+
+export interface WorldRecord {
+  readonly writerEpoch: number;
+  readonly state: BrowserWorldState;
+}
+
+export interface CheckpointRecord {
+  readonly name: string;
+  readonly state: BrowserWorldState;
+}
+
+export interface LogRecord {
+  readonly revision: number;
+  readonly requestId: string;
+  readonly admittedTick: number | null;
+  readonly receipt: StoredEditReceipt;
+  readonly restoreBefore?: {
+    readonly state: BrowserWorldState;
+    readonly checkpointId: string | null;
+  };
+}
+
+export function fail(reason: string, message: string): WorldStoreFailure {
+  return { ok: false, reason, message };
+}
+
+export function mapStorageFailure(error: unknown): WorldStoreFailure {
+  if (error instanceof Error) {
+    if (error.name === 'QuotaExceededError') return fail('STORAGE_QUOTA', '存储空间不足，未保存此次编辑。');
+    if ('code' in error && typeof error.code === 'string') return fail(error.code, error.message);
+  }
+  return fail('STORAGE_TRANSACTION_FAILED', '此次操作未能保存，已保留上一版世界。');
+}
+
+export function unsigned(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function validateState(value: unknown, validate: OpenWorldOptions['validateState']): BrowserWorldState {
+  const validity = validate(value);
+  if (!validity.ok) throw storageError(validity.reason, validity.message);
+  return value as BrowserWorldState;
+}
+
+export function checkWorld(value: unknown, validate: OpenWorldOptions['validateState']): WorldRecord {
+  if (!isRecord(value) || !unsigned(value.writerEpoch) || value.writerEpoch === 0) {
+    throw storageError('CORRUPT_SAVE', '世界存档缺少有效的写入版本。原档已保留。');
+  }
+  validateState(value.state, validate);
+  return value as unknown as WorldRecord;
+}
+
+export function checkHead(value: unknown, slot: string): StoredWorldHead {
+  if (!isRecord(value) || value.slot !== slot || value.schemaVersion !== 2 ||
+      !unsigned(value.writerEpoch) || value.writerEpoch === 0 || !unsigned(value.worldRevision) ||
+      !unsigned(value.logTail) || value.logTail > value.worldRevision || !unsigned(value.seed) ||
+      (value.checkpointId !== null && typeof value.checkpointId !== 'string')) {
+    throw storageError('CORRUPT_SAVE', '存档头损坏。原档已保留。');
+  }
+  return value as unknown as StoredWorldHead;
+}
+
+export function readRequest(value: unknown, requestId: string, headRevision: number): StoredEditRequest | null {
+  if (value === undefined) return null;
+  if (!isRecord(value) || value.requestId !== requestId || typeof value.fingerprint !== 'string' || !value.fingerprint ||
+      !unsigned(value.revision) || value.revision === 0 || value.revision > headRevision ||
+      !isRecord(value.receipt) || value.receipt.revision !== value.revision) {
+    throw storageError('CORRUPT_REQUEST', '操作回执损坏。请保留存档，避免重复执行。');
+  }
+  return value as unknown as StoredEditRequest;
+}
+
+export async function readOwnedWorld(
+  transaction: IDBTransaction, slot: string, epoch: number, validate: OpenWorldOptions['validateState'],
+) {
+  const world = checkWorld(await requestResult(transaction.objectStore(WORLDS).get(slot)), validate);
+  const head = checkHead(await requestResult(transaction.objectStore(HEADS).get(slot)), slot);
+  if (world.writerEpoch !== epoch || head.writerEpoch !== epoch) {
+    throw storageError('STALE_WRITER', '世界已由另一个会话接管。请重新打开。');
+  }
+  if (head.worldRevision !== world.state.revision) {
+    throw storageError('CORRUPT_SAVE', '存档头与世界版本不一致。原档已保留。');
+  }
+  return { world, head };
+}
+
+export async function readCheckpoint(
+  transaction: IDBTransaction, slot: string, name: string, validate: OpenWorldOptions['validateState'],
+): Promise<CheckpointRecord> {
+  const checkpoint: unknown = await requestResult(transaction.objectStore(CHECKPOINTS).get([slot, name]));
+  if (checkpoint === undefined) throw storageError('CHECKPOINT_NOT_FOUND', '找不到这个检查点。');
+  if (!isRecord(checkpoint) || checkpoint.name !== name) {
+    throw storageError('CORRUPT_CHECKPOINT', '检查点已损坏。原档已保留。');
+  }
+  return { name, state: validateState(checkpoint.state, validate) };
+}
+
+export async function readLatestRestore(
+  transaction: IDBTransaction, slot: string, revision: number, validate: OpenWorldOptions['validateState'],
+): Promise<LogRecord['restoreBefore']> {
+  const row: unknown = await requestResult(transaction.objectStore(LOG).get([slot, revision]));
+  if (row === undefined) return undefined;
+  if (!isRecord(row) || row.revision !== revision || !isRecord(row.receipt)) {
+    throw storageError('CORRUPT_SAVE', '编辑日志损坏。原档已保留。');
+  }
+  if (row.receipt.type !== 'restore-checkpoint') return undefined;
+  if (!isRecord(row.restoreBefore) ||
+      (row.restoreBefore.checkpointId !== null && typeof row.restoreBefore.checkpointId !== 'string')) {
+    throw storageError('CORRUPT_SAVE', '恢复之前的快照缺失。原档已保留。');
+  }
+  const state = validateState(row.restoreBefore.state, validate);
+  if (state.revision !== revision - 1) {
+    throw storageError('CORRUPT_SAVE', '恢复之前的快照版本有误。原档已保留。');
+  }
+  return { state, checkpointId: row.restoreBefore.checkpointId };
+}

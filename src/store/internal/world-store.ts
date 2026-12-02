@@ -1,0 +1,275 @@
+import type {
+  BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
+} from '../../contracts/services/world.ts';
+import {
+  CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
+} from './database.ts';
+import {
+  type CheckpointRecord, type LogRecord, type WorldRecord, checkHead, checkWorld, fail, isRecord, mapStorageFailure,
+  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, unsigned, validateState,
+} from './records.ts';
+
+type PlayerPosition = Parameters<BrowserWorldStore['planUndoCheckpointRestore']>[0];
+const ownedStores = [WORLDS, HEADS];
+
+function checkpointName(name: unknown): string {
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 40) {
+    throw storageError('INVALID_CHECKPOINT_NAME', '请输入 1 到 40 个字符的检查点名称。');
+  }
+  return name.trim();
+}
+
+function restorePlan(
+  state: BrowserWorldState, snapshot: BrowserWorldState, type: string,
+  player: PlayerPosition, name?: string,
+): CheckpointPlan {
+  if (state.revision === Number.MAX_SAFE_INTEGER) {
+    return fail('REVISION_EXHAUSTED', '该世界无法再生成新的编辑版本。');
+  }
+  if (player) {
+    if (!Number.isFinite(player.x) || !Number.isFinite(player.z)) {
+      return fail('UNSAFE_PLAYER_POSITION', '无法确认玩家位置，请移动到安全空地后再恢复。');
+    }
+    const before = new Map(state.houses.map(house => [house.id, house]));
+    const after = new Map(snapshot.houses.map(house => [house.id, house]));
+    const containsPlayer = ({ x, z }: { x: number; z: number }) =>
+      Math.abs(player.x - x) < 2.85 && Math.abs(player.z - z) < 3.1;
+    for (const house of state.houses) {
+      const target = after.get(house.id);
+      if ((!target || target.floors !== house.floors || target.x !== house.x || target.z !== house.z) &&
+          (containsPlayer(house) || (target && containsPlayer(target)))) {
+        return fail('UNSAFE_PLAYER_POSITION', '请先离开受影响的房屋，再恢复检查点。');
+      }
+    }
+    if (snapshot.houses.some(house => !before.has(house.id) && containsPlayer(house))) {
+      return fail('UNSAFE_PLAYER_POSITION', '请先离开建造范围，再恢复检查点。');
+    }
+  }
+  const revision = state.revision + 1;
+  return {
+    ok: true,
+    nextState: { ...snapshot, revision },
+    receipt: { type, houseId: snapshot.lastHouseId, revision, ...(name ? { checkpointName: name } : {}) },
+  };
+}
+
+async function claimWorld(
+  db: IDBDatabase, slot: string, state: BrowserWorldState, seed: number, validate: OpenWorldOptions['validateState'],
+) {
+  return transact(db, ownedStores, 'readwrite', async transaction => {
+    const worlds = transaction.objectStore(WORLDS);
+    const heads = transaction.objectStore(HEADS);
+    const stored: unknown = await requestResult(worlds.get(slot));
+    const exists = stored !== undefined || await requestResult(worlds.getKey(slot)) !== undefined;
+    const rawHead: unknown = await requestResult(heads.get(slot));
+    const prior = exists ? checkWorld(stored, validate) : { writerEpoch: 0, state };
+    const oldHead = rawHead === undefined ? null : checkHead(rawHead, slot);
+    if (oldHead && (oldHead.writerEpoch !== prior.writerEpoch || oldHead.worldRevision !== prior.state.revision)) {
+      throw storageError('CORRUPT_SAVE', '存档头与世界版本不一致。原档已保留。');
+    }
+    if (prior.writerEpoch === Number.MAX_SAFE_INTEGER) {
+      throw storageError('REVISION_EXHAUSTED', '该存档无法再获得新的写入会话。');
+    }
+
+    const writerEpoch = prior.writerEpoch + 1;
+    const world = { ...prior, writerEpoch };
+    const head: StoredWorldHead = {
+      slot, schemaVersion: 2, writerEpoch, worldRevision: world.state.revision,
+      checkpointId: oldHead?.checkpointId ?? null, logTail: oldHead?.logTail ?? 0, seed: oldHead?.seed ?? seed,
+    };
+    await requestResult(worlds.put(world, slot));
+    await requestResult(heads.put(head, slot));
+    return world;
+  });
+}
+
+function createWorldStore(
+  db: IDBDatabase, slot: string, initial: WorldRecord, validate: OpenWorldOptions['validateState'],
+  release: () => Promise<void>,
+): BrowserWorldStore {
+  const epoch = initial.writerEpoch;
+  let current = initial.state;
+  let closed = false;
+  let pending: Promise<unknown> = Promise.resolve();
+
+  function enqueue<T>(operation: () => Promise<T>): Promise<T> {
+    if (closed) return Promise.reject(storageError('STORE_CLOSED', '当前世界存档已关闭。'));
+    const result = pending.then(operation);
+    pending = result.catch(() => {});
+    return result;
+  }
+
+  function close(): Promise<void> {
+    closed = true;
+    return pending.then(release);
+  }
+
+  db.onversionchange = () => { void close().catch(() => {}); };
+
+  async function write(request: WorldStoreCommit) {
+    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt } = request;
+    return transact(db, [...ownedStores, REQUESTS, LOG, CHECKPOINTS], 'readwrite', async transaction => {
+      const { world, head } = await readOwnedWorld(transaction, slot, epoch, validate);
+      const requests = transaction.objectStore(REQUESTS);
+      const key = [slot, requestId];
+      const existing = readRequest(await requestResult(requests.get(key)), requestId, world.state.revision);
+      if (existing) {
+        if (existing.fingerprint !== fingerprint) return fail('REQUEST_MISMATCH', '这个操作 ID 已对应另一条指令。');
+        return { ok: true as const, duplicate: true, state: world.state, receipt: existing.receipt };
+      }
+      if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
+      if (!validate(nextState).ok || nextState.revision !== world.state.revision + 1) {
+        return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
+      }
+
+      const accepted = receipt ?? { revision: nextState.revision };
+      if (!isRecord(accepted) || accepted.revision !== nextState.revision) {
+        return fail('INVALID_RECEIPT', '提交回执与世界版本不匹配。');
+      }
+
+      let checkpointId = head.checkpointId;
+      let restoreBefore: LogRecord['restoreBefore'];
+      let targetState: BrowserWorldState | undefined;
+      if (accepted.type === 'restore-checkpoint') {
+        const name = checkpointName(accepted.checkpointName);
+        targetState = (await readCheckpoint(transaction, slot, name, validate)).state;
+        restoreBefore = { state: world.state, checkpointId };
+        checkpointId = name;
+      } else if (accepted.type === 'undo-checkpoint-restore') {
+        const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
+        if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');
+        targetState = previous.state;
+        checkpointId = previous.checkpointId;
+      }
+      if (targetState && (JSON.stringify(nextState) !== JSON.stringify({ ...targetState, revision: nextState.revision }) ||
+          accepted.houseId !== targetState.lastHouseId)) {
+        return fail('INVALID_STATE', '提交的世界与检查点不一致。');
+      }
+
+      await requestResult(transaction.objectStore(WORLDS).put({ ...world, state: nextState }, slot));
+      await requestResult(requests.add({ requestId, fingerprint, revision: nextState.revision, receipt: accepted }, key));
+      const log: LogRecord = { revision: nextState.revision, requestId, admittedTick: admittedTick ?? null,
+        receipt: accepted, ...(restoreBefore ? { restoreBefore } : {}) };
+      await requestResult(transaction.objectStore(LOG).add(log, [slot, nextState.revision]));
+      const updatedHead: StoredWorldHead = { ...head, checkpointId,
+        worldRevision: nextState.revision, logTail: nextState.revision };
+      await requestResult(transaction.objectStore(HEADS).put(updatedHead, slot));
+      return { ok: true as const, duplicate: false, state: nextState, receipt: accepted };
+    });
+  }
+
+  return {
+    get state() { return structuredClone(current); },
+
+    lookup(requestId) {
+      if (typeof requestId !== 'string' || !requestId) {
+        return Promise.reject(storageError('INVALID_REQUEST', '缺少操作 ID。'));
+      }
+      return enqueue(() => transact(db, [...ownedStores, REQUESTS], 'readonly', async transaction => {
+        const { head } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const entry = await requestResult(transaction.objectStore(REQUESTS).get([slot, requestId]));
+        return readRequest(entry, requestId, head.worldRevision);
+      }));
+    },
+
+    commit(input) {
+      if (typeof input.requestId !== 'string' || !input.requestId ||
+          typeof input.fingerprint !== 'string' || !input.fingerprint ||
+          (input.admittedTick !== undefined && !unsigned(input.admittedTick))) {
+        return Promise.resolve(fail('INVALID_REQUEST', '缺少操作 ID、摘要或有效的接纳时钟。'));
+      }
+      let request: WorldStoreCommit;
+      try { request = structuredClone(input); }
+      catch { return Promise.resolve(fail('INVALID_STATE', '此次编辑不能保存到世界。')); }
+      return enqueue(async () => {
+        const result = await write(request);
+        if (result.ok) current = result.state;
+        return structuredClone(result);
+      }).catch(mapStorageFailure);
+    },
+
+    listCheckpoints() {
+      return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readonly', async transaction => {
+        await readOwnedWorld(transaction, slot, epoch, validate);
+        const keys = await requestResult(transaction.objectStore(CHECKPOINTS).getAllKeys(
+          IDBKeyRange.bound([slot], [slot, []], true, true),
+        ));
+        const checkpoints = [];
+        for (const key of keys) {
+          if (!Array.isArray(key) || typeof key[1] !== 'string') {
+            throw storageError('CORRUPT_CHECKPOINT', '检查点列表已损坏。原档已保留。');
+          }
+          const checkpoint = await readCheckpoint(transaction, slot, key[1], validate);
+          checkpoints.push({ name: checkpoint.name, revision: checkpoint.state.revision });
+        }
+        return checkpoints;
+      }));
+    },
+
+    saveCheckpoint(name) {
+      return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readwrite', async transaction => {
+        const normal = checkpointName(name);
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const rows = transaction.objectStore(CHECKPOINTS);
+        const key = [slot, normal];
+        if (await requestResult(rows.getKey(key)) !== undefined) {
+          return fail('CHECKPOINT_EXISTS', '已存在同名检查点。');
+        }
+        const checkpoint: CheckpointRecord = { name: normal, state: world.state };
+        await requestResult(rows.add(checkpoint, key));
+        return { ok: true as const, checkpoint: { name: normal, revision: world.state.revision } };
+      })).catch(mapStorageFailure);
+    },
+
+    planCheckpointRestore(name, player) {
+      return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const checkpoint = await readCheckpoint(transaction, slot, checkpointName(name), validate);
+        return restorePlan(world.state, checkpoint.state, 'restore-checkpoint', player, checkpoint.name);
+      })).catch(mapStorageFailure);
+    },
+
+    planUndoCheckpointRestore(player) {
+      return enqueue(() => transact(db, [...ownedStores, LOG], 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
+        return previous ? restorePlan(world.state, previous.state, 'undo-checkpoint-restore', player) : null;
+      })).catch(mapStorageFailure);
+    },
+
+    close,
+  };
+}
+
+export async function openWorld(options: OpenWorldOptions): Promise<BrowserWorldStore> {
+  const { slot = 'prairie', initialState, validateState: validate, seed = 0 } = options;
+  if (typeof slot !== 'string' || !slot) throw storageError('INVALID_SLOT', '缺少存档槽名。');
+  if (!unsigned(seed)) throw storageError('INVALID_SEED', '世界种子无效。');
+  const indexedDB = globalThis.indexedDB;
+  const locks = globalThis.navigator?.locks;
+  if (!indexedDB || !locks?.request) {
+    throw storageError('STORAGE_UNAVAILABLE', '当前浏览器缺少安全写入世界所需的存储能力。');
+  }
+  const state = structuredClone(validateState(initialState, validate));
+  return new Promise<BrowserWorldStore>((resolve, reject) => {
+    const lifetime = locks.request(`${DATABASE}:${slot}`, { mode: 'exclusive', ifAvailable: true }, async lock => {
+      if (!lock) throw storageError('WORLD_IN_USE', '已有其他游戏页面打开此世界。请在原页面游玩。');
+      const db = await openDatabase(indexedDB);
+      try {
+        const record = await claimWorld(db, slot, state, seed, validate);
+        await new Promise<void>(release => {
+          resolve(createWorldStore(db, slot, record, validate, () => {
+            release();
+            return lifetime;
+          }));
+        });
+      } finally {
+        db.close();
+      }
+    });
+    void lifetime.catch(error => {
+      reject(isRecord(error) && typeof error.code === 'string' ? error
+        : storageError('STORAGE_UNAVAILABLE', '无法安全写入世界存档。', error));
+    });
+  });
+}

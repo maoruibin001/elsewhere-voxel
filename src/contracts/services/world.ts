@@ -24,7 +24,86 @@ export interface StoredWorldHead {
   readonly seed: number;
 }
 
+/** Snapshot shape persisted by the existing prairie editor. The IDB envelope is versioned separately. */
+export interface BrowserWorldState {
+  readonly schemaVersion: 1;
+  readonly revision: number;
+  readonly houses: readonly StoredHouse[];
+  readonly lastHouseId: string | null;
+  readonly undo: readonly unknown[];
+}
+
+export interface StoredHouse {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  readonly floors: number;
+  readonly doorColor: string;
+}
+
+export interface WorldStoreFailure {
+  readonly ok: false;
+  readonly reason: string;
+  readonly message: string;
+}
+
+export interface StoredEditReceipt {
+  readonly revision: number;
+  readonly type?: string;
+  readonly houseId?: string | null;
+  readonly checkpointName?: string;
+}
+
+export interface StoredEditRequest {
+  readonly requestId: string;
+  readonly fingerprint: string;
+  readonly revision: number;
+  readonly receipt: StoredEditReceipt;
+}
+
+export interface WorldStoreCommit {
+  readonly requestId: string;
+  readonly fingerprint: string;
+  readonly expectedRevision: number;
+  readonly nextState: BrowserWorldState;
+  readonly receipt?: StoredEditReceipt;
+  readonly admittedTick?: number;
+}
+
+export interface CheckpointInfo {
+  readonly name: string;
+  readonly revision: number;
+}
+
+export type CheckpointPlan =
+  | WorldStoreFailure
+  | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt };
+
+export interface BrowserWorldStore {
+  readonly state: BrowserWorldState;
+  lookup(requestId: string): Promise<StoredEditRequest | null>;
+  commit(request: WorldStoreCommit): Promise<WorldStoreFailure | {
+    readonly ok: true;
+    readonly duplicate: boolean;
+    readonly state: BrowserWorldState;
+    readonly receipt: StoredEditReceipt;
+  }>;
+  listCheckpoints(): Promise<readonly CheckpointInfo[]>;
+  saveCheckpoint(name: string): Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
+  planCheckpointRestore(name: string, player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan>;
+  planUndoCheckpointRestore(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
+  close(): Promise<void>;
+}
+
+export interface OpenWorldOptions {
+  readonly slot?: string;
+  readonly initialState: BrowserWorldState;
+  readonly validateState: (state: unknown) => { readonly ok: true } | WorldStoreFailure;
+  readonly seed?: number;
+}
+
 export interface StoreService {
+  openWorld(options: OpenWorldOptions): Promise<BrowserWorldStore>;
   head(slot: string): Promise<StoredWorldHead | null>;
   loadEpisode(slot: string, episodeId: string): Promise<Blob | null>;
   saveEpisode(slot: string, episodeId: string, data: Blob): Promise<void>;
