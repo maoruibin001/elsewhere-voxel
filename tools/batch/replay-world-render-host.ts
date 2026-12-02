@@ -6,6 +6,7 @@ import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episod
 import type { RawCaptureReceipt, RawEntityBinding, RawEpisodeFrame, RawEpisodeIdMap,
   RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { packReplayFrame } from './replay-frame-wire.ts';
+import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
 import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';
 import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraReader } from './replay-player-camera.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
@@ -19,7 +20,7 @@ type PreRoll = { camera: CameraMetadata; receipt: RawCaptureReceipt; historyVers
 type Surfaces = { idMap: RawEpisodeIdMap; entries: readonly RawEntityBinding[] };
 type Runtime = Awaited<ReturnType<typeof import('../../game.ts')['startGameModules']>>;
 type StagedGame = typeof import('../../game.ts') & {
-  restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene): void | Promise<void>;
+  restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene, state?: BrowserWorldState): void | Promise<void>;
   bindPrairiePlayerCamera?(runtime: Runtime, scene: Scene): ReplayCameraReader | void | Promise<ReplayCameraReader | void>;
   openPrairieConstructionCapture?(runtime: Runtime, scene: Scene): NativeConstructionRenderer | Promise<NativeConstructionRenderer>;
   createPrairieStructureHost?(runtime: Runtime, options: { onPreparationFrame(frame: StagedPreparationFrame): void }): Promise<unknown>;
@@ -68,12 +69,17 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     import(gameEntry) as Promise<StagedGame>,
     import(sceneEntry) as Promise<{ createPrairieScene(canvas: HTMLCanvasElement, unused: undefined,
       host: { createAttachments: StagedGame['createForgeaxAttachmentCapture']; describeBindings: StagedGame['describeStableSurfaceBindings'] },
-      structureHost?: unknown): Promise<Scene> }>,
+      structureHost?: unknown, previewService?: unknown, levelBase?: ReplayLevelBase): Promise<Scene> }>,
     import(worldEntry) as Promise<{ initialWorldState(): BrowserWorldState }>,
     import(playerContract) as Promise<typeof import('../../src/contracts/services/player-input.ts')>,
   ]);
   const { seed, firstTick, endTick, tickRateHz, candidateId, initialRevision } = episode.metadata;
   if (seed !== game.gameSeed || tickRateHz !== 60) throw new Error('Replay clock or seed differs from the staged game');
+  const initialWorld = episode.initialState.world;
+  const levelBase = verifyReplaySingleLevel(episode);
+  if (levelBase && !game.restorePrairiePlayerSpawn) throw new Error('The frozen stage lacks the recorded level spawn host');
+  const initialTransition = hasReplayStructureLayer(initialWorld) ?
+    { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
   const structureStates = structureReplayStates(episode);
   const hasStructures = structureStates.length > 0;
   const transitions = hasStructures ? structureReplayTransitions(episode) : undefined;
@@ -115,7 +121,13 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
       });
       if (!structureHost) throw new Error('The frozen stage returned no structure host');
       for (const state of structureStates) projectedMaps.push((await describeStructureSurfaces(runtime, state)).idMap);
-      attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost);
+      if (levelBase) {
+        activeTransition = initialTransition;
+        try { attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost, undefined, levelBase); }
+        finally { activeTransition = undefined; }
+      } else {
+        attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost);
+      }
     } else {
       attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost);
       runtime = await startRuntime();
@@ -127,10 +139,8 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
       try { await scene.apply(before, after); }
       finally { activeTransition = undefined; }
     }
-    const initialTransition = episode.initialState.world.structureState ?
-      { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
-    await applySceneSnapshot(worldModule.initialWorldState(), episode.initialState.world, initialTransition);
-    await game.restorePrairiePlayerSpawn?.(runtime, scene);
+    await applySceneSnapshot(worldModule.initialWorldState(), initialWorld, initialTransition);
+    await game.restorePrairiePlayerSpawn?.(runtime, scene, initialWorld);
     const camera = await game.bindPrairiePlayerCamera?.(runtime, scene);
     if (needsConstruction && constructionTrace && game.openPrairieConstructionCapture) {
       const renderer = await game.openPrairieConstructionCapture(runtime, scene);

@@ -20,6 +20,7 @@ import { maxPlayerProofBytes, maxPlayerStateBytes, validatePlayerKinematicEviden
 import type { ReplayRawFrame } from './replay-frame-wire.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
 import { structureReplayStates } from './replay-structure-surfaces.ts';
+import { verifyReplaySingleLevel } from './replay-level-base.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -84,6 +85,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   const frameCount = requestedFrames ?? availableFrames;
   if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > availableFrames) throw new Error(`Choose 1…${availableFrames} replay frames`);
   assertStableHouseSet(logged);
+  const levelBase = verifyReplaySingleLevel(logged);
   const { sdkRoot } = JSON.parse(await readFile(join(stage, 'mounts.json'), 'utf8')) as { sdkRoot: string };
   for (const [name, digest] of Object.entries({ ...manifest.jsDigests, ...manifest.packDigests,
     '/shaders/manifest.json': manifest.shaderDigest, '/import-map.json': manifest.importMapDigest,
@@ -133,7 +135,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   const full = frameCount === availableFrames;
   const episodeId = `world-${replaySourceSha256.slice(0, 24)}${full ? '' : '-pilot-' + frameCount}`;
   return { stage, logged, manifest, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction };
+    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase };
 }
 
 async function bounded<T>(task: Promise<T>, milliseconds: number, context: string): Promise<T> {
@@ -174,7 +176,7 @@ async function checkDestination(destination: string) {
 async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, destination: string) {
   await checkDestination(destination);
   const { stage, manifest, logged, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick, episodeId, planning, playerKinematics, construction } = input;
+    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase } = input;
   const [module] = (await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), 'replay-world-render-host.ts')],
     bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'silent', target: 'es2023' })).outputFiles;
   const staged = await serveFrozenStage(stage);
@@ -212,7 +214,8 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
       sdkDigest: manifest.sdkDigest, cliIdentity: manifest.cliIdentity, wasmDigests: manifest.wasmDigests,
       packDigests: manifest.packDigests, browserBackend: 'webgpu' },
       platformClass: `${process.platform}/${process.arch} Chrome ${chrome}`, source: 'game', kind: 'play', result: 'success',
-      instructionCategory: 'recorded-world-edit', scene: { id: 'prairie', replaySourceSha256, renderScope: full ? 'full' : 'pilot',
+      instructionCategory: 'recorded-world-edit', scene: { id: levelBase?.id ?? 'prairie', ...(levelBase ? { levelRevision: levelBase.revision } : {}),
+        replaySourceSha256, renderScope: full ? 'full' : 'pilot',
         replayStart: 'durable-world-snapshot', recordedPlayerPoses: playerKinematics ? 'EWPS v1' : 'unavailable', preRoll: preRollProof,
         ...(construction ? { constructionCapture: { traceSha256: construction.sha256, profile: 'native-scene-geometry',
           presentations: construction.trace.presentations.length } } : {}),
@@ -296,5 +299,6 @@ const result = verifyOnly ? {
   ...(input.playerKinematics ? { playerKinematics: input.playerKinematics } : {}),
   ...(input.construction ? { constructionTraceSha256: input.construction.sha256,
     constructionPresentations: input.construction.trace.presentations.length } : {}),
+  ...(input.levelBase ? { levelBase: { id: input.levelBase.id, revision: input.levelBase.revision } } : {}),
 } : await renderArchive(input, resolve(destination));
 process.stdout.write(JSON.stringify(result) + '\n');
