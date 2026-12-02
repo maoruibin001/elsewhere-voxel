@@ -6,6 +6,7 @@ import { module as plannerModule } from './src/command/planner/index.ts';
 import { module as localCommandModule } from './src/command/local/index.ts';
 import { module as chatModule } from './src/ui/chat/index.ts';
 import { module as worldModule } from './src/world/index.ts';
+import { module as renderModule } from './src/render/index.ts';
 import { module as rulesModule } from './src/rules/index.ts';
 import { module as fieldModule } from './src/sim/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
@@ -37,6 +38,6 @@ export function startGameModules(source: SceneCaptureSource, record: (simTick: n
   };
   return bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
-    worldModule, rulesModule, fieldModule, sceneCapture,
+    worldModule, renderModule, rulesModule, fieldModule, sceneCapture,
   ], { seed: gameSeed });
 }

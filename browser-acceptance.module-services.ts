@@ -11,9 +11,10 @@ import type {
 } from './src/contracts/services/chunk-patch.ts';
 
 const [stageArg, outArg, chunkArg] = process.argv.slice(2);
-const simulationProbe = chunkArg === '--with-world-services';
+const surfaceProbe = chunkArg === '--with-chunk-artifacts';
+const simulationProbe = chunkArg === '--with-world-services' || surfaceProbe;
 assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher' || simulationProbe),
-  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services]');
+  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services | --with-chunk-artifacts]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -32,7 +33,7 @@ try {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + Number(port) + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async ({ checkChunks, checkSimulation }) => {
+  const result = await page.evaluate(async ({ checkChunks, checkSimulation, checkSurfaces }) => {
     const gameEntry = '/game.js';
     const worldTokens = '/src/contracts/services/world.js';
     const contentTokens = '/src/contracts/services/content.js';
@@ -54,6 +55,7 @@ try {
 
       let chunkPublication;
       let simulation;
+      let chunkArtifacts;
       if (checkChunks) {
         if (!compiled.ok) throw new Error('The real D1 Worker did not produce a patch');
         const worldEntry = '/src/world/index.js';
@@ -121,6 +123,27 @@ try {
           accounting: field.waterAccount('closed-plot') };
       }
 
+      if (checkSurfaces) {
+        if (!compiled.ok) throw new Error(compiled.message);
+        const patchTokens = '/src/contracts/services/chunk-patch.js';
+        const renderTokens = '/src/contracts/services/render.js';
+        const [{ ChunkPatchService }, { ChunkSurfaceService }] = await Promise.all([
+          import(patchTokens) as Promise<typeof import('./src/contracts/services/chunk-patch.ts')>,
+          import(renderTokens) as Promise<typeof import('./src/contracts/services/render.ts')>,
+        ]);
+        const publisher = runtime.read(ChunkPatchService).create({ worldRevision: 7, allowedMaterials: new Set(['copper']) });
+        const preparation = publisher.prepare(compiled.patch);
+        if (!preparation.ok) throw new Error(preparation.message);
+        const next = publisher.inspectPrepared(preparation.prepared);
+        if (!next.ok) throw new Error(next.message);
+        const surfaces = runtime.read(ChunkSurfaceService);
+        const artifacts = await surfaces.prepare(next.snapshot, ['1,0,0', '0,0,0']);
+        chunkArtifacts = { currentRevision: publisher.snapshot().worldRevision, cancelled: publisher.cancel(preparation.prepared).ok,
+          artifacts: artifacts.map(({ key, worldRevision, mesh, materialIds, collisionRegions }) => ({
+            key, worldRevision, hasMesh: mesh !== null, materials: materialIds, boxes: collisionRegions.length / 6,
+          })) };
+      }
+
       const slot = 'module-service-probe';
       await store.saveEpisodeParts(slot, [
         { id: 'journey', blob: new Blob(['world-proof']) },
@@ -138,12 +161,12 @@ try {
       const [storedWorld, storedMotion, rolledBack] = await Promise.all([
         store.loadEpisode(slot, 'journey'), store.loadEpisode(slot, 'journey.ewps'), store.loadEpisode(slot, 'partial'),
       ]);
-      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation,
+      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation, chunkArtifacts,
         worldPart: await storedWorld?.text(), motionPart: await storedMotion?.text(), simTick: runtime.simTick };
     } finally {
       runtime.dispose();
     }
-  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe });
+  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe, checkSurfaces: surfaceProbe });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, chrome: browser.version(),
     scope: 'real Chrome Worker and IndexedDB against staged module services, GPU disabled', result, errors }, null, 2) + '\n');
   assert.deepEqual(errors, []);
@@ -174,6 +197,14 @@ try {
     assert.equal(resultAtTick.sample.worldRevision, 7);
     assert.equal(resultAtTick.sample.wet, true);
     assert.equal(resultAtTick.accounting.totalUnits, 8);
+  }
+  if (surfaceProbe) {
+    assert.equal(result.chunkArtifacts?.currentRevision, 7);
+    assert.equal(result.chunkArtifacts?.cancelled, true);
+    assert.deepEqual(result.chunkArtifacts?.artifacts, [
+      { key: '1,0,0', worldRevision: 8, hasMesh: false, materials: [], boxes: 0 },
+      { key: '0,0,0', worldRevision: 8, hasMesh: true, materials: ['copper'], boxes: 3 },
+    ]);
   }
 } finally {
   await browser?.close();
