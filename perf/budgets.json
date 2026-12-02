@@ -77,6 +77,11 @@
       "metrics": {
         "tickMs": { "minSamples": 240, "p95Max": 2 }
       }
+    },
+    "W-scene-manifest": {
+      "metrics": {
+        "loadMs": { "minSamples": 160, "p95Max": 4 }
+      }
     }
   }
 }
