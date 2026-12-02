@@ -1,6 +1,6 @@
 import type { WorldEntityObservation, WorldEntityRow, WorldEntityViewSource } from '../../contracts/services/world-entities.ts';
 import type { Aabb, Ref, Vec3 } from '../../contracts/world.ts';
-import { inspectStoredStructureLayer, resolveStoredStructurePose } from '../../kernel/index.ts';
+import { defaultStoredStructureName, inspectStoredStructureLayer, resolveStoredStructurePose } from '../../kernel/index.ts';
 import { cellSizeMeters } from './chunk-grid.ts';
 
 const maxRows = 16_384;
@@ -89,7 +89,7 @@ function rootRows(source: WorldEntityViewSource) {
       }
     }
     const bounds = Object.freeze({ min: toMetres(min), max: toMetres(max) });
-    add(structure.id, 'structure', `结构 ${structure.id.slice('structure-'.length)}`,
+    add(structure.id, 'structure', structure.name ?? defaultStoredStructureName(structure.id),
       toMetres(resolveStoredStructurePose(structure).pivotCells), bounds);
   }
   return rows;
@@ -140,6 +140,8 @@ export function projectWorldEntityRows(source: WorldEntityViewSource) {
   inspectStoredStructureLayer(state);
   const rows = rootRows(source);
   const byKey = new Map<string, WorldEntityObservation>();
+  const durableNames = new Set<string>((state.structureState?.structures ?? []).filter(structure => structure.name !== undefined)
+    .map(structure => structure.id));
   let parts = 0;
   for (const observation of observations) {
     if (!observation) invalid('缺少当前实体观测。');
@@ -150,7 +152,10 @@ export function projectWorldEntityRows(source: WorldEntityViewSource) {
     if (!root || byKey.has(address)) invalid('实体观测没有唯一对应的耐久根实体。');
     byKey.set(address, observation);
     if (partId !== undefined) parts++;
-    rows.set(address, observationDraft(root, observation));
+    const draft = observationDraft(root, observation);
+    if (partId === undefined && durableNames.has(entityId)) {
+      rows.set(address, { ...draft, name: root.name });
+    } else rows.set(address, draft);
   }
   if (rows.size > maxRows) throw new EntityViewError('RESOURCE_LIMIT', '实体快照超出读取上限。');
   const entities: WorldEntityRow[] = [];

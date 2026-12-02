@@ -409,6 +409,26 @@ export const scenario: PerfScenario = {
           assert(movedBase.checkpoints.find(entry => entry.name === 'after-move')?.state.structureState?.edits?.length === 1,
             'checkpoint lost its structure edit history');
           checks.push('atomic structure move and delete, checkpoint and stable-ID undo after reopening');
+
+          assert(structures.planRename, 'structure rename service is unavailable');
+          const displayName = '院内灯架';
+          const renamed = await edit(branch, structures.planRename(branch.state, {
+            expectedRevision: branch.state.revision, structureId: target.id, name: displayName,
+          }), 'level-rename');
+          assert(renamed.ok && (await branch.saveCheckpoint('after-rename')).ok, 'could not persist the display name');
+          await branch.close();
+          branch = await store.openWorld(terrainOptions);
+          const namedBase = await branch.readAuthoritativeReplayBase();
+          assert(namedBase.state.structureState?.structures[0]?.name === displayName &&
+            namedBase.checkpoints.find(entry => entry.name === 'after-rename')?.state.structureState?.structures[0]?.id === target.id &&
+            (await branch.lookup('level-rename'))?.receipt.type === 'rename-structure', 'reopened save lost name, ID or receipt');
+          const undoName = structures.planUndo(branch.state);
+          assert(undoName?.ok, 'reopened rename lost its undo');
+          const unnamed = await edit(branch, undoName, 'level-undo-rename');
+          assert(unnamed.ok && unnamed.receipt.structureId === target.id &&
+            JSON.stringify(unnamed.state.structureState?.structures[0]) === JSON.stringify(target),
+          'undo rename did not restore the exact original record');
+          checks.push('display name and request receipt survive reopen, undo retains the same ID and original geometry');
         } finally {
           await Promise.all([branch.close(), spare?.close()]);
         }

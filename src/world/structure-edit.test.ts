@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { WorldPatch } from '../contracts/command.ts';
 import type { StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../contracts/index.ts';
 import { StoredStructureService, type StoredStructureEditCandidate } from '../contracts/services/stored-structures.ts';
+import { WorldEntityViewPublisher, WorldEntityViewService } from '../contracts/services/world-entities.ts';
 import type { BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructureFill } from '../contracts/services/world.ts';
 import {
   bootstrap, createStoredWorldEpisodeRecorder, decodeWorldEditEpisode, isStoredStructureSnapshot, measureStructureBoxes,
@@ -201,4 +202,76 @@ test('authority archives reload a level after delete and replay two runs includi
   assert.deepEqual(await replayStoredWorldEpisode(blob), archive.hashes);
   assert.deepEqual(await replayStoredWorldEpisode(blob), archive.hashes);
   assert.equal(new Set(archive.hashes.map(row => row.sha256)).size, 3);
+});
+
+test('a durable display name survives serialization, keeps stable geometry and is reversible', async () => {
+  const runtime = await bootstrap([module]);
+  try {
+    const service = runtime.read(StoredStructureService);
+    const publisher = runtime.read(WorldEntityViewPublisher);
+    const reader = runtime.read(WorldEntityViewService);
+    assert.ok(service.planRename);
+    const created = accepted(initial, service.planAdd(initial, patch(initial, [edge, side])));
+    const original = JSON.stringify(created);
+    assert.equal(Object.hasOwn(created.structureState!.structures[0]!, 'name'), false);
+    const renamed = accepted(created, service.planRename(created, {
+      expectedRevision: 1, structureId: 'structure-1', name: '院内灯架 🏮',
+    }));
+    assert.equal(JSON.stringify(created), original);
+    assert.deepEqual(service.prepareLayer(renamed, created), {
+      ok: true, snapshot: null, changedChunkKeys: [], surfaceKeys: [],
+    });
+    const world = JSON.parse(JSON.stringify(renamed)) as BrowserWorldState;
+    assert.ok(isStoredStructureSnapshot(world));
+    const draft = publisher.prepare({ state: world, worldId: 'fixture', sessionEpoch: 1, worldRevision: 2, simTick: 0,
+      observations: [{ ref: { entityId: 'structure-1' }, name: '旧场景显示名' }] });
+    assert.ok(draft.ok && publisher.publish(draft.prepared, 1));
+    assert.equal(reader.read()?.entities[0]?.name, '院内灯架 🏮');
+    assert.equal(reader.read()?.entities[0]?.ref.entityId, 'structure-1');
+
+    const reversed = accepted(world, service.planUndo(world));
+    assert.equal(JSON.stringify({ ...reversed, revision: 1 }), original);
+    assert.equal(service.planUndo(reversed)?.ok, true);
+    const fallback = accepted(world, service.planRename(world, { expectedRevision: 2, structureId: 'structure-1', name: '结构 1' }));
+    assert.equal(Object.hasOwn(fallback.structureState!.structures[0]!, 'name'), false);
+    assert.deepEqual(accepted(fallback, service.planUndo(fallback)), { ...world, revision: 4 });
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('rename cannot forge geometry or allow older pose and delete candidates to overwrite the stored name', () => {
+  const { planAdd, planEdit, planRename, planUndo } = storedStructures;
+  assert.ok(planEdit && planRename);
+  const created = accepted(initial, planAdd(initial, patch(initial, [edge, side])));
+  const request = { expectedRevision: 1, structureId: 'structure-1', name: '前门' } as const;
+  for (const [input, reason] of [
+    [{ ...request, expectedRevision: 0 }, 'CONFLICT'],
+    [{ ...request, structureId: 'structure-2' as const }, 'TARGET_GONE'],
+    [{ ...request, name: '  ' }, 'INVALID_INPUT'],
+    [{ ...request, name: '新\n名称' }, 'INVALID_INPUT'],
+    [{ ...request, name: '界'.repeat(81) }, 'INVALID_INPUT'],
+    [{ ...request, name: '结构 1' }, 'NO_CHANGE'],
+  ] as const) {
+    const rejected = planRename(created, input);
+    assert.ok(!rejected.ok && rejected.reason === reason);
+  }
+  const plan = planRename(created, request);
+  assert.ok(plan.ok);
+  const renamed = plan.nextState;
+  const layer = renamed.structureState!;
+  const changed = { ...renamed, structureState: { ...layer, structures: [{ ...layer.structures[0]!, ops: [marker] }] } };
+  assert.equal(isStoredStructureSnapshot(changed), false);
+  assert.equal(validStoredStructureTransition(created, changed, plan.receipt), false);
+
+  const oldCandidate = { ...pose(created), expectedRevision: 2 };
+  const moved = accepted(renamed, planEdit(renamed, oldCandidate));
+  assert.equal(moved.structureState?.structures[0]?.name, '前门');
+  const { name: _absentInClient, ...legacyTarget } = moved.structureState!.structures[0]!;
+  const removed = accepted(moved, planEdit(moved, deletion(moved, legacyTarget)));
+  const returned = accepted(removed, planUndo(removed));
+  assert.deepEqual(returned, { ...moved, revision: 5 });
+  const unposed = accepted(returned, planUndo(returned));
+  assert.deepEqual(unposed, { ...renamed, revision: 6 });
+  assert.deepEqual(accepted(unposed, planUndo(unposed)), { ...created, revision: 7 });
 });

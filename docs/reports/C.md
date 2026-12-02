@@ -225,3 +225,9 @@ EWPI v2 保留八字节前缀和身份 JSON。紧随身份头的相机块先写�
 | 读取同一只读视图 | 0.000083 ms | 0.000333 ms |
 
 H 从已确认的活动存档读取一次 `state`，并在同一版本取得 `observations`。冷路径调用 `publisher.prepare({worldId: slot, sessionEpoch: head.writerEpoch, worldRevision: state.revision, simTick: moduleRuntime.simTick, state, observations})`。固定 `admit` 确认准备状态仍属于要发布的槽和耐久版本后，调用 `publisher.publish(prepared, simTick)`。E3 读取 `reader.read()`，以 `worldId`、`sessionEpoch`、`worldRevision` 和 `viewRevision` 分辨新快照。这里的逻辑 tick 来自模块运行时。
+
+### BL-08 结构显示名
+
+`StoredStructureService.planRename(state, {expectedRevision, structureId, name})` 返回现有耐久计划，由宿主固定接纳并提交一次 `rename-structure`。显示名使用可选字段保存，旧结构保持同样的序列化形状。改名使用原结构 ID 和逆项历史，只改变显示名；撤销可精确恢复原来无名称或已有名称的版本。移动、转向与删除仍保留持久名称。只读视图优先使用存档中的显示名，同一结构的引用保持稳定。 [服务契约](../../src/contracts/services/stored-structures.ts) · [定向回归](../../src/world/structure-edit.test.ts)
+
+43 项定向 Node 测试、严格 TypeScript 和模块边界通过。旧 `b2190b3` 原 JSON 字节 SHA-256 保持 `6884907d50e78eb65edd3495b05f4bfb2526a54db36e11e38d63b8add473046a`，全部 36,001 条权威摘要匹配。新增真实 IndexedDB 诊断覆盖改名及检查点、安全重开、原回执查询与原结构撤销，仍待 H 在合流候选执行；本轮未启动浏览器和模型。 [持久场景](../../perf/scenarios/C-idb-store.ts)

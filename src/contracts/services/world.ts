@@ -56,6 +56,8 @@ export interface StoredStructure {
   /** Positions the structure among legacy house edits without changing their undo format. */
   readonly houseUndoDepth: number;
   readonly ops: readonly StoredStructureFill[];
+  /** Optional durable display name. The creation ID is independent of this label. */
+  readonly name?: string;
   /** Present for new model placements and after the first accepted pose edit of an older record. */
   readonly pose?: StoredStructurePose;
 }
@@ -68,10 +70,10 @@ export interface StoredStructurePose {
 }
 
 export interface StoredStructureEditUndo {
-  readonly kind: 'pose' | 'delete';
+  readonly kind: 'pose' | 'delete' | 'rename';
   readonly revision: number;
   readonly houseUndoDepth: number;
-  /** Exact previous boxes and pose. The creation revision in its ID determines its insertion order. */
+  /** Exact previous record. The creation revision in its ID determines its insertion order. */
   readonly before: StoredStructure;
 }
 

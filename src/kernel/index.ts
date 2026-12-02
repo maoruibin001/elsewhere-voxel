@@ -13,7 +13,8 @@ export {
 } from './world-edit-episode.ts';
 export { createStoredWorldEpisodeRecorder, replayStoredWorldEpisode, type StoredWorldEpisodeRecorder } from './stored-world-episode.ts';
 export {
-  inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureSnapshot, isStructurePivot,
+  defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
+  isStoredStructureSnapshot, isStructurePivot,
   isStructureRevision, measureStructureBoxes, sameStoredLevelBase, sameStoredStructure, StructureDataError,
   undoStoredStructure, validStoredStructureTransition, withStoredStructureLayer,
 } from './stored-structure-data.ts';

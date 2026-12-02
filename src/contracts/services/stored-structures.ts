@@ -62,6 +62,13 @@ export type StoredStructureEditCandidate = {
     }
 );
 
+export interface StoredStructureRename {
+  readonly expectedRevision: number;
+  readonly structureId: StoredStructure['id'];
+  /** A trimmed display name, 1–80 Unicode code points. */
+  readonly name: string;
+}
+
 export type StructureEditSelection = { readonly kind: 'exact'; readonly id: string }
   | { readonly kind: 'matches'; readonly ids: readonly string[] };
 
@@ -119,6 +126,8 @@ export interface StoredStructureService {
   readPose?(state: BrowserWorldState, structureId: StoredStructure['id']): StoredStructurePose | null;
   /** Validates a version-bound candidate from a trusted selection. The host verifies live clearance before committing. */
   planEdit?(state: BrowserWorldState, candidate: StoredStructureEditCandidate): CheckpointPlan;
+  /** Prepares a metadata-only, version-bound rename of a trusted structure ID. */
+  planRename?(state: BrowserWorldState, request: StoredStructureRename): CheckpointPlan;
   /** Null delegates undo to the legacy house planner. Undo of a checkpoint restore has priority. */
   planUndo(state: BrowserWorldState): CheckpointPlan | null;
   /**

@@ -44,6 +44,7 @@ export function transformStoredStructure(before: StoredStructure, target: Vec3, 
   return {
     id: before.id, houseUndoDepth: before.houseUndoDepth,
     ops: before.ops.map(op => ({ ...op, aabb: transformBox(op.aabb, origin, pivotCells, turns) })),
+    ...(before.name === undefined ? {} : { name: before.name }),
     pose: { pivotCells, yawQuarter: ((yawQuarter + turns + 4) % 4) as StoredStructurePose['yawQuarter'] },
   };
 }
@@ -57,7 +58,7 @@ export function sameStructureGeometry(left: StoredStructure, right: StoredStruct
 }
 
 export function matchesStoredStructureTransform(before: StoredStructure, after: StoredStructure): boolean {
-  if (!after.pose) return false;
+  if (!after.pose || before.name !== after.name) return false;
   const source = resolveStoredStructurePose(before);
   const { pivotCells: target, yawQuarter } = after.pose;
   const delta = (yawQuarter - source.yawQuarter + 4) % 4;
