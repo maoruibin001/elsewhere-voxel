@@ -1,5 +1,5 @@
 import type { WorldOp } from '../../contracts/command.ts';
-import type { LggCompileContext, LggCompileResult } from '../../contracts/services/content.ts';
+import type { LggCompileContext, LggCompiledModuleRange, LggCompileResult } from '../../contracts/services/content.ts';
 import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../../contracts/world.ts';
 
 const chunkEdge = 32;
@@ -211,10 +211,12 @@ export function compileGridLgg(plan: unknown, modules: unknown, context: LggComp
     const order = orderedModules(coarse);
     const details = readDetails(modules, coarse, context.allowedMaterials);
     const ops: FillBox[] = [];
+    const moduleRanges: LggCompiledModuleRange[] = [];
     const touchedChunks = new Set<ChunkKey>();
     let occupiedCells = 0;
     for (const moduleId of order) {
       const path = `modules.${moduleId}`;
+      const firstOp = ops.length;
       for (const op of details.get(moduleId)!) {
         if (ops.length === opLimit) limit(path, 'Too many compressed fill boxes');
         occupiedCells += volume(op.aabb);
@@ -223,8 +225,9 @@ export function compileGridLgg(plan: unknown, modules: unknown, context: LggComp
         touchChunks(op.aabb, touchedChunks, path);
         ops.push(op);
       }
+      moduleRanges.push({ moduleId, firstOp, opCount: ops.length - firstOp });
     }
-    return { ok: true, patch: {
+    return { ok: true, moduleRanges, patch: {
       ops, touchedChunks: [...touchedChunks].sort(), touchedEntities: [], dependencies: { worldRevision: context.worldRevision },
     } };
   } catch (error) {

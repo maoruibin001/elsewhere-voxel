@@ -68,25 +68,55 @@ test('dependencies and output are deterministic across differently ordered equiv
   assert.deepEqual(reverse, forward);
   assert.ok(forward.ok);
   assert.deepEqual(forward.patch.ops.map(op => op.type === 'fillBox' && op.aabb.min[0]), [2, 3, 0, 1]);
+  assert.deepEqual(forward.moduleRanges, [
+    { moduleId: 'c', firstOp: 0, opCount: 1 },
+    { moduleId: 'd', firstOp: 1, opCount: 1 },
+    { moduleId: 'a', firstOp: 2, opCount: 1 },
+    { moduleId: 'b', firstOp: 3, opCount: 1 },
+  ]);
 });
 
-test('a module can fill part of a cutout but ambiguous solid overlap is rejected', () => {
+function frameWithPanel(panel: Aabb) {
   const structure = { min: [0, 0, 0], max: [4, 4, 4] } as const;
-  const makePlan = (bounds: Aabb): LggPlan => ({
+  const plan: LggPlan = {
     planId: 'panel', bounds: structure,
     modules: [
       { moduleId: 'frame', bounds: structure, dependsOn: [] },
-      { moduleId: 'panel', bounds, dependsOn: ['frame'] },
+      { moduleId: 'panel', bounds: panel, dependsOn: ['frame'] },
     ],
-  });
+  };
   const modules = [{ moduleId: 'frame', revision: 1, description: {
     kind: 'grid-box-v1', materialId: 'sandstone', cutout: { min: [0, 1, 1], max: [4, 3, 3] },
   } }, { moduleId: 'panel', revision: 1, description: { kind: 'grid-box-v1', materialId: 'copper' } }];
-  assert.equal(compileGridLgg(makePlan({ min: [0, 1, 1], max: [1, 3, 3] }), modules, context).ok, true);
-  const overlap = compileGridLgg(makePlan({ min: [0, 0, 1], max: [1, 3, 3] }), modules, context);
+  return { plan, modules };
+}
+
+test('same-compile ranges attribute only solid boxes when coarse module bounds overlap', () => {
+  const insert = { min: [0, 1, 1], max: [1, 3, 3] } as const;
+  const { plan, modules } = frameWithPanel(insert);
+  const compiled = compileGridLgg(plan, modules, context);
+  assert.ok(compiled.ok);
+  assert.deepEqual(compiled.moduleRanges, [
+    { moduleId: 'frame', firstOp: 0, opCount: 4 },
+    { moduleId: 'panel', firstOp: 4, opCount: 1 },
+  ]);
+  assert.deepEqual(compiled.patch.ops, [
+    { type: 'fillBox', materialId: 'sandstone', aabb: { min: [0, 0, 0], max: [4, 1, 4] } },
+    { type: 'fillBox', materialId: 'sandstone', aabb: { min: [0, 3, 0], max: [4, 4, 4] } },
+    { type: 'fillBox', materialId: 'sandstone', aabb: { min: [0, 1, 0], max: [4, 3, 1] } },
+    { type: 'fillBox', materialId: 'sandstone', aabb: { min: [0, 1, 3], max: [4, 3, 4] } },
+    { type: 'fillBox', materialId: 'copper', aabb: insert },
+  ]);
+});
+
+test('ambiguous solid overlap exposes no patch or module ranges', () => {
+  const { plan, modules } = frameWithPanel({ min: [0, 0, 1], max: [1, 3, 3] });
+  const overlap = compileGridLgg(plan, modules, context);
   assert.ok(!overlap.ok);
   assert.equal(overlap.code, 'INVALID_INPUT');
   assert.match(overlap.message, /overlaps/);
+  assert.ok(!Object.hasOwn(overlap, 'patch'));
+  assert.ok(!Object.hasOwn(overlap, 'moduleRanges'));
 });
 
 test('exclusive maximum and floor division keep exact negative-edge chunk bounds', () => {
