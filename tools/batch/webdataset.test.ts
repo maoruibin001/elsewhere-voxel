@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
-import { assertMatchingFrameDigests, pixelChannels, type CaptureEpisode, type CapturedFrame, type FrameDigest } from '../../src/capture/index.ts';
+import { assertMatchingFrameDigests, pixelChannels, type CaptureEpisode, type CapturedFrame, type FrameDigest } from '../../src/capture/internal/episode.ts';
 import { writeEpisodeWebDataset } from './webdataset.ts';
 
 const width = 1280;

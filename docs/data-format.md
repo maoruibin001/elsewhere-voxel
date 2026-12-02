@@ -1,6 +1,12 @@
 # 视频采集归档 v1
 
-`tools/batch/webdataset.ts` 的 `writeEpisodeWebDataset` 从渲染器交付的帧流写一个 episode。输入类型在 `src/capture/index.ts`，候选、帧、相机和通道字段采用 C 单公开契约。输出父目录须已存在，每个调用使用自己的新目标路径。
+`tools/batch/webdataset.ts` 的 `writeEpisodeWebDataset` 从渲染器交付的帧流写一个 episode。归档输入由采集模块内部的 `episode.ts` 定义，候选、帧、相机、通道及 tick 哈希采用 C 单公开契约。输出父目录须已存在，每个调用使用自己的新目标路径。
+
+## 运行时通道
+
+`src/capture/index.ts` 导出采集模块的 `ModuleDef`。通道提供者在安装时调用 `ctx.extend(CaptureChannels, channel, source)`，调用方通过 `CaptureService` 查询通道列表和请求指定帧。服务对照请求的候选、episode、帧号、tick、世界版本及尺寸验核返回元数据。提供者缺失或该帧暂不可读时返回 `null`，空字节或元数据不一致时失败。
+
+新的运行时通道可以通过独立提供者登记。下文归档 v1 仍按 §7 规定验核七个图像通道和相机记录。
 
 ## 写入与验收
 

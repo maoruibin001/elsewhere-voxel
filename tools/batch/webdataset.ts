@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, open, rename, rm, rmdir, writeFile, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import type { TickHash } from '../../src/engine/index.ts';
+import type { TickHash } from '../../src/contracts/index.ts';
 import {
   assertMatchingReplayHashes, pixelChannels, tickForFrame, validateEpisode, validateFrame,
   type CaptureEpisode, type CapturedFrame,
-} from '../../src/capture/index.ts';
+} from '../../src/capture/internal/episode.ts';
 import { checkMediaHeader } from './media-headers.ts';
 
 interface ReplayEvidence {
