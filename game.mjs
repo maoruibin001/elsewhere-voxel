@@ -67,6 +67,7 @@ let restorePrairiePlayerSpawn;
 let bindPrairiePlayerCamera;
 let playerCamera;
 let levelHost;
+let switchLevelConversation;
 let storedStructures;
 let lggCompiler;
 let presenter;
@@ -243,6 +244,7 @@ async function enterSelectedLevel() {
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
+      switchLevelConversation(worldSlot);
       latestFrame = preparedFrame;
       lastReceipt = null;
       drag = undefined;
@@ -1166,7 +1168,7 @@ try {
       bindPrairiePlayerCamera: bindPlayerCamera,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
-      createPrairieConstructionEpisode, createPrairieLevelHost, gameSeed },
+      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
       { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }] = await Promise.all([
@@ -1226,6 +1228,7 @@ try {
     moduleRuntime.read(ChunkPatchService);
     chunkPatchServiceId = ChunkPatchService.id;
     createLevelHost = createPrairieLevelHost;
+    switchLevelConversation = createPrairieLevelConversation($('messages'), field, worldSlot);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);

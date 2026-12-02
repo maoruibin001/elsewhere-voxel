@@ -48,6 +48,8 @@ try {
   });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const choice = page.getByLabel('场景与存档槽');
+  const field = page.getByLabel('世界指令', { exact: true });
+  const log = page.getByRole('log');
   const status = page.locator('#level-status');
   const canvas = page.locator('#world');
   const switchSamples: { label: string; elapsedMs: number }[] = [];
@@ -109,11 +111,14 @@ try {
   assert.ok(moving.player.y > 0.48);
   await checkpoint('庭院 A 检查点');
   await page.getByLabel('指令处理').selectOption('local');
-  await page.getByLabel('世界指令', { exact: true }).fill('造一间小屋');
+  await field.fill('造一间小屋');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await page.getByText('已保存 · 版本 1', { exact: true }).waitFor();
   const edited = await observe();
   assert.ok(edited.house?.id);
+  await log.getByText('小屋 1已经建好，沿小路穿过门洞就能进去。', { exact: true }).waitFor();
+  const messagesA = await log.locator('p').allTextContents();
+  await field.fill('A 档草稿');
   await page.screenshot({ path: join(out, '01-yard-a-edited.png') });
 
   breakTarget = true;
@@ -125,12 +130,18 @@ try {
   assert.equal(await choice.inputValue(), yardKey + 'A');
   assert.equal(afterFailed.revision, edited.revision);
   assert.deepEqual(afterFailed.house, edited.house);
+  assert.equal(await field.inputValue(), 'A 档草稿');
+  assert.deepEqual(await log.locator('p').allTextContents(), messagesA);
 
   const yardB = await enter(yardKey + 'B', yardSlot + 'B', '碎石庭院 · B 档');
   assert.equal(yardB.revision, 0);
   assert.equal(yardB.count, 0);
   assert.equal(yardB.structureSurfaces, yardA.structureSurfaces);
   assert.deepEqual(await checkpoints(), []);
+  assert.equal(await field.inputValue(), '');
+  const messagesB = await log.locator('p').allTextContents();
+  assert.equal(messagesB.length, 1);
+  await field.fill('B 档草稿');
   await checkpoint('庭院 B 检查点');
   await page.screenshot({ path: join(out, '02-yard-b-independent.png') });
 
@@ -138,17 +149,21 @@ try {
   assert.equal(returned.revision, 1);
   assert.deepEqual(returned.house, edited.house);
   assert.deepEqual(await checkpoints(), ['庭院 A 检查点']);
+  assert.equal(await field.inputValue(), 'A 档草稿');
+  assert.deepEqual(await log.locator('p').allTextContents(), messagesA);
   await page.screenshot({ path: join(out, '03-yard-a-restored.png') });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await active('prairie');
   const reopened = await enter(yardKey + 'B', yardSlot + 'B', '碎石庭院 · B 档');
   assert.equal(reopened.revision, 0);
   assert.deepEqual(await checkpoints(), ['庭院 B 检查点']);
+  assert.deepEqual(await log.locator('p').allTextContents(), messagesB);
   assert.deepEqual(pageErrors, []);
   await writeFile(join(out, 'readback.json'), JSON.stringify({
     scope: 'ordinary play and level chooser in real Chrome WebGPU, IndexedDB slots, plus a single interrupted asset fetch fixture',
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(),
     prairie, yardA, moving, edited, refusedAssets, afterFailed, yardB, returned, reopened, switchSamples, pageErrors,
+    conversations: { messagesA, messagesB, restoredDraftA: 'A 档草稿', separateDraftB: 'B 档草稿' },
   }, null, 2) + '\n');
 } finally {
   await browser?.close();

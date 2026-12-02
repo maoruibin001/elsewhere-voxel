@@ -45,3 +45,21 @@ export function createPrairieLevelHost(levels: LevelService, stores: StoreServic
 
   return { session, choices, prepare };
 }
+
+export function createPrairieLevelConversation(log: HTMLElement, input: HTMLInputElement, initialSlot: string) {
+  const initialMessages = Array.from(log.childNodes, node => node.cloneNode(true));
+  const drafts = new Map<string, { messages: ChildNode[]; value: string; scrollTop: number;
+    selection: readonly [number, number, 'forward' | 'backward' | 'none'] }>();
+  let slot = initialSlot;
+  return function switchConversation(nextSlot: string) {
+    if (nextSlot === slot) return;
+    drafts.set(slot, { messages: Array.from(log.childNodes), value: input.value, scrollTop: log.scrollTop,
+      selection: [input.selectionStart ?? 0, input.selectionEnd ?? 0, input.selectionDirection ?? 'none'] });
+    const next = drafts.get(nextSlot);
+    log.replaceChildren(...(next?.messages ?? initialMessages.map(node => node.cloneNode(true))));
+    log.scrollTop = next?.scrollTop ?? 0;
+    input.value = next?.value ?? '';
+    if (next) input.setSelectionRange(...next.selection);
+    slot = nextSlot;
+  };
+}
