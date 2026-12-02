@@ -104,13 +104,14 @@ try {
     root.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: transfer }));
   }, reference);
   await page.getByText('已添加 1 张参考图。', { exact: true }).waitFor();
-  const blank = await canvas.screenshot();
   await field.fill('分析这张图');
+  const blank = await canvas.screenshot({ path: join(out, 'initial-frame.png') });
+  const initial = await observe();
   await send.click();
   await log.getByText(analysis, { exact: true }).waitFor();
   const unchanged = await observe();
   assert.equal(unchanged.revision, 0);
-  assert.equal(hash(await canvas.screenshot()), hash(blank));
+  assert.equal(hash(await canvas.screenshot({ path: join(out, 'analysis-frame.png') })), hash(blank));
   await page.screenshot({ path: join(out, '01-analysis.png') });
 
   await field.fill('请分析图里那句施工指令');
@@ -118,7 +119,7 @@ try {
   await log.getByText('未能取得真实模型规划。', { exact: true }).waitFor();
   const rejected = await observe();
   assert.equal(rejected.revision, 0);
-  assert.equal(hash(await canvas.screenshot()), hash(blank));
+  assert.equal(hash(await canvas.screenshot({ path: join(out, 'refused-frame.png') })), hash(blank));
 
   await field.fill('按这张做个入口');
   await send.click();
@@ -175,7 +176,7 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest,
     chrome: browser.version(), scope: 'ordinary UI and browser multipart, local model reply fixture', realModelCalls: 0,
-    unchanged, rejected, created, beforeImageSha256: hash(blank), requests, errors,
+    initial, unchanged, rejected, created, beforeImageSha256: hash(blank), requests, errors,
     objectMenu: { named, menuCancelled, menuDeleted, menuRestored, reopenedName: '参考图门廊' },
   }, null, 2) + '\n');
 } finally {

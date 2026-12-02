@@ -65,3 +65,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 结构编辑候选
 
 `8fe4b6bebdce58d7ef1cfa1d0b1310d050546340` 的 19 个有头 Chrome 正式场景全部通过。空场景 240 样本，119.024 FPS、p95/p99 10.2/10.3 ms。本地编辑 200/200，提交 p50/p95 15.5/19.2 ms，反馈代理 p95 15.0 ms。独立 E1 公共入口的相对移动加旋转 CPU p50/p95 0.083/0.382 ms（240 次），E2 解析和同回合原文核对 CPU p50/p95 0.0249/0.0395 ms（200 次）。普通结构编辑的夹具旅程证明碰撞及事务结果，未计真实模型时延。[正式性能原件](../../acceptance/infrastructure/8fe4b6b/perf-headed.json) · [E1 原始样本](../../acceptance/infrastructure/8fe4b6b/module-samples/E1-readback.json) · [E2 原始样本](../../acceptance/infrastructure/8fe4b6b/module-samples/E2-parse-samples.json)
+
+## 参考图与对象菜单候选
+
+`4b0ea74919467cf22c8ea3af20fb288789a1a4da` 的 19 个有头 Chrome 正式场景全部通过。空场景 240 样本，120.012 FPS、p95/p99 9.8/10.3 ms。普通本地编辑 200/200，提交 p50/p95 16.6/22.0 ms，输入反馈代理 p95 14.8 ms。参考图普通入口本轮仅测到本地回包和实际媒体读回，真实模型时延无样本。[性能原件](../../acceptance/infrastructure/4b0ea74/perf-headed.json) · [普通参考图读回](../../acceptance/infrastructure/4b0ea74/images-and-menu/readback.json)
