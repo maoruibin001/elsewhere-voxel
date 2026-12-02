@@ -215,3 +215,13 @@ EWPI v2 保留八字节前缀和身份 JSON。紧随身份头的相机块先写�
 结构范围来自实际存储的有序格点盒，表示该结构本身的空间范围。房屋位置来自耐久档；部件、房屋精确边界、区域和关系需要宿主提供同一世界版本的真实来源。没有房屋边界的条目仍列出，并记入 `rootsWithUnknownBounds`。施工暂存箱体不进入视图。稳定名称更新已有只读入口，持久改名仍需要单独的编辑事务。
 
 41 项 Node 测试覆盖仓内同代回归，新增测试使用实际固定内核核对接纳前后的可见性、世界切换、陈旧和跨发布器句柄、有效部件与关系、无效位置及名称变化时稳定标识。未启动 Chrome 或 GPU。E3 仍需实现查询、分页与通常玩家入口，H 仍需绑定真实部件和相关区域。当前证据覆盖只读世界源。 [Node 回归](../../src/world/world-entity-view.test.ts)
+
+冻结候选 `bba67dd3a07c02696ca5af3f81f9ad0e652978c8` 的 Node 诊断装载正式 world 模块和固定接纳回调，使用可重建的 12 房屋、8 玩家结构、24 观测部件夹具。20 次预热后采 240 个样本。计时范围是冷准备、每次固定接纳内的指针发布及一次读取，尚无浏览器场景耗时。 [原始样本](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/C/test-results/C-world-entity-view/readback.json)
+
+| 操作 | p50 | p95 |
+| --- | ---: | ---: |
+| 冷准备 44 行 | 0.060375 ms | 0.301417 ms |
+| 固定步发布 | 0.000584 ms | 0.002459 ms |
+| 读取同一只读视图 | 0.000083 ms | 0.000333 ms |
+
+H 从已确认的活动存档读取一次 `state`，并在同一版本取得 `observations`。冷路径调用 `publisher.prepare({worldId: slot, sessionEpoch: head.writerEpoch, worldRevision: state.revision, simTick: moduleRuntime.simTick, state, observations})`。固定 `admit` 确认准备状态仍属于要发布的槽和耐久版本后，调用 `publisher.publish(prepared, simTick)`。E3 读取 `reader.read()`，以 `worldId`、`sessionEpoch`、`worldRevision` 和 `viewRevision` 分辨新快照。这里的逻辑 tick 来自模块运行时。
