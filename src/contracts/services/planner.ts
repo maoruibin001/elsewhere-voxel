@@ -1,5 +1,6 @@
 import type { LggModule, LggPlan } from '../command.ts';
 import { defineService } from '../kernel.ts';
+import type { Vec3 } from '../world.ts';
 
 export type DoorColor = '#aa3a2b' | '#315ebf' | '#307e57' | '#cb9129' | '#995d39';
 
@@ -23,7 +24,28 @@ export type ModelStructureResult = {
   readonly modules: readonly LggModule[];
 };
 
-export type ModelResult = LegacyModelResult | ModelStructureResult;
+export type ModelStructureEditDestination =
+  | { readonly kind: 'absolute'; readonly positionMeters: Vec3 }
+  | { readonly kind: 'view-relative'; readonly anchorRef: string; readonly side: 'left' | 'right'; readonly offsetMeters: number };
+
+export type ModelStructureEdit =
+  | { readonly operation: 'delete'; readonly objectRef: string }
+  | {
+      readonly operation: 'pose';
+      readonly objectRef: string;
+      readonly quarterTurns: -1 | 0 | 1;
+      readonly destination: ModelStructureEditDestination | null;
+    };
+
+export type ModelEditResult = { readonly kind: 'edit'; readonly edit: ModelStructureEdit };
+
+/** The host binds these transient references to the current selection and world before admission. */
+export interface ModelEditContext {
+  readonly objects: readonly { readonly ref: string; readonly label: string }[];
+  readonly anchors: readonly { readonly ref: string; readonly label: string }[];
+}
+
+export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -59,8 +81,10 @@ export interface ModelPlanStatus {
 }
 
 export interface ModelPlanOptions {
-  /** Allows structure results alongside the existing command and clarification results. */
-  readonly accepts?: 'structure-v1';
+  /** `structure-edit-v1` adds edit proposals to the `structure-v1` result set. */
+  readonly accepts?: 'structure-v1' | 'structure-edit-v1';
+  /** An edit proposal can reference only entries captured for this request. */
+  readonly editContext?: ModelEditContext;
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }
