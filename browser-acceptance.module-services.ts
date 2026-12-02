@@ -11,10 +11,11 @@ import type {
 } from './src/contracts/services/chunk-patch.ts';
 
 const [stageArg, outArg, chunkArg] = process.argv.slice(2);
-const surfaceProbe = chunkArg === '--with-chunk-artifacts';
+const catalogProbe = chunkArg === '--with-level-registry';
+const surfaceProbe = chunkArg === '--with-chunk-artifacts' || catalogProbe;
 const simulationProbe = chunkArg === '--with-world-services' || surfaceProbe;
 assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher' || simulationProbe),
-  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services | --with-chunk-artifacts]');
+  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services | --with-chunk-artifacts | --with-level-registry]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -33,7 +34,7 @@ try {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + Number(port) + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async ({ checkChunks, checkSimulation, checkSurfaces }) => {
+  const result = await page.evaluate(async ({ checkChunks, checkSimulation, checkSurfaces, checkLevels }) => {
     const gameEntry = '/game.js';
     const worldTokens = '/src/contracts/services/world.js';
     const contentTokens = '/src/contracts/services/content.js';
@@ -56,6 +57,7 @@ try {
       let chunkPublication;
       let simulation;
       let chunkArtifacts;
+      let catalog;
       if (checkChunks) {
         if (!compiled.ok) throw new Error('The real D1 Worker did not produce a patch');
         const worldEntry = '/src/world/index.js';
@@ -144,6 +146,22 @@ try {
           })) };
       }
 
+      if (checkLevels) {
+        const token = '/src/contracts/services/levels.js';
+        const { LevelService } = await import(token) as typeof import('./src/contracts/services/levels.ts');
+        const levels: import('./src/contracts/services/levels.ts').LevelService = runtime.read(LevelService);
+        const listed = levels.list().map(({ id, revision }) => ({ id, revision }));
+        const canPrepare = { worldRevision: 13, services: new Set(['chunk-patch@1']), materials: new Set(['stone']),
+          rules: new Set<string>(), panels: new Set<string>() };
+        const prepared = levels.prepare('gravel-court', 1, canPrepare);
+        const absentVersion = levels.get('gravel-court', 2);
+        const dependencyError = levels.prepare('gravel-court', 1, { ...canPrepare, services: new Set<string>() });
+        catalog = { listed,
+          prepared: prepared.ok ? { worldRevision: prepared.worldRevision, patch: prepared.patch } : prepared,
+          absentVersion, dependencyError,
+        };
+      }
+
       const slot = 'module-service-probe';
       await store.saveEpisodeParts(slot, [
         { id: 'journey', blob: new Blob(['world-proof']) },
@@ -161,12 +179,12 @@ try {
       const [storedWorld, storedMotion, rolledBack] = await Promise.all([
         store.loadEpisode(slot, 'journey'), store.loadEpisode(slot, 'journey.ewps'), store.loadEpisode(slot, 'partial'),
       ]);
-      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation, chunkArtifacts,
+      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation, chunkArtifacts, catalog,
         worldPart: await storedWorld?.text(), motionPart: await storedMotion?.text(), simTick: runtime.simTick };
     } finally {
       runtime.dispose();
     }
-  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe, checkSurfaces: surfaceProbe });
+  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe, checkSurfaces: surfaceProbe, checkLevels: catalogProbe });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, chrome: browser.version(),
     scope: 'real Chrome Worker and IndexedDB against staged module services, GPU disabled', result, errors }, null, 2) + '\n');
   assert.deepEqual(errors, []);
@@ -205,6 +223,17 @@ try {
       { key: '1,0,0', worldRevision: 8, hasMesh: false, materials: [], boxes: 0 },
       { key: '0,0,0', worldRevision: 8, hasMesh: true, materials: ['copper'], boxes: 3 },
     ]);
+  }
+  if (catalogProbe) {
+    assert.ok(result.catalog);
+    assert.deepEqual(result.catalog.listed, [{ id: 'gravel-court', revision: 1 }]);
+    const { prepared } = result.catalog;
+    assert.ok('patch' in prepared && prepared.patch);
+    assert.equal(prepared.worldRevision, 13);
+    assert.deepEqual(prepared.patch.dependencies, { worldRevision: 13 });
+    assert.equal(prepared.patch.ops.length, 5);
+    assert.equal(result.catalog.absentVersion.ok ? null : result.catalog.absentVersion.code, 'NOT_FOUND');
+    assert.equal(result.catalog.dependencyError.ok ? null : result.catalog.dependencyError.code, 'MISSING_DEPENDENCY');
   }
 } finally {
   await browser?.close();

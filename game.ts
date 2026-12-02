@@ -9,6 +9,7 @@ import { module as worldModule } from './src/world/index.ts';
 import { module as renderModule } from './src/render/index.ts';
 import { module as rulesModule } from './src/rules/index.ts';
 import { module as fieldModule } from './src/sim/index.ts';
+import { module as webLevelsModule } from './src/levels/web/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { bootstrap } from './src/kernel/index.ts';
@@ -38,6 +39,6 @@ export function startGameModules(source: SceneCaptureSource, record: (simTick: n
   };
   return bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
-    worldModule, renderModule, rulesModule, fieldModule, sceneCapture,
+    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, sceneCapture,
   ], { seed: gameSeed });
 }

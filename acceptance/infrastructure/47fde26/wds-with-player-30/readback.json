@@ -1,0 +1,38 @@
+{
+  "candidate": "47fde2634f7c4fc861c5c074102032dacd87f3e4",
+  "frames": 30,
+  "shards": 1,
+  "posesExact": true,
+  "proofExact": true,
+  "memberCount": 280,
+  "verification": {
+    "firstInputTick": 20,
+    "endTick": 36019,
+    "scope": "authoritative-world",
+    "initialTick": 19,
+    "physics": "unverified",
+    "onlineOfflinePixels": "unverified",
+    "playerKinematics": {
+      "status": "verified",
+      "format": "EWPS v1",
+      "method": "two-offline-replays",
+      "initialTick": 19,
+      "endTick": 36019,
+      "comparedTicks": 36001,
+      "sourceWorldSha256": "d527e6ba3ed72a2707d5a749624232b4230801bb3bd45acaf74744c3207f8748",
+      "sourcePoseSha256": "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf",
+      "proofSha256": "13bb87f71c309ce50e13e757dcb225d02af902928d49cefd324d58f91978a5c9",
+      "chrome": "158.0.8127.108",
+      "finalRevision": 6,
+      "replayTraceSha256": [
+        "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf",
+        "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf"
+      ]
+    }
+  },
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  }
+}

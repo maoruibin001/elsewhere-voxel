@@ -101,3 +101,5 @@ H 候选 `44bfff6` 的普通入口没有丢固定步，完成四次 GPU 回读�
 ## H 实测完整十分钟 WebDataset
 
 驱动 `9ab2712` 从游戏候选 `b2190b3` 的 600.711 秒实际游玩日志重放，Chrome WebGPU 输出 18,000 个 1280×720、30 FPS 采样点与全部指定通道。H 独立读取 563 片，核对 144,000 个通道摘要、连续 GPU 回执、相机参数、原始输入和逐 tick 权威摘要。输出媒体文件共 3,491,875,304 B。完整证据以 `authoritative-world` 标记，十分钟原始在线像素与全物理状态未进入这批导出的核验范围。同次真实短录和两次离线重渲已有八帧八通道的全等对照。D-29 清单为内部试用，法务待确认。[长档清单](../../acceptance/infrastructure/b2190b3/webdataset-full/manifest.json) · [全量独立校验](../../acceptance/infrastructure/b2190b3/webdataset-full/wds-18000-check.json) · [同次在线短录对照](../../acceptance/infrastructure/b2190b3/full-capture-replay/readback.json)
+
+后继 `d02e100` 可同时归档同次 EWPS 和两份实机重放汇总。用 `47fde26` 的另一份十分钟真实游玩，H 在 12.375 秒导出 30 帧，实际首片中的 EWPS 和双重放报告与原件逐字节一致。清单记录玩家运动比较过的 36,001 条全量状态，继续分别标注完整物理和长档在线像素状态。[版本 30 帧清单](../../acceptance/infrastructure/47fde26/wds-with-player-30/manifest.json) · [H 解包复核](../../acceptance/infrastructure/47fde26/wds-with-player-30/readback.json)

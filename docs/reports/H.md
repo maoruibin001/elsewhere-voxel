@@ -332,3 +332,5 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 在独占机器的真实 Chrome 中，`47fde26` 从普通入口记录 600.722 秒。36,000 个输入 tick 覆盖 20–36019，含移动、加层、保存检查点、门色修改、恢复和撤销恢复。游戏正常下载世界日志和同次 EWPS 原件，两者由 IndexedDB 成组保存。两次独立权威世界重放各与录制的 36,001 条摘要一致。两次实际原生 Rapier 重放各比对 tick 19–36019 的 36,001 条玩家运动轨迹。位置、朝向、落地、速度等字段一致，完整 EWPS 字节摘要也与在线记录相同，最终世界版本为 6。[普通入口读回](../../acceptance/infrastructure/47fde26/player-world/recording-readback.json) · [两次实机重放](../../acceptance/infrastructure/47fde26/player-world/replay-readback.json) · [游戏保存画面](../../acceptance/infrastructure/47fde26/player-world/saved.png)
 
 两份源文件已无损压缩，可回取原始字节。该次证明覆盖当前草原、小屋和玩家原生运动，来自与先前完整 WebDataset 不同的一次实际游玩。[世界日志原件](../../acceptance/infrastructure/47fde26/player-world/world-episode.json.gz) · [玩家轨迹原件](../../acceptance/infrastructure/47fde26/player-world/player-state.ewps.gz)
+
+I 的 `d02e100` 在相同 `47fde26` 固定候选试导 30 帧，实际 Chrome 耗时 12.375 秒。H 从首片解包，核对完整 EWPS 和原生双重放报告原件，字节均与下载和 H 签收报告相同。清单绑定候选、SDK、完整世界日志摘要及 36,001 行玩家运动证明。全物理和在线十分钟像素保持待验。[含真实运动证据的分片清单](../../acceptance/infrastructure/47fde26/wds-with-player-30/manifest.json) · [独立原件复核](../../acceptance/infrastructure/47fde26/wds-with-player-30/readback.json)
