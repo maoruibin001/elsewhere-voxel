@@ -300,3 +300,11 @@ O 提供 13 组 90 个唯一 AC 的原版场景、机位、证据等级和缺口
 `5be2b16` 汇入 W。H 独立复跑七项定向测试并核对两份原始样本。真实 Chrome 对 256 个压缩盒、256 个区块和 1,048,576 次格写的上限记录 160 个样本，场景准备 p50 0.8 ms、p95 1.1 ms。安装、构建、197 项 Node、1 项 Vitest、边界、有头 WebGPU、16 项 Chrome 性能、角色交互及 30 帧双通道通过。工作单报告已齐 16 份。关卡只有名册和压缩补丁准备，玩家入口与原版配对待接。[W 报告](W.md) · [原始性能](../../acceptance/infrastructure/5be2b16/perf-report.json)
 
 H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分片，核对八通道尺寸、逐帧摘要、GPU 回执连续性、相机、世界修订、输入、事务及 D-29 清单。在已归档的 30 帧和 120 帧实跑通过，将 30 帧副本的相机摘要改一位后正确拒绝。[校验器](../../tools/parity/report/verify-world-export.ts) · [30 帧复核](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-30-ts-check.json)
+
+### 同源网格、碰撞和 1080p 门禁
+
+`759d619` 汇入 C 的下一世界快照冷读与取消，以及 W 的只读关卡公共契约。199 项 Node、1 项 Vitest、架构边界、固定 SDK 构建、有头 WebGPU、正常模块清单诊断通过。[实际模块清单](../../acceptance/infrastructure/759d619/module-services/readback.json)
+
+`111bdb0` 汇入 D3。H 在真实 Chrome 用原创双区块墙做一次固定步提交。D1 Worker 出压缩盒，C 提供隔离下一快照，D3 Worker 由相同版本生成两份网格和碰撞。原生 WebGPU 两个几何回执均为帧 2，Rapier 角色由 z=6.5 m 穿过开口到 z=1.609 m，沿墙横移到 x=1.963 m，再朝实墙走时停在 z=2.760 m。取消句柄无法读取或发布，旧快照仍空。首轮 12 个失效区块全部派发，Worker 合计 129.2 ms。改为仅派发有旧或新几何的两个区块后，同样路径为 23.4 ms，固定步接纳 0.2 ms。两轮都是单次实测，普通入口分位数待验。[首次原件](../../acceptance/infrastructure/111bdb0/chunk-admission/all-dirty.json) · [过滤后原件](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json)
+
+206 项 Node、1 项 Vitest、边界、有头 WebGPU、17 项正式 Chrome 性能与普通交互通过。仅变更探针画布尺寸的 1080p WebGPU 空场景复测 240 次，60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延与帧率总表](H-performance.md)

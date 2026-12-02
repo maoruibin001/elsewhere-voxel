@@ -1,0 +1,73 @@
+{
+  "scope": "isolated original two-chunk fixture, real Chrome WebGPU, Worker, and native Rapier KCC",
+  "candidate": "111bdb05b8b12220782afdc44c6880c0900a5fe6",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "pageErrors": [],
+  "result": {
+    "cancelled": "PUBLISH_REJECTED",
+    "initialRevision": 0,
+    "initialChunks": 0,
+    "nextRevision": 1,
+    "tick": 1,
+    "changedKeys": [
+      "-1,0,0",
+      "0,0,0"
+    ],
+    "dirtyCount": 12,
+    "sectionSummary": [
+      {
+        "key": "-1,0,0",
+        "originMeters": [
+          -8,
+          0,
+          0
+        ],
+        "revision": 1,
+        "indexCount": 54,
+        "boxes": 2
+      },
+      {
+        "key": "0,0,0",
+        "originMeters": [
+          0,
+          0,
+          0
+        ],
+        "revision": 1,
+        "indexCount": 54,
+        "boxes": 2
+      }
+    ],
+    "firstFrame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "renderReceipts": [
+      2,
+      2
+    ],
+    "from": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "throughOpening": {
+      "x": 0.126824751496315,
+      "y": 0.5000998377799988,
+      "z": 1.6085597276687622
+    },
+    "parallelToWall": {
+      "x": 1.962877869606018,
+      "y": 0.49931320548057556,
+      "z": 1.608597755432129
+    },
+    "blockedBySolid": {
+      "x": 1.9639188051223755,
+      "y": 0.49989262223243713,
+      "z": 2.7599000930786133
+    },
+    "surfaceMs": 129.20000004768372,
+    "admitMs": 0.2999999523162842
+  }
+}
