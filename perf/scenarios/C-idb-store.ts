@@ -1,0 +1,217 @@
+import type { PerfScenario } from '../runner/scenario.ts';
+import type {
+  BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreFailure,
+} from '../../src/contracts/services/world.ts';
+
+type LegacyState = {
+  initialWorldState(): BrowserWorldState;
+  validateWorldState: OpenWorldOptions['validateState'];
+  planWorldCommand(state: BrowserWorldState, command: { type: string; color?: string }, context?: {
+    anchor?: { x: number; z: number };
+  }): CheckpointPlan;
+};
+
+export const scenario: PerfScenario = {
+  id: 'C-idb-store',
+  timeoutMs: 20_000,
+  async run({ page, origin }) {
+    await page.goto(origin + '/perf/runner/browser.html');
+    return page.evaluate(async () => {
+      const kernelPath = '/src/kernel/index.js';
+      const storePath = '/src/store/index.js';
+      const contractPath = '/src/contracts/services/world.js';
+      const statePath = '/world-state.mjs';
+      const legacyStorePath = '/world-store.mjs';
+      const [{ bootstrap }, { module }, { StoreService }, stateApi, legacyStore] = await Promise.all([
+        import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
+        import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
+        import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
+        import(statePath) as Promise<LegacyState>,
+        import(legacyStorePath) as Promise<{ openWorldStore(): Promise<Pick<BrowserWorldStore, 'state' | 'commit' | 'close'>> }>,
+      ]);
+
+      function assert(condition: unknown, message: string): asserts condition {
+        if (!condition) throw new Error(message);
+      }
+
+      function request<T>(operation: IDBRequest<T>): Promise<T> {
+        return new Promise((resolve, reject) => {
+          operation.onsuccess = () => resolve(operation.result);
+          operation.onerror = () => reject(operation.error);
+        });
+      }
+
+      function finished(transaction: IDBTransaction): Promise<void> {
+        return new Promise((resolve, reject) => {
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error);
+        });
+      }
+
+      async function expectError(operation: Promise<unknown>, code: string) {
+        try { await operation; } catch (error) {
+          assert(error instanceof Error && 'code' in error && error.code === code, 'unexpected error for ' + code);
+          return;
+        }
+        throw new Error('expected ' + code);
+      }
+
+      function expectFailure(result: { ok: true } | WorldStoreFailure, code: string) {
+        assert(!result.ok && result.reason === code, 'unexpected result for ' + code);
+      }
+
+      const database = 'elsewhere-voxel-world';
+      const slot = 'prairie';
+      const initialState = stateApi.initialWorldState();
+      const options = { slot, initialState, validateState: stateApi.validateWorldState, seed: 42 };
+
+      const build = stateApi.planWorldCommand(initialState, { type: 'build' }, { anchor: { x: 8, z: 8 } });
+      assert(build.ok, 'could not create the legacy world');
+      const legacyRequest = { requestId: 'legacy-edit', fingerprint: 'old-build', revision: 1, receipt: build.receipt };
+      const legacyOpen = indexedDB.open(database, 1);
+      legacyOpen.onupgradeneeded = () => {
+        const db = legacyOpen.result;
+        db.createObjectStore('worlds').put({ writerEpoch: 7, state: build.nextState }, slot);
+        db.createObjectStore('requests').put(legacyRequest, [slot, legacyRequest.requestId]);
+      };
+      (await request(legacyOpen)).close();
+
+      const runtime = await bootstrap([module]);
+      let world: BrowserWorldStore | undefined;
+      const checks: string[] = [];
+      const commitMs: number[] = [];
+      try {
+        const store = runtime.read(StoreService);
+        world = await store.openWorld(options);
+        const head = await store.head(slot);
+        assert(head?.writerEpoch === 8 && head.worldRevision === 1 && head.seed === 42, 'legacy world head was not migrated');
+        assert(JSON.stringify(world.state) === JSON.stringify(build.nextState), 'legacy world state changed during migration');
+        assert(JSON.stringify(await world.lookup(legacyRequest.requestId)) === JSON.stringify(legacyRequest),
+          'legacy request receipt not preserved');
+        await expectError(store.openWorld(options), 'WORLD_IN_USE');
+        checks.push('legacy save and request preserved', 'second writer rejected by Web Locks');
+
+        const legacyAttempt = { ...legacyRequest, expectedRevision: 0, nextState: build.nextState };
+        const duplicate = await world.commit(legacyAttempt);
+        assert(duplicate.ok && duplicate.duplicate && duplicate.state.revision === 1, 'legacy retry repeated the edit');
+        expectFailure(await world.commit({ ...legacyAttempt, fingerprint: 'different-command' }), 'REQUEST_MISMATCH');
+        expectFailure(await world.commit({ ...legacyAttempt, requestId: 'other-stale-revision' }), 'CONFLICT');
+        checks.push('duplicate returned original receipt', 'mismatched and stale requests rejected');
+
+        async function edit(
+          target: Pick<BrowserWorldStore, 'state' | 'commit'>,
+          plan: CheckpointPlan, requestId: string, tick?: number,
+        ) {
+          assert(plan.ok, requestId + ' could not be planned');
+          return target.commit({
+            requestId, fingerprint: requestId, expectedRevision: target.state.revision,
+            nextState: plan.nextState, receipt: plan.receipt, admittedTick: tick,
+          });
+        }
+
+        const save = await world.saveCheckpoint('  小屋  ');
+        assert(save.ok && save.checkpoint.revision === 1 && save.checkpoint.name === '小屋', 'checkpoint save failed');
+        expectFailure(await world.saveCheckpoint('小屋'), 'CHECKPOINT_EXISTS');
+        const checkpoints = await world.listCheckpoints();
+        assert(checkpoints.length === 1 && checkpoints[0]?.name === '小屋', 'checkpoint list differs from saved data');
+        expectFailure(await world.planCheckpointRestore('不存在'), 'CHECKPOINT_NOT_FOUND');
+        const floor = stateApi.planWorldCommand(world.state, { type: 'add-floor' });
+        assert((await edit(world, floor, 'add-floor', 20)).ok, 'failed to add a second floor');
+        expectFailure(await world.planCheckpointRestore('小屋', { x: 8, z: 8 }), 'UNSAFE_PLAYER_POSITION');
+        const restored = await edit(world, await world.planCheckpointRestore('小屋', { x: 0, z: 0 }), 'restore', 21);
+        assert(restored.ok && restored.state.revision === 3 && restored.state.houses[0]?.floors === 1,
+          'restore did not reinstate the saved snapshot at a new revision');
+        assert((await store.head(slot))?.checkpointId === '小屋', 'restore did not advance checkpoint head');
+
+        await world.close();
+        world = await store.openWorld(options);
+        const restoreUndo = await world.planUndoCheckpointRestore({ x: 0, z: 0 });
+        assert(restoreUndo !== null, 'restore undo was missing after reopen');
+        const undone = await edit(world, restoreUndo, 'undo-restore', 22);
+        assert(undone.ok && undone.state.revision === 4 && undone.state.houses[0]?.floors === 2, 'restore undo changed the snapshot');
+        assert((await store.head(slot))?.checkpointId === null && await world.planUndoCheckpointRestore() === null,
+          'restore undo did not reset the checkpoint head and pending action');
+        checks.push('checkpoint name and list validated', 'unsafe restore rejected', 'restore and undo survive reopen');
+
+        const fixture = await request(indexedDB.open(database));
+        try {
+          assert(fixture.version === 2, 'database was not upgraded to v2');
+          const blockedRevision = world.state.revision + 1;
+          const conflict = fixture.transaction('log', 'readwrite');
+          const conflictDone = finished(conflict);
+          conflict.objectStore('log').add({ fixture: true }, [slot, blockedRevision]);
+          await conflictDone;
+
+          const paint = stateApi.planWorldCommand(world.state, { type: 'paint-door', color: '#112233' });
+          const failed = await edit(world, paint, 'forced-log-conflict', 24);
+          assert(!failed.ok, 'duplicate log key did not abort the transaction');
+          assert(world.state.revision === blockedRevision - 1 && (await store.head(slot))?.worldRevision === world.state.revision,
+            'aborted transaction advanced the in-memory world or head');
+          assert(await world.lookup('forced-log-conflict') === null, 'aborted transaction persisted a request receipt');
+          const readback = await request(fixture.transaction('worlds').objectStore('worlds').get(slot)) as { state: BrowserWorldState };
+          assert(readback.state.revision === world.state.revision && readback.state.houses[0]?.doorColor !== '#112233',
+            'aborted transaction persisted a world edit');
+          const clearConflict = fixture.transaction('log', 'readwrite');
+          const clearConflictDone = finished(clearConflict);
+          clearConflict.objectStore('log').delete([slot, blockedRevision]);
+          await clearConflictDone;
+          assert((await edit(world, paint, 'forced-log-conflict', 24)).ok, 'rolled-back request could not be retried');
+          checks.push('late IDB constraint error rolled back all writes and allowed retry');
+
+          for (let index = 0; index < 30; index++) {
+            const color = index % 2 ? '#224466' : '#884422';
+            const plan = stateApi.planWorldCommand(world.state, { type: 'paint-door', color });
+            const start = performance.now();
+            const commit = await edit(world, plan, 'paint-' + index, 25 + index);
+            commitMs.push(performance.now() - start);
+            assert(commit.ok && !commit.duplicate && commit.state.houses[0]?.doorColor === color, 'timed commit did not paint the door');
+          }
+
+          const takeover = fixture.transaction(['worlds', 'heads'], 'readwrite');
+          const takeoverDone = finished(takeover);
+          const worlds = takeover.objectStore('worlds');
+          const heads = takeover.objectStore('heads');
+          const [record, prior] = await Promise.all([
+            request(worlds.get(slot)) as Promise<{ writerEpoch: number; state: BrowserWorldState }>,
+            request(heads.get(slot)) as Promise<StoredWorldHead>,
+          ]);
+          worlds.put({ ...record, writerEpoch: record.writerEpoch + 1 }, slot);
+          heads.put({ ...prior, writerEpoch: prior.writerEpoch + 1 }, slot);
+          await takeoverDone;
+          const stalePaint = stateApi.planWorldCommand(world.state, { type: 'paint-door', color: '#112233' });
+          expectFailure(await edit(world, stalePaint, 'stale-writer'), 'STALE_WRITER');
+          await expectError(world.lookup('paint-0'), 'STALE_WRITER');
+          checks.push('stale writer and stale lookup rejected by writer epoch');
+        } finally {
+          fixture.close();
+        }
+
+        await world.close();
+        world = undefined;
+        const legacy = await legacyStore.openWorldStore();
+        let legacyRevision: number;
+        try {
+          const paint = stateApi.planWorldCommand(legacy.state, { type: 'paint-door', color: '#aabbcc' });
+          assert((await edit(legacy, paint, 'legacy-after-v2')).ok, 'legacy launcher could not commit against v2');
+          legacyRevision = legacy.state.revision;
+        } finally {
+          await legacy.close();
+        }
+        world = await store.openWorld(options);
+        assert(world.state.revision === legacyRevision && world.state.houses[0]?.doorColor === '#aabbcc' &&
+          (await store.head(slot))?.logTail === legacyRevision && (await world.lookup('legacy-after-v2'))?.revision === legacyRevision,
+          'modern store could not recover a legacy launcher write');
+        checks.push('legacy launcher can write after v2 and modern store can resume');
+
+        await store.saveEpisode(slot, 'C-fixture', new Blob(['episode fixture']));
+        assert(await (await store.loadEpisode(slot, 'C-fixture'))?.text() === 'episode fixture' &&
+          await store.loadEpisode(slot, 'missing') === null, 'episode readback did not match');
+        checks.push('episode blob round trip');
+        return { samples: { commitMs }, details: { checks, finalRevision: world.state.revision } };
+      } finally {
+        await world?.close();
+        runtime.dispose();
+      }
+    });
+  },
+};
