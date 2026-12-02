@@ -38,6 +38,10 @@ try {
   }, undefined, { timeout: 25_000 });
   await page.getByText('RGB 与相机试采集', { exact: true }).click();
   await page.getByRole('button', { name: '录制 1 秒', exact: true }).click();
+  await page.waitForFunction(() => {
+    const button = document.querySelector<HTMLButtonElement>('#capture-start');
+    return !button?.disabled || document.querySelector('#capture-status')?.textContent?.includes('正在采集');
+  });
   await page.keyboard.down('KeyW');
   try {
     await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#capture-start')?.disabled);

@@ -43,6 +43,7 @@ let createCaptureSource;
 let createCaptureSession;
 let captureCandidate;
 let activeCapture;
+let capturePreparation;
 let completedCapture;
 let lastFrameTime;
 let running = true;
@@ -108,7 +109,7 @@ function controls() {
   $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || changing;
   $('recipe-place').disabled = !recipe || !store || changing;
   capturePanel.hidden = !captureService;
-  captureStart.disabled = !scene?.capture || changing || Boolean(activeCapture);
+  captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
 }
 
 function outcome(command, state, receipt) {
@@ -128,7 +129,7 @@ function setChanging(value) {
   changing = value;
   if (value) {
     keys.clear();
-    activeCapture?.cancel('世界编辑开始，当前试采样已停止。');
+    stopCapture('世界编辑开始，当前试采样已停止。');
   }
   playerInput?.setPaused(value);
   scene?.setPending(value);
@@ -362,26 +363,48 @@ recipePanel.addEventListener('toggle', () => {
   void loadRecipes().catch(() => { recipeStatus.textContent = '暂时无法读取配方。'; });
 });
 
-captureStart.addEventListener('click', () => {
-  if (changing || !scene?.capture || activeCapture) return;
-  const session = createCaptureSession({
-    capture: captureService, candidateId: captureCandidate, episodeId: crypto.randomUUID(),
-    width: canvas.width, height: canvas.height, startTick: moduleRuntime.simTick, frameCount: 30,
-  });
-  activeCapture = session;
+function stopCapture(reason) {
+  if (capturePreparation) {
+    capturePreparation.cancelled = true;
+    captureStatus.textContent = reason;
+  }
+  activeCapture?.cancel(reason);
+}
+
+captureStart.addEventListener('click', async () => {
+  if (changing || !scene?.capture || capturePreparation || activeCapture) return;
+  const preparation = { cancelled: false };
+  capturePreparation = preparation;
   completedCapture = undefined;
-  captureStatus.textContent = '正在采集 720p30 RGB 与相机。';
+  captureStatus.textContent = '正在准备 WebGPU 读回与编码。';
   controls();
   canvas.focus();
-  void session.result.then((pairs) => {
+  try {
+    const size = { width: canvas.width, height: canvas.height };
+    const warmFrame = {
+      candidateId: captureCandidate, episodeId: crypto.randomUUID(), frameId: 0,
+      simTick: moduleRuntime.simTick, worldRevision: window.elsewhereObservation.revision, ...size,
+    };
+    const warmed = await Promise.all([captureService.capture('rgb', warmFrame), captureService.capture('camera', warmFrame)]);
+    if (preparation.cancelled || !running) return;
+    if (warmed.some(channel => !channel)) throw new Error('无法准备 RGB 与相机读回。');
+    const session = createCaptureSession({
+      capture: captureService, candidateId: captureCandidate, episodeId: crypto.randomUUID(),
+      ...size, startTick: moduleRuntime.simTick, frameCount: 30,
+    });
+    capturePreparation = undefined;
+    activeCapture = session;
+    captureStatus.textContent = '正在采集 720p30 RGB 与相机。';
+    const pairs = await session.result;
     completedCapture = pairs;
     captureStatus.textContent = '已采集 ' + pairs.length + ' 帧 RGB 与相机。';
-  }, (error) => {
-    captureStatus.textContent = error.message;
-  }).finally(() => {
+  } catch (error) {
+    if (!preparation.cancelled) captureStatus.textContent = error.message;
+  } finally {
+    capturePreparation = undefined;
     activeCapture = undefined;
     if (running) controls();
-  });
+  }
 });
 
 commandRoute.addEventListener('change', async () => {
@@ -458,7 +481,7 @@ function resetInput() {
   playerInput?.clearLiveInput();
   drag = undefined;
   lastFrameTime = undefined;
-  activeCapture?.cancel('游戏离开前台，当前试采样已停止。');
+  stopCapture('游戏离开前台，当前试采样已停止。');
 }
 
 window.addEventListener('blur', resetInput);
@@ -487,9 +510,9 @@ function animate(timestamp) {
   if (playerInput) {
     if (lastFrameTime !== undefined) moduleRuntime.advanceFrame(timestamp - lastFrameTime);
     lastFrameTime = timestamp;
-    const captureDrew = activeCapture?.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
+    activeCapture?.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
     if (playerInput.consumeMotionChange() && !changing) {
-      if (!captureDrew) scene.presentMotion();
+      if (!capturePreparation && !activeCapture) scene.presentMotion();
       refresh();
     }
   } else if (scene && !changing && scene.move(keys)) {
