@@ -1,6 +1,6 @@
-import type { WorldPatch } from '../command.ts';
+import type { LggPlan, WorldPatch } from '../command.ts';
 import { defineService } from '../kernel.ts';
-import type { Aabb, ChunkKey, MaterialId } from '../world.ts';
+import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../world.ts';
 import type { ChunkPatchSnapshot } from './chunk-patch.ts';
 import type { LggCompiler } from './content.ts';
 import type { ModelStructureResult } from './planner.ts';
@@ -23,6 +23,28 @@ export interface ModelStructurePlacementContext {
   /** Conservative bounds of the player's live collider, in world-space metres. */
   readonly playerBoundsMeters: Aabb;
 }
+
+export interface ModelStructurePreviewModule {
+  readonly moduleId: string;
+  /** Disjoint solid boxes in anchor-relative, half-open quarter-metre cells. */
+  readonly occupiedLocalCells: readonly Aabb[];
+}
+
+export interface ModelStructurePreview {
+  /** One canonical snapped anchor in metres for the placement and preview. */
+  readonly anchorMeters: Vec3;
+  /** Presentation plan with anchor-relative integer bounds. */
+  readonly plan: LggPlan;
+  /** Frozen boxes from the same compiled patch, listed in plan declaration order. */
+  readonly modules: readonly ModelStructurePreviewModule[];
+}
+
+export type ModelStructurePlacementPlan =
+  | (Extract<CheckpointPlan, { ok: true }> & {
+      /** Available when the compiler supplies same-compile module ownership. */
+      readonly preview?: ModelStructurePreview;
+    })
+  | WorldStoreFailure;
 
 export type PreparedStructureLayer =
   | {
@@ -52,7 +74,7 @@ export interface StoredStructureService {
   projectPatch(state: BrowserWorldState, baseRevision: number): StructureLayerPreparation;
   /** Translates anchor-relative quarter-metre cells once, compiles, and checks player clearance. */
   placeModelStructure(state: BrowserWorldState, result: ModelStructureResult, anchor: ModelStructureAnchor,
-    context: ModelStructurePlacementContext): Promise<CheckpointPlan>;
+    context: ModelStructurePlacementContext): Promise<ModelStructurePlacementPlan>;
   /** Prepares a detached candidate. Without before, compares to an empty layer for scene startup. */
   prepareLayer(state: BrowserWorldState, before?: BrowserWorldState): PreparedStructureLayer;
 }
