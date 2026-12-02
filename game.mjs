@@ -484,8 +484,13 @@ fullCaptureStart.addEventListener('click', async () => {
     await releaseRawEpisode();
     if (!running || preparation.cancelled) return;
     const { idMap, entries } = surfaceBindings();
-    await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
+    const prepared = await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
     if (!running || preparation.cancelled) return;
+    const preRollFrame = { ...plan, frameId: 0, simTick: moduleRuntime.simTick };
+    const snapshot = store.state;
+    const preRoll = await fullCapture.warmup(preRollFrame, { historyVersion: (prepared.historyVersion + 1) >>> 0 });
+    if (!running || preparation.cancelled) return;
+    trace.push({ event: 'raw-pre-roll', frame: preRollFrame, preRoll, snapshot });
     const session = await openRawEpisode({
       ...plan, idMap, frameCount: fullCaptureFrameCount, liveBurst: true, startTick: () => moduleRuntime.simTick,
       onProgress(progress) {

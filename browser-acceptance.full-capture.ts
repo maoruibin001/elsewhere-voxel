@@ -7,12 +7,21 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, type Page } from 'playwright';
+import type { CameraMetadata, FrameMetadata } from './src/contracts/capture.ts';
+import type { PlayerInputLog } from './src/contracts/services/player-input.ts';
+import type { BrowserWorldState } from './src/contracts/services/world.ts';
+import { encodePlayerInputEpisode } from './src/kernel/index.ts';
 
 type CaptureProgress = {
   stage?: string; simTick: number; gpuPending: number; pending: number; bytes?: number;
   bufferedBytes: number; archiveBytes: number; atMs: number;
 };
-type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureProgress[] };
+type CapturePreRoll = {
+  event: 'raw-pre-roll'; frame: FrameMetadata; snapshot: BrowserWorldState;
+  preRoll: { camera: CameraMetadata; receipt: { frameId: number; deviceGeneration: number; graphGeneration: number }; historyVersion: number };
+};
+type CaptureTraceEntry = CaptureProgress | CapturePreRoll;
+type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureTraceEntry[]; elsewhereInputLog?: () => PlayerInputLog };
 
 const [stageArg, outArg] = process.argv.slice(2);
 assert.ok(stageArg && outArg, 'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT');
@@ -57,7 +66,8 @@ try {
   const feedback = await page.locator('#full-capture-status').textContent();
   assert.equal(feedback, '已采集 8 帧八通道原始记录。');
   assert.deepEqual(pageErrors, []);
-  const progress = await page.evaluate(() => (window as CaptureWindow).elsewhereCaptureTiming?.().filter(row => row.stage) ?? []);
+  const progress = await page.evaluate(() => (window as CaptureWindow).elsewhereCaptureTiming?.()
+    .filter((row): row is CaptureProgress => 'stage' in row && Boolean(row.stage)) ?? []);
   const starts = progress.filter(row => row.stage === 'gpu-start');
   assert.equal(starts.length, 8);
   const ticks = starts.map(row => row.simTick);
@@ -72,6 +82,22 @@ try {
   await page.getByRole('link', { name: '下载八通道原始记录', exact: true }).click();
   const rawPath = join(out, 'channels.tar');
   await (await download).saveAs(rawPath);
+  const { preRoll, input } = await page.evaluate(() => ({
+    preRoll: (window as CaptureWindow).elsewhereCaptureTiming?.()
+      .find((row): row is CapturePreRoll => 'event' in row && row.event === 'raw-pre-roll'),
+    input: (window as CaptureWindow).elsewhereInputLog?.(),
+  }));
+  assert.ok(preRoll);
+  assert.ok(input);
+  assert.equal(preRoll.snapshot.revision, 1);
+  assert.equal(preRoll.snapshot.houses.length, 1);
+  assert.equal(preRoll.preRoll.camera.simTick, preRoll.frame.simTick);
+  assert.ok(preRoll.frame.simTick < ticks[0]);
+  const endTick = ticks.at(-1)!;
+  const clipInputs = encodePlayerInputEpisode({ candidateId: candidate.gameSha, seed: 0, tickRateHz: 60, firstTick: 1, endTick },
+    { ...input, samples: input.samples.filter(row => row.simTick <= endTick) });
+  await writeFile(join(out, 'pre-roll.json'), JSON.stringify(preRoll, null, 2) + '\n');
+  await writeFile(join(out, 'clip-input.ewpi'), new Uint8Array(await clipInputs.arrayBuffer()));
   const sha256 = createHash('sha256');
   for await (const chunk of createReadStream(rawPath)) sha256.update(chunk);
   await writeFile(join(out, 'download.json'), JSON.stringify({
