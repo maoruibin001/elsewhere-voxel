@@ -2,11 +2,12 @@ import type { StoredWorldEpisode, StoredWorldEpisodeSnapshot } from '../../src/c
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 
 export type WorldRenderTimelineInput = Pick<StoredWorldEpisode, 'metadata' | 'initialState' | 'transactions'>;
+type WorldRenderCommit = WorldRenderTimelineInput['transactions'][number];
 
 /** Apply durable publications in journal order before the kernel consumes their admitted input tick. */
 export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, host: {
   stepTo(tick: number): void;
-  apply(before: BrowserWorldState, after: BrowserWorldState): Promise<void>;
+  apply(before: BrowserWorldState, after: BrowserWorldState, commit: WorldRenderCommit): Promise<void>;
 }) {
   const { firstTick, endTick, initialRevision } = episode.metadata;
   let tick = firstTick - 1;
@@ -31,13 +32,13 @@ export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, hos
         while (record && record.admittedTick <= target) {
           const admitted = record.admittedTick;
           if (admitted <= tick) throw new Error(`Late durable publication at tick ${admitted}`);
-          host.stepTo(admitted - 1);
+          if (admitted - 1 > tick) host.stepTo(admitted - 1);
           do {
             const { kind, payload, sequence, worldRevision, baseRevision, requestId } = record;
             if (sequence !== next || baseRevision !== world.revision) throw new Error(`Out of order durable publication at tick ${admitted}`);
             if (kind === 'commit' && 'state' in payload && payload.state.revision === worldRevision) {
               try {
-                await host.apply(world, payload.state);
+                await host.apply(world, payload.state, record);
               } catch (error) {
                 throw new Error(`Scene apply failed for ${requestId} at admitted tick ${admitted}`, { cause: error });
               }
@@ -53,7 +54,7 @@ export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, hos
           host.stepTo(admitted);
           tick = admitted;
         }
-        host.stepTo(target);
+        if (target > tick) host.stepTo(target);
         tick = target;
         return world.revision;
       } catch (error) {

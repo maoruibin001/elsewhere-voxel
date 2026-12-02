@@ -103,3 +103,9 @@ H 候选 `44bfff6` 的普通入口没有丢固定步，完成四次 GPU 回读�
 驱动 `9ab2712` 从游戏候选 `b2190b3` 的 600.711 秒实际游玩日志重放，Chrome WebGPU 输出 18,000 个 1280×720、30 FPS 采样点与全部指定通道。H 独立读取 563 片，核对 144,000 个通道摘要、连续 GPU 回执、相机参数、原始输入和逐 tick 权威摘要。输出媒体文件共 3,491,875,304 B。完整证据以 `authoritative-world` 标记，十分钟原始在线像素与全物理状态未进入这批导出的核验范围。同次真实短录和两次离线重渲已有八帧八通道的全等对照。D-29 清单为内部试用，法务待确认。[长档清单](../../acceptance/infrastructure/b2190b3/webdataset-full/manifest.json) · [全量独立校验](../../acceptance/infrastructure/b2190b3/webdataset-full/wds-18000-check.json) · [同次在线短录对照](../../acceptance/infrastructure/b2190b3/full-capture-replay/readback.json)
 
 后继 `d02e100` 可同时归档同次 EWPS 和两份实机重放汇总。用 `47fde26` 的另一份十分钟真实游玩，H 在 12.375 秒导出 30 帧，实际首片中的 EWPS 和双重放报告与原件逐字节一致。清单记录玩家运动比较过的 36,001 条全量状态，继续分别标注完整物理和长档在线像素状态。[版本 30 帧清单](../../acceptance/infrastructure/47fde26/wds-with-player-30/manifest.json) · [H 解包复核](../../acceptance/infrastructure/47fde26/wds-with-player-30/readback.json)
+
+## 持久结构层离线渲染
+
+离线宿主使用真实日志中的 `structureState` 初始化场景，按记录顺序接纳放置、替换与清空。初始化发生在预热之前，事务在对应 tick 消费玩家输入之前完成。同一 tick 内的中间检查点保留当时的结构状态。I 侧预先合并 H 从真实快照枚举的区块稳定 ID，并逐笔、逐帧核对活动图形身份。SDK 准备帧必须带实际回执且能逐号解释同设备的全部间隙，模拟保持 60 Hz，媒体每两 tick 采样至 30 fps。旧档维持逐号连续校验和既有 18,000 帧证据。
+
+32 项定向 Node 测试、TypeScript 和架构边界检查通过。结构数据使用合成快照、传输及归档帧，覆盖初始层、同 tick 替换和清空、检查点、未登记区块、稳定 ID 冲突以及回执错序或错事务。旧候选 `b2190b3` 的真实无结构日志重新通过 36,001 条权威摘要的 CPU 预检。真实结构渲染和逐帧对照由 H 合入候选装配后执行。本轮真实 GPU 和模型调用各 0 次，沿用 `I-rgb-capture` 性能场景。完整物理与结构长片在线／离线像素一致性继续标为 `unverified`。

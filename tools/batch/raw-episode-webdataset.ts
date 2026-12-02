@@ -4,16 +4,23 @@ import {
   tickForFrame, validateEpisode, type CaptureEpisode, type CapturedFrame, type PixelChannel,
 } from '../../src/capture/internal/episode.ts';
 import {
-  indexRawFrame, rawFrameFiles, validateRawFrame, type RawEpisodeFrame, type RawEpisodeIdMap,
+  indexRawFrame, rawFrameFiles, validateRawFrame, type RawCaptureReceipt, type RawEpisodeIdMap,
 } from '../../src/capture/raw-episode-format.ts';
 import { encodeRawFrameChannels } from './raw-frame-encoder.ts';
+import type { ReplayRawFrame } from './replay-frame-wire.ts';
+import { checkStructurePreparationGap, type StructureTransition } from './replay-structure-preparation.ts';
 import { writeEpisodeWebDataset, type WebDatasetExportOptions } from './webdataset.ts';
 
 interface StreamOptions {
   readonly episode: CaptureEpisode;
   readonly idMap: RawEpisodeIdMap;
   /** Step/replay at the next expected tick only when the iterator is pulled. */
-  readonly frames: AsyncIterable<RawEpisodeFrame>;
+  readonly frames: AsyncIterable<ReplayRawFrame>;
+  readonly structureReplay?: {
+    readonly preRoll: RawCaptureReceipt;
+    readonly initialTick: number;
+    readonly transitions: ReadonlyMap<number, StructureTransition>;
+  };
 }
 
 const files = {
@@ -23,18 +30,18 @@ const files = {
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 /** Validate and encode one real draw per pull. No intermediate archive or media directory is written. */
-export async function* encodeRawEpisodeFrames({ episode, idMap, frames }: StreamOptions): AsyncGenerator<CapturedFrame> {
+export async function* encodeRawEpisodeFrames({ episode, idMap, frames, structureReplay }: StreamOptions): AsyncGenerator<CapturedFrame> {
   validateEpisode(episode);
   if (episode.tickRateHz !== 60) throw new Error('Raw replay requires the 60 Hz simulation clock');
   if (new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1) throw new Error('Raw records require a little-endian host');
 
   let frameId = 0;
   let previousRevision = 0;
-  let previousRendererFrame = 0;
-  let deviceGeneration: number | undefined;
+  let previousRenderer = structureReplay?.preRoll;
+  let previousTick = structureReplay?.initialTick ?? episode.firstTick - 1;
   for await (const raw of frames) {
     if (frameId >= episode.frameCount) throw new Error('More raw frames than declared in the episode');
-    const { camera, receipt, visible } = raw;
+    const { camera, receipt, visible, structurePreparationFrames = [] } = raw;
     if (!Number.isSafeInteger(camera.worldRevision) || camera.worldRevision < previousRevision) {
       throw new Error(`Raw frame ${frameId} world revision is invalid or moved backwards`);
     }
@@ -47,7 +54,13 @@ export async function* encodeRawEpisodeFrames({ episode, idMap, frames }: Stream
       new Uint8Array(visible.records.buffer, visible.records.byteOffset, visible.records.byteLength)];
     const index = indexRawFrame(raw);
     validateRawFrame(expected, index, bytes.map(view => view.byteLength));
-    if (deviceGeneration !== undefined && (receipt.frameId !== previousRendererFrame + 1 || receipt.deviceGeneration !== deviceGeneration)) {
+    if (structureReplay && previousRenderer) {
+      checkStructurePreparationGap(previousRenderer, previousTick, receipt, expected.simTick, structurePreparationFrames, structureReplay.transitions);
+      if (structurePreparationFrames.some(proof => proof.transitionRevision > camera.worldRevision)) {
+        throw new Error(`Raw frame ${frameId} precedes the revision of a recorded structure preparation`);
+      }
+    } else if (structurePreparationFrames.length || (previousRenderer &&
+        (receipt.frameId !== previousRenderer.frameId + 1 || receipt.deviceGeneration !== previousRenderer.deviceGeneration))) {
       throw new Error(`Raw frame ${frameId} is not the next renderer receipt on the same device`);
     }
     const { outputs, covered } = encodeRawFrameChannels(index, bytes, idMap, 'zip');
@@ -63,17 +76,22 @@ export async function* encodeRawEpisodeFrames({ episode, idMap, frames }: Stream
     const sourceSha256 = Object.fromEntries(rawFrameFiles.map((name, at) => [name, sha256(bytes[at])])) as
       NonNullable<CapturedFrame['provenance']>['sourceSha256'];
     previousRevision = camera.worldRevision;
-    previousRendererFrame = receipt.frameId;
-    deviceGeneration = receipt.deviceGeneration;
+    previousRenderer = { ...receipt };
+    previousTick = expected.simTick;
     frameId++;
     yield { camera, channels, provenance: { renderer: receipt, covered, sourceSha256,
       readbacks: { rgb: index.rgb, depth: index.depth, temporal: index.temporal, visible: index.visible },
+      ...(structurePreparationFrames.length ? { structurePreparationFrames } : {}),
     } };
   }
   if (frameId !== episode.frameCount) throw new Error(`Expected ${episode.frameCount} raw frames but received ${frameId}`);
 }
 
 /** Formal packaging still requires real replay evidence before the generator is pulled. */
-export function writeRawEpisodeWebDataset(options: Omit<WebDatasetExportOptions, 'frames'> & StreamOptions) {
+export async function writeRawEpisodeWebDataset(options: Omit<WebDatasetExportOptions, 'frames'> & StreamOptions) {
+  if (options.structureReplay && (options.replay.hashWindow?.scope !== 'authoritative-world' ||
+      options.structureReplay.initialTick !== options.replay.hashWindow.firstInputTick - 1)) {
+    throw new Error('Structure preparation requires the same authoritative replay window');
+  }
   return writeEpisodeWebDataset({ ...options, frames: encodeRawEpisodeFrames(options) });
 }

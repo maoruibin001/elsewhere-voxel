@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
-import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
+import type { BrowserWorldState, StoredStructure } from '../../src/contracts/services/world.ts';
+import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation,
+  structureReplayTransitions } from './replay-structure-preparation.ts';
+import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
 import { createWorldRenderTimeline } from './replay-world-timeline.ts';
 
 const state = (revision: number): BrowserWorldState => ({ schemaVersion: 1, revision, houses: [], lastHouseId: null, undo: [] });
@@ -49,4 +52,86 @@ test('offline world stops at the first failed scene publication and cannot resum
   assert.deepEqual(stepped, [22]);
   assert.equal(timeline.current.world.revision, 2);
   await assert.rejects(timeline.stepTo(23), /Cannot advance/);
+});
+
+const withStructure = (revision: number, minX: number): BrowserWorldState => {
+  const structure: StoredStructure = { id: `structure-${revision}`, houseUndoDepth: 0,
+    ops: [{ type: 'fillBox', materialId: 'stone', aabb: { min: [minX, 0, 0], max: [minX + 2, 1, 2] } }] };
+  return { ...state(revision), structureState: { schemaVersion: 1, structures: [structure] } };
+};
+
+test('structure replay settles an initial snapshot, immediate replacement and clear in recorded order before input', async () => {
+  const initial = withStructure(2, 1);
+  const replacement = withStructure(3, 40);
+  const cleared = state(4);
+  const structured: StoredWorldEpisode = { ...input, initialState: { world: initial, checkpoints: [] }, transactions: [
+    { kind: 'commit', sequence: 0, admittedTick: 23, requestId: 'replace', baseRevision: 2, worldRevision: 3,
+      payload: { state: replacement, origin: 'fixture', receipt: { revision: 3 } } },
+    { kind: 'checkpoint', sequence: 1, admittedTick: 23, requestId: 'between', baseRevision: 3, worldRevision: 3,
+      payload: { checkpoint: { name: 'replacement', revision: 3 } } },
+    { kind: 'commit', sequence: 2, admittedTick: 23, requestId: 'clear', baseRevision: 3, worldRevision: 4,
+      payload: { state: cleared, origin: 'fixture', receipt: { revision: 4 } } },
+  ] };
+  assert.deepEqual(structureReplayStates(input), []);
+  assert.deepEqual(structureReplayStates(structured), [initial, replacement]);
+  assert.deepEqual([...structureReplayTransitions(structured).values()], [
+    { requestId: 'replace', admittedTick: 23, transitionRevision: 3 },
+    { requestId: 'clear', admittedTick: 23, transitionRevision: 4 },
+  ]);
+  const observed: string[] = [];
+  let scene = initial;
+  const timeline = createWorldRenderTimeline(structured, {
+    stepTo(tick) { observed.push(`input ${tick}/${scene.revision}`); },
+    async apply(before, after, commit) {
+      assert.equal(before, scene);
+      await Promise.resolve();
+      observed.push(`${commit.requestId} ${commit.admittedTick}/${after.structureState?.structures[0].id ?? 'empty'}`);
+      scene = after;
+    },
+  });
+  assert.equal(await timeline.stepTo(22), 2);
+  assert.equal(await timeline.stepTo(24), 4);
+  assert.deepEqual(observed, ['input 22/2', 'replace 23/structure-3', 'clear 23/empty', 'input 23/4', 'input 24/4']);
+  assert.deepEqual(timeline.current, { world: cleared, checkpoints: [{ name: 'replacement', state: replacement }] });
+});
+
+test('episode surface union keeps removed and replacement chunks mapped but rejects unknown identities and collisions', () => {
+  const empty = { instance: {}, part: {}, semantic: {} };
+  const first = { instance: { 1: 'prairie/structure-chunk/0,0,0' }, part: { 2: 'first/surface' }, semantic: { 3: 'structure/voxel' } };
+  const second = { instance: { 4: 'prairie/structure-chunk/1,0,0' }, part: { 5: 'second/surface' }, semantic: { 3: 'structure/voxel' } };
+  const union = mergeReplaySurfaceMaps([empty, first, second]);
+  assert.deepEqual(union.instance, { ...first.instance, ...second.instance });
+  assert.deepEqual(union.part, { ...first.part, ...second.part });
+  verifyReplaySurfaceMap(union, empty, true);
+  verifyReplaySurfaceMap(union, first, true);
+  verifyReplaySurfaceMap(union, second, true);
+  verifyReplaySurfaceMap(first, first, false);
+  assert.throws(() => verifyReplaySurfaceMap(first, empty, false), /instance ID map/);
+  assert.throws(() => verifyReplaySurfaceMap(first, second, true), /instance ID map/);
+  assert.throws(() => mergeReplaySurfaceMaps([first, { ...second, instance: { 1: 'other' } }]), /Conflicting replay instance/);
+  assert.throws(() => mergeReplaySurfaceMaps([first, { ...second, instance: { 9: first.instance[1] } }]), /Conflicting replay instance/);
+  assert.throws(() => mergeReplaySurfaceMaps([{ ...first, instance: { 0: 'background' } }]), /Invalid replay instance/);
+});
+
+test('structure preparation only accounts for observed receipt gaps in the matching transactions', () => {
+  const receipt = (frameId: number) => ({ frameId, graphGeneration: 2, deviceGeneration: 0 });
+  const initial = { requestId: null, admittedTick: 18, transitionRevision: 2 };
+  const replace = { requestId: 'replace', admittedTick: 23, transitionRevision: 3 };
+  const clear = { requestId: 'clear', admittedTick: 23, transitionRevision: 4 };
+  const transitions = new Map([[3, replace], [4, clear]]);
+  const bootProof = noteStructurePreparation({ ...receipt(3), transitionRevision: 2 }, initial);
+  checkInitialStructurePreparations([bootProof], receipt(7), 18, 2);
+  assert.throws(() => checkInitialStructurePreparations([bootProof], receipt(3), 18, 2), /Invalid initial/);
+  assert.throws(() => noteStructurePreparation({ ...receipt(3), transitionRevision: 4 }, replace), /matching active/);
+
+  const first = noteStructurePreparation({ ...receipt(9), transitionRevision: 3 }, replace);
+  const second = noteStructurePreparation({ ...receipt(10), transitionRevision: 4 }, clear);
+  checkStructurePreparationGap(receipt(8), 22, receipt(11), 24, [first, second], transitions);
+  assert.throws(() => checkStructurePreparationGap(receipt(8), 22, receipt(12), 24, [first, second], transitions), /intervening renderer/);
+  assert.throws(() => checkStructurePreparationGap(receipt(8), 22, receipt(11), 24, [first, second]), /Unmatched/);
+  assert.throws(() => checkStructurePreparationGap(receipt(8), 23, receipt(11), 24, [first, second], transitions), /Unmatched/);
+  assert.throws(() => checkStructurePreparationGap(receipt(8), 22, receipt(11), 24,
+    [{ ...second, frameId: 9 }, { ...first, frameId: 10 }], transitions), /out-of-order/);
+  assert.throws(() => checkStructurePreparationGap(receipt(8), 22, receipt(11), 24,
+    [{ ...first, deviceGeneration: 1 }, second], transitions), /Unmatched/);
 });

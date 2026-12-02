@@ -1,17 +1,16 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { RawEpisodeFrame } from '../../src/capture/raw-episode-format.ts';
-import { maxReplayFrameBytes, unpackReplayFrame } from './replay-frame-wire.ts';
+import { maxReplayFrameBytes, unpackReplayFrame, type ReplayRawFrame } from './replay-frame-wire.ts';
 
 interface PendingUpload {
   readonly frameId: number;
   started: boolean;
-  frame?: RawEpisodeFrame;
+  frame?: ReplayRawFrame;
   error?: Error;
 }
 
-async function readUpload(req: IncomingMessage, limit: number): Promise<RawEpisodeFrame> {
+async function readUpload(req: IncomingMessage, limit: number): Promise<ReplayRawFrame> {
   const declared = req.headers['content-length'];
   const length = Number(declared);
   if (!Number.isSafeInteger(length) || length < 1 || length > limit || req.headers['transfer-encoding']) {
@@ -88,7 +87,7 @@ export async function startReplayLoopback(options: {
   return {
     origin, modulePath, uploadPath,
     /** Demand exactly one binary upload, without buffering any future frame. */
-    async receive(frameId: number, trigger: () => Promise<void>): Promise<RawEpisodeFrame> {
+    async receive(frameId: number, trigger: () => Promise<void>): Promise<ReplayRawFrame> {
       if (expected) throw new Error('A replay frame upload is already in flight');
       const pending: PendingUpload = { frameId, started: false };
       expected = pending;
