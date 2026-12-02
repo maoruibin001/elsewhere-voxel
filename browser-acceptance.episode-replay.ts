@@ -7,11 +7,11 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { gzipSync } from 'node:zlib';
 import { chromium, type Browser } from 'playwright';
-import type { FrameMetadata } from './src/contracts/capture.ts';
+import type { CameraMetadata, FrameMetadata } from './src/contracts/capture.ts';
 import { decodePlayerInputEpisode } from './src/kernel/index.ts';
 
-const [stageArg, inputArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && inputArg && outArg, 'Use: node browser-acceptance.episode-replay.ts STAGE REAL_INPUT.EWPI OUTPUT');
+const [stageArg, inputArg, outArg, onlineArg] = process.argv.slice(2);
+assert.ok(stageArg && inputArg && outArg, 'Use: node browser-acceptance.episode-replay.ts STAGE REAL_INPUT.EWPI OUTPUT [ONLINE_READBACK]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -20,8 +20,15 @@ const archive = await readFile(resolve(inputArg));
 const { metadata, log } = await decodePlayerInputEpisode(new Blob([new Uint8Array(archive)]));
 assert.equal(metadata.candidateId, candidate.gameSha);
 assert.equal(metadata.tickRateHz, 60);
-assert.equal(log.samples.length, 36_000);
-const checkpointTicks = [metadata.firstTick, metadata.firstTick + 60, metadata.endTick];
+const online: { candidate: string; frameProof: { sha256: string; camera: CameraMetadata }[] } | null =
+  onlineArg ? JSON.parse(await readFile(resolve(onlineArg), 'utf8')) : null;
+if (online) {
+  assert.equal(online.candidate, candidate.gameSha);
+  assert.equal(online.frameProof.length, 30);
+  assert.equal(online.frameProof.at(-1)?.camera.simTick, metadata.endTick);
+} else assert.equal(log.samples.length, 36_000);
+const checkpointTicks = online?.frameProof.map(row => row.camera.simTick) ??
+  [metadata.firstTick, metadata.firstTick + 60, metadata.endTick];
 await mkdir(out, { recursive: true });
 
 const server = spawn(process.execPath, ['serve.mjs'], {
@@ -119,7 +126,7 @@ try {
   })).join('\n') + '\n';
   await writeFile(join(out, 'rapier-poses-f64le.bin'), poses);
   await writeFile(join(out, 'rapier-pose-hashes.jsonl.gz'), gzipSync(hashed));
-  const frames = [];
+  const frames: { simTick: number; rgbSha256: string; camera: CameraMetadata; name: string }[] = [];
   for (const [index, left] of first.renders.entries()) {
     const right = second.renders[index];
     assert.ok(right);
@@ -132,11 +139,26 @@ try {
     frames.push({ simTick: left.frame.simTick, rgbSha256, camera: left.camera, name });
   }
   assert.ok(new Set(frames.map(frame => frame.rgbSha256)).size > 1, 'The chosen replay frames did not show actual motion');
+  const onlineComparison = online?.frameProof.map((row, index) => {
+    const offline = frames[index];
+    assert.equal(row.camera.simTick, offline.simTick);
+    return {
+      simTick: offline.simTick,
+      rgbMatch: row.sha256 === offline.rgbSha256,
+      cameraMatch: JSON.stringify(row.camera.cameraToWorld) === JSON.stringify(offline.camera.cameraToWorld) &&
+        JSON.stringify(row.camera.intrinsics) === JSON.stringify(offline.camera.intrinsics) &&
+        row.camera.nearMeters === offline.camera.nearMeters && row.camera.farMeters === offline.camera.farMeters,
+    };
+  });
   await writeFile(join(out, 'readback.json'), JSON.stringify({
-    scope: 'two offline native Rapier replays of normal-root input in an empty world; player position per tick and three offline RGB/camera draws',
+    scope: 'two offline native Rapier replays of normal-root input in an empty world; player position per tick and RGB/camera draws',
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(), inputSha256: sha256(archive),
-    ticks: log.samples.length, poseBytes: poses.length, poseStreamSha256, frames,
+    ticks: log.samples.length, poseBytes: poses.length, poseStreamSha256, frames, onlineComparison: onlineComparison ?? null,
   }, null, 2) + '\n');
+  if (onlineComparison) {
+    const mismatch = onlineComparison.find(row => !row.rgbMatch || !row.cameraMatch);
+    assert.ok(!mismatch, 'Online and offline observation diverged at tick ' + mismatch?.simTick);
+  }
   console.log(JSON.stringify({ out, ticks: log.samples.length, frames: frames.length, poseStreamSha256 }));
 } finally {
   await browser?.close();

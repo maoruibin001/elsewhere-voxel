@@ -8,12 +8,15 @@ import { createInterface } from 'node:readline';
 import { chromium } from 'playwright';
 import type { CameraMetadata } from './src/contracts/capture.ts';
 import type { EncodedCaptureChannel } from './src/contracts/services/capture.ts';
+import type { PlayerInputLog } from './src/contracts/services/player-input.ts';
+import { encodePlayerInputEpisode } from './src/kernel/index.ts';
 
 type Pair = { rgb: EncodedCaptureChannel; camera: EncodedCaptureChannel };
 type TestWindow = {
   elsewhereObservation?: { revision: number };
   elsewhereReadCapture(): readonly Pair[] | undefined;
   elsewhereCaptureTiming(): readonly { event: string }[];
+  elsewhereInputLog(): PlayerInputLog;
 };
 type CameraRow = CameraMetadata & { renderer: { frameId: number; deviceGeneration: number; graphGeneration: number } };
 
@@ -114,6 +117,12 @@ try {
   }
   assert.notEqual(frameProof[0].sha256, frameProof.at(-1)!.sha256);
   assert.notDeepEqual(frameProof[0].camera.cameraToWorld, frameProof.at(-1)!.camera.cameraToWorld);
+  const clipInputs = await page.evaluate(() => (window as unknown as TestWindow).elsewhereInputLog());
+  const endTick = frameProof.at(-1)!.camera.simTick;
+  const inputBlob = encodePlayerInputEpisode({
+    candidateId: candidate.gameSha, seed: 0, tickRateHz: 60, firstTick: 1, endTick,
+  }, { ...clipInputs, samples: clipInputs.samples.filter(sample => sample.simTick <= endTick) });
+  await writeFile(join(out, 'clip-input.ewpi'), new Uint8Array(await inputBlob.arrayBuffer()));
 
   const episodeStatus = page.locator('#input-episode-status');
   const cancel = page.getByRole('button', { name: '取消输入记录', exact: true });

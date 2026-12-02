@@ -1,0 +1,1705 @@
+{
+  "candidate": "2240c9ddc4647863f980e4577f25ca3e70630656",
+  "feedback": "已采集 30 帧 RGB 与相机。",
+  "traceComplete": true,
+  "timings": [
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 7,
+      "episodeId": "771d0ff1-a1a0-4111-b0d1-f9b64a711b06",
+      "frameId": 0,
+      "atMs": 2426.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 7,
+      "episodeId": "771d0ff1-a1a0-4111-b0d1-f9b64a711b06",
+      "frameId": 0,
+      "atMs": 2435.7999999523163
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 7,
+      "episodeId": "771d0ff1-a1a0-4111-b0d1-f9b64a711b06",
+      "frameId": 0,
+      "atMs": 2447.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 7,
+      "episodeId": "771d0ff1-a1a0-4111-b0d1-f9b64a711b06",
+      "frameId": 0,
+      "atMs": 2474.7000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 7,
+      "episodeId": "771d0ff1-a1a0-4111-b0d1-f9b64a711b06",
+      "frameId": 0,
+      "atMs": 2474.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 12,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 0,
+      "atMs": 2490.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 12,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 0,
+      "atMs": 2496.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 12,
+      "timestamp": 2489.5,
+      "atMs": 2496.600000023842,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 12,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 0,
+      "atMs": 2503.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 12,
+      "timestamp": 2506.1,
+      "atMs": 2506.5,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 12,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 0,
+      "atMs": 2514.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 12,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 0,
+      "atMs": 2514.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 13,
+      "timestamp": 2522.8,
+      "atMs": 2529,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 14,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 1,
+      "atMs": 2542.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 14,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 1,
+      "atMs": 2548.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 14,
+      "timestamp": 2539.4,
+      "atMs": 2548.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 14,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 1,
+      "atMs": 2555.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 15,
+      "timestamp": 2556.1,
+      "atMs": 2558.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 14,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 1,
+      "atMs": 2566.2000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 14,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 1,
+      "atMs": 2566.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 16,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 2,
+      "atMs": 2575.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 16,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 2,
+      "atMs": 2580.7999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 16,
+      "timestamp": 2572.7,
+      "atMs": 2580.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 16,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 2,
+      "atMs": 2587.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 17,
+      "timestamp": 2589.4,
+      "atMs": 2591.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 16,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 2,
+      "atMs": 2596.7999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 16,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 2,
+      "atMs": 2596.7999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 18,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 3,
+      "atMs": 2609.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 18,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 3,
+      "atMs": 2613.5
+    },
+    {
+      "event": "raf",
+      "simTick": 18,
+      "timestamp": 2606.1,
+      "atMs": 2613.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 18,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 3,
+      "atMs": 2618.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 19,
+      "timestamp": 2622.8,
+      "atMs": 2625.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 18,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 3,
+      "atMs": 2628.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 18,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 3,
+      "atMs": 2628.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 20,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 4,
+      "atMs": 2641.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 20,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 4,
+      "atMs": 2645.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 20,
+      "timestamp": 2639.4,
+      "atMs": 2645.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 20,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 4,
+      "atMs": 2651.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 21,
+      "timestamp": 2656.1,
+      "atMs": 2657.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 20,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 4,
+      "atMs": 2661.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 20,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 4,
+      "atMs": 2661.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 22,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 5,
+      "atMs": 2675.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 22,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 5,
+      "atMs": 2681.2999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 22,
+      "timestamp": 2672.8,
+      "atMs": 2681.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 22,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 5,
+      "atMs": 2689.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 23,
+      "timestamp": 2689.4,
+      "atMs": 2691.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 22,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 5,
+      "atMs": 2699
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 22,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 5,
+      "atMs": 2699
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 24,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 6,
+      "atMs": 2707.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 24,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 6,
+      "atMs": 2715.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 24,
+      "timestamp": 2706.1,
+      "atMs": 2715.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 24,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 6,
+      "atMs": 2722.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 25,
+      "timestamp": 2722.8,
+      "atMs": 2724.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 24,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 6,
+      "atMs": 2732.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 24,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 6,
+      "atMs": 2732.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 26,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 7,
+      "atMs": 2740.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 26,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 7,
+      "atMs": 2744.7999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 26,
+      "timestamp": 2739.4,
+      "atMs": 2744.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 26,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 7,
+      "atMs": 2749.899999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 27,
+      "timestamp": 2756,
+      "atMs": 2759,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 26,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 7,
+      "atMs": 2759.7000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 26,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 7,
+      "atMs": 2759.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 28,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 8,
+      "atMs": 2773.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 28,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 8,
+      "atMs": 2777.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 28,
+      "timestamp": 2772.7,
+      "atMs": 2777.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 28,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 8,
+      "atMs": 2782.2999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 29,
+      "timestamp": 2789.4,
+      "atMs": 2792.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 28,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 8,
+      "atMs": 2793.399999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 28,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 8,
+      "atMs": 2793.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 30,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 9,
+      "atMs": 2808.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 30,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 9,
+      "atMs": 2812.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 30,
+      "timestamp": 2806.1,
+      "atMs": 2812.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 30,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 9,
+      "atMs": 2819.7999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 31,
+      "timestamp": 2822.8,
+      "atMs": 2824.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 30,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 9,
+      "atMs": 2829.2999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 30,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 9,
+      "atMs": 2829.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 32,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 10,
+      "atMs": 2841.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 32,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 10,
+      "atMs": 2844.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 32,
+      "timestamp": 2839.4,
+      "atMs": 2844.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 32,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 10,
+      "atMs": 2851.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 33,
+      "timestamp": 2856.1,
+      "atMs": 2857.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 32,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 10,
+      "atMs": 2860.7999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 32,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 10,
+      "atMs": 2860.7999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 34,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 11,
+      "atMs": 2874.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 34,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 11,
+      "atMs": 2877.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 34,
+      "timestamp": 2872.8,
+      "atMs": 2877.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 34,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 11,
+      "atMs": 2883.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 35,
+      "timestamp": 2889.4,
+      "atMs": 2891.899999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 34,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 11,
+      "atMs": 2892.899999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 34,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 11,
+      "atMs": 2892.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 36,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 12,
+      "atMs": 2908.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 36,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 12,
+      "atMs": 2911.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 36,
+      "timestamp": 2906.1,
+      "atMs": 2911.399999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 36,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 12,
+      "atMs": 2917.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 37,
+      "timestamp": 2922.7,
+      "atMs": 2925.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 36,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 12,
+      "atMs": 2926.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 36,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 12,
+      "atMs": 2926.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 38,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 13,
+      "atMs": 2941.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 38,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 13,
+      "atMs": 2944.2999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 38,
+      "timestamp": 2939.4,
+      "atMs": 2944.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 38,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 13,
+      "atMs": 2949.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 39,
+      "timestamp": 2956,
+      "atMs": 2957.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 38,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 13,
+      "atMs": 2958.5
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 38,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 13,
+      "atMs": 2958.5
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 40,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 14,
+      "atMs": 2973.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 40,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 14,
+      "atMs": 2976.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 40,
+      "timestamp": 2972.7,
+      "atMs": 2976.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 40,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 14,
+      "atMs": 2981.5
+    },
+    {
+      "event": "raf",
+      "simTick": 41,
+      "timestamp": 2989.4,
+      "atMs": 2992.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 40,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 14,
+      "atMs": 2994
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 40,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 14,
+      "atMs": 2994
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 42,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 15,
+      "atMs": 3008.7999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 42,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 15,
+      "atMs": 3012.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 42,
+      "timestamp": 3006.1,
+      "atMs": 3012.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 42,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 15,
+      "atMs": 3019.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 43,
+      "timestamp": 3022.7,
+      "atMs": 3025.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 42,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 15,
+      "atMs": 3029
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 42,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 15,
+      "atMs": 3029
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 44,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 16,
+      "atMs": 3041.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 44,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 16,
+      "atMs": 3044.899999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 45,
+      "timestamp": 3039.5,
+      "atMs": 3045.2000000476837,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 44,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 16,
+      "atMs": 3052
+    },
+    {
+      "event": "raf",
+      "simTick": 45,
+      "timestamp": 3056.1,
+      "atMs": 3056.7000000476837,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 44,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 16,
+      "atMs": 3061.2000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 44,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 16,
+      "atMs": 3061.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 46,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 17,
+      "atMs": 3075.5
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 46,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 17,
+      "atMs": 3078.5
+    },
+    {
+      "event": "raf",
+      "simTick": 46,
+      "timestamp": 3072.7,
+      "atMs": 3078.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 46,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 17,
+      "atMs": 3084.7999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 47,
+      "timestamp": 3089.4,
+      "atMs": 3092,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 46,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 17,
+      "atMs": 3094.399999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 46,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 17,
+      "atMs": 3094.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 48,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 18,
+      "atMs": 3108.7999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 48,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 18,
+      "atMs": 3111.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 48,
+      "timestamp": 3106,
+      "atMs": 3111.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 48,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 18,
+      "atMs": 3117
+    },
+    {
+      "event": "raf",
+      "simTick": 49,
+      "timestamp": 3122.7,
+      "atMs": 3125.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 48,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 18,
+      "atMs": 3126.2999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 48,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 18,
+      "atMs": 3126.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 50,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 19,
+      "atMs": 3142
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 50,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 19,
+      "atMs": 3144.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 50,
+      "timestamp": 3139.4,
+      "atMs": 3144.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 50,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 19,
+      "atMs": 3150.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 51,
+      "timestamp": 3156,
+      "atMs": 3158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 50,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 19,
+      "atMs": 3159.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 50,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 19,
+      "atMs": 3159.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 52,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 20,
+      "atMs": 3175.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 52,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 20,
+      "atMs": 3178.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 52,
+      "timestamp": 3172.7,
+      "atMs": 3178.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 52,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 20,
+      "atMs": 3183.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 53,
+      "timestamp": 3189.4,
+      "atMs": 3191.399999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 52,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 20,
+      "atMs": 3192.100000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 52,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 20,
+      "atMs": 3192.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 54,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 21,
+      "atMs": 3208
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 54,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 21,
+      "atMs": 3210.899999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 54,
+      "timestamp": 3206.1,
+      "atMs": 3210.899999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 54,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 21,
+      "atMs": 3216.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 55,
+      "timestamp": 3222.7,
+      "atMs": 3224.899999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 54,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 21,
+      "atMs": 3225.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 54,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 21,
+      "atMs": 3225.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 56,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 22,
+      "atMs": 3241.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 56,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 22,
+      "atMs": 3244.5
+    },
+    {
+      "event": "raf",
+      "simTick": 56,
+      "timestamp": 3239.4,
+      "atMs": 3244.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 56,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 22,
+      "atMs": 3256
+    },
+    {
+      "event": "raf",
+      "simTick": 57,
+      "timestamp": 3256.1,
+      "atMs": 3258,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 56,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 22,
+      "atMs": 3265.2999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 56,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 22,
+      "atMs": 3265.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 58,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 23,
+      "atMs": 3274.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 58,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 23,
+      "atMs": 3277.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 58,
+      "timestamp": 3272.7,
+      "atMs": 3277.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 58,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 23,
+      "atMs": 3284.2999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 59,
+      "timestamp": 3289.4,
+      "atMs": 3291.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 58,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 23,
+      "atMs": 3293.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 58,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 23,
+      "atMs": 3293.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 60,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 24,
+      "atMs": 3308.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 60,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 24,
+      "atMs": 3311.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 60,
+      "timestamp": 3306,
+      "atMs": 3311.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 60,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 24,
+      "atMs": 3317.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 61,
+      "timestamp": 3322.7,
+      "atMs": 3324.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 60,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 24,
+      "atMs": 3326.2000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 60,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 24,
+      "atMs": 3326.2000000476837
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 62,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 25,
+      "atMs": 3341.5
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 62,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 25,
+      "atMs": 3344.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 62,
+      "timestamp": 3339.4,
+      "atMs": 3344.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 62,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 25,
+      "atMs": 3351.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 63,
+      "timestamp": 3356,
+      "atMs": 3358,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 62,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 25,
+      "atMs": 3360.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 62,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 25,
+      "atMs": 3360.600000023842
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 64,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 26,
+      "atMs": 3374.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 64,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 26,
+      "atMs": 3377.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 64,
+      "timestamp": 3372.7,
+      "atMs": 3377.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 64,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 26,
+      "atMs": 3383.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 65,
+      "timestamp": 3389.4,
+      "atMs": 3391.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 64,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 26,
+      "atMs": 3392.2999999523163
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 64,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 26,
+      "atMs": 3392.2999999523163
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 66,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 27,
+      "atMs": 3408
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 66,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 27,
+      "atMs": 3411
+    },
+    {
+      "event": "raf",
+      "simTick": 66,
+      "timestamp": 3406.1,
+      "atMs": 3411,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 66,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 27,
+      "atMs": 3417.2999999523163
+    },
+    {
+      "event": "raf",
+      "simTick": 67,
+      "timestamp": 3422.7,
+      "atMs": 3424.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 66,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 27,
+      "atMs": 3426.399999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 66,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 27,
+      "atMs": 3426.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 68,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 28,
+      "atMs": 3441.399999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 68,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 28,
+      "atMs": 3444.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 68,
+      "timestamp": 3439.3,
+      "atMs": 3444.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 68,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 28,
+      "atMs": 3449.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 69,
+      "timestamp": 3456.1,
+      "atMs": 3457.2999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 68,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 28,
+      "atMs": 3459.5
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 68,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 28,
+      "atMs": 3459.5
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 70,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 29,
+      "atMs": 3474.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 70,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 29,
+      "atMs": 3478.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 70,
+      "timestamp": 3472.7,
+      "atMs": 3478.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 70,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 29,
+      "atMs": 3486.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 71,
+      "timestamp": 3489.4,
+      "atMs": 3491.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 70,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 29,
+      "atMs": 3495.5
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 70,
+      "episodeId": "e3cd018c-9abc-47f2-80de-2262fc7c57a5",
+      "frameId": 29,
+      "atMs": 3495.5
+    }
+  ],
+  "pageErrors": []
+}

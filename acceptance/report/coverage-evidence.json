@@ -7,7 +7,8 @@
       "acceptance/infrastructure/0b97e6e/interaction/readback.json",
       "acceptance/infrastructure/0b97e6e/text/journey.json",
       "acceptance/infrastructure/2240c9d/input-episode/readback.json",
-      "acceptance/infrastructure/2240c9d/native-replay/readback.json"
+      "acceptance/infrastructure/2240c9d/native-replay/readback.json",
+      "acceptance/infrastructure/2240c9d/aligned-short/offline/readback.json"
     ]
   },
   "AI-04": {
