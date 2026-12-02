@@ -7,7 +7,11 @@ export interface PlayerMotionPort {
 
 export interface PlayerInputSample {
   readonly simTick: number;
-  /** Bits 0–4 are W, A, S, D and Space in that order. */
+  /**
+   * Bits 0–4 are W, A, S, D and Space in that order.
+   * Bits 5 (32) and 6 (64) independently track ShiftLeft and ShiftRight.
+   * Slow movement stays active while either Shift key is held.
+   */
   readonly buttons: number;
   /** Flat sequence of dx, dy pairs in browser event order. */
   readonly look: readonly number[];

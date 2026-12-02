@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.6 · 2026-12-03
+
+- `player-input@1` 登记 D2-02 慢行输入。第 0–4 位仍依次对应 W、A、S、D、Space。第 5 位（32）记录 `ShiftLeft`，第 6 位（64）记录 `ShiftRight`，任一按住即慢行。日志仍为 schema v1，旧轨迹的两个新增位均为 0。含 Shift 的轨迹需要更新后的回放读取器。
+
 ## 2026-12-03 · D3-01 性能预算
 
 - `D3-observation.captureMs` 记录预热后的 480×270 同回执 RGB 与 visible-surface 读回，至少 8 个样本，p95 ≤ 20 ms。采用固定 SDK 的 Standard Deferred 参考设备，要求 `primitive-index`、至少 7 MRT 和 52 B/sample。共享采集接口版本仍为 v1.5。
