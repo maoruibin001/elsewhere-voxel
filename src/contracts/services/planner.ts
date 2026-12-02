@@ -1,3 +1,4 @@
+import type { LggModule, LggPlan } from '../command.ts';
 import { defineService } from '../kernel.ts';
 
 export type DoorColor = '#aa3a2b' | '#315ebf' | '#307e57' | '#cb9129' | '#995d39';
@@ -7,9 +8,22 @@ export type ModelCommand =
   | { readonly type: 'build' | 'add-floor' | 'undo' }
   | { readonly type: 'paint-door'; readonly color: DoorColor };
 
-export type ModelResult =
+export type LegacyModelResult =
   | { readonly kind: 'command'; readonly command: ModelCommand }
   | { readonly kind: 'clarification'; readonly message: string };
+
+/**
+ * A provisional structure using anchor-relative integer cells at 0.25 m each.
+ * The host translates plan bounds, module bounds, and cutouts into world cells
+ * once before compilation and admission against the current world snapshot.
+ */
+export type ModelStructureResult = {
+  readonly kind: 'structure';
+  readonly plan: LggPlan;
+  readonly modules: readonly LggModule[];
+};
+
+export type ModelResult = LegacyModelResult | ModelStructureResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -44,10 +58,19 @@ export interface ModelPlanStatus {
   readonly code?: string;
 }
 
+export interface ModelPlanOptions {
+  /** Allows structure results alongside the existing command and clarification results. */
+  readonly accepts: 'structure-v1';
+}
+
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
-  /** Produces a proposal or clarification. The game still validates and applies world transactions. */
-  plan(requestId: string, input: string): Promise<ModelPlanResponse>;
+  /**
+   * Produces a validated wire proposal or clarification. With no options, the
+   * caller accepts legacy results. The host compiles opted-in structures and
+   * admits world writes through its transaction path.
+   */
+  plan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse>;
 }
 
 export const PlannerService = defineService<PlannerService>('planner@1');
