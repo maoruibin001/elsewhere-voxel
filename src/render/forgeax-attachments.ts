@@ -66,16 +66,17 @@ function verifyCamera(receipt: FrameReceipt, camera: CameraMetadata, submittedCa
       !capturedCamera || capturedCamera.projection !== 'perspective' || capturedCamera.far !== camera.farMeters) {
     throw new Error('SDK draw receipt lacks the requested unwarped perspective camera');
   }
-  const projection = capturedCamera.projectionMatrix;
+  const projection = Array.from(capturedCamera.projectionMatrix);
   const near = -(projection[14] - projection[15]) / (projection[11] - projection[10]);
-  if (!mat4.equals(mat4.invert(submittedCameraToWorld, capturedCamera.viewMatrix), camera.cameraToWorld, .00001) ||
+  if (!projection.every(Number.isFinite) ||
+      !mat4.equals(mat4.invert(submittedCameraToWorld, capturedCamera.viewMatrix), camera.cameraToWorld, .00001) ||
       !Number.isFinite(near) || Math.abs(near - camera.nearMeters) > 1e-6 ||
       Math.abs(projection[0] * camera.width / 2 - camera.intrinsics.fx) > .001 ||
       Math.abs(projection[5] * camera.height / 2 - camera.intrinsics.fy) > .001 ||
       Math.abs(projection[8]) > .00001 || Math.abs(projection[9]) > .00001) {
     throw new Error('SDK draw receipt does not confirm the requested camera pose and intrinsics');
   }
-  return Array.from(projection) as unknown as ForgeaxAttachmentSample['projectionMatrix'];
+  return projection as unknown as ForgeaxAttachmentSample['projectionMatrix'];
 }
 
 /** An opt-in host profile. The two copies are active only while submitting an armed capture draw. */
@@ -116,7 +117,8 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
       const settings = world.get(camera, Camera).unwrap();
       const matrix = readPresentationWorldMatrix(world, camera);
       if (!matrix || matrix.length !== 16 || settings.projection !== 0 || settings.antialias !== 0 ||
-          Math.abs(settings.aspect - width / height) > .00001) {
+          !Number.isFinite(settings.aspect) || Math.abs(settings.aspect - width / height) > .00001 ||
+          !(settings.fov > 0 && settings.fov < Math.PI) || !(settings.near > 0 && settings.far > settings.near)) {
         throw new Error('Attachment capture requires an unjittered perspective camera at the output size');
       }
       const focalY = height / (2 * Math.tan(settings.fov / 2));
@@ -167,6 +169,9 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
       const identity = {
         frameId: receipt.frameId, deviceGeneration: receipt.deviceGeneration, graphGeneration: receipt.graphGeneration,
       };
+      if (result.value.frameId !== identity.frameId || result.value.deviceGeneration !== identity.deviceGeneration) {
+        throw new Error('Observation did not match the requested submission');
+      }
       const observed = result.value.observations;
       const rgbSample = observed?.find(value => value.domain === 'final-display');
       const featureSamples = observed?.filter(value => value.domain === 'feature-texture');
