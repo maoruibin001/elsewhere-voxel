@@ -1,5 +1,7 @@
 # 工作单任务书（16 单同时开工）
 
+> **架构与性能规范见 `ARCHITECTURE.md`（v0.5），与本文冲突时以它为准。** 下表的「你拥有」路径之外，另有：C 拥有 `src/kernel/`、`src/contracts/services/`、`perf/budgets.json`；B 拥有 `tools/build/check-boundaries.ts`、`tools/build/new-module.ts`、`perf/runner/`；每单拥有自己的 `perf/scenarios/<单号>-*.ts`。每单的 `index.ts` 导出 `ModuleDef`，新增玩法只加文件不改契约。
+
 - 每单的 worktree 是 `/Users/maoruibin/extensions/github/elsewhere-voxel-wt/<单号>`，分支是 `wo/<单号>`。
 - 先读 `COMMON.md`。
 - 90 项能力（91 项减去 AI-02）在下表里分配，每项只归一单，不重叠。
@@ -38,6 +40,8 @@
 
 ## B · SDK、工具链、stage（W0 门禁，所有单依赖）
 
+**v0.5 新增（高优先）：** 实现 `check-boundaries.ts`（ARCHITECTURE.md 第 10 节）、`npm run new:module <id>` 脚手架、`npm run perf` 框架（真实 Chrome，读 `perf/budgets.json`，跑 `perf/scenarios/*`）；`runtime/bootstrap.ts` 改为调用 C 的 `bootstrap([...])`；三项并入 `npm test` 或独立门禁脚本。
+
 1. 搭建 TypeScript 工具链，要求：
    - strict 模式。
    - 支持浏览器 ESM 构建。
@@ -58,6 +62,8 @@
    - SHA 校验失败时拒绝启动。
 
 ## C · 契约、世界、事务、存档、固定步
+
+**v0.5 新增（最高优先，24 小时内先做）：** 落地 `src/kernel/`（ModuleDef、服务 token、注册表、事件总线、阶段调度、固定步驱动器、遥测、WorkerPool、`ctx.rng`）与 `contracts/kernel.ts`、`contracts/services/*` 草案 v1；把 `Intent/WorldOp/Event` 改成可用声明合并扩展；增加压缩编辑 op 和压缩 `ChunkDiff`；用 `schedule()` 取代 `onFixedUpdate`，保持现有重放测试通过；发布后通告所有单。起草 `perf/budgets.json`。
 
 1. **第一天**在 `src/contracts/` 发布契约草案 v0。范围是需求文档 §5 的全部 TS 类型：
    - CommandEnvelope、WorldPatch、Receipt、MaterialDef（带 semanticClass 和 density）。
