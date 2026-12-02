@@ -247,6 +247,12 @@ H 用 `b2190b3` 在单独 Chrome 会话重测。开场载入重新打开的版�
 
 I 的逐帧管线使用已有真机短录复核，同一批输出对应的 40 个源附件摘要和 64 个八通道摘要一致。WDS 支持按真实绝对 tick 核对权威世界，并在清单明确记录物理和完整在线与离线像素核验的状态。经过固定 SDK、构建、116 项 Node、1 项 Vitest、模块边界、有头 WebGPU 和九项性能，普通游戏控制、八帧短录均通过。空场景测得 60.0030 FPS，帧时 p95 16.7 ms、p99 16.8 ms。改色 200/200，提交 p50 26.1 ms、p95 29.3 ms，回显代理 p95 30.5 ms。[真实原件编码复核](../../acceptance/infrastructure/83bdd99/stream-69f5984.json) · [性能原件](../../acceptance/infrastructure/83bdd99/perf-report.json) · [候选身份](../../acceptance/infrastructure/83bdd99/candidate-manifest.json)
 
+### 真实旅程的 30 帧与 120 帧 WebDataset 试跑
+
+H 运行 `9ab271226486331f06b9eb61f6f521b5fcae457b` 导出驱动，使用 `b2190b3` 原实录与相同冻结游戏 stage。30 帧在 12.354 秒内写一片，120 帧在 47.724 秒内写四片，包含版本 2–6 和旅程记录的五笔事务边界。H 独立解包，核对绝对 tick、帧版本、八个媒体摘要、实际 GPU 回执及源文件的 36,001 条权威摘要。120 帧媒体总量 25,614,928 B。清单标注 `internal-evaluation-only`、D-29 法务待确认，以及全长物理和在线帧的核验状态。[30 帧复核](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-30-check.json) · [120 帧复核](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-120-check.json) · [试跑原始时序](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-120.log)
+
+完整导出已从同一输入启动，目标 tick 20–36018，720p30 共 18,000 帧。启动时本地可用空间约 56 GiB。按 120 帧试跑约需两小时。完成条件为完整分片目录成功发布且所有帧通过 H 独立解包校验。
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)

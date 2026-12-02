@@ -1,0 +1,17 @@
+{
+  "candidate": "b2190b3d3f9f890c99d7b322290b833bf00491ff",
+  "frames": 120,
+  "shards": 4,
+  "mediaBytes": 25614928,
+  "firstTick": 20,
+  "lastTick": 258,
+  "revisions": {
+    "2": 2,
+    "3": 4,
+    "4": 3,
+    "5": 3,
+    "6": 108
+  },
+  "hashRows": 36001,
+  "scope": "authoritative-world"
+}

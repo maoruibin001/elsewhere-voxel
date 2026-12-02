@@ -1,0 +1,20 @@
+Archived 120/120 frames through tick 258
+{"destination":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/b2190b3/wds-pilot-120","candidateId":"b2190b3d3f9f890c99d7b322290b833bf00491ff","replaySourceSha256":"6884907d50e78eb65edd3495b05f4bfb2526a54db36e11e38d63b8add473046a","firstSampleTick":20,"lastSampleTick":258,"frameCount":120,"shardCount":4,"elapsedMs":47724.478541,"chrome":"158.0.8127.108","scope":"authoritative-world"}
+       55.68 real        72.77 user        14.67 sys
+           683687936  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             1253913  page reclaims
+                2548  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+              223557  messages sent
+              172254  messages received
+                  57  signals received
+                1105  voluntary context switches
+              671417  involuntary context switches
+        701126015347  instructions retired
+        198500600909  cycles elapsed
+           674626432  peak memory footprint
