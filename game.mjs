@@ -32,6 +32,7 @@ const worldEpisodeStart = $('world-episode-start');
 const episodeCancel = $('input-episode-cancel');
 const episodeStatus = $('input-episode-status');
 const episodeDownload = $('input-episode-download');
+const playerEpisodeDownload = $('player-episode-download');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -47,6 +48,7 @@ let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
 let moduleRuntime;
+let localCommandRouter;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -69,6 +71,7 @@ let simulationSeed;
 let activeInputEpisode;
 let savingInputEpisode = false;
 let episodeDownloadUrl;
+let playerEpisodeDownloadUrl;
 let lastFrameTime;
 let running = true;
 const worldSlot = 'prairie';
@@ -170,7 +173,7 @@ async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  let command, requestId, modelRoute;
+  let command, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
     requestId = crypto.randomUUID();
     modelStatusVersion++;
@@ -187,13 +190,14 @@ async function submit(text, origin) {
         message('error', plan.message);
         return;
       }
-      modelRoute = plan.route;
-      modelStatus.textContent = 'Codex · ' + modelRoute.model;
+      modelStatus.textContent = 'Codex · ' + plan.route.model;
       if (plan.result.kind === 'clarification') {
         message('mimi', plan.result.message);
         return;
       }
       command = plan.result.command;
+      planning = { route: plan.route, input };
+      if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
       if (!running) return;
       modelStatus.textContent = '真实模型连接失败';
@@ -203,7 +207,7 @@ async function submit(text, origin) {
       if (running) setChanging(false);
     }
   } else {
-    command = interpret(input);
+    command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
   if (!command) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
@@ -223,8 +227,7 @@ async function submit(text, origin) {
       return;
     }
     const committed = await commitWorldPlan(before, plan, {
-      requestId: requestId ?? crypto.randomUUID(), origin, modelRoute,
-      planning: modelRoute ? { route: modelRoute, input } : undefined,
+      requestId: requestId ?? crypto.randomUUID(), origin, planning,
       fingerprint: JSON.stringify({ command, revision: before.revision }),
     });
     if (committed) {
@@ -237,7 +240,7 @@ async function submit(text, origin) {
   }
 }
 
-async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, modelRoute, planning }) {
+async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning }) {
   try {
     await scene.apply(before, plan.nextState);
     const committed = await store.commit({
@@ -249,7 +252,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, m
       journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
     });
     lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
-    if (modelRoute) lastReceipt.modelRoute = modelRoute;
+    if (planning) lastReceipt.modelRoute = planning.route;
     latestFrame = await scene.renderCommitted();
     refresh();
     return committed;
@@ -539,9 +542,13 @@ fullCaptureStart.addEventListener('click', async () => {
 
 function resetEpisodeDownload() {
   if (episodeDownloadUrl) URL.revokeObjectURL(episodeDownloadUrl);
+  if (playerEpisodeDownloadUrl) URL.revokeObjectURL(playerEpisodeDownloadUrl);
   episodeDownloadUrl = undefined;
+  playerEpisodeDownloadUrl = undefined;
   episodeDownload.hidden = true;
   episodeDownload.removeAttribute('href');
+  playerEpisodeDownload.hidden = true;
+  playerEpisodeDownload.removeAttribute('href');
 }
 
 function cancelInputEpisode(reason) {
@@ -562,10 +569,17 @@ function logWorldEpisodeAction(record) {
   }
 }
 
-function showActiveInputEpisode(timing, journal) {
-  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal };
+function recordPlayerKinematics(recording, simTick) {
+  scene.readPlayerKinematics(recording.sample);
+  recording.trace.append(simTick, recording.sample);
+}
+
+function showActiveInputEpisode(timing, journal, motion) {
+  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion };
+  window.elsewhereInputEpisodeFailure = undefined;
   resetEpisodeDownload();
-  episodeStatus.textContent = journal ? '正在记录 60 Hz 键鼠输入和已保存的世界编辑。' : '正在记录 60 Hz 键鼠输入。';
+  if (motion) episodeStatus.textContent = '正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。';
+  else episodeStatus.textContent = journal ? '正在记录 60 Hz 键鼠输入和已保存的世界编辑。' : '正在记录 60 Hz 键鼠输入。';
   controls();
   canvas.focus();
 }
@@ -589,7 +603,12 @@ worldEpisodeStart.addEventListener('click', async () => {
     if (!running || document.hidden) return;
     timing = playerInput.startEpisodeRecording();
     const journal = createWorldEpisodeRecorder({ ...timing, candidateId: captureCandidate, seed: simulationSeed }, base);
-    showActiveInputEpisode(timing, journal);
+    let motion;
+    if (playerInput.createStateTrace && playerInput.compareStateTraces && storeService.saveEpisodeParts) {
+      motion = { trace: playerInput.createStateTrace(timing.firstTick - 1, timing.endTick), sample: {} };
+      recordPlayerKinematics(motion, timing.firstTick - 1);
+    }
+    showActiveInputEpisode(timing, journal, motion);
   } catch (error) {
     if (timing) playerInput.cancelEpisodeRecording();
     episodeStatus.textContent = error.message;
@@ -600,7 +619,7 @@ worldEpisodeStart.addEventListener('click', async () => {
 episodeCancel.addEventListener('click', () => cancelInputEpisode('输入记录已取消。'));
 
 async function saveCompletedInputEpisode() {
-  const { episodeId, firstTick, endTick, tickRateHz, journal } = activeInputEpisode;
+  const { episodeId, firstTick, endTick, tickRateHz, journal, motion } = activeInputEpisode;
   activeInputEpisode = undefined;
   savingInputEpisode = true;
   episodeStatus.textContent = journal ? '正在校验并保存世界和输入日志。' : '正在保存键鼠输入日志。';
@@ -609,15 +628,31 @@ async function saveCompletedInputEpisode() {
     const log = playerInput.finishEpisodeRecording();
     const bytes = journal ? await journal.finish(log) :
       encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
-    await storeService.saveEpisode(worldSlot, episodeId, bytes);
-    const stored = await storeService.loadEpisode(worldSlot, episodeId);
+    const trace = motion?.trace.finish();
+    const motionId = episodeId + '.ewps';
+    if (trace) {
+      await storeService.saveEpisodeParts(worldSlot, [{ id: episodeId, blob: bytes }, { id: motionId, blob: trace }]);
+    } else {
+      await storeService.saveEpisode(worldSlot, episodeId, bytes);
+    }
+    const [stored, storedMotion] = await Promise.all([
+      storeService.loadEpisode(worldSlot, episodeId),
+      trace ? storeService.loadEpisode(worldSlot, motionId) : null,
+    ]);
     if (!stored || stored.size !== bytes.size) throw new Error('输入日志存档读回不完整。');
+    if (trace && storedMotion?.size !== trace.size) throw new Error('玩家运动轨迹存档读回不完整。');
     if (!running) return;
     episodeDownloadUrl = URL.createObjectURL(stored);
     episodeDownload.href = episodeDownloadUrl;
     episodeDownload.download = journal ? 'world-' + episodeId + '.json' : 'input-' + episodeId + '.ewpi';
     episodeDownload.textContent = journal ? '下载世界和输入日志' : '下载键鼠输入日志';
     episodeDownload.hidden = false;
+    if (storedMotion) {
+      playerEpisodeDownloadUrl = URL.createObjectURL(storedMotion);
+      playerEpisodeDownload.href = playerEpisodeDownloadUrl;
+      playerEpisodeDownload.download = 'world-' + motionId;
+      playerEpisodeDownload.hidden = false;
+    }
     episodeStatus.textContent = journal ? '已保存 36,000 个固定步输入与世界编辑。' : '已保存 36,000 个固定步输入。';
   } catch (error) {
     playerInput.cancelEpisodeRecording();
@@ -738,8 +773,11 @@ function animate(timestamp) {
       if (activeCapture.dispose && frame?.droppedSteps) stopCapture('游戏发生固定步丢失，八通道采集已停止。');
     }
     if (activeInputEpisode) {
-      if (frame?.droppedSteps) cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
-      else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
+      if (frame?.droppedSteps) {
+        window.elsewhereInputEpisodeFailure = { simTick: frame.simTick, deltaMs: frame.deltaMs, steps: frame.steps,
+          droppedSteps: frame.droppedSteps, visibility: document.visibilityState };
+        cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
+      } else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
     }
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();
@@ -776,12 +814,13 @@ try {
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
-      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
+      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }, { RouterService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
       import('./src/contracts/services/content.js'),
       import('./src/contracts/services/capture.js'),
+      import('./src/contracts/services/router.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -794,6 +833,13 @@ try {
         trace.push({ event: 'gpu-settled', simTick, episodeId, frameId, atMs: performance.now() });
       });
     } }, (simTick) => {
+      if (activeInputEpisode?.motion && simTick <= activeInputEpisode.endTick) {
+        try {
+          recordPlayerKinematics(activeInputEpisode.motion, simTick);
+        } catch (error) {
+          cancelInputEpisode('玩家运动轨迹记录已停止。' + error.message);
+        }
+      }
       if (!activeCapture) return;
       captureDrawTick = simTick;
       try {
@@ -803,6 +849,7 @@ try {
       }
     });
     storeService = moduleRuntime.read(StoreService);
+    localCommandRouter = moduleRuntime.read(RouterService);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);

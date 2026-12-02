@@ -1,6 +1,25 @@
 import assert from 'node:assert/strict';
+import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type { HouseAppearance } from '../../src/contracts/services/content.ts';
+import type { Aabb } from '../../src/contracts/world.ts';
 import type { PerfScenario } from '../runner/scenario.ts';
+
+export function gridLggBenchmark() {
+  const plan: LggPlan = {
+    planId: 'stacked-frames', bounds: { min: [-48, 0, -24], max: [48, 236, 24] },
+    modules: Array.from({ length: 30 }, (_, level) => ({
+      moduleId: `layer-${String(level).padStart(2, '0')}`,
+      bounds: { min: [-48, level * 8, -24], max: [48, level * 8 + 4, 24] } satisfies Aabb,
+      dependsOn: level > 0 ? [`layer-${String(level - 1).padStart(2, '0')}`] : [],
+    })),
+  };
+  const modules: LggModule[] = plan.modules.map(({ moduleId, bounds }, index) => ({
+    moduleId, revision: 1,
+    description: { kind: 'grid-box-v1', materialId: index % 2 ? 'copper' : 'sandstone',
+      cutout: { min: [-32, bounds.min[1], -8], max: [32, bounds.max[1], 8] } },
+  }));
+  return { plan, modules, worldRevision: 27, materials: ['sandstone', 'copper'] };
+}
 
 export const scenario: PerfScenario = {
   id: 'D1-recipe-storage',
@@ -94,12 +113,31 @@ export const scenario: PerfScenario = {
     assert.equal(reopened.forbiddenRevision, null);
     assert.equal(reopened.invalid, null);
 
+    const geometryCompile = await page.evaluate(async (fixtureJson) => {
+      const { plan, modules, worldRevision, materials } = JSON.parse(fixtureJson) as ReturnType<typeof gridLggBenchmark>;
+      const path = '/src/content/internal/grid-lgg.js';
+      const { compileGridLgg } = await import(path) as typeof import('../../src/content/internal/grid-lgg.ts');
+      const context = { worldRevision, allowedMaterials: new Set(materials) };
+      for (let index = 0; index < 10; index += 1) compileGridLgg(plan, modules, context);
+      const compileMs: number[] = [];
+      for (let index = 0; index < 40; index += 1) {
+        const start = performance.now();
+        const result = compileGridLgg(plan, modules, context);
+        compileMs.push(performance.now() - start);
+        if (!result.ok || result.patch.ops.length !== 120 || result.patch.touchedChunks.length !== 64 ||
+            result.patch.dependencies.worldRevision !== worldRevision) {
+          throw new Error('Grid structure must produce 120 compressed fills across 64 chunks');
+        }
+      }
+      return { compileMs, modules: modules.length, operations: 120, touchedChunks: 64, occupiedCells: 430_080 };
+    }, JSON.stringify(gridLggBenchmark()));
+
     return {
       samples: { copyMs: measurement.copyMs },
       details: {
         scope: 'Chrome IndexedDB diagnostic through the content ModuleDef service on an isolated page',
         moduleIds: measurement.moduleIds, preexistingCopies: 64, reopened, stale: measurement.stale, duplicate: measurement.duplicate,
-        invalid: measurement.invalid, missing: measurement.missing, concurrentWrites: measurement.concurrentWrites,
+        invalid: measurement.invalid, missing: measurement.missing, concurrentWrites: measurement.concurrentWrites, geometryCompile,
       },
     };
   },

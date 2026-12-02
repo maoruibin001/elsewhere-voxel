@@ -176,6 +176,21 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return { x, y, z };
   }
 
+  function readPlayerKinematics(target) {
+    const { pos, quat } = world.get(player, Transform).unwrap();
+    target.x = pos[0];
+    target.y = pos[1];
+    target.z = pos[2];
+    target.rotationX = quat[0];
+    target.rotationY = quat[1];
+    target.rotationZ = quat[2];
+    target.rotationW = quat[3];
+    target.grounded = world.get(player, CharacterController).unwrap().grounded;
+    target.verticalSpeed = verticalSpeed;
+    target.yaw = lookingYaw;
+    target.pitch = pointerPitch;
+  }
+
   function updateCamera() {
     const { x, y, z } = position();
     const indoors = houses.some(house => withinHouse({ x, z }, house));
@@ -343,6 +358,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     move,
     presentMotion,
     position,
+    readPlayerKinematics,
     setPending(value) { pending = value; },
     turn(dx, dy) {
       lookingYaw -= dx * 0.003;

@@ -3,11 +3,11 @@ import { mkdtemp, realpath, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { doorColors, isRecord, type ModelResult, type ModelRoute } from '../../src/command/planner/protocol.ts';
+import {
+  doorColors, isRecord, maxModelProtocolBytes, parseModelOutput, type ModelResult, type ModelRoute,
+} from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
 import { PlanningError } from './errors.ts';
-
-const MAX_PROTOCOL_BYTES = 1_048_576;
 
 const launchFlags = [
   'app-server', '--listen', 'stdio://',
@@ -57,36 +57,13 @@ function unverifiedRoute(): PlanningError {
   return new PlanningError('MODEL_PLAN_ROUTE_UNVERIFIED', 502, 'Codex 返回的模型路由与配置不一致。');
 }
 
-function textResult(output: string): ModelResult {
-  try {
-    const value: unknown = JSON.parse(output);
-    if (isRecord(value) && Object.keys(value).length === 3) {
-      if (value.action === 'clarify' && value.color === null && typeof value.message === 'string' &&
-          value.message.trim().length > 0 && value.message.length <= 240) {
-        return { kind: 'clarification', message: value.message.trim() };
-      }
-      if (value.message === null) {
-        if (value.action === 'paint-door') {
-          const color = doorColors.find(item => item === value.color);
-          if (color) return { kind: 'command', command: { type: 'paint-door', color } };
-        }
-        if ((value.action === 'build' || value.action === 'add-floor' || value.action === 'undo') &&
-            value.color === null) {
-          return { kind: 'command', command: { type: value.action } };
-        }
-      }
-    }
-  } catch {}
-  throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
-}
-
 async function* protocolLines(source: AsyncIterable<Buffer>) {
   let received = 0;
   let rest = '';
   const decoder = new StringDecoder('utf8');
   for await (const chunk of source) {
     received += chunk.length;
-    if (received > MAX_PROTOCOL_BYTES) throw providerFailed();
+    if (received > maxModelProtocolBytes) throw providerFailed();
     rest += decoder.write(chunk);
     let newline = rest.indexOf('\n');
     while (newline >= 0) {
@@ -102,9 +79,16 @@ async function* protocolLines(source: AsyncIterable<Buffer>) {
   }
 }
 
+interface CodexPlanReceipt {
+  readonly route: ModelRoute;
+  readonly result: ModelResult;
+  /** Original completed assistant text from the same validated result. */
+  readonly rawOutput: string;
+}
+
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv,
-): Promise<{ route: ModelRoute; result: ModelResult }> {
+): Promise<CodexPlanReceipt> {
   const cwd = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-')));
   const signal = AbortSignal.timeout(27_000);
   const child = spawn(config.binary, launchFlags, {
@@ -198,9 +182,14 @@ export async function runCodexPlan(
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
+        const result = parseModelOutput(output);
+        if (!result) {
+          throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
+        }
         return {
           route: { kind: 'codex', provider: 'openai', model: started.model, threadId, turnId },
-          result: textResult(output),
+          result,
+          rawOutput: output,
         };
       }
     }

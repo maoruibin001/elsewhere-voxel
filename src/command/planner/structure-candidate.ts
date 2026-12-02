@@ -1,0 +1,152 @@
+import type { ErrorCode, LggModule, LggPlan } from '../../contracts/command.ts';
+import type { Aabb, Vec3 } from '../../contracts/world.ts';
+import { isRecord } from './protocol.ts';
+
+const maxTextBytes = 65_536;
+const maxModules = 64;
+const coordinateLimit = 32_768;
+const identifier = /^[a-z][a-z0-9-]{0,63}$/;
+const axes = [0, 1, 2] as const;
+const encoder = new TextEncoder();
+
+type CandidateError = Extract<ErrorCode, 'INVALID_INPUT' | 'RESOURCE_LIMIT'>;
+type StructureCandidate =
+  | { readonly ok: true; readonly plan: LggPlan; readonly modules: readonly LggModule[] }
+  | { readonly ok: false; readonly code: CandidateError; readonly path: string; readonly message: string };
+
+class InvalidCandidate extends Error {
+  readonly path: string;
+  readonly code: CandidateError;
+
+  constructor(path: string, message: string, code: CandidateError) {
+    super(message);
+    this.path = path;
+    this.code = code;
+  }
+}
+
+function reject(path: string, message: string, code: CandidateError = 'INVALID_INPUT'): never {
+  throw new InvalidCandidate(path, message, code);
+}
+
+function object(value: unknown, path: string, required: readonly string[], optional?: string): Record<string, unknown> {
+  if (!isRecord(value) || required.some(key => !Object.hasOwn(value, key)) ||
+      Object.keys(value).some(key => !required.includes(key) && key !== optional)) {
+    reject(path, 'Unexpected object fields');
+  }
+  return value;
+}
+
+function list(value: unknown, path: string, minimum: number, maximum: number): readonly unknown[] {
+  if (!Array.isArray(value) || value.length < minimum) reject(path, 'Expected a list');
+  if (value.length > maximum) reject(path, 'List exceeds the candidate limit', 'RESOURCE_LIMIT');
+  return value;
+}
+
+function readId(value: unknown, path: string): string {
+  if (typeof value !== 'string' || !identifier.test(value)) reject(path, 'Expected a structure identifier');
+  return value;
+}
+
+function vector(value: unknown, path: string): Vec3 {
+  if (!Array.isArray(value) || value.length !== 3) reject(path, 'Expected three XYZ coordinates');
+  const values: readonly unknown[] = value;
+  function component(axis: 0 | 1 | 2): number {
+    const coordinate = values[axis];
+    if (typeof coordinate !== 'number' || !Number.isSafeInteger(coordinate)) reject(path, 'Expected integer cell coordinates');
+    if (Math.abs(coordinate) > coordinateLimit) reject(path, 'Cell coordinate exceeds the candidate limit', 'RESOURCE_LIMIT');
+    return coordinate === 0 ? 0 : coordinate;
+  }
+  return [component(0), component(1), component(2)];
+}
+
+function box(value: unknown, path: string, outer?: Aabb): Aabb {
+  const input = object(value, path, ['min', 'max']);
+  const min = vector(input.min, path + '.min');
+  const max = vector(input.max, path + '.max');
+  if (axes.some(axis => min[axis] >= max[axis])) reject(path, 'A half-open box needs positive extents');
+  if (outer && axes.some(axis => min[axis] < outer.min[axis] || max[axis] > outer.max[axis])) {
+    reject(path, 'Box exceeds its declared outer bounds');
+  }
+  return { min, max };
+}
+
+function readPlan(value: unknown): LggPlan {
+  const plan = object(value, 'plan', ['planId', 'bounds', 'modules']);
+  const planId = readId(plan.planId, 'plan.planId');
+  const bounds = box(plan.bounds, 'plan.bounds');
+  const ids = new Set<string>();
+  const modules = list(plan.modules, 'plan.modules', 1, maxModules).map((value, index) => {
+    const path = 'plan.modules[' + index + ']';
+    const module = object(value, path, ['moduleId', 'bounds', 'dependsOn']);
+    const moduleId = readId(module.moduleId, path + '.moduleId');
+    if (ids.has(moduleId)) reject(path + '.moduleId', 'Duplicate coarse module');
+    ids.add(moduleId);
+    const dependsOn = list(module.dependsOn, path + '.dependsOn', 0, maxModules - 1)
+      .map(dependency => readId(dependency, path + '.dependsOn'));
+    if (new Set(dependsOn).size !== dependsOn.length || dependsOn.includes(moduleId)) {
+      reject(path + '.dependsOn', 'Duplicate or self-referencing dependency');
+    }
+    return { moduleId, bounds: box(module.bounds, path + '.bounds', bounds), dependsOn };
+  });
+  for (const [index, module] of modules.entries()) {
+    if (module.dependsOn.some(dependency => !ids.has(dependency))) {
+      reject('plan.modules[' + index + '].dependsOn', 'Dependency has no coarse module');
+    }
+  }
+  return { planId, bounds, modules };
+}
+
+function readModules(value: unknown, plan: LggPlan): readonly LggModule[] {
+  const remaining = new Map(plan.modules.map(module => [module.moduleId, module.bounds]));
+  const inputs = list(value, 'modules', 1, maxModules);
+  if (inputs.length !== remaining.size) reject('modules', 'Each coarse module needs one detailed module');
+  return inputs.map((value, index): LggModule => {
+    const path = 'modules[' + index + ']';
+    const module = object(value, path, ['moduleId', 'revision', 'description']);
+    const moduleId = readId(module.moduleId, path + '.moduleId');
+    const bounds = remaining.get(moduleId);
+    if (!bounds) reject(path + '.moduleId', 'Unknown or duplicate detailed module');
+    remaining.delete(moduleId);
+
+    const revision = module.revision;
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) {
+      reject(path + '.revision', 'Expected a positive module revision');
+    }
+    const descriptionPath = path + '.description';
+    const description = object(module.description, descriptionPath, ['kind', 'materialId'], 'cutout');
+    const { kind, materialId } = description;
+    if (kind !== 'grid-box-v1') reject(descriptionPath + '.kind', 'Unknown structure description');
+    if (typeof materialId !== 'string' || materialId.trim().length === 0 || materialId.length > 128) {
+      reject(descriptionPath + '.materialId', 'Expected a material identifier');
+    }
+    if (!Object.hasOwn(description, 'cutout')) return { moduleId, revision, description: { kind, materialId } };
+    const cutoutPath = descriptionPath + '.cutout';
+    const { min, max } = box(description.cutout, cutoutPath, bounds);
+    if (axes.every(axis => min[axis] === bounds.min[axis] && max[axis] === bounds.max[axis])) {
+      reject(cutoutPath, 'Cutout removes the entire module');
+    }
+    return { moduleId, revision, description: { kind, materialId, cutout: { min, max } } };
+  });
+}
+
+/** Parse a provisional wire candidate. The content compiler must still validate the geometry and catalog. */
+export function parseGridBoxCandidate(rawOutput: string): StructureCandidate {
+  try {
+    if (rawOutput.length > maxTextBytes || encoder.encode(rawOutput).length > maxTextBytes) {
+      reject('output', 'Structure candidate exceeds the UTF-8 size limit', 'RESOURCE_LIMIT');
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(rawOutput);
+    } catch {
+      reject('output', 'Expected a JSON structure candidate');
+    }
+    const candidate = object(value, 'output', ['plan', 'modules']);
+    const plan = readPlan(candidate.plan);
+    return { ok: true, plan, modules: readModules(candidate.modules, plan) };
+  } catch (error) {
+    if (!(error instanceof InvalidCandidate)) throw error;
+    return { ok: false, code: error.code, path: error.path, message: error.message };
+  }
+}

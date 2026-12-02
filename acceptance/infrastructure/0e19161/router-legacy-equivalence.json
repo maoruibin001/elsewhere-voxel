@@ -1,0 +1,9 @@
+{
+  "candidateId": "8f8baf07dc4cc0d82ee02260ae74070fe37bd782",
+  "service": "router@1",
+  "source": "game.mjs@996131f",
+  "sourceSha256": "8b7930a90e27cd2748232bfdbed462562221c71870e62484e2af7f1906350f2d",
+  "aliases": 1580,
+  "comparisons": 6326,
+  "differences": 0
+}

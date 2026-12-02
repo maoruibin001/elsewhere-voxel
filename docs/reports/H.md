@@ -247,9 +247,29 @@ H 用 `b2190b3` 在单独 Chrome 会话重测。开场载入重新打开的版�
 
 I 的逐帧管线使用已有真机短录复核，同一批输出对应的 40 个源附件摘要和 64 个八通道摘要一致。WDS 支持按真实绝对 tick 核对权威世界，并在清单明确记录物理和完整在线与离线像素核验的状态。经过固定 SDK、构建、116 项 Node、1 项 Vitest、模块边界、有头 WebGPU 和九项性能，普通游戏控制、八帧短录均通过。空场景测得 60.0030 FPS，帧时 p95 16.7 ms、p99 16.8 ms。改色 200/200，提交 p50 26.1 ms、p95 29.3 ms，回显代理 p95 30.5 ms。[真实原件编码复核](../../acceptance/infrastructure/83bdd99/stream-69f5984.json) · [性能原件](../../acceptance/infrastructure/83bdd99/perf-report.json) · [候选身份](../../acceptance/infrastructure/83bdd99/candidate-manifest.json)
 
+### 真实旅程的 30 帧与 120 帧 WebDataset 试跑
+
+H 运行 `9ab271226486331f06b9eb61f6f521b5fcae457b` 导出驱动，使用 `b2190b3` 原实录与相同冻结游戏 stage。30 帧在 12.354 秒内写一片，120 帧在 47.724 秒内写四片，包含版本 2–6 和旅程记录的五笔事务边界。H 独立解包，核对绝对 tick、帧版本、八个媒体摘要、实际 GPU 回执及源文件的 36,001 条权威摘要。120 帧媒体总量 25,614,928 B。清单标注 `internal-evaluation-only`、D-29 法务待确认，以及全长物理和在线帧的核验状态。[30 帧复核](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-30-check.json) · [120 帧复核](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-120-check.json) · [试跑原始时序](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-pilot-120.log)
+
+完整导出已从同一输入启动，目标 tick 20–36018，720p30 共 18,000 帧。启动时本地可用空间约 56 GiB。按 120 帧试跑约需两小时。完成条件为完整分片目录成功发布且所有帧通过 H 独立解包校验。
+
+完整导出前四片写完后，H 将其中前 120 帧与单独试跑再次逐帧核对。跨两次离线渲染，840 个像素通道摘要和 120 组相机参数一致，包含前五笔有效操作。[两次独立渲染对照](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-long-prefix-vs-pilot.json)
+
+### 格点结构编译和运动轨迹归档候选
+
+`d3c8025` 通过构建、137 项 Node、1 项 Vitest 和模块边界。真实 Chrome 禁用 GPU 的服务验收在实际游戏模块清单取得 D1 的 `lgg-compiler@1`，Worker 将原创半开格点盒与切口编译成 3 个压缩 `fillBox`，按世界版本 7 锁定，非法材质返回 `INVALID_INPUT`。同一 Chrome 的真实 IndexedDB 事务成功保存两个归档部件；随后第二部件重名导致整组回滚，第一部件未留存，已有数据可读。E2 的 64 模块候选在 Chrome 合成输入测 100 次，解析 p50 0.1 ms、p95 0.2 ms。[模块 Worker 与原子存档](../../acceptance/infrastructure/d3c8025/module-services/readback.json) · [解析时延样本](../../acceptance/infrastructure/d3c8025/e2-grid-perf.json)
+
+普通入口已接入玩家运动轨迹与世界日志成组保存，并进入实际记录。与全量离线渲染并发时，长录约 1.23 秒触发固定步丢失，中止且未发布归档。后续独立 GPU 环境复验此录制，记录丢步时的固定步、帧时间和可见状态。真实模型成功调用仍为 0。[并行长录诊断](../../acceptance/infrastructure/d3c8025/world-with-player-trace/status.json)
+
+### 本地快道和模型回执联合候选
+
+`0e19161` 将普通入口的显式「本地快道」接到 E1 的 `router@1`。公共服务对 6,326 个已有输入与旧解析结果逐条一致，实际 Chrome 建造与移动通过，同候选还复验了 D1 Worker 和 C IndexedDB 原子归档。151 项 Node、1 项 Vitest、固定 SDK 构建、架构边界、有头 WebGPU、11 项正式 Chrome 性能、正常交互和 30 帧双通道都通过。200 次普通门框改色提交 p50 25.9 ms、p95 28.7 ms，回显代理 p95 29.7 ms；240 个空场景帧间隔为 60.0030 FPS，p95 和 p99 均 16.8 ms。[路由等值对照](../../acceptance/infrastructure/0e19161/router-legacy-equivalence.json) · [正常玩家交互](../../acceptance/infrastructure/0e19161/interaction/readback.json) · [性能原始样本](../../acceptance/infrastructure/0e19161/perf-report.json)
+
+E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可用原文接到持久事务日志。对应的正向断言由侧车和客户端夹具验证。普通入口选「真实模型」再次取到 `MODEL_PLAN_NOT_CONFIGURED`，世界版本保持 0、没有启动付费请求。D1 编译器和 E2 结构候选仍需共同接入世界发布。[真实入口缺配置回执](../../acceptance/infrastructure/0e19161/model-unconfigured/readback.json) · [实际 Worker 与存档](../../acceptance/infrastructure/0e19161/module-services/readback.json)
+
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。

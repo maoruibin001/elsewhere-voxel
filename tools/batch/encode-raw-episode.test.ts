@@ -9,6 +9,8 @@ import type { FrameMetadata } from '../../src/contracts/capture.ts';
 import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame, type RawEpisodeProgress } from '../../src/capture/raw-episode.ts';
 import { encodeRawEpisode } from './encode-raw-episode.ts';
 import { encodeRawEpisodeFrames, writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
+import { packReplayFrame, unpackReplayFrame } from './replay-frame-wire.ts';
+import { startReplayLoopback } from './replay-loopback.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 
 const plan = { candidateId: 'a'.repeat(40), episodeId: 'fixture', width: 4, height: 2, worldRevision: 7, startTick: 3, frameCount: 2 };
@@ -53,6 +55,38 @@ async function temporary(run: (directory: string) => Promise<void>) {
   try { await run(directory); }
   finally { await rm(directory, { recursive: true, force: true }); }
 }
+
+test('offline loopback accepts only a demanded binary frame within budget and preserves every attachment', async () => {
+  const first = rawFrame({ ...plan, frameId: 0, simTick: 4 });
+  const second = rawFrame({ ...plan, frameId: 1, simTick: 6 });
+  const firstPacket = packReplayFrame(first);
+  const server = await startReplayLoopback({ stagePort: 1, browserModule: new Uint8Array(), uploadLimit: firstPacket.size });
+  const post = async (id: number, body: Blob, origin = server.origin) =>
+    fetch(`${server.origin}${server.uploadPath}/${id}`, { method: 'POST', headers: { Origin: origin }, body });
+  try {
+    assert.equal((await post(0, firstPacket)).status, 404);
+    const received = await server.receive(0, async () => {
+      assert.equal((await post(0, firstPacket, 'http://127.0.0.1:1')).status, 404);
+      assert.equal((await post(1, packReplayFrame(second))).status, 404);
+      assert.equal((await post(0, firstPacket)).status, 204);
+      assert.equal((await post(0, firstPacket)).status, 404);
+    });
+    assert.deepEqual(received.camera, first.camera);
+    assert.deepEqual(received.visible.records, first.visible.records);
+    assert.deepEqual(received.bindings, first.bindings);
+    for (const channel of ['rgb', 'depth', 'temporal', 'visible'] as const) {
+      assert.deepEqual(received[channel].metadata, first[channel].metadata);
+      assert.deepEqual(Buffer.from(received[channel].bytes), first[channel].bytes);
+    }
+    await assert.rejects(() => server.receive(1, async () => {
+      assert.equal((await post(1, new Blob([firstPacket, 'x']))).status, 400);
+      throw new Error('browser wrapper');
+    }), /upload length/);
+    await assert.rejects(() => server.receive(1, async () => {}), /No binary replay upload/);
+    const chopped = new Uint8Array(await firstPacket.slice(0, -1).arrayBuffer());
+    assert.throws(() => unpackReplayFrame(chopped), /attachment lengths/);
+  } finally { await server.close(); }
+});
 
 test('named world-role IDs survive handle changes and rejects a known same-kind hash collision', () => {
   const renamedHandle = describeStableSurfaceBindings([{ ...named[0], entityKey: 8 }]);

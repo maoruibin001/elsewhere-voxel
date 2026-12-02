@@ -36,7 +36,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.approvalPolicy, 'never');
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
-          modelProvider: 'openai',
+          modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
           cwd: params.cwd,
           approvalPolicy: 'never',
           sandbox: {type:'readOnly', networkAccess:false},
@@ -46,6 +46,7 @@ async function fakeCodex(t: TestContext, variant: string) {
       if (method === 'turn/start') {
         assert.notEqual(variant, 'not-logged-in');
         assert.notEqual(variant, 'different-model');
+        assert.notEqual(variant, 'different-provider');
         assert.equal(params.threadId,'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
@@ -58,7 +59,9 @@ async function fakeCodex(t: TestContext, variant: string) {
         const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
           : {action:'paint-door',color:'#cb9129',message:null};
-        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text:JSON.stringify(plan)}}});
+        const prefix = variant === 'oversized' ? ' '.repeat(1_048_576) : '  ';
+        const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
+        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
         respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
       }
@@ -98,7 +101,9 @@ test('disabled configuration is diagnosed and never falls back to local intent h
   assert.deepEqual(await (await site.status()).json(), {configured:false, code:'MODEL_PLAN_NOT_CONFIGURED'});
   const response = await site.post('case-1', '造一间小屋');
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).code, 'MODEL_PLAN_NOT_CONFIGURED');
+  const body = await response.json();
+  assert.equal(body.code, 'MODEL_PLAN_NOT_CONFIGURED');
+  assert.equal(body.rawOutput, undefined);
   assert.equal((await site.post('case-1', 'x'.repeat(4_200))).status, 413);
 });
 
@@ -117,6 +122,7 @@ test('one routed turn serves duplicate request IDs and uses the existing palette
     requestId: 'case-2',
     route: {kind:'codex', provider:'openai', model:'approved-fixture-model', threadId:'fixture-thread', turnId:'fixture-turn'},
     result: {kind:'command',command:{type:'paint-door',color:'#cb9129'}},
+    rawOutput: '  {\n  "action": "paint-door",\n  "color": "#cb9129",\n  "message": null\n}\n',
   });
   assert.deepEqual(second, first);
   assert.equal((await site.post('case-2', '撤销')).status, 409);
@@ -126,8 +132,10 @@ test('one routed turn serves duplicate request IDs and uses the existing palette
 for (const [variant, code, status] of [
   ['not-logged-in', 'MODEL_PLAN_LOGIN_REQUIRED', 503],
   ['different-model', 'MODEL_PLAN_ROUTE_UNVERIFIED', 502],
+  ['different-provider', 'MODEL_PLAN_ROUTE_UNVERIFIED', 502],
   ['rerouted', 'MODEL_PLAN_ROUTE_UNVERIFIED', 502],
   ['invalid', 'MODEL_PLAN_INVALID_OUTPUT', 502],
+  ['oversized', 'MODEL_PLAN_PROVIDER_FAILED', 502],
 ] as const) {
   test(`rejects ${variant} without a command result`, async t => {
     const site = await startHandler(t, await fakeCodex(t, variant));
@@ -139,6 +147,7 @@ for (const [variant, code, status] of [
     assert.equal(data.requestId, 'case-4');
     assert.equal(data.route, undefined);
     assert.equal(data.result, undefined);
+    assert.equal(data.rawOutput, undefined);
     assert.equal(JSON.stringify(data).includes('hidden-for-fixture'), false);
   });
 }
@@ -149,6 +158,17 @@ test('ambiguous language yields a structured clarification without a command', a
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.deepEqual(data.result, {kind:'clarification', message:'你想修改哪个部位？'});
+  assert.equal(data.rawOutput, '  {\n  "action": "clarify",\n  "color": null,\n  "message": "你想修改哪个部位？"\n}\n');
+});
+
+test('private Codex fixture receipt retains verbatim final text and binds it to the validated turn', async t => {
+  const env = await fakeCodex(t, 'clarify');
+  const receipt = await runCodexPlan(readCodexConfig(env), 'receipt-1', '把那个变一变', env);
+  assert.deepEqual(receipt.route, {
+    kind: 'codex', provider: 'openai', model: 'approved-fixture-model', threadId: 'fixture-thread', turnId: 'fixture-turn',
+  });
+  assert.deepEqual(receipt.result, {kind:'clarification', message:'你想修改哪个部位？'});
+  assert.equal(receipt.rawOutput, '  {\n  "action": "clarify",\n  "color": null,\n  "message": "你想修改哪个部位？"\n}\n');
 });
 
 test('deadline aborts an app-server that is stuck before login', async t => {
