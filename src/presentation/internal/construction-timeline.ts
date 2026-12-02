@@ -1,40 +1,13 @@
 // @deterministic
 import type { LggPlan } from '../../contracts/command.ts';
+import type { ConstructionHandle, ConstructionPhase, ConstructionTiming } from '../../contracts/services/presenter.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
 
 const maximumModules = 64;
 const axes = [0, 1, 2] as const;
 
-export type ConstructionPhase = 'preview' | 'building' | 'completed' | 'cancelled';
-
-export interface ConstructionTiming {
-  readonly firstTick: number;
-  readonly previewTicks: number;
-  readonly moduleTicks: number;
-  readonly mode: 'staged' | 'together';
-}
-
-export interface ConstructionModuleView {
-  readonly moduleId: string;
-  readonly bounds: Aabb;
-  readonly startTick: number | null;
-  readonly finishTick: number | null;
-  readonly progress: number;
-}
-
-export interface ConstructionTimeline {
-  readonly planId: string;
-  readonly bounds: Aabb;
-  readonly modules: readonly ConstructionModuleView[];
-  readonly phase: ConstructionPhase;
-  readonly tick: number;
-  readonly skipped: boolean;
-  readonly admissionStarted: boolean;
-  markReady(moduleId: string): boolean;
-  requestSkip(): boolean;
-  requestCancel(): boolean;
+export interface ConstructionTimeline extends ConstructionHandle {
   advance(tick: number): void;
-  beginAdmission(): boolean;
 }
 
 function copyBounds(value: Aabb, path: string): Aabb {
