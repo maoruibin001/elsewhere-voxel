@@ -57,6 +57,11 @@ export function sameStructureGeometry(left: StoredStructure, right: StoredStruct
     });
 }
 
+export function sameStructurePose(left: StoredStructure, right: StoredStructure): boolean {
+  if (!left.pose || !right.pose) return left.pose === right.pose;
+  return left.pose.yawQuarter === right.pose.yawQuarter && samePivot(left.pose.pivotCells, right.pose.pivotCells);
+}
+
 export function matchesStoredStructureTransform(before: StoredStructure, after: StoredStructure): boolean {
   if (!after.pose || before.name !== after.name) return false;
   const source = resolveStoredStructurePose(before);

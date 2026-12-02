@@ -15,7 +15,8 @@ export { createStoredWorldEpisodeRecorder, replayStoredWorldEpisode, type Stored
 export {
   defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
   isStoredStructureSnapshot, isStructurePivot,
-  isStructureRevision, measureStructureBoxes, sameStoredLevelBase, sameStoredStructure, StructureDataError,
+  isStructureRevision, measureStructureBoxes, sameStoredLevelBase, sameStoredStructure, StructureDataError, structureMutationReceipts,
   undoStoredStructure, validStoredStructureTransition, withStoredStructureLayer,
 } from './stored-structure-data.ts';
 export { resolveStoredStructurePose, samePivot, sameStructureGeometry, transformStoredStructure } from './structure-pose.ts';
+export { normalizeStructureScale, scaleStoredStructure } from './structure-scale.ts';

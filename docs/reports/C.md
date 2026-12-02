@@ -231,3 +231,11 @@ H 从已确认的活动存档读取一次 `state`，并在同一版本取得 `ob
 `StoredStructureService.planRename(state, {expectedRevision, structureId, name})` 返回现有耐久计划，由宿主固定接纳并提交一次 `rename-structure`。显示名使用可选字段保存，旧结构保持同样的序列化形状。改名使用原结构 ID 和逆项历史，只改变显示名；撤销可精确恢复原来无名称或已有名称的版本。移动、转向与删除仍保留持久名称。只读视图优先使用存档中的显示名，同一结构的引用保持稳定。 [服务契约](../../src/contracts/services/stored-structures.ts) · [定向回归](../../src/world/structure-edit.test.ts)
 
 43 项定向 Node 测试、严格 TypeScript 和模块边界通过。旧 `b2190b3` 原 JSON 字节 SHA-256 保持 `6884907d50e78eb65edd3495b05f4bfb2526a54db36e11e38d63b8add473046a`，全部 36,001 条权威摘要匹配。新增真实 IndexedDB 诊断覆盖改名及检查点、安全重开、原回执查询与原结构撤销，仍待 H 在合流候选执行；本轮未启动浏览器和模型。 [持久场景](../../perf/scenarios/C-idb-store.ts)
+
+### BL-08 精确格点缩放
+
+`StoredStructureService.planScale` 沿原结构 pivot 接收版本锁定的正比例与同一场景实际玩家胶囊 AABB。以整数量复算每个半开实心盒，任一边界不能落到整数格时拒绝。缩放保留原材料、开口、名称、所处覆盖次序和稳定 ID，一次提交，并以约分比例和原结构保存逆项。缩放后任何实心盒与胶囊 AABB 相交时拒绝，允许贴面或位于开口内。H 继续用 `prepareLayer` 发布候选的真实几何与碰撞。 [缩放契约](../../src/contracts/services/stored-structures.ts) · [格点回归](../../src/world/structure-edit.test.ts)
+
+绝对空间校验覆盖半开格边界、世界坐标范围和既有格写入预算。持久关卡底图保留生成格点。正常场景的旧草原平面顶部为 y=0，具关卡底图时使用 y=-0.75 的基底再叠加实际地形。D2 `player-spawn@1` 的原生扫掠可检查玩家胶囊净空及是否能落脚；检查一般结构的物理支撑仍需要对实际几何单独取证。C 不将某个固定 y 当作所有关卡的支撑面。 [关卡底图与候选](../../src/world/internal/prepare-structure-layer.ts) · [D2 胶囊查询契约](../../src/contracts/services/player-spawn.ts)
+
+45 项相关 Node 测试涵盖非格点、超界、实际占据净空、空洞及贴边、伪造缩放比例、两次缩放和序列化后撤销。定向严格 TypeScript、模块边界和 IndexedDB 浏览器诊断的类型检查通过。已给现有 Chromium 存档诊断加入缩放后重开与精确撤销断言，实机与普通菜单由 H 核验。本轮未开 Chrome 或模型。

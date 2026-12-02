@@ -6,6 +6,7 @@ import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { measureStructureBoxes, StructureDataError } from '../../kernel/index.ts';
 import { cellCoordinateLimit, cellSizeMeters } from './chunk-grid.ts';
 import { projectCompiledStructurePreview } from './compiled-structure-preview.ts';
+import { intersectsPlayer, validPlayerBounds } from './structure-clearance.ts';
 
 const axes = [0, 1, 2] as const;
 const maxModules = 64;
@@ -80,7 +81,7 @@ export async function compileModelStructure(worldRevision: number, result: Model
   anchor: ModelStructureAnchor, context: ModelStructurePlacementContext): Promise<PlacementPatch> {
   const offset = anchorOffset(anchor);
   const { plan, modules } = placement(result, offset);
-  if (!box(context?.playerBoundsMeters)) invalid('无法确认玩家的安全空间。');
+  if (!validPlayerBounds(context?.playerBoundsMeters)) invalid('无法确认玩家的安全空间。');
   const player = structuredClone(context.playerBoundsMeters);
   const allowedMaterials = new Set(context.allowedMaterials);
   let compiled: Awaited<ReturnType<ModelStructurePlacementContext['compiler']['compile']>>;
@@ -93,8 +94,7 @@ export async function compileModelStructure(worldRevision: number, result: Model
 
   const { ops } = measureStructureBoxes(compiled.patch.ops);
   if (ops.some(op => !allowedMaterials.has(op.materialId))) invalid('结构使用了当前不可选的材质。');
-  if (ops.some(({ aabb }) => axes.every(axis =>
-    aabb.min[axis] * cellSizeMeters < player.max[axis] && aabb.max[axis] * cellSizeMeters > player.min[axis]))) {
+  if (intersectsPlayer(ops, player)) {
     return { ok: false, reason: 'UNSAFE_PLAYER_POSITION', message: '请先离开将被占用的空间，再建造结构。' };
   }
   if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch, pivotCells: offset };
