@@ -281,7 +281,8 @@ export async function createPrairieScene(canvas, createCaptureSource) {
     if (keys.has('Space') && grounded) verticalSpeed = 4.3;
     verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
     if (grounded) verticalSpeed = Math.max(verticalSpeed, -0.4);
-    const speed = 0.051 / magnitude;
+    const slowing = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const speed = (slowing ? 0.051 * 0.24 : 0.051) / magnitude;
     const dx = (lateral * Math.cos(lookingYaw) - forward * Math.sin(lookingYaw)) * speed;
     const dz = (-forward * Math.cos(lookingYaw) - lateral * Math.sin(lookingYaw)) * speed;
     physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz));

@@ -476,7 +476,7 @@ mic.addEventListener('click', async () => {
   }
 });
 
-const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space']);
+const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
 window.addEventListener('keydown', event => {
   if (event.target !== canvas && event.target !== document.body) return;
   if (movement.has(event.code)) {

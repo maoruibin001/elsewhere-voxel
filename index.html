@@ -20,7 +20,7 @@
       <canvas id="world" tabindex="0" width="1104" height="654" aria-label="草原游戏画面"></canvas>
       <div class="world-hud">
         <span id="location">正在进入草原</span>
-        <span>WASD 移动 · 拖动转向 · 空格跳跃</span>
+        <span>WASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃</span>
       </div>
     </section>
     <aside class="console" aria-labelledby="console-title">
@@ -29,21 +29,28 @@
         <h2 id="console-title">说一句，改世界</h2>
       </div>
       <div class="property" id="property">草原里还没有小屋</div>
-      <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
-      <div class="command-controls">
-        <div class="model-route">
-          <label for="command-route">指令处理</label>
-          <select id="command-route" disabled>
-            <option value="local">本地快道</option>
-            <option value="codex">真实模型</option>
-          </select>
-          <output id="model-status" aria-live="polite" hidden></output>
-        </div>
-        <form id="command-form">
-          <label class="sr-only" for="command">世界指令</label>
-          <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
-          <button id="send" type="submit" disabled>发送</button>
-        </form>
+      <div class="dialogue">
+        <details data-chat-panel open>
+          <summary>对话</summary>
+          <div class="dialogue-content">
+            <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
+            <div class="command-controls">
+              <div class="model-route">
+                <label for="command-route">指令处理</label>
+                <select id="command-route" disabled>
+                  <option value="local">本地快道</option>
+                  <option value="codex">真实模型</option>
+                </select>
+              </div>
+              <form id="command-form">
+                <label class="sr-only" for="command">世界指令</label>
+                <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
+                <button id="send" type="submit" disabled>发送</button>
+              </form>
+            </div>
+          </div>
+        </details>
+        <output id="model-status" aria-live="polite" hidden></output>
       </div>
       <details id="checkpoint-panel" hidden>
         <summary>世界检查点</summary>
