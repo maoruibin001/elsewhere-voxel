@@ -20,13 +20,26 @@ const structure = {
     },
   }],
 };
+const editContext = {
+  objects: [{ ref: 'object-lintel', label: '石架' }],
+  anchors: [{ ref: 'anchor-entry', label: '入口' }],
+};
+const relativeEdit = {
+  operation: 'pose', objectRef: 'object-lintel', quarterTurns: -1,
+  destination: { kind: 'view-relative', anchorRef: 'anchor-entry', side: 'right', offsetMeters: 2 },
+};
+const fixturePngs = [
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4ICIJAAMVAR7BHnUbAAAAAElFTkSuQmCC',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQOVEBAAJIAVUvAXatAAAAAElFTkSuQmCC',
+];
+const referenceBlobs = () => fixturePngs.map(image => new Blob([Buffer.from(image, 'base64')], { type: 'image/png' }));
 
 async function fakeCodex(t: TestContext, variant: string) {
   const identityDirectory = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-test-')));
   t.after(() => rm(identityDirectory, { recursive: true, force: true }));
   const binary = join(identityDirectory, 'codex-fixture.mjs');
   await writeFile(binary, '#!' + process.execPath + '\n' + `
-    import { existsSync, writeFileSync } from 'node:fs';
+    import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
     import { join } from 'node:path';
     import { createInterface } from 'node:readline';
     import { setTimeout } from 'node:timers/promises';
@@ -34,7 +47,14 @@ async function fakeCodex(t: TestContext, variant: string) {
     const variant = ${JSON.stringify(variant)};
     const identity = ${JSON.stringify(identityDirectory)};
     const structure = ${JSON.stringify(structure)};
-    const optedIn = variant.startsWith('structured-');
+    const relativeEdit = ${JSON.stringify(relativeEdit)};
+    const editContext = ${JSON.stringify(editContext)};
+    const edits = variant.startsWith('edit-');
+    const images = variant.startsWith('image-');
+    const imageAuthor = variant === 'image-author';
+    const controlled = variant === 'controlled' || variant === 'image-controlled';
+    const optedIn = edits || imageAuthor || variant.startsWith('structured-');
+    const fixturePngs = ${JSON.stringify(fixturePngs)};
     assert.equal(process.env.OPENAI_API_KEY, undefined);
     assert.equal(process.env.CODEX_HOME, identity);
     if (variant === 'stalled') setInterval(() => {}, 1_000);
@@ -47,6 +67,10 @@ async function fakeCodex(t: TestContext, variant: string) {
       if (method === 'account/read') {
         assert.equal(params.refreshToken, false);
         respond({ account: variant === 'not-logged-in' ? null : { type:'chatgpt', email:'hidden-for-fixture' } });
+      }
+      if (method === 'model/list') {
+        assert.equal(images, true);
+        respond({data:[{model:'approved-fixture-model',inputModalities:variant==='image-unsupported' ? ['text'] : ['text','image']}]});
       }
       if (method === 'thread/start') {
         assert.equal(params.ephemeral, true);
@@ -69,10 +93,31 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.threadId,'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
-        assert.deepEqual(params.outputSchema.required, optedIn ? ['action','color','message','structure'] : ['action','color','message']);
+        const required = images && !imageAuthor ? ['action','message'] : ['action','color','message'];
+        if (optedIn) required.push('structure');
+        if (edits) required.push('edit');
+        assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
+        assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
+        if (images) {
+          assert.notEqual(variant, 'image-unsupported');
+          assert.equal(params.input[0].type, 'text');
+          assert.equal(params.input.length, 3);
+          for (const [index, part] of params.input.slice(1).entries()) {
+            assert.deepEqual(part, {type:'localImage',path:join(process.cwd(),'reference-'+(index+1)+'.png'),detail:'auto'});
+            assert.deepEqual(readFileSync(part.path), Buffer.from(fixturePngs[index], 'base64'));
+            assert.equal(statSync(part.path).mode & 0o777, 0o600);
+          }
+          writeFileSync(join(identity, 'image-turn.json'), JSON.stringify({cwd:process.cwd(), filenames:params.input.slice(1).map(part=>part.path),
+            input:params.input[0].text, keys:params.outputSchema.required}));
+        }
+        if (edits) {
+          const input = JSON.parse(params.input[0].text);
+          assert.ok(typeof input.playerRequest === 'string' && input.playerRequest.length > 0);
+          assert.deepEqual(input.editContext, variant === 'edit-no-context' ? undefined : editContext);
+        }
         const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
-        if (variant === 'controlled') {
+        if (controlled) {
           respond({turn:{id:ref.turnId}});
           writeFileSync(join(identity, 'turn-started.json'), JSON.stringify({pid:process.pid,cwd:process.cwd()}));
           while (!existsSync(join(identity, 'allow-result'))) await setTimeout(10);
@@ -82,7 +127,14 @@ async function fakeCodex(t: TestContext, variant: string) {
           send({method:'warning',params:{tail:'x'.repeat(250_000)}});
         }
         if (variant === 'structured-invalid') structure.modules[0].description.materialId = 'unsupported';
-        const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
+        if (variant === 'edit-unknown-anchor') relativeEdit.destination.anchorRef = 'wrong-anchor';
+        const plan = images && !imageAuthor ? (variant === 'image-injection'
+          ? {action:'build',color:null,message:null}
+          : {action:'image-analysis',message:'画面有两处色块，实际尺寸无法确定。'})
+          : edits ? variant === 'edit-ambiguous'
+          ? {action:'clarify',color:null,message:'要把哪件结构移到哪里？',structure:null,edit:null}
+          : {action:'edit',color:null,message:null,structure:null,edit:relativeEdit}
+          : variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
           : variant === 'structured-clarify' ? {action:'clarify',color:null,message:'你想把石门建在哪里？',structure:null}
           : variant === 'structured-command' ? {action:'paint-door',color:'#cb9129',message:null,structure:null}
@@ -95,7 +147,7 @@ async function fakeCodex(t: TestContext, variant: string) {
           type:'agentMessage',phase:'final_answer',text:'wrong-turn-placeholder',
         }}});
         send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
-        if (variant !== 'controlled') respond({turn:{id:ref.turnId}});
+        if (!controlled) respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
       }
     }`, 'utf8');
@@ -136,10 +188,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   return {
     origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal) => fetch(origin + '/api/model-plan', {
+    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts}),
+      body: JSON.stringify({requestId,input,accepts,editContext}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -339,4 +391,136 @@ test('negotiated schema accepts existing commands and clarification without geom
   assert.equal(clarificationReply.status, 200);
   assert.deepEqual((await commandReply.json()).result, { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } });
   assert.deepEqual((await clarificationReply.json()).result, { kind: 'clarification', message: '你想把石门建在哪里？' });
+});
+
+test('edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'edit-relative'));
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const id = 'edit-relative';
+  const input = '把石架移到入口右边两米，再顺时针转九十度';
+  const options = { accepts: 'structure-edit-v1', editContext } as const;
+  const [first, duplicate] = await Promise.all([
+    requestModelPlan(id, input, options), requestModelPlan(id, input, options),
+  ]);
+  assert.deepEqual(first, {
+    ok: true, requestId: id,
+    route: { kind: 'codex', provider: 'openai', model: 'approved-fixture-model', threadId: 'fixture-thread', turnId: 'fixture-turn' },
+    result: { kind: 'edit', edit: relativeEdit },
+    rawOutput: '  ' + JSON.stringify({ action: 'edit', color: null, message: null, structure: null, edit: relativeEdit }, null, 2) + '\n',
+  });
+  assert.deepEqual(duplicate, first);
+  const wrong = await site.post(id, input, options.accepts, undefined, { ...editContext, anchors: [] });
+  assert.equal(wrong.status, 409);
+  assert.equal((await wrong.json()).code, 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('the edit schema returns an ambiguous request as clarification only', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'edit-ambiguous'));
+  const response = await site.post('edit-ambiguous', '把它挪到那边', 'structure-edit-v1', undefined, editContext);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).result, { kind: 'clarification', message: '要把哪件结构移到哪里？' });
+});
+
+for (const [variant, context] of [['edit-unknown-anchor', editContext], ['edit-no-context', undefined]] as const) {
+  test(`the sidecar rejects ${variant} without an executable proposal`, async t => {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post(variant, '把石架移到右边两米', 'structure-edit-v1', undefined, context);
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.code, 'MODEL_PLAN_INVALID_OUTPUT');
+    assert.equal(body.result, undefined);
+    assert.equal(body.rawOutput, undefined);
+  });
+}
+
+test('actual multipart sends only normalized private localImage files, with a read-only image-only prompt', async t => {
+  const env = await fakeCodex(t, 'image-analysis');
+  const site = await startHandler(t, env);
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const id = 'reference-analysis';
+  const references = referenceBlobs();
+  const imageInput = { mode: 'analyze', references } as const;
+  const result = await requestModelPlan(id, '', { imageInput });
+  assert.ok(result.ok);
+  assert.deepEqual(result.result, { kind: 'image-analysis', message: '画面有两处色块，实际尺寸无法确定。' });
+  const observed = JSON.parse(await readFile(join(env.EW_MIMI_CODEX_HOME, 'image-turn.json'), 'utf8'));
+  assert.match(observed.input, /^仅分析这些参考图/);
+  assert.deepEqual(observed.keys, ['action', 'message']);
+  await assert.rejects(stat(observed.cwd), { code: 'ENOENT' });
+  for (const path of observed.filenames) {
+    await assert.rejects(stat(path), { code: 'ENOENT' });
+    assert.equal(JSON.stringify(result).includes(path), false);
+  }
+  assert.deepEqual(await requestModelPlan(id, '', { imageInput }), result);
+  const reordered = await requestModelPlan(id, '', { imageInput: { ...imageInput, references: references.slice().reverse() } });
+  assert.equal(reordered.ok ? undefined : reordered.code, 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('an explicit image authoring turn yields one structured proposal, from the same private image fixture', async t => {
+  const env = await fakeCodex(t, 'image-author');
+  const site = await startHandler(t, env);
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const result = await requestModelPlan('reference-author', '按参考图做一个入口', {
+    accepts: 'structure-v1', imageInput: { mode: 'author', references: referenceBlobs() },
+  });
+  assert.ok(result.ok);
+  assert.deepEqual(result.result, { kind: 'structure', ...structure });
+  const observed = JSON.parse(await readFile(join(env.EW_MIMI_CODEX_HOME, 'image-turn.json'), 'utf8'));
+  assert.equal(observed.input, '按参考图做一个入口');
+  await assert.rejects(stat(observed.cwd), { code: 'ENOENT' });
+});
+
+for (const [variant, code] of [['image-injection', 'MODEL_PLAN_INVALID_OUTPUT'], ['image-unsupported', 'MODEL_PLAN_IMAGE_UNSUPPORTED']] as const) {
+  test(`image failure ${variant} exposes no executable proposal or raw output`, async t => {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const fetchHttp = globalThis.fetch;
+    t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+      fetchHttp(new URL(url, site.origin), options));
+    const result = await requestModelPlan(variant, '分析参考图', { imageInput: { mode: 'analyze', references: referenceBlobs() } });
+    assert.equal(result.ok, false);
+    assert.equal(result.ok ? undefined : result.code, code);
+    assert.equal(Object.hasOwn(result, 'result'), false);
+    assert.equal(Object.hasOwn(result, 'rawOutput'), false);
+  });
+}
+
+test('sidecar rejects a mislabeled image before a model process is launched', async t => {
+  const env = await fakeCodex(t, 'image-analysis');
+  const site = await startHandler(t, env);
+  const page = new FormData();
+  page.append('plan', JSON.stringify({ requestId: 'invalid-reference', input: '', imageMode: 'analyze' }));
+  page.append('reference', new Blob(['<svg />'], { type: 'image/png' }), 'untrusted.png');
+  const response = await fetch(site.origin + '/api/model-plan', { method: 'POST', body: page });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, 'MODEL_PLAN_INVALID_IMAGE');
+  await assert.rejects(stat(join(env.EW_MIMI_CODEX_HOME, 'image-turn.json')), { code: 'ENOENT' });
+});
+
+test('cancelling the only image caller terminates its child and removes both attachments', async t => {
+  const env = await fakeCodex(t, 'image-controlled');
+  const site = await startHandler(t, env);
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const controller = new AbortController();
+  const id = 'cancel-reference';
+  const imageInput = { mode: 'analyze', references: referenceBlobs() } as const;
+  const pending = requestModelPlan(id, '', { imageInput, signal: controller.signal });
+  const { cwd, pid } = await readStartedTurn(env.EW_MIMI_CODEX_HOME);
+  assert.equal((await stat(join(cwd, 'reference-1.png'))).isFile(), true);
+  assert.equal((await stat(join(cwd, 'reference-2.png'))).isFile(), true);
+  controller.abort();
+  const cancelled = await pending;
+  assert.equal(cancelled.ok ? undefined : cancelled.code, 'MODEL_PLAN_CANCELLED');
+  await site.waitForDisconnected(1);
+  const rejoined = await requestModelPlan(id, '', { imageInput });
+  assert.deepEqual(rejoined, cancelled);
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  await assert.rejects(stat(cwd), { code: 'ENOENT' });
 });

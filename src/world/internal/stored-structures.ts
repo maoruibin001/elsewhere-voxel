@@ -1,17 +1,18 @@
 import type { WorldPatch } from '../../contracts/command.ts';
 import type { StoredStructureService } from '../../contracts/services/stored-structures.ts';
 import type {
-  BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructureEditUndo, WorldStoreFailure,
+  BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructureEditUndo, StoredStructureMutation, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
 import type { ChunkKey } from '../../contracts/world.ts';
 import {
   defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
   isStructurePivot, isStructureRevision,
-  measureStructureBoxes, resolveStoredStructurePose, samePivot, sameStoredStructure, sameStructureGeometry, StructureDataError,
-  transformStoredStructure, undoStoredStructure, withStoredStructureLayer,
+  measureStructureBoxes, normalizeStructureScale, resolveStoredStructurePose, samePivot, sameStoredStructure, sameStructureGeometry,
+  scaleStoredStructure, StructureDataError, structureMutationReceipts, transformStoredStructure, undoStoredStructure, withStoredStructureLayer,
 } from '../../kernel/index.ts';
 import { compileModelStructure } from './model-structure-placement.ts';
 import { prepareStructureLayer } from './prepare-structure-layer.ts';
+import { intersectsPlayer, validPlayerBounds } from './structure-clearance.ts';
 
 function failure(reason: string, message: string): WorldStoreFailure {
   return { ok: false, reason, message };
@@ -46,7 +47,7 @@ function matchesRoster(patch: WorldPatch, expected: readonly ChunkKey[]): boolea
   return roster.size === expected.length && expected.every(key => roster.has(key));
 }
 
-function planStructureMutation(state: BrowserWorldState, index: number, kind: StoredStructureEditUndo['kind'],
+function planStructureMutation(state: BrowserWorldState, index: number, change: StoredStructureMutation,
   after: StoredStructure | null): CheckpointPlan {
   const layer = state.structureState!;
   const structures = [...layer.structures];
@@ -54,11 +55,11 @@ function planStructureMutation(state: BrowserWorldState, index: number, kind: St
   if (after) structures[index] = after;
   else structures.splice(index, 1);
   const revision = state.revision + 1;
-  const inverse: StoredStructureEditUndo = { kind, revision, houseUndoDepth: state.undo.length, before };
+  const inverse: StoredStructureEditUndo = { ...change, revision, houseUndoDepth: state.undo.length, before };
   const nextState = withStoredStructureLayer(state, revision, structures, [...(layer.edits ?? []), inverse]);
   inspectStoredStructureLayer(nextState);
-  const types = { pose: 'edit-structure-pose', delete: 'delete-structure', rename: 'rename-structure' } as const;
-  return { ok: true, nextState: structuredClone(nextState), receipt: { type: types[kind], revision, structureId: before.id } };
+  return { ok: true, nextState: structuredClone(nextState),
+    receipt: { type: structureMutationReceipts[change.kind], revision, structureId: before.id } };
 }
 
 /** Older geometry clients can omit a display label. The durable record retains it across the geometry edit. */
@@ -145,7 +146,7 @@ export const storedStructures: StoredStructureService = {
       }
       if (candidate.kind === 'delete') {
         if (candidate.after !== null) return failure('INVALID_INPUT', '删除候选不应携带替换结构。');
-        return planStructureMutation(state, index, 'delete', null);
+        return planStructureMutation(state, index, { kind: 'delete' }, null);
       }
       const { pivotBeforeCells, pivotAfterCells, quarterTurns } = candidate;
       if (!isStructurePivot(pivotBeforeCells) || !isStructurePivot(pivotAfterCells) ||
@@ -161,7 +162,7 @@ export const storedStructures: StoredStructureService = {
       if (after.name !== before.name || (after.pose ? !sameStoredStructure(proposed, after) : !sameStructureGeometry(proposed, after))) {
         return failure('INVALID_INPUT', '编辑候选与原结构的旋转和移动结果不一致。');
       }
-      return planStructureMutation(state, index, 'pose', proposed);
+      return planStructureMutation(state, index, { kind: 'pose' }, proposed);
     } catch (error) { return failed(error); }
   },
 
@@ -181,7 +182,32 @@ export const storedStructures: StoredStructureService = {
       if (request.name === (before.name ?? fallback)) return failure('NO_CHANGE', '结构当前已使用这个名称。');
       const { name: _removed, ...record } = before;
       const after = request.name === fallback ? record : { ...record, name: request.name };
-      return planStructureMutation(state, index, 'rename', after);
+      return planStructureMutation(state, index, { kind: 'rename' }, after);
+    } catch (error) { return failed(error); }
+  },
+
+  planScale(state, request) {
+    try {
+      validateBase(state);
+      const factor = normalizeStructureScale(request?.factor);
+      if (!request || !isStructureRevision(request.expectedRevision) || typeof request.structureId !== 'string' ||
+          !/^structure-[1-9][0-9]*$/.test(request.structureId) || !factor) {
+        return failure('INVALID_INPUT', '请选择结构并输入有效的正比例。');
+      }
+      if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const structures = state.structureState?.structures ?? [];
+      const index = structures.findIndex(entry => entry.id === request.structureId);
+      const before = structures[index];
+      if (!before) return failure('TARGET_GONE', '该结构已经不存在，请重新选择。');
+      if (factor.numerator === factor.denominator) return failure('NO_CHANGE', '结构当前已使用这个尺寸。');
+      if (!validPlayerBounds(request.playerBoundsMeters)) return failure('INVALID_INPUT', '无法确认玩家的安全空间。');
+      const scaled = scaleStoredStructure(before, factor);
+      if (!scaled.ok) return scaled;
+      if (intersectsPlayer(scaled.structure.ops, request.playerBoundsMeters)) {
+        return failure('UNSAFE_PLAYER_POSITION', '请先离开缩放后的结构将占用的空间。');
+      }
+      return planStructureMutation(state, index, { kind: 'scale', factor }, scaled.structure);
     } catch (error) { return failed(error); }
   },
 

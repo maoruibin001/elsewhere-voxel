@@ -23,8 +23,10 @@ import { createPrairieConstructionClock } from './game-construction-host.ts';
 import { createPrairieAdmissionClock } from './game-structure-host.ts';
 
 export { createPrairieStructureHost, describeStructureSurfaces } from './game-structure-host.ts';
+export { capturePrairieEditContext } from './game-structure-edit-host.ts';
 export { createPrairieConstructionEpisode } from './game-construction-episode.ts';
-export { createPrairieLevelHost } from './game-level-host.ts';
+export { bindPrairieConstructionParts } from './game-construction-host.ts';
+export { createPrairieLevelConversation, createPrairieLevelHost } from './game-level-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';

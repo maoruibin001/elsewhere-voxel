@@ -27,6 +27,41 @@ const structure = {
 const structureRaw = '\t' + JSON.stringify({ action: 'structure', color: null, message: null, structure }, null, 2) + '\n';
 const structureSuccess = { ...success, result: { kind: 'structure', ...structure }, rawOutput: structureRaw };
 
+test('edit client verifies the returned references and the exact same-turn edit against its caller snapshot', async t => {
+  const edit = { operation: 'delete', objectRef: 'object-1' };
+  const proposed = { ...success, result: { kind: 'edit', edit } };
+  const editContext = { objects: [{ ref: 'object-1', label: '石门' }, { ref: 'object-2', label: '石墙' }], anchors: [] };
+  const rawOutput = JSON.stringify({ action: 'edit', color: null, message: null, structure: null, edit });
+  const options = { accepts: 'structure-edit-v1', editContext } as const;
+  const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(init.body)), { requestId, input, ...options });
+    return Response.json({ ...proposed, rawOutput });
+  });
+  assert.deepEqual(await requestModelPlan(requestId, input, options), { ...proposed, rawOutput });
+  for (const result of [
+    { ...proposed, result: { kind: 'edit', edit: { ...edit, objectRef: 'object-2' } }, rawOutput },
+    { ...proposed, result: { kind: 'edit', edit: { ...edit, objectRef: 'unlisted' } }, rawOutput },
+    proposed,
+  ]) {
+    transport.mock.mockImplementation(async () => Response.json(result));
+    assert.equal((await requestModelPlan(requestId, input, options)).ok, false);
+  }
+  transport.mock.mockImplementation(async () => Response.json({ ...proposed, rawOutput }));
+  assert.equal((await requestModelPlan(requestId, input)).ok, false);
+  assert.equal((await requestModelPlan(requestId, input, { accepts: 'structure-edit-v1' })).ok, false);
+});
+
+test('edit negotiation remains a strict superset of construction and legacy results', async t => {
+  const format = { action: 'structure', color: null, message: null, structure, edit: null };
+  const structureWire = { ...structureSuccess, rawOutput: JSON.stringify(format) };
+  const built = { ...success, rawOutput: JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null, structure: null, edit: null }) };
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureWire));
+  const options = { accepts: 'structure-edit-v1' } as const;
+  assert.deepEqual(await requestModelPlan(requestId, input, options), structureWire);
+  fetchStub.mock.mockImplementation(async () => Response.json(built));
+  assert.deepEqual(await requestModelPlan(requestId, input, options), built);
+});
+
 test('an already cancelled planner call returns its original ID without sending an HTTP request', async t => {
   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
   const cancel = new AbortController();

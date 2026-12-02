@@ -1,0 +1,139 @@
+{
+  "start": {
+    "event": "raw-construction-pre-roll",
+    "simTick": 70,
+    "requestId": "791c359f-533f-4ea4-b77b-01e7f9ad6041",
+    "anchorMeters": [
+      0.25,
+      0,
+      0
+    ],
+    "bounds": {
+      "min": [
+        -8,
+        0,
+        0
+      ],
+      "max": [
+        8,
+        8,
+        2
+      ]
+    },
+    "planId": "captured-wall",
+    "modules": [
+      {
+        "moduleId": "wall",
+        "bounds": {
+          "min": [
+            -8,
+            0,
+            0
+          ],
+          "max": [
+            8,
+            8,
+            2
+          ]
+        }
+      }
+    ],
+    "geometry": [
+      {
+        "moduleId": "wall",
+        "occupiedLocalCells": [
+          {
+            "min": [
+              -8,
+              0,
+              0
+            ],
+            "max": [
+              8,
+              8,
+              2
+            ]
+          }
+        ]
+      }
+    ],
+    "phase": "building",
+    "progress": [
+      0.13666666666666666
+    ]
+  },
+  "frames": [
+    {
+      "event": "raw-construction-frame",
+      "frameId": 0,
+      "simTick": 74,
+      "phase": "building",
+      "progress": [
+        0.15
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 1,
+      "simTick": 76,
+      "phase": "building",
+      "progress": [
+        0.15666666666666668
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 2,
+      "simTick": 78,
+      "phase": "building",
+      "progress": [
+        0.16333333333333333
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 3,
+      "simTick": 80,
+      "phase": "building",
+      "progress": [
+        0.17
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 4,
+      "simTick": 82,
+      "phase": "building",
+      "progress": [
+        0.17666666666666667
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 5,
+      "simTick": 84,
+      "phase": "building",
+      "progress": [
+        0.18333333333333332
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 6,
+      "simTick": 86,
+      "phase": "building",
+      "progress": [
+        0.19
+      ]
+    },
+    {
+      "event": "raw-construction-frame",
+      "frameId": 7,
+      "simTick": 88,
+      "phase": "building",
+      "progress": [
+        0.19666666666666666
+      ]
+    }
+  ]
+}

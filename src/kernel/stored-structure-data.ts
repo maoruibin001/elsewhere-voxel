@@ -1,10 +1,11 @@
 import type {
   BrowserWorldState, StoredCellFill, StoredEditReceipt, StoredLevelBase, StoredStructure, StoredStructureEditUndo,
-  StoredStructureFill, StoredStructureState,
+  StoredStructureFill, StoredStructureMutation, StoredStructureScaleFactor, StoredStructureState,
 } from '../contracts/services/world.ts';
 import type { ChunkKey, JsonValue, Vec3 } from '../contracts/world.ts';
 import { canonicalJson } from './replay.ts';
-import { matchesStoredStructureTransform, samePivot, sameStructureGeometry, structureCellLimit as coordinateLimit } from './structure-pose.ts';
+import { matchesStoredStructureTransform, sameStructureGeometry, sameStructurePose, structureCellLimit as coordinateLimit } from './structure-pose.ts';
+import { matchesStoredStructureScale, normalizeStructureScale } from './structure-scale.ts';
 
 export const storedStructureLimit = 32;
 const editLimit = 64;
@@ -15,6 +16,11 @@ const cellWriteLimit = 1_048_576;
 const chunkEdge = 32;
 const structureIdPattern = /^structure-([1-9][0-9]*)$/;
 const levelIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const structureMutationReceipts = Object.freeze({
+  pose: 'edit-structure-pose', delete: 'delete-structure', rename: 'rename-structure', scale: 'scale-structure',
+} as const);
+const mutationReceiptTypes = new Set<string>(Object.values(structureMutationReceipts));
 
 export class StructureDataError extends Error {
   readonly reason: 'INVALID_INPUT' | 'RESOURCE_LIMIT';
@@ -146,9 +152,26 @@ export function defaultStoredStructureName(id: StoredStructure['id']): string {
 
 function matchesStoredStructureRename(before: StoredStructure, after: StoredStructure): boolean {
   const fallback = defaultStoredStructureName(before.id);
-  if ((before.name ?? fallback) === (after.name ?? fallback) || !sameStructureGeometry(before, after)) return false;
-  if (!before.pose || !after.pose) return before.pose === after.pose;
-  return before.pose.yawQuarter === after.pose.yawQuarter && samePivot(before.pose.pivotCells, after.pose.pivotCells);
+  return (before.name ?? fallback) !== (after.name ?? fallback) && sameStructureGeometry(before, after) &&
+    sameStructurePose(before, after);
+}
+
+function inspectStoredFactor(value: unknown): StoredStructureScaleFactor {
+  if (!record(value, ['numerator', 'denominator'])) invalid();
+  const factor = normalizeStructureScale(value);
+  if (!factor || factor.numerator === factor.denominator || factor.numerator !== value.numerator ||
+      factor.denominator !== value.denominator) invalid();
+  return factor;
+}
+
+function matchesMutation(mutation: StoredStructureMutation, before: StoredStructure, after: StoredStructure | undefined): boolean {
+  if (mutation.kind === 'delete') return after === undefined;
+  if (!after) return false;
+  switch (mutation.kind) {
+    case 'rename': return matchesStoredStructureRename(before, after);
+    case 'pose': return matchesStoredStructureTransform(before, after);
+    case 'scale': return matchesStoredStructureScale(before, after, mutation.factor);
+  }
 }
 
 function inspectStructure(value: unknown, revision: number, undoDepth: number, usage: Usage): StoredStructure {
@@ -184,18 +207,19 @@ function inspectEdits(edits: unknown, structures: readonly StoredStructure[], re
   let boxes = 0;
   for (let index = edits.length - 1; index >= 0; index--) {
     const edit = edits[index];
-    if (!record(edit, ['kind', 'revision', 'houseUndoDepth', 'before']) ||
-        (edit.kind !== 'pose' && edit.kind !== 'delete' && edit.kind !== 'rename') || !isStructureRevision(edit.revision) ||
+    const keys = ['kind', 'revision', 'houseUndoDepth', 'before'];
+    const withFactor = !!edit && typeof edit === 'object' && Object.hasOwn(edit, 'factor');
+    if (withFactor) keys.push('factor');
+    if (!record(edit, keys) || !isStructureRevision(edit.revision) ||
         edit.revision <= 1 || edit.revision >= newerRevision || creationRevisions.has(edit.revision) ||
         !isStructureRevision(edit.houseUndoDepth) || edit.houseUndoDepth > newerDepth || edit.houseUndoDepth >= edit.revision) invalid();
+    const kind = edit.kind;
+    if ((kind === 'scale') !== withFactor || (kind !== 'scale' && kind !== 'pose' && kind !== 'delete' && kind !== 'rename')) invalid();
+    const mutation: StoredStructureMutation = kind === 'scale' ? { kind, factor: inspectStoredFactor(edit.factor) } : { kind };
     const previous = inspectStoredStructure(edit.before, edit.revision - 1, edit.houseUndoDepth);
     boxes += previous.ops.length;
     if (boxes > historyBoxLimit) overBudget();
-    const current = roster.get(previous.id);
-    if (edit.kind === 'delete') {
-      if (current) invalid();
-    } else if (!current || (edit.kind === 'pose' ? !matchesStoredStructureTransform(previous, current)
-      : !matchesStoredStructureRename(previous, current))) invalid();
+    if (!matchesMutation(mutation, previous, roster.get(previous.id))) invalid();
     roster.set(previous.id, previous);
     creationRevisions.add(structureCreationRevision(previous.id));
     newerRevision = edit.revision;
@@ -317,15 +341,10 @@ function validStructureEdit(before: BrowserWorldState, after: BrowserWorldState,
   const edited = later[index];
   if (!current || !inverse || inverse.revision !== after.revision || inverse.houseUndoDepth !== before.undo.length ||
       !sameStoredStructure(current, inverse.before) || !same(history, nextHistory.slice(0, -1)) || !sameLegacy(before, after)) return false;
-  if (receipt.type === 'delete-structure') {
-    return inverse.kind === 'delete' && same([...earlier.slice(0, index), ...earlier.slice(index + 1)], later);
-  }
-  if (!edited) return false;
-  const matches = receipt.type === 'rename-structure'
-    ? inverse.kind === 'rename' && matchesStoredStructureRename(current, edited)
-    : inverse.kind === 'pose' && matchesStoredStructureTransform(current, edited);
-  return matches &&
-    same([...earlier.slice(0, index), ...earlier.slice(index + 1)], [...later.slice(0, index), ...later.slice(index + 1)]);
+  if (receipt.type !== structureMutationReceipts[inverse.kind] ||
+      !matchesMutation(inverse, current, inverse.kind === 'delete' ? undefined : edited)) return false;
+  const afterWithoutTarget = inverse.kind === 'delete' ? later : [...later.slice(0, index), ...later.slice(index + 1)];
+  return same([...earlier.slice(0, index), ...earlier.slice(index + 1)], afterWithoutTarget);
 }
 
 /** Both states are validated first. Independent serializations may have different field insertion order. */
@@ -345,10 +364,10 @@ export function validStoredStructureTransition(before: BrowserWorldState, after:
   const later: readonly StoredStructure[] = after.structureState?.structures ?? [];
   const previous = latestStructureAction(before);
   const sameEdits = same(before.structureState?.edits, after.structureState?.edits);
-  if ((receipt.type === 'build-structure' || receipt.type === 'undo-structure' || receipt.type === 'edit-structure-pose' ||
-      receipt.type === 'delete-structure' || receipt.type === 'rename-structure' || receipt.type === 'undo-structure-edit') &&
+  const mutation = receipt.type !== undefined && mutationReceiptTypes.has(receipt.type);
+  if ((mutation || receipt.type === 'build-structure' || receipt.type === 'undo-structure' || receipt.type === 'undo-structure-edit') &&
       !record(receipt, ['type', 'revision', 'structureId'])) return false;
-  if (receipt.type === 'edit-structure-pose' || receipt.type === 'delete-structure' || receipt.type === 'rename-structure') {
+  if (mutation) {
     return validStructureEdit(before, after, receipt);
   }
   if (receipt.type === 'build-structure') {

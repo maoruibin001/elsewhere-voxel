@@ -10,6 +10,8 @@ const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const structureDelete = $('structure-delete');
+const structureDeleteName = $('structure-delete-name');
 const levelControls = $('level-controls');
 const levelChoice = $('level-choice');
 const levelStatus = $('level-status');
@@ -67,11 +69,16 @@ let restorePrairiePlayerSpawn;
 let bindPrairiePlayerCamera;
 let playerCamera;
 let levelHost;
+let switchLevelConversation;
 let storedStructures;
+let structureEditService;
+let capturePrairieEditContext;
 let lggCompiler;
 let presenter;
 let previewRenderer;
 let activeConstruction;
+let openPrairieConstructionCapture;
+let bindPrairieConstructionParts;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -171,7 +178,7 @@ function controls() {
   levelControls.hidden = !levelHost;
   levelChoice.disabled = !scene || changing || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
-  fullCaptureStart.disabled = !scene?.fullCapture || changing || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
@@ -243,6 +250,9 @@ async function enterSelectedLevel() {
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
+      switchLevelConversation(worldSlot, prepared.state.houses.length
+        ? '已打开这个存档。你可以继续修改原来的小屋。'
+        : '你可以说“造一间小屋”，再沿小路走进去。');
       latestFrame = preparedFrame;
       lastReceipt = null;
       drag = undefined;
@@ -279,6 +289,15 @@ function cancelModelPlanning() {
   activePlanning.abort();
 }
 
+function confirmStructureDeletion(label) {
+  structureDeleteName.textContent = label;
+  structureDelete.returnValue = 'cancel';
+  structureDelete.showModal();
+  return new Promise(resolve => {
+    structureDelete.addEventListener('close', () => resolve(structureDelete.returnValue === 'delete'), { once: true });
+  });
+}
+
 function openConstruction(plan, anchor, requestId) {
   const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
   const firstTick = moduleRuntime.simTick + 1;
@@ -292,7 +311,7 @@ function openConstruction(plan, anchor, requestId) {
     const firstDraw = new Promise(resolve => { confirmCoarse = resolve; });
     const recording = activeInputEpisode;
     noteEpisodeConstruction(recording, recorder => recorder.open(requestId, anchorMeters, handle, firstTick));
-    const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse, recording,
+    const construction = { handle, lease, requestId, anchorMeters, firstDraw, confirmCoarse, recording,
       dirty: true, drawnPhase: undefined, paint: undefined, error: undefined, outcome: undefined };
     constructionControls.hidden = false;
     constructionSkip.disabled = false;
@@ -308,6 +327,7 @@ function openConstruction(plan, anchor, requestId) {
 
 function closeConstruction(construction, outcome = construction?.outcome ?? { kind: 'failed', reason: '施工未提交。' }) {
   if (!construction || activeConstruction !== construction) return false;
+  endConstructionCapture(construction);
   activeConstruction = undefined;
   constructionControls.hidden = true;
   construction.confirmCoarse(null);
@@ -315,6 +335,20 @@ function closeConstruction(construction, outcome = construction?.outcome ?? { ki
   try { construction.lease.close(); }
   finally { presenter.close(construction.handle); }
   return true;
+}
+
+function constructionForCapture() {
+  const current = activeConstruction;
+  return current?.nativeActive && current.handle.phase === 'building' ? current : undefined;
+}
+
+function endConstructionCapture(construction) {
+  if (!construction.nativeLease) return;
+  scene.setConstructionCapture(false);
+  construction.nativeActive = false;
+  if (construction.captureInProgress) stopCapture('施工阶段结束，当前八通道采集已停止。');
+  construction.nativeLease.close();
+  construction.nativeLease = undefined;
 }
 
 function drawConstruction() {
@@ -326,8 +360,17 @@ function drawConstruction() {
     construction.handle.requestCancel();
   }
   try {
-    if (construction.lease.sync()) construction.dirty = true;
     const { phase } = construction.handle;
+    if (phase === 'building' && construction.nativeLease && !construction.nativeActive) {
+      construction.lease.close();
+      construction.nativeActive = true;
+      construction.dirty = true;
+      scene.setConstructionCapture(true);
+      controls();
+    }
+    if (construction.captureInProgress) return;
+    const lease = construction.nativeLease && construction.nativeActive ? construction.nativeLease : construction.lease;
+    if (lease.sync()) construction.dirty = true;
     if (phase === 'cancelled') construction.confirmCoarse(null);
     if (!construction.dirty) return;
     construction.dirty = false;
@@ -387,7 +430,7 @@ async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  let command, structure, requestId, planning;
+  let command, structure, edit, editContext, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
     const cancellation = new AbortController();
     activePlanning = cancellation;
@@ -399,10 +442,12 @@ async function submit(text, origin) {
     modelCancel.disabled = false;
     setChanging(true);
     try {
+      if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       const planner = await planningService();
       if (!running) return;
       const plan = await planner.plan(requestId, input, {
-        ...(storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
+        ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
+          : storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
       });
       if (!running || cancellation.signal.aborted) return;
       if (!plan.ok) {
@@ -411,11 +456,12 @@ async function submit(text, origin) {
         return;
       }
       modelStatus.textContent = 'Codex · ' + plan.route.model;
-      if (plan.result.kind === 'clarification') {
+      if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
         return;
       }
       if (plan.result.kind === 'structure') structure = plan.result;
+      else if (plan.result.kind === 'edit') edit = plan.result.edit;
       else command = plan.result.command;
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
@@ -438,7 +484,7 @@ async function submit(text, origin) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command && !structure) {
+  if (!command && !structure && !edit) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
     return;
   }
@@ -451,17 +497,25 @@ async function submit(text, origin) {
     if (!running) return;
     const player = scene.position();
     const anchor = scene.buildAnchor();
+    const playerBoundsMeters = { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
+      max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
+    if (edit && !selectedEdit) {
+      message('error', '无法在发令时的场景找到对象或位置。请重新选择。');
+      return;
+    }
+    if (selectedEdit?.request.kind === 'delete' && !(await confirmStructureDeletion(selectedEdit.label))) {
+      if (running) message('mimi', '已取消删除。');
+      return;
+    }
+    if (!running) return;
     if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
-    const plan = structure
-      ? await storedStructures.placeModelStructure(before, structure, anchor, {
-        compiler: lggCompiler, allowedMaterials: new Set(['stone']),
-        playerBoundsMeters: {
-          min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
-          max: [player.x + 0.23, player.y + 0.49, player.z + 0.23],
-        },
-      })
-      : checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    let plan;
+    if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
+    else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
+      { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
+    else plan = checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running) return;
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -481,9 +535,16 @@ async function submit(text, origin) {
       if (construction.error) throw construction.error;
       let preparation;
       if (coarseTick !== null && construction.handle.phase !== 'cancelled') {
-        for (const { moduleId, occupiedLocalCells } of plan.preview.modules) {
-          construction.lease.setModuleBoxes(moduleId, occupiedLocalCells);
+        let lease = construction.lease;
+        if (fullCaptureHost) {
+          const parts = await bindPrairieConstructionParts(requestId, plan.preview.modules, fullCaptureHost.describeBindings);
+          if (!running || activeConstruction !== construction || construction.handle.phase === 'cancelled') return;
+          lease = openPrairieConstructionCapture(moduleRuntime, scene).open(construction.handle, construction.anchorMeters);
+          construction.nativeLease = lease;
+          construction.nativeParts = parts;
+          construction.captureGeometry = plan.preview.modules;
         }
+        for (const { moduleId, occupiedLocalCells } of plan.preview.modules) lease.setModuleBoxes(moduleId, occupiedLocalCells);
         noteEpisodeConstruction(construction.recording, recorder => recorder.setGeometry({
           availableTick: moduleRuntime.simTick + 1, modules: plan.preview.modules,
         }));
@@ -498,10 +559,11 @@ async function submit(text, origin) {
       }
       constructionSkip.disabled = true;
       constructionCancel.disabled = true;
+      endConstructionCapture(construction);
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
-      fingerprint: JSON.stringify({ command, structure, revision: before.revision }),
+      fingerprint: JSON.stringify({ command, structure, edit, revision: before.revision }),
       onSaved: construction ? (admittedTick, worldRevision) => {
         closeConstruction(construction, { kind: 'committed', admittedTick, worldRevision });
       } : undefined,
@@ -509,6 +571,7 @@ async function submit(text, origin) {
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
         : structureUndo ? '已撤销刚才的结构。'
+        : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : outcome(command, committed.state, committed.receipt);
       message('mimi', feedback);
@@ -769,8 +832,10 @@ async function releaseRawEpisode() {
 
 fullCaptureStart.addEventListener('click', async () => {
   if (fullCaptureStart.disabled || !scene?.fullCapture) return;
+  const construction = constructionForCapture();
   const preparation = { cancelled: false, status: fullCaptureStatus };
   const trace = [];
+  if (construction) construction.captureInProgress = true;
   capturePreparation = preparation;
   captureTrace = trace;
   fullCaptureStatus.textContent = '正在准备 WebGPU 八通道读回。';
@@ -781,27 +846,48 @@ fullCaptureStart.addEventListener('click', async () => {
     candidateId: captureCandidate, episodeId: crypto.randomUUID(),
     worldRevision: window.elsewhereObservation.revision, width: canvas.width, height: canvas.height,
   };
+  function syncConstruction(frame) {
+    if (!construction) return undefined;
+    if (constructionForCapture() !== construction || construction.handle.tick !== frame.simTick) {
+      throw new Error('八通道绘制与施工生长的模拟步不一致。');
+    }
+    construction.nativeLease.sync();
+    return { phase: construction.handle.phase, progress: construction.handle.modules.map(module => module.progress) };
+  }
   try {
     await releaseRawEpisode();
+    await construction?.paint;
     if (!running || preparation.cancelled) return;
-    const { idMap, entries } = surfaceBindings();
-    const prepared = await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
+    const base = surfaceBindings();
+    const idMap = construction?.nativeParts.combine(base) ?? base.idMap;
+    const setupFrame = { ...plan, frameId: 0, simTick: moduleRuntime.simTick };
+    syncConstruction(setupFrame);
+    const prepared = await fullCapture.warmup(setupFrame);
     if (!running || preparation.cancelled) return;
     const preRollFrame = { ...plan, frameId: 0, simTick: moduleRuntime.simTick };
     const snapshot = store.state;
+    const constructionAtPreRoll = syncConstruction(preRollFrame);
     const preRoll = await fullCapture.warmup(preRollFrame, { historyVersion: (prepared.historyVersion + 1) >>> 0 });
     if (!running || preparation.cancelled) return;
     trace.push({ event: 'raw-pre-roll', frame: preRollFrame, preRoll, snapshot });
+    if (construction) trace.push({ event: 'raw-construction-pre-roll', simTick: preRollFrame.simTick,
+      requestId: construction.requestId, anchorMeters: construction.anchorMeters, bounds: construction.handle.bounds,
+      planId: construction.handle.planId,
+      modules: construction.handle.modules.map(({ moduleId, bounds }) => ({ moduleId, bounds })),
+      geometry: construction.captureGeometry, ...constructionAtPreRoll });
     const session = await openRawEpisode({
       ...plan, idMap, frameCount: fullCaptureFrameCount, liveBurst: true, startTick: () => moduleRuntime.simTick,
       onProgress(progress) {
         trace.push({ event: 'raw-' + progress.stage, ...progress, atMs: performance.now() });
       },
       sample(frame) {
-        if (changing || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
+        if ((changing && !construction) || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
           throw new Error('八通道绘制与请求的模拟步或世界版本不一致。');
         }
         const { simTick, frameId } = frame;
+        const progress = syncConstruction(frame);
+        const entries = construction ? construction.nativeParts.read(base.entries, construction.nativeLease.bindings()) : base.entries;
+        if (construction) trace.push({ event: 'raw-construction-frame', frameId, simTick, ...progress });
         trace.push({ event: 'raw-request', simTick, frameId, atMs: performance.now() });
         return fullCapture.sample(frame).then(raw => {
           const { frameId, deviceGeneration, graphGeneration } = raw.receipt;
@@ -832,6 +918,7 @@ fullCaptureStart.addEventListener('click', async () => {
   } catch (error) {
     if (!preparation.cancelled) fullCaptureStatus.textContent = error.message;
   } finally {
+    if (construction) construction.captureInProgress = false;
     capturePreparation = undefined;
     activeCapture = undefined;
     if (running) controls();
@@ -1137,6 +1224,7 @@ function animate(timestamp) {
 
 window.addEventListener('pagehide', () => {
   running = false;
+  if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
   resetEpisodeDownload();
   void releaseRawEpisode().catch(() => {});
@@ -1163,12 +1251,14 @@ try {
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
+      capturePrairieEditContext: captureEditContext,
       bindPrairiePlayerCamera: bindPlayerCamera,
+      openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
-      createPrairieConstructionEpisode, createPrairieLevelHost, gameSeed },
+      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
-      { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
+      { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
@@ -1219,6 +1309,8 @@ try {
     restorePrairiePlayerSpawn = restorePlayer;
     bindPrairiePlayerCamera = bindPlayerCamera;
     storedStructures = moduleRuntime.read(StoredStructureService);
+    structureEditService = moduleRuntime.read(StructureEditService);
+    capturePrairieEditContext = captureEditContext;
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
@@ -1226,6 +1318,7 @@ try {
     moduleRuntime.read(ChunkPatchService);
     chunkPatchServiceId = ChunkPatchService.id;
     createLevelHost = createPrairieLevelHost;
+    switchLevelConversation = createPrairieLevelConversation($('messages'), field, worldSlot);
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
@@ -1238,6 +1331,8 @@ try {
       fullCaptureControls.hidden = false;
       capturePanel.open = true;
       fullCaptureHost = { createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings };
+      openPrairieConstructionCapture = openConstructionCapture;
+      bindPrairieConstructionParts = bindConstructionParts;
       openRawEpisode = openBrowserRawEpisode;
     }
     encodeInputEpisode = encodePlayerInputEpisode;

@@ -65,6 +65,7 @@ function surfaceMesh(regions) {
 }
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+const doorCenter = [0.125, 0, 2.66];
 function cameraRotation(angle, yaw) {
   const half = angle / 2, cos = Math.cos(yaw / 2), sin = Math.sin(yaw / 2);
   return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
@@ -304,7 +305,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
       label, `${label}/shell`, 'structure/shell');
     // The arch and apron share the slot identity of the true opening in the wall.
-    const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], [0.125, 0, 2.66], [
+    const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], doorCenter, [
       { component: ChildOf, data: { parent: body } },
     ], label, `${label}/entrance`, 'structure/entrance', surfaceLabels ? [
       { drawItemIndex: 0, part: `${label}/entrance/walls`, semantic: 'structure/entrance/walls' },
@@ -450,15 +451,19 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
   }
 
+  let captureConstruction = false;
   const captureScene = {
     renderer, world, camera, source, canvas,
     prepare() {
-      if (pending || renderError) throw new Error('草原场景尚未准备好采集。');
+      if (renderError || (pending && !captureConstruction)) throw new Error('草原场景尚未准备好采集。');
       updateCamera();
       propagateTransforms(world).unwrap();
     },
   };
-  const capture = createCaptureSource?.(captureScene);
+  const capture = createCaptureSource?.({ ...captureScene, prepare() {
+    if (pending) throw new Error('草原场景尚未准备好采集。');
+    captureScene.prepare();
+  } });
   const fullCapture = attachmentCapture?.bind(captureScene);
 
   return {
@@ -471,6 +476,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     },
     capture,
     fullCapture,
+    setConstructionCapture(value) { captureConstruction = value; },
     surfaceBindings: fullCapture ? () => {
       surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);
       return surfaceSnapshot;
@@ -499,6 +505,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         z: Math.round((z - Math.cos(lookingYaw) * 6.5) / cell) * cell,
       };
     },
+    houseEntrance(house) { return [house.x + doorCenter[0], doorCenter[1], house.z + doorCenter[2]]; },
     inside(house) {
       const point = position();
       if (!withinHouse(point, house)) return 0;

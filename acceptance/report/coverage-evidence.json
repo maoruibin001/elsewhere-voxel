@@ -63,7 +63,7 @@
     ]
   },
   "BL-04": {
-    "summary": "真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。",
+    "summary": "真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。 普通采集档得到实际原生生长的八帧，与两次离线逐通道一致。",
     "files": [
       "acceptance/infrastructure/b774ea8/preview-ui/02-growth.png",
       "acceptance/infrastructure/b774ea8/preview-ui/03-cancelled.png",
@@ -71,7 +71,8 @@
       "acceptance/infrastructure/b774ea8/preview-ui/readback.json",
       "acceptance/infrastructure/49bdb26/construction-episode/readback.json",
       "acceptance/infrastructure/49bdb26/construction-episode/finished-before-admit.png",
-      "acceptance/infrastructure/49bdb26/construction-episode/webdataset-readback.json"
+      "acceptance/infrastructure/49bdb26/construction-episode/webdataset-readback.json",
+      "acceptance/infrastructure/9d2792e/construction/replay-readback.json"
     ]
   },
   "BL-06": {
@@ -88,7 +89,7 @@
     ]
   },
   "QS-06": {
-    "summary": "普通游戏的八通道短录与两次离线重渲逐帧一致。评审面板和原版机位 A/B 待测。",
+    "summary": "普通游戏的八通道短录与两次离线重渲逐帧一致。评审面板和原版机位 A/B 待测。 施工生长期间从普通采集档取八帧，两个干净场景的 128 项同帧对照一致。",
     "files": [
       "acceptance/infrastructure/0b97e6e/perf-report.json",
       "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
@@ -98,7 +99,9 @@
       "acceptance/infrastructure/df577af/channels/manifest.json",
       "acceptance/infrastructure/df577af/h-check.json",
       "acceptance/infrastructure/2094372/full-capture-replay/readback.json",
-      "docs/reports/D3.md"
+      "docs/reports/D3.md",
+      "acceptance/infrastructure/9d2792e/construction/replay-readback.json",
+      "acceptance/infrastructure/9d2792e/construction/eighth-frame-part-id.png"
     ]
   },
   "TX-02": {
@@ -148,20 +151,31 @@
     ]
   },
   "WB-01": {
-    "summary": "普通入口实际切换原创碎石庭院和草原存档。庭院在固定 SDK 中以真实 Rapier 验证候选支撑，A/B 两档的编辑与检查点相互隔离。原版无边草原启用、场景预设和逐项对照待验。",
+    "summary": "普通入口实际切换原创碎石庭院和草原存档。庭院在固定 SDK 中以真实 Rapier 验证候选支撑，A/B 两档的编辑与检查点相互隔离。原版无边草原启用、场景预设和逐项对照待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
     "files": [
+      "acceptance/infrastructure/9d2792e/levels/readback.json",
       "acceptance/infrastructure/7a2f387/levels/readback.json",
       "acceptance/infrastructure/7a2f387/levels/02-yard-b-independent.png",
       "acceptance/infrastructure/7a2f387/spawn-native/safe-fallback.json"
     ]
   },
   "WB-05": {
-    "summary": "同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。",
+    "summary": "同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
     "files": [
+      "acceptance/infrastructure/9d2792e/levels/readback.json",
       "acceptance/infrastructure/7a2f387/levels/readback.json",
       "acceptance/infrastructure/7a2f387/levels/01-yard-a-edited.png",
       "acceptance/infrastructure/7a2f387/levels/03-yard-a-restored.png",
       "acceptance/infrastructure/369054a/overview/readback.json"
+    ]
+  },
+  "BL-08": {
+    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名、缩放及真实 Codex 待普通入口验收。",
+    "files": [
+      "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
+      "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
+      "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
+      "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png"
     ]
   }
 }

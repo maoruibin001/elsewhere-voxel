@@ -57,6 +57,14 @@
         </details>
         <output id="model-status" aria-live="polite" hidden></output>
         <button id="model-cancel" type="button" hidden>取消规划</button>
+        <dialog id="structure-delete" aria-labelledby="structure-delete-title">
+          <h2 id="structure-delete-title">删除结构</h2>
+          <p>确定删除 <strong id="structure-delete-name"></strong>？</p>
+          <form method="dialog">
+            <button value="cancel" autofocus>取消删除</button>
+            <button value="delete">确认删除</button>
+          </form>
+        </dialog>
         <div id="construction-controls" hidden>
           <output id="construction-status" aria-live="polite"></output>
           <button id="construction-skip" type="button" title="Esc">跳过演出</button>

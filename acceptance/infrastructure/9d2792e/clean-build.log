@@ -1,0 +1,13 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 build
+> node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts
+
+ForgeaX 0.0.0-dev.aca315b7e93a: 070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-xUmpaU
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/B-empty","gameSha":"9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263","backend":"webgpu","fps":119.93403628004596,"p50Ms":8.400000000000091,"p95Ms":9.700000000000273,"p99Ms":10.199999999999818}

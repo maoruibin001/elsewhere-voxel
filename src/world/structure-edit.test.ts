@@ -275,3 +275,80 @@ test('rename cannot forge geometry or allow older pose and delete candidates to 
   assert.deepEqual(unposed, { ...renamed, revision: 6 });
   assert.deepEqual(accepted(unposed, planUndo(unposed)), { ...created, revision: 7 });
 });
+
+test('exact uniform scale keeps the saved pivot, name, hollow cells and creation precedence', () => {
+  const { planAdd, planEdit, planRename, planScale, planUndo, prepareLayer } = storedStructures;
+  assert.ok(planEdit && planRename && planScale);
+  const a = accepted(initial, planAdd(initial, patch(initial, [edge, side])));
+  const two = accepted(a, planAdd(a, patch(a, [marker])));
+  const posed = accepted(two, planEdit(two, pose(two)));
+  const named = accepted(posed, planRename(posed, { expectedRevision: 3, structureId: 'structure-1', name: '带开口的格架' }));
+  const request = { expectedRevision: 4, structureId: 'structure-1' as const, factor: { numerator: 6, denominator: 3 },
+    playerBoundsMeters: { min: [0.5, 0.05, -0.99], max: [0.74, 0.45, -0.76] } as const };
+  const scaled = accepted(named, planScale(named, request));
+  const [grown, topper] = scaled.structureState!.structures;
+  assert.equal(grown?.id, 'structure-1');
+  assert.equal(grown?.name, '带开口的格架');
+  assert.equal(topper?.id, 'structure-2');
+  assert.deepEqual(grown?.pose, { pivotCells: [0, 0, 0], yawQuarter: 1 });
+  assert.deepEqual(grown?.ops.map(op => op.aabb), [
+    { min: [0, 0, -6], max: [2, 2, 0] }, { min: [2, 0, -2], max: [6, 2, 0] },
+  ]);
+  assert.deepEqual(scaled.structureState?.edits?.at(-1), { kind: 'scale', factor: { numerator: 2, denominator: 1 },
+    revision: 5, houseUndoDepth: 0, before: named.structureState?.structures[0] });
+  const prepared = prepareLayer(scaled, named);
+  assert.ok(prepared.ok && prepared.snapshot);
+  const occupied = prepared.snapshot.readChunk('0,0,-1')!;
+  const index = (x: number, z: number) => x + (32 + z) * 1024;
+  assert.equal(occupied.palette[occupied.cells[index(0, -6)]! - 1], 'stone');
+  assert.equal(occupied.palette[occupied.cells[index(1, -1)]! - 1], 'clay');
+  assert.equal(occupied.cells[index(2, -4)], 0);
+
+  const shrunk = accepted(scaled, planScale(scaled, { ...request, expectedRevision: 5, factor: { numerator: 1, denominator: 2 } }));
+  assert.deepEqual(shrunk.structureState?.structures, named.structureState?.structures);
+  const reopened = JSON.parse(JSON.stringify(shrunk)) as BrowserWorldState;
+  assert.ok(isStoredStructureSnapshot(reopened));
+  const resizeUndo = accepted(reopened, planUndo(reopened));
+  assert.deepEqual(resizeUndo, { ...scaled, revision: 7 });
+  assert.deepEqual(accepted(resizeUndo, planUndo(resizeUndo)), { ...named, revision: 8 });
+});
+
+test('scale rejects non-grid faces, invalid ratios and forged effects without changing authority', () => {
+  const { planAdd, planScale } = storedStructures;
+  assert.ok(planScale);
+  const original = accepted(initial, planAdd(initial, patch(initial, [edge, side])));
+  const bytes = JSON.stringify(original);
+  const request = { expectedRevision: 1, structureId: 'structure-1' as const, factor: { numerator: 2, denominator: 1 },
+    playerBoundsMeters: { min: [40, 0, 50], max: [41, 2, 51] } as const };
+  const cases = [
+    [{ ...request, expectedRevision: 0 }, 'CONFLICT'],
+    [{ ...request, structureId: 'structure-2' as const }, 'TARGET_GONE'],
+    [{ ...request, factor: { numerator: 2, denominator: 2 } }, 'NO_CHANGE'],
+    [{ ...request, factor: { numerator: 1, denominator: 2 } }, 'UNREPRESENTABLE_SCALE'],
+    [{ ...request, factor: { numerator: Number.MAX_SAFE_INTEGER, denominator: Number.MAX_SAFE_INTEGER - 1 } }, 'UNREPRESENTABLE_SCALE'],
+    [{ ...request, factor: { numerator: 1, denominator: 0 } }, 'INVALID_INPUT'],
+    [{ ...request, factor: { numerator: -1, denominator: 1 } }, 'INVALID_INPUT'],
+    [{ ...request, factor: { numerator: 65_536, denominator: 1 } }, 'RESOURCE_LIMIT'],
+    [{ ...request, playerBoundsMeters: { min: [0, 0, 0], max: [0, 0, 0] } }, 'INVALID_INPUT'],
+    [{ ...request, playerBoundsMeters: { min: [0, 0.1, -0.2], max: [0.1, 0.4, 0.2] } }, 'UNSAFE_PLAYER_POSITION'],
+  ] as const;
+  for (const [options, reason] of cases) {
+    const rejected = planScale(original, options);
+    assert.ok(!rejected.ok && rejected.reason === reason);
+    assert.equal(JSON.stringify(original), bytes);
+  }
+  const prepared = planScale(original, request);
+  assert.ok(prepared.ok && validStoredStructureTransition(original, prepared.nextState, prepared.receipt));
+  const layer = prepared.nextState.structureState!;
+  assert.equal(layer.structures[0]?.pose, undefined);
+  for (const factor of [{ numerator: 3, denominator: 1 }, { numerator: 4, denominator: 2 }]) {
+    const forged: BrowserWorldState = { ...prepared.nextState, structureState: {
+      ...layer, edits: [{ ...layer.edits![0]!, kind: 'scale', factor }],
+    } };
+    assert.equal(isStoredStructureSnapshot(forged), false);
+  }
+  const bogus = { ...prepared.nextState, structureState: { ...layer, edits: [{ ...layer.edits![0]!,
+    kind: 'scale' as const, factor: { numerator: 3, denominator: 1 },
+  }] } };
+  assert.equal(validStoredStructureTransition(original, bogus, prepared.receipt), false);
+});

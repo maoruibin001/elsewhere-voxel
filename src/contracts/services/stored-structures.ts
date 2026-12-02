@@ -5,7 +5,9 @@ import type { ChunkPatchSnapshot } from './chunk-patch.ts';
 import type { LggCompiler } from './content.ts';
 import type { LevelCatalogEntry } from './levels.ts';
 import type { ModelStructureResult } from './planner.ts';
-import type { BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructurePose, WorldStoreFailure } from './world.ts';
+import type {
+  BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructurePose, StoredStructureScaleFactor, WorldStoreFailure,
+} from './world.ts';
 
 export type StructureLayerPreparation =
   | { readonly ok: true; readonly patch: WorldPatch | null }
@@ -69,6 +71,14 @@ export interface StoredStructureRename {
   readonly name: string;
 }
 
+export interface StoredStructureScale {
+  readonly expectedRevision: number;
+  readonly structureId: StoredStructure['id'];
+  readonly factor: StoredStructureScaleFactor;
+  /** Actual live player capsule bounds, in metres, captured for the plan. */
+  readonly playerBoundsMeters: Aabb;
+}
+
 export type StructureEditSelection = { readonly kind: 'exact'; readonly id: string }
   | { readonly kind: 'matches'; readonly ids: readonly string[] };
 
@@ -128,6 +138,8 @@ export interface StoredStructureService {
   planEdit?(state: BrowserWorldState, candidate: StoredStructureEditCandidate): CheckpointPlan;
   /** Prepares a metadata-only, version-bound rename of a trusted structure ID. */
   planRename?(state: BrowserWorldState, request: StoredStructureRename): CheckpointPlan;
+  /** Uniform scaling about the saved pivot. Every new face must land on an integer world cell. */
+  planScale?(state: BrowserWorldState, request: StoredStructureScale): CheckpointPlan;
   /** Null delegates undo to the legacy house planner. Undo of a checkpoint restore has priority. */
   planUndo(state: BrowserWorldState): CheckpointPlan | null;
   /**
