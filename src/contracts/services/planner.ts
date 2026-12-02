@@ -91,6 +91,16 @@ export interface ModelPlanStatus {
   readonly code?: string;
 }
 
+export type ModelCatalogStatus = {
+  readonly ok: true;
+  readonly defaultModel: string;
+  readonly models: readonly { readonly model: string; readonly label: string; readonly supportsImages: boolean }[];
+} | {
+  readonly ok: false;
+  readonly code: string;
+  readonly message: string;
+};
+
 export interface ModelImageInput {
   /** Analyze requests accept only image-analysis or clarification. Author requires an explicit text request from the host. */
   readonly mode: 'analyze' | 'author';
@@ -106,12 +116,15 @@ export interface ModelPlanOptions {
   readonly imageInput?: ModelImageInput;
   /** `only` permits a read-only entity query or clarification. `allow` adds queries to the enabled result set. */
   readonly query?: 'allow' | 'only';
+  /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
+  readonly model?: string;
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }
 
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
+  models?(): Promise<ModelCatalogStatus>;
   /**
    * Produces a validated wire result. Without accepts, imageInput or query the legacy
    * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
