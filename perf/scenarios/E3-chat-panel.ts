@@ -96,7 +96,7 @@ export const scenario: PerfScenario = {
         summary.click();
         await waitForFrame();
         await waitForFrame();
-        if (panel.open !== expected || (field.getClientRects().length > 0) !== expected) {
+        if (panel.open !== expected || field.checkVisibility({ contentVisibilityAuto: true }) !== expected) {
           throw new Error('Native disclosure does not match the field visibility');
         }
         if (index >= 2) samples.push(performance.now() - start);
