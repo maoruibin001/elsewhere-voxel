@@ -23,7 +23,12 @@ interface FixtureBox {
   readonly sensor?: boolean;
 }
 
-async function createFixture(boxes: readonly FixtureBox[]) {
+interface FixtureVoxels {
+  readonly origin: Vec3;
+  readonly region: readonly [number, number, number, number, number, number];
+}
+
+async function createFixture(boxes: readonly FixtureBox[], voxels: readonly FixtureVoxels[] = []) {
   const rapier = await loadRapier3D();
   if ('code' in rapier) throw rapier;
   const world = new World();
@@ -45,16 +50,40 @@ async function createFixture(boxes: readonly FixtureBox[]) {
       { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [...halfExtents], isSensor: sensor ?? false } },
     ).unwrap();
   }
+  const derivedBodies = voxels.map(({ origin }) => world.spawn(
+    { component: Transform, data: { pos: [...origin] } },
+    { component: RigidBody, data: { type: RigidBodyTypeValue.static } },
+  ).unwrap());
   world.update(1 / 60).unwrap();
+  if (derivedBodies.length) {
+    const candidates = physics.prepareDerivedShapeCandidates(derivedBodies.map((entity, index) => ({
+      entity, revision: 1, sourceKey: 'spawn-test:' + index, worldIdentity: world, bodyType: 'static',
+      shapes: [{ id: 'solid', revision: 1, kind: 'voxels', voxelSize: [0.25, 0.25, 0.25],
+        regions: Int32Array.from(voxels[index].region) }],
+    }))).unwrap();
+    physics.admitDerivedShapeCandidates(candidates).unwrap();
+    world.update(1 / 60).unwrap();
+  }
   const excludeEntities = [player];
   let queries = 0;
+  let acceptConfirmedOverlap = false;
+  const nativeFailures: { centerMeters: Vec3; motionMeters: Vec3; code: string; reason: string }[] = [];
   const probe: PlayerSpawnProbe = {
     sweepCapsule({ centerMeters, motionMeters, capsule: shape }) {
       queries++;
       const result = physics.sweepShape({ origin: centerMeters, motion: motionMeters, maxHits: 16,
         shape: { kind: 'capsule', radius: shape.radiusMeters, halfHeight: shape.halfSegmentMeters },
         excludeEntities, includeSensors: false });
-      if (!result.ok) return result;
+      if (!result.ok) {
+        const { code, detail: { reason } } = result.error;
+        nativeFailures.push({ centerMeters, motionMeters, code, reason });
+        if (acceptConfirmedOverlap && motionMeters.every(value => value === 0) && code === 'physics-query-failed' &&
+            reason === 'native overlap lacks target contact evidence') {
+          // This fixed SDK error follows a successful overlap classification. Treat the incomplete evidence as occupied.
+          return { ok: true, truncated: true, hits: [] };
+        }
+        return result;
+      }
       return { ok: true, truncated: result.value.truncated,
         hits: result.value.hits.map(hit => ({ fraction: hit.fraction, upNormal: hit.normal[1] })) };
     },
@@ -64,7 +93,12 @@ async function createFixture(boxes: readonly FixtureBox[]) {
   const spawns = kernel.read(PlayerSpawnService);
 
   return {
-    choose: () => spawns.choose({ originMeters, capsule }, probe),
+    choose(confirmedOverlap = false) {
+      acceptConfirmedOverlap = confirmedOverlap;
+      nativeFailures.length = 0;
+      return spawns.choose({ originMeters, capsule }, probe);
+    },
+    nativeFailures,
     inspect: () => ({ tick: world.getResource(FixedTime).tick, position: [...world.get(player, Transform).unwrap().pos],
       grounded: world.get(player, CharacterController).unwrap().grounded }),
     enter(centerMeters: Vec3) { physics.synchronizeCharacter(player, { position: vec3.create(...centerMeters), grounded: true }); },
@@ -113,6 +147,32 @@ test('a solid over the fixed point selects its top and synchronizes one native c
     const after = fixture.inspect();
     assert.ok(after.grounded && after.position[1]! > 2.489 && after.position[1]! < 2.51);
     assert.equal(after.tick, before.tick + 1);
+  } finally {
+    fixture.close();
+  }
+});
+
+test('derived voxel overlap with missing contact evidence still blocks that spawn candidate', async () => {
+  const fixture = await createFixture([groundedFloor], [
+    { origin: [-8, 0, 0], region: [28, 0, 22, 32, 8, 30] },
+    { origin: [0, 0, 0], region: [0, 0, 22, 4, 8, 30] },
+  ]);
+  try {
+    const before = fixture.inspect();
+    assert.deepEqual(fixture.choose(), { ok: false, code: 'SPAWN_QUERY_FAILED' });
+    assert.deepEqual(fixture.nativeFailures, [{ centerMeters: originMeters, motionMeters: [0, 0, 0],
+      code: 'physics-query-failed', reason: 'native overlap lacks target contact evidence' }]);
+
+    const recovered = fixture.choose(true);
+    assert.ok(recovered.ok && recovered.relocated);
+    assert.deepEqual(recovered.centerMeters, [0.125, 2.5400390625, 6.5] as const);
+    assert.equal(fixture.nativeFailures.length, 3);
+    assert.ok(fixture.nativeFailures.every(({ motionMeters }) => motionMeters.every(value => value === 0)));
+    assert.deepEqual(fixture.inspect(), before);
+    fixture.enter(recovered.centerMeters);
+    fixture.stepDown();
+    const landed = fixture.inspect();
+    assert.ok(landed.grounded && landed.position[1]! > 2.489 && landed.position[1]! < 2.51);
   } finally {
     fixture.close();
   }

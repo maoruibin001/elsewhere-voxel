@@ -1,8 +1,11 @@
 import { defineService } from '../kernel.ts';
+import type { PlayerCameraAnchor, PlayerCameraSnapshot } from './player-camera.ts';
 
 export interface PlayerMotionPort {
   move(keys: Pick<ReadonlySet<string>, 'has'>): boolean | void;
   turn(dx: number, dy: number): void;
+  /** Copies the actor center and follow-camera yaw. An unready scene returns false. */
+  readCameraAnchor?(out: PlayerCameraAnchor): boolean;
 }
 
 export interface PlayerInputSample {
@@ -16,6 +19,10 @@ export interface PlayerInputSample {
   /** Flat sequence of dx, dy pairs in browser event order. */
   readonly look: readonly number[];
   readonly paused: boolean;
+  /** One F6 press, excluding autorepeat. Omitted while paused. */
+  readonly overviewToggle?: true;
+  /** Nonzero signed wheel detents in [-64, 64]. Positive zooms in. Omitted while paused. */
+  readonly overviewWheel?: number;
 }
 
 export interface PlayerInputLog {
@@ -23,6 +30,8 @@ export interface PlayerInputLog {
   readonly discardedTicks: number;
   readonly discardedLookEvents: number;
   readonly samples: readonly PlayerInputSample[];
+  /** Camera state just before the first sample. Omission means player view with 90° overview FOV. */
+  readonly initialCamera?: PlayerCameraSnapshot;
 }
 
 export interface PlayerKinematicState {
@@ -59,6 +68,8 @@ export interface PlayerInputService {
   bindMotion(port: PlayerMotionPort): () => void;
   setKey(code: string, pressed: boolean): boolean;
   addLookDelta(dx: number, dy: number): void;
+  /** Queues signed integer wheel detents for the next fixed input step, when supported. */
+  addWheelSteps?(steps: number): boolean;
   clearLiveInput(): void;
   setPaused(paused: boolean): void;
   consumeMotionChange(): boolean;
