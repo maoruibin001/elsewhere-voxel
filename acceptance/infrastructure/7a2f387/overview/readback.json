@@ -1,0 +1,379 @@
+{
+  "scope": "normal Chrome WebGPU canvas; F6, WASD, wheel, stationary character and input archive",
+  "candidate": "7a2f387cd6ab973b328af80cea64a15edf7ec4aa",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "initial": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 0,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "entered": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 15,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "overview",
+    "overview": {
+      "x": 0.125,
+      "y": 27.540000021457672,
+      "z": 41.5,
+      "yawRadians": 0,
+      "pitchRadians": -0.6570749357116535,
+      "horizontalFovRadians": 1.5707963267948966
+    }
+  },
+  "moved": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 29,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "overview",
+    "overview": {
+      "x": 0.125,
+      "y": 27.540000021457672,
+      "z": 36.166666666666686,
+      "yawRadians": 0,
+      "pitchRadians": -0.6570749357116535,
+      "horizontalFovRadians": 1.5707963267948966
+    }
+  },
+  "zoomed": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 34,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "overview",
+    "overview": {
+      "x": 0.125,
+      "y": 27.540000021457672,
+      "z": 36.166666666666686,
+      "yawRadians": 0,
+      "pitchRadians": -0.6570749357116535,
+      "horizontalFovRadians": 1.5009831567151235
+    }
+  },
+  "returned": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 45,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "revisited": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 52,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "overview",
+    "overview": {
+      "x": 0.125,
+      "y": 27.540000021457672,
+      "z": 41.5,
+      "yawRadians": 0,
+      "pitchRadians": -0.6570749357116535,
+      "horizontalFovRadians": 1.5009831567151235
+    }
+  },
+  "walked": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.12488576024770737,
+      "y": 0.4999997615814209,
+      "z": 6.142911434173584
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 60,
+    "tick": 8,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": [],
+  "imageHashes": {
+    "before": "f5eaa0713fdcec98baf9ffba699c2daf05028ef18a07307e28390600832725f2",
+    "overview": "edbf3a960fee16f1b676cfd1b2b84c4a46c2aaf99d5b6ca9ae0775fb5389d82d",
+    "zoom": "dea2218fdcde3db685377edd1a09af6130990df96e1d645d08f9e824def7df7b",
+    "after": "f5eaa0713fdcec98baf9ffba699c2daf05028ef18a07307e28390600832725f2"
+  },
+  "input": {
+    "samples": 60,
+    "version": 2,
+    "sha256": "0ce8f479c4ed4b41e5593e383b9d99be04386f7d1b6539df55563c0bf08f4cdc"
+  }
+}

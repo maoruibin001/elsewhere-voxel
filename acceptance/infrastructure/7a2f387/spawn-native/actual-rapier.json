@@ -1,0 +1,156 @@
+{
+  "scope": "instrumented browser route; real stage scene, unchanged collision queries and outputs",
+  "gameSha": "78e4841e46c7bc19ed02297773d022361cf869b3",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "status": "无法确认出生点的碰撞。",
+  "records": [
+    {
+      "originMeters": [
+        0.125,
+        0.54,
+        6.5
+      ],
+      "centerMeters": [
+        0.125,
+        0.54,
+        6.5
+      ],
+      "motionMeters": [
+        0,
+        0,
+        0
+      ],
+      "capsule": {
+        "radiusMeters": 0.23,
+        "halfSegmentMeters": 0.26
+      },
+      "query": {
+        "ok": true,
+        "value": {
+          "hits": [],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "originMeters": [
+        0.125,
+        0.54,
+        6.5
+      ],
+      "centerMeters": [
+        0.125,
+        0.54,
+        6.5
+      ],
+      "motionMeters": [
+        0,
+        -0.625,
+        0
+      ],
+      "capsule": {
+        "radiusMeters": 0.23,
+        "halfSegmentMeters": 0.26
+      },
+      "query": {
+        "ok": true,
+        "value": {
+          "hits": [
+            {
+              "entity": 0,
+              "point": [
+                0.12500691413879395,
+                0,
+                6.4997758865356445
+              ],
+              "normal": [
+                0.000023841748770792037,
+                1,
+                -0.0000047683497541584074
+              ],
+              "fraction": 0.08000035583972931
+            }
+          ],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "spawn": {
+        "origin": [
+          0,
+          0,
+          2
+        ],
+        "yawQuarter": 2
+      },
+      "originMeters": [
+        0,
+        0.54,
+        2
+      ],
+      "centerMeters": [
+        0,
+        0.54,
+        2
+      ],
+      "motionMeters": [
+        0,
+        0,
+        0
+      ],
+      "capsule": {
+        "radiusMeters": 0.23,
+        "halfSegmentMeters": 0.26
+      },
+      "query": {
+        "ok": true,
+        "value": {
+          "hits": [],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "spawn": {
+        "origin": [
+          0,
+          0,
+          2
+        ],
+        "yawQuarter": 2
+      },
+      "originMeters": [
+        0,
+        0.54,
+        2
+      ],
+      "centerMeters": [
+        0,
+        0.54,
+        2
+      ],
+      "motionMeters": [
+        0,
+        -0.625,
+        0
+      ],
+      "capsule": {
+        "radiusMeters": 0.23,
+        "halfSegmentMeters": 0.26
+      },
+      "query": {
+        "ok": false,
+        "error": {
+          "code": "physics-query-failed",
+          "detail": {
+            "reason": "native overlap lacks target contact evidence"
+          },
+          "name": "PhysicsQueryError",
+          "expected": "a healthy synchronized physics state and finite native shape-query inputs",
+          "hint": "inspect detail; repair the query or finish/recover the physics state before querying"
+        }
+      }
+    }
+  ]
+}

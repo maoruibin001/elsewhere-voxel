@@ -146,5 +146,22 @@
       "acceptance/infrastructure/110120d/legacy-text-journey.json",
       "acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png"
     ]
+  },
+  "WB-01": {
+    "summary": "普通入口实际切换原创碎石庭院和草原存档。庭院在固定 SDK 中以真实 Rapier 验证候选支撑，A/B 两档的编辑与检查点相互隔离。原版无边草原启用、场景预设和逐项对照待验。",
+    "files": [
+      "acceptance/infrastructure/7a2f387/levels/readback.json",
+      "acceptance/infrastructure/7a2f387/levels/02-yard-b-independent.png",
+      "acceptance/infrastructure/7a2f387/spawn-native/safe-fallback.json"
+    ]
+  },
+  "WB-05": {
+    "summary": "同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。",
+    "files": [
+      "acceptance/infrastructure/7a2f387/levels/readback.json",
+      "acceptance/infrastructure/7a2f387/levels/01-yard-a-edited.png",
+      "acceptance/infrastructure/7a2f387/levels/03-yard-a-restored.png",
+      "acceptance/infrastructure/369054a/overview/readback.json"
+    ]
   }
 }
