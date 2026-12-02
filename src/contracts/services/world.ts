@@ -1,6 +1,7 @@
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
+import type { StoredWaterState } from './stored-water.ts';
 
 export interface WorldService {
   read(): WorldRead;
@@ -37,6 +38,8 @@ export interface BrowserWorldState {
   readonly structureState?: StoredStructureState;
   /** Absent before any persisted lighting edit. The scene supplies its effective starting environment. */
   readonly environmentState?: StoredEnvironmentState;
+  /** Authored sources and terrain; elapsed solver arrays are retained separately. */
+  readonly waterState?: StoredWaterState;
 }
 
 export interface StoredEnvironmentPreset {

@@ -1,7 +1,7 @@
 import type {
   BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
-import { isStoredEnvironmentSnapshot, isStoredStructureSnapshot } from '../../kernel/index.ts';
+import { isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredWaterSnapshot } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
 export interface WorldRecord {
@@ -53,6 +53,9 @@ export function validateState(value: unknown, validate: OpenWorldOptions['valida
   }
   if (!isStoredEnvironmentSnapshot(value)) {
     throw storageError('CORRUPT_SAVE', '存档里的环境或预设历史损坏。原档已保留。');
+  }
+  if (!isStoredWaterSnapshot(value)) {
+    throw storageError('CORRUPT_SAVE', '存档里的水源或地形记录损坏。原档已保留。');
   }
   return value as BrowserWorldState;
 }
