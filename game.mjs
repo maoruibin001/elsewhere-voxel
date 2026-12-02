@@ -172,7 +172,7 @@ async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  let command, requestId, modelRoute;
+  let command, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
     requestId = crypto.randomUUID();
     modelStatusVersion++;
@@ -189,13 +189,14 @@ async function submit(text, origin) {
         message('error', plan.message);
         return;
       }
-      modelRoute = plan.route;
-      modelStatus.textContent = 'Codex · ' + modelRoute.model;
+      modelStatus.textContent = 'Codex · ' + plan.route.model;
       if (plan.result.kind === 'clarification') {
         message('mimi', plan.result.message);
         return;
       }
       command = plan.result.command;
+      planning = { route: plan.route, input };
+      if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
       if (!running) return;
       modelStatus.textContent = '真实模型连接失败';
@@ -225,8 +226,7 @@ async function submit(text, origin) {
       return;
     }
     const committed = await commitWorldPlan(before, plan, {
-      requestId: requestId ?? crypto.randomUUID(), origin, modelRoute,
-      planning: modelRoute ? { route: modelRoute, input } : undefined,
+      requestId: requestId ?? crypto.randomUUID(), origin, planning,
       fingerprint: JSON.stringify({ command, revision: before.revision }),
     });
     if (committed) {
@@ -239,7 +239,7 @@ async function submit(text, origin) {
   }
 }
 
-async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, modelRoute, planning }) {
+async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning }) {
   try {
     await scene.apply(before, plan.nextState);
     const committed = await store.commit({
@@ -251,7 +251,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, m
       journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
     });
     lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
-    if (modelRoute) lastReceipt.modelRoute = modelRoute;
+    if (planning) lastReceipt.modelRoute = planning.route;
     latestFrame = await scene.renderCommitted();
     refresh();
     return committed;
@@ -575,6 +575,7 @@ function recordPlayerKinematics(recording, simTick) {
 
 function showActiveInputEpisode(timing, journal, motion) {
   activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion };
+  window.elsewhereInputEpisodeFailure = undefined;
   resetEpisodeDownload();
   if (motion) episodeStatus.textContent = '正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。';
   else episodeStatus.textContent = journal ? '正在记录 60 Hz 键鼠输入和已保存的世界编辑。' : '正在记录 60 Hz 键鼠输入。';
@@ -771,8 +772,11 @@ function animate(timestamp) {
       if (activeCapture.dispose && frame?.droppedSteps) stopCapture('游戏发生固定步丢失，八通道采集已停止。');
     }
     if (activeInputEpisode) {
-      if (frame?.droppedSteps) cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
-      else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
+      if (frame?.droppedSteps) {
+        window.elsewhereInputEpisodeFailure = { simTick: frame.simTick, deltaMs: frame.deltaMs, steps: frame.steps,
+          droppedSteps: frame.droppedSteps, visibility: document.visibilityState };
+        cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
+      } else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
     }
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();

@@ -253,6 +253,14 @@ H 运行 `9ab271226486331f06b9eb61f6f521b5fcae457b` 导出驱动，使用 `b2190
 
 完整导出已从同一输入启动，目标 tick 20–36018，720p30 共 18,000 帧。启动时本地可用空间约 56 GiB。按 120 帧试跑约需两小时。完成条件为完整分片目录成功发布且所有帧通过 H 独立解包校验。
 
+完整导出前四片写完后，H 将其中前 120 帧与单独试跑再次逐帧核对。跨两次离线渲染，840 个像素通道摘要和 120 组相机参数一致，包含前五笔有效操作。[两次独立渲染对照](../../acceptance/infrastructure/b2190b3/webdataset-pilots/wds-long-prefix-vs-pilot.json)
+
+### 格点结构编译和运动轨迹归档候选
+
+`d3c8025` 通过构建、137 项 Node、1 项 Vitest 和模块边界。真实 Chrome 禁用 GPU 的服务验收在实际游戏模块清单取得 D1 的 `lgg-compiler@1`，Worker 将原创半开格点盒与切口编译成 3 个压缩 `fillBox`，按世界版本 7 锁定，非法材质返回 `INVALID_INPUT`。同一 Chrome 的真实 IndexedDB 事务成功保存两个归档部件；随后第二部件重名导致整组回滚，第一部件未留存，已有数据可读。E2 的 64 模块候选在 Chrome 合成输入测 100 次，解析 p50 0.1 ms、p95 0.2 ms。[模块 Worker 与原子存档](../../acceptance/infrastructure/d3c8025/module-services/readback.json) · [解析时延样本](../../acceptance/infrastructure/d3c8025/e2-grid-perf.json)
+
+普通入口已接入玩家运动轨迹与世界日志成组保存，并进入实际记录。与全量离线渲染并发时，长录约 1.23 秒触发固定步丢失，中止且未发布归档。后续独立 GPU 环境复验此录制，记录丢步时的固定步、帧时间和可见状态。真实模型成功调用仍为 0。[并行长录诊断](../../acceptance/infrastructure/d3c8025/world-with-player-trace/status.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)

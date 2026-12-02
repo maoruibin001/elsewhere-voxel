@@ -158,8 +158,10 @@ try {
   try {
     if (page) {
       const status = await page.locator('#input-episode-status').textContent({ timeout: 1_500 }).catch(() => null);
+      const failure = await page.evaluate(() => (window as Window & { elsewhereInputEpisodeFailure?: unknown })
+        .elsewhereInputEpisodeFailure).catch(() => undefined);
       await writeFile(join(out, 'status.json'), JSON.stringify({ candidate: candidate.gameSha, status,
-        wallMs: started === undefined ? null : performance.now() - started, pageErrors }, null, 2) + '\n');
+        wallMs: started === undefined ? null : performance.now() - started, failure, pageErrors }, null, 2) + '\n');
     }
   } finally {
     await browser?.close();
