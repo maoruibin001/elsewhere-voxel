@@ -1,4 +1,4 @@
-import type { DoorColor, ModelEditContext, ModelResult, ModelRoute } from '../../contracts/services/planner.ts';
+import type { DoorColor, ModelEditContext, ModelImageInput, ModelResult, ModelRoute } from '../../contracts/services/planner.ts';
 import { isRecord } from './json.ts';
 import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
 import { readModelEditContext, readModelStructureEdit } from './structure-edit-candidate.ts';
@@ -17,6 +17,11 @@ const encoder = new TextEncoder();
 
 /** Legacy and structure-only modes use booleans. Only explicit edit negotiation carries a shortlist. */
 export type ModelWireFormat = boolean | { readonly editContext?: ModelEditContext };
+export type ModelImageMode = ModelImageInput['mode'];
+
+export function isModelImageMode(value: unknown): value is ModelImageMode {
+  return value === 'analyze' || value === 'author';
+}
 
 export function readModelWireFormat(accepts: unknown, editContext: unknown): ModelWireFormat | undefined {
   if (accepts === structureEditCapability) {
@@ -36,8 +41,19 @@ export function isRoute(value: unknown): value is ModelRoute {
   return [value.model, value.threadId, value.turnId].every(item => typeof item === 'string' && item.length > 0);
 }
 
-export function readModelResult(value: unknown, format: ModelWireFormat): ModelResult | undefined {
+function imageAnalysis(kind: unknown, message: unknown): ModelResult | undefined {
+  if (typeof message !== 'string') return undefined;
+  const text = message.trim();
+  if (!text) return undefined;
+  if (kind === 'image-analysis' && text.length <= 2_000) return { kind, message: text };
+  if (kind === 'clarification' && text.length <= 240) return { kind, message: text };
+  return undefined;
+}
+
+export function readModelResult(value: unknown, format: ModelWireFormat, imageMode?: ModelImageMode): ModelResult | undefined {
   if (!isRecord(value)) return undefined;
+  if (imageMode === 'analyze') return Object.keys(value).length === 2 ? imageAnalysis(value.kind, value.message) : undefined;
+  if (imageMode === 'author' && value.kind !== 'structure' && value.kind !== 'clarification') return undefined;
   if (value.kind === 'edit') {
     if (typeof format !== 'object' || Object.keys(value).length !== 2) return undefined;
     const edit = readModelStructureEdit(value.edit, format.editContext);
@@ -73,7 +89,7 @@ function readStructure(value: unknown): ModelResult | undefined {
 }
 
 /** Interpret the final assistant text without rewriting the text used as provenance. */
-export function parseModelOutput(output: string, format: ModelWireFormat = false): ModelResult | undefined {
+export function parseModelOutput(output: string, format: ModelWireFormat = false, imageMode?: ModelImageMode): ModelResult | undefined {
   const byteLimit = format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
   if (output.length > byteLimit || encoder.encode(output).byteLength > byteLimit) return undefined;
   let value: unknown;
@@ -82,9 +98,15 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
   } catch {
     return undefined;
   }
+  if (imageMode === 'analyze') {
+    if (!isRecord(value) || Object.keys(value).length !== 2) return undefined;
+    const kind = value.action === 'clarify' ? 'clarification' : value.action;
+    return imageAnalysis(kind, value.message);
+  }
   const editNegotiated = typeof format === 'object';
   const fieldCount = 3 + Number(format !== false) + Number(editNegotiated);
   if (!isRecord(value) || Object.keys(value).length !== fieldCount) return undefined;
+  if (imageMode === 'author' && value.action !== 'structure' && value.action !== 'clarify') return undefined;
   if (editNegotiated) {
     if (value.action === 'edit' && value.color === null && value.message === null && value.structure === null) {
       const edit = readModelStructureEdit(value.edit, format.editContext);
@@ -113,9 +135,9 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
   return undefined;
 }
 
-export function isModelOutputFor(output: unknown, result: ModelResult, format: ModelWireFormat): output is string {
+export function isModelOutputFor(output: unknown, result: ModelResult, format: ModelWireFormat, imageMode?: ModelImageMode): output is string {
   if (typeof output !== 'string') return false;
-  const parsed = parseModelOutput(output, format);
+  const parsed = parseModelOutput(output, format, imageMode);
   if (!parsed || parsed.kind !== result.kind) return false;
   if (parsed.kind === 'clarification') {
     return result.kind === 'clarification' && parsed.message === result.message;
@@ -126,6 +148,7 @@ export function isModelOutputFor(output: unknown, result: ModelResult, format: M
       JSON.stringify(parsed.modules) === JSON.stringify(result.modules);
   }
   if (parsed.kind === 'edit') return result.kind === 'edit' && JSON.stringify(parsed.edit) === JSON.stringify(result.edit);
+  if (parsed.kind === 'image-analysis') return result.kind === 'image-analysis' && parsed.message === result.message;
   return result.kind === 'command' && parsed.command.type === result.command.type &&
     (parsed.command.type !== 'paint-door' ||
       (result.command.type === 'paint-door' && parsed.command.color === result.command.color));

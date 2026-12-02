@@ -1,14 +1,15 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, realpath, rmdir } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelResult, type ModelRoute, type ModelWireFormat,
+  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import { codexPlanningFormat } from './output-format.ts';
+import type { ReferenceImage } from './reference-images.ts';
 
 const launchFlags = [
   'app-server', '--listen', 'stdio://',
@@ -63,9 +64,14 @@ interface CodexPlanReceipt {
   readonly rawOutput: string;
 }
 
+interface ImageTurn {
+  readonly mode: ModelImageMode;
+  readonly references: readonly ReferenceImage[];
+}
+
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
-  cancellation?: AbortSignal,
+  cancellation?: AbortSignal, image?: ImageTurn,
 ): Promise<CodexPlanReceipt> {
   const deadline = AbortSignal.timeout(27_000);
   const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
@@ -78,7 +84,16 @@ export async function runCodexPlan(
   try {
     const cwd = await realpath(directory);
     if (signal.aborted) throw aborted();
-    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal);
+    const attachments: { type: 'localImage'; path: string; detail: 'auto' }[] = [];
+    if (image) {
+      for (const [index, reference] of image.references.entries()) {
+        const path = join(cwd, `reference-${index + 1}.${reference.mime === 'image/png' ? 'png' : 'jpg'}`);
+        await writeFile(path, reference.bytes, { flag: 'wx', mode: 0o600, signal });
+        attachments.push({ type: 'localImage', path, detail: 'auto' });
+      }
+    }
+    if (signal.aborted) throw aborted();
+    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -86,16 +101,18 @@ export async function runCodexPlan(
     if (error instanceof PlanningError) throw error;
     throw providerFailed();
   } finally {
-    await rmdir(directory).catch(() => {});
+    await rm(directory, { recursive: true, force: true });
   }
 }
 
 async function runPrivateTurn(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
-  cwd: string, signal: AbortSignal,
+  cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
+  attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
 ): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(format);
-  const playerText = typeof format === 'object' ? JSON.stringify({ playerRequest: input, editContext: format.editContext }) : input;
+  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode);
+  const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
+  const playerText = typeof format === 'object' && !imageMode ? JSON.stringify({ playerRequest: userText, editContext: format.editContext }) : userText;
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -148,6 +165,14 @@ async function runPrivateTurn(
       throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
     }
 
+    if (imageMode) {
+      const { data } = await rpc('model/list', { limit: 100 });
+      const selected = Array.isArray(data) && data.find(item => isRecord(item) && item.model === config.model);
+      if (isRecord(selected) && Array.isArray(selected.inputModalities) && !selected.inputModalities.includes('image')) {
+        throw new PlanningError('MODEL_PLAN_IMAGE_UNSUPPORTED', 422, '当前模型不支持参考图，请更换模型或清空参考图。');
+      }
+    }
+
     const started = await rpc('thread/start', {
       cwd, model: config.model, modelProvider: 'openai', sandbox: 'read-only',
       approvalPolicy: 'never', ephemeral: true, developerInstructions: instructions, serviceTier: 'default',
@@ -164,7 +189,7 @@ async function runPrivateTurn(
     turnEvents = [];
     const { turn } = await rpc('turn/start', {
       threadId, clientUserMessageId: requestId, model: started.model, serviceTierForTurn: 'default',
-      effort: 'low', outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }],
+      effort: 'low', outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
     });
     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
     const turnId = turn.id;
@@ -187,7 +212,7 @@ async function runPrivateTurn(
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
-        const result = parseModelOutput(output, format);
+        const result = parseModelOutput(output, format, imageMode);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }

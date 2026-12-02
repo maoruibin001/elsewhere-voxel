@@ -1,18 +1,23 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  isRecord, readModelWireFormat, type ModelPlanResponse, type ModelPlanStatus, type ModelWireFormat,
+  isModelImageMode, isRecord, readModelWireFormat, type ModelImageMode,
+  type ModelPlanResponse, type ModelPlanStatus, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
+import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
 import { runCodexPlan } from './codex.ts';
 import { planCancelled, PlanningError } from './errors.ts';
+import { readReferenceImages, type ReferenceImage } from './reference-images.ts';
 
 const MAX_REQUEST_BYTES = 4_096;
+const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
 
 interface PlanRequest {
   requestId: string;
   input: string;
   format: ModelWireFormat;
   formatKey: string;
+  image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
 interface Reply {
@@ -21,7 +26,8 @@ interface Reply {
 }
 
 interface SharedPlan {
-  readonly plan: PlanRequest;
+  readonly input: string;
+  readonly formatKey: string;
   readonly controller: AbortController;
   readonly reply: Promise<Reply>;
   readers: number;
@@ -64,29 +70,67 @@ function replyError(error: unknown, requestId?: string): Reply {
   };
 }
 
-async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
-  if (req.headers['content-type']?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') {
-    throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 415, '请发送 JSON 规划请求。');
-  }
+function invalidRequest() {
+  return new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
+}
+
+async function readRequestBytes(req: IncomingMessage, limit: number): Promise<Buffer<ArrayBuffer>> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     total += chunk.length;
-    if (total > MAX_REQUEST_BYTES) {
+    if (total > limit) {
       throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 413, '规划请求太长。');
     }
     chunks.push(chunk);
   }
-  let data: unknown;
-  try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
-  if (isRecord(data) &&
-      Object.keys(data).length === 2 + Number(Object.hasOwn(data, 'accepts')) + Number(Object.hasOwn(data, 'editContext')) &&
-      typeof data.requestId === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) &&
-      typeof data.input === 'string' && data.input.trim().length > 0 && data.input.length <= 140) {
-    const format = readModelWireFormat(data.accepts, data.editContext);
-    if (format !== undefined) return { requestId: data.requestId, input: data.input.trim(), format, formatKey: JSON.stringify(format) };
+  return Buffer.concat(chunks);
+}
+
+async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
+  const contentType = req.headers['content-type'] ?? '';
+  const type = contentType.split(';', 1)[0].trim().toLowerCase();
+  const multipart = type === 'multipart/form-data';
+  if (!multipart && type !== 'application/json') {
+    throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 415, '请发送 JSON 或参考图规划请求。');
   }
-  throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
+  const bytes = await readRequestBytes(req, multipart ? MAX_IMAGE_REQUEST_BYTES : MAX_REQUEST_BYTES);
+  let text: string;
+  let parts: readonly FormDataEntryValue[] = [];
+  if (multipart) {
+    let form: FormData;
+    try {
+      const body = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      form = await new Response(body, { headers: { 'Content-Type': contentType } }).formData();
+    } catch {
+      throw invalidRequest();
+    }
+    const plans = form.getAll('plan');
+    if (plans.length !== 1 || typeof plans[0] !== 'string' || Buffer.byteLength(plans[0]) > MAX_REQUEST_BYTES ||
+        !Array.from(form.keys()).every(key => key === 'plan' || key === 'reference')) throw invalidRequest();
+    text = plans[0];
+    parts = form.getAll('reference');
+  } else {
+    text = bytes.toString('utf8');
+  }
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { throw invalidRequest(); }
+  if (!isRecord(data) ||
+      Object.keys(data).length !== 2 + Number(Object.hasOwn(data, 'accepts')) + Number(Object.hasOwn(data, 'editContext')) + Number(multipart) ||
+      typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
+      typeof data.input !== 'string' || data.input.length > 140) throw invalidRequest();
+  const { requestId, imageMode } = data;
+  const input = data.input.trim();
+  const format = readModelWireFormat(data.accepts, data.editContext);
+  if (format === undefined || (!input && imageMode !== 'analyze')) throw invalidRequest();
+  if (!multipart) {
+    if (imageMode !== undefined) throw invalidRequest();
+    return { requestId, input, format, formatKey: JSON.stringify(format) };
+  }
+  if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
+  const references = await readReferenceImages(parts);
+  const formatKey = JSON.stringify({ format, imageMode, references: references.map(({ mime, digest }) => [mime, digest]) });
+  return { requestId, input, format, formatKey, image: { mode: imageMode, references } };
 }
 
 export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
@@ -124,7 +168,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
       if (!config) throw configError;
 
       let call = calls.get(requestId);
-      if (call && (call.plan.input !== plan.input || call.plan.formatKey !== plan.formatKey)) {
+      if (call && (call.input !== plan.input || call.formatKey !== plan.formatKey)) {
         throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已用于另一条指令。');
       }
       if (!call) {
@@ -137,8 +181,8 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         launched++;
         const controller = new AbortController();
         const started: SharedPlan = {
-          plan, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal)
+          input: plan.input, formatKey: plan.formatKey, controller, readers: 0, settled: false,
+          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))
