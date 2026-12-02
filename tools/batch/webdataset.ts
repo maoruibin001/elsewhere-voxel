@@ -8,6 +8,7 @@ import {
   type CaptureEpisode, type CapturedFrame,
 } from '../../src/capture/internal/episode.ts';
 import { checkMediaHeader } from './media-headers.ts';
+import { validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
 
 interface ReplayEvidence {
   readonly snapshot: Uint8Array;
@@ -17,6 +18,7 @@ interface ReplayEvidence {
   readonly receipts: string;
   readonly capturedHashes: readonly TickHash[];
   readonly replayedHashes: readonly TickHash[];
+  readonly playerKinematicProof?: Uint8Array;
   readonly hashWindow?: {
     readonly firstInputTick: number;
     readonly endTick: number;
@@ -94,6 +96,15 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     assertMatchingReplayHashes(replay.capturedHashes, replay.replayedHashes);
     if (replay.capturedHashes.length <= finalFrameTick) throw new Error('Replay hashes do not cover the final frame tick');
   }
+  const playerProof = replay.playerKinematicProof;
+  const sourceWorldSha256 = episode.scene.replaySourceSha256;
+  if (playerProof && (!hashWindow || typeof sourceWorldSha256 !== 'string')) {
+    throw new Error('Player kinematic evidence requires an authoritative tick window and a world log digest');
+  }
+  const playerKinematics = playerProof && hashWindow && typeof sourceWorldSha256 === 'string' ?
+    validatePlayerKinematicEvidence(replay.poses, playerProof, { sourceWorldSha256, candidateId: episode.candidate.gameSha,
+      sdkSha256: episode.candidate.sdkDigest, initialTick: hashWindow.firstInputTick - 1, endTick: hashWindow.endTick,
+      worldRows: replay.capturedHashes.length }) : undefined;
 
   const destination = resolve(options.destination);
   const staged = await mkdtemp(join(dirname(destination), `.${basename(destination)}-partial-`));
@@ -108,7 +119,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     channels: [...pixelChannels, 'camera'],
     dataUse: { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' },
     ...(hashWindow ? { replayVerification: { ...hashWindow, initialTick: hashWindow.firstInputTick - 1,
-      physics: 'unverified', onlineOfflinePixels: 'unverified' } } : {}),
+      physics: 'unverified', onlineOfflinePixels: 'unverified', ...(playerKinematics ? { playerKinematics } : {}) } } : {}),
   };
   try {
     for await (const frame of frames) {
@@ -134,6 +145,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
           ['replay.snapshot.bin', replay.snapshot],
           ['replay.inputs.bin', replay.inputs],
           ['replay.poses.bin', replay.poses],
+          ...(playerProof ? [['replay.poses-evidence.json', playerProof] as const] : []),
           ['replay.commands.jsonl', Buffer.from(replay.commands)],
           ['replay.receipts.jsonl', Buffer.from(replay.receipts)],
           ['replay.planner.jsonl', jsonLines(episode.planning)],

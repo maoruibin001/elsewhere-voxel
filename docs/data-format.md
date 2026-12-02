@@ -33,6 +33,8 @@ Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webda
 
 `replay.hashWindow` 支持 C 的 `{ firstInputTick, endTick, scope: 'authoritative-world' }`。两组哈希都从 `firstInputTick - 1` 的初始快照开始，连续、完全相同地覆盖每个绝对模拟 tick，直到声明的 `endTick`。初始 tick 必须早于首个采样 tick，末 tick 必须覆盖最终采样 tick。清单保存 `replayVerification` 的作用域、初始 tick、首输入 tick 及末 tick。该作用域覆盖权威世界读写与快照，`physics` 与 `onlineOfflinePixels` 仍标记为 `unverified`。D-29 内部试用限制适用于这类档案。
 
+正式重渲 CLI 可附带同一旅程的 `--player-state PLAYER.ewps --player-proof READBACK.json`，也可加 `--verify-only` 做 CPU 预检。原始 world JSON、EWPS 及两次实机离线轨迹的 SHA-256 必须相符，候选、固定 SDK、含初始边界的绝对 tick、逐 tick 行数及末态也须吻合。首片保存 EWPS 在 `replay.poses.bin`、实机报告原件在 `replay.poses-evidence.json`。`replayVerification.playerKinematics` 单独记录玩家运动验证方法、tick 范围与摘要。短渲染试验的 `renderScope` 仍为 `pilot`，同一源旅程的玩家运动证明可覆盖完整输入窗口。`physics` 和 `onlineOfflinePixels` 继续标为 `unverified`，D-29 内部试用限制继续适用。
+
 ### 深度和运动矢量的离线编码
 
 [离线通道编码器](../tools/batch/channel-encoders.ts) 接收已完成回执核验的原始读回，保留原始尺寸、像素顺序和左上原点。归档时仍须将通道关联到提供数据的实际帧及相机。

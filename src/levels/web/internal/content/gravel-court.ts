@@ -1,3 +1,5 @@
+import type { LevelDef } from '../../../../contracts/services/levels.ts';
+
 /** Original small sandbox chamber. World cell boxes use a 0.25 metre grid. */
 export const gravelCourt = {
   schemaVersion: 1,
@@ -15,4 +17,4 @@ export const gravelCourt = {
     { type: 'fillBox', materialId: 'stone', aabb: { min: [-22, 0, -16], max: [0, 4, -14] } },
     { type: 'fillBox', materialId: 'stone', aabb: { min: [-22, 0, -14], max: [-20, 4, 4] } },
   ],
-} as const;
+} as const satisfies LevelDef;

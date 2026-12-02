@@ -1,8 +1,9 @@
 import type { WorldOp, WorldPatch } from '../../../contracts/command.ts';
+import type { LevelCatalogEntry, LevelDef, LevelFailure, LevelPreparationContext } from '../../../contracts/services/levels.ts';
 import type { ChunkKey, MaterialId, Pose, Vec3 } from '../../../contracts/world.ts';
 
 type BoxFill = Extract<WorldOp, { type: 'fillBox' }>;
-type FailureCode = 'INVALID_INPUT' | 'RESOURCE_LIMIT' | 'NOT_FOUND' | 'MISSING_DEPENDENCY';
+type FailureCode = LevelFailure['code'];
 
 const limits = Object.freeze({
   manifestBytes: 131_072,
@@ -186,6 +187,15 @@ function readManifest(source: unknown) {
 
 type Scene = ReturnType<typeof readManifest>;
 
+export function sceneMetadata({ schemaVersion, id, revision, title, requires, rules, panels, spawn }: Scene): LevelCatalogEntry {
+  return Object.freeze({ schemaVersion, id, revision, title, requires, rules, panels, spawn });
+}
+
+export function normalizeLevelDef(source: unknown): LevelDef {
+  const scene = readManifest(source);
+  return Object.freeze({ ...sceneMetadata(scene), setup: scene.ops });
+}
+
 export function loadSceneCatalog(sources: readonly unknown[]) {
   if (sources.length > limits.scenes) reject('RESOURCE_LIMIT', 'catalog', 'Too many scenes');
   const indexed = new Map<string, Scene>();
@@ -206,13 +216,7 @@ export function loadSceneCatalog(sources: readonly unknown[]) {
   });
 }
 
-export function prepareScenePatch(scene: Scene, context: {
-  readonly worldRevision: number;
-  readonly services: ReadonlySet<string>;
-  readonly materials: ReadonlySet<MaterialId>;
-  readonly rules: ReadonlySet<string>;
-  readonly panels: ReadonlySet<string>;
-}): WorldPatch | null {
+export function prepareScenePatch(scene: Scene, context: LevelPreparationContext): WorldPatch | null {
   if (!Number.isSafeInteger(context.worldRevision) || context.worldRevision < 0) {
     reject('INVALID_INPUT', 'worldRevision', 'Expected an observed world revision');
   }
