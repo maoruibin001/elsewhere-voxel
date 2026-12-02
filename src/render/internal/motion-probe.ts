@@ -1,7 +1,7 @@
 import { AssetRegistry } from '@forgeax/engine/assets-runtime';
 import { createWorldContext, World } from '@forgeax/engine/ecs';
 import { createBoxGeometry } from '@forgeax/engine/geometry';
-import { Camera, DEFAULT_STANDARD_PROFILE, DirectionalLight, Materials, MeshFilter, MeshRenderer } from '@forgeax/engine/render';
+import { Camera, DEFAULT_STANDARD_PROFILE, DirectionalLight, Materials, MeshFilter, MeshRenderer, type RenderProfile } from '@forgeax/engine/render';
 import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
 import { propagateTransforms, scenePlugin, Transform } from '@forgeax/engine/scene';
 import { createMotionReadbackFeature, readTemporalMotion } from './motion-readback.ts';
@@ -18,7 +18,7 @@ function expectMotion(sample: ReturnType<ReturnType<typeof readTemporalMotion>['
 }
 
 /** Isolated fixed-SDK proof using one moving box, one static box, and uncovered background. */
-export async function runMotionProbe() {
+export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
   canvas.height = 270;
@@ -30,9 +30,18 @@ export async function runMotionProbe() {
     assets.installDecoder(kind as Parameters<typeof assets.installDecoder>[0], decoder);
   }
   world.bindAssets(assets).unwrap();
+  const unjittered = mode === 'gtao-aa0';
+  const cameraAntialias = unjittered ? 0 : 3;
+  const standardProfile: RenderProfile = {
+    ...DEFAULT_STANDARD_PROFILE,
+    renderPath: 'deferred',
+    ambientOcclusion: unjittered
+      ? { enabled: true, method: 'gtao', gtao: { temporalFilter: true } }
+      : DEFAULT_STANDARD_PROFILE.ambientOcclusion,
+  };
   const renderer = unwrap(await createRenderer(canvas, {
     renderBackend: 'webgpu',
-    standardProfile: { ...DEFAULT_STANDARD_PROFILE, renderPath: 'deferred' },
+    standardProfile,
     features: [createMotionReadbackFeature()],
     featureTextureReadbackBudgetBytes: 3 * 1024 * 1024,
   }, { shaderManifestUrl: '/shaders/manifest.json' }));
@@ -49,8 +58,8 @@ export async function runMotionProbe() {
     const aspect = canvas.width / canvas.height;
     const camera = world.spawn(
       { component: Transform, data: { pos: [0, 0, 4] } },
-      // Standard TAA requests the real TemporalV1 producer. The channels' UV displacement excludes its raster jitter.
-      { component: Camera, data: { fov, aspect, projection: 0, antialias: 3,
+      // Request TemporalV1 through TAA or the unjittered GTAO history, depending on the fixture.
+      { component: Camera, data: { fov, aspect, projection: 0, antialias: cameraAntialias,
         near: .1, far: 50, clearColor: [.08, .14, .26, 1] } },
     ).unwrap();
     const mesh = assets.create(createBoxGeometry(.95, .85, .2).unwrap()).unwrap();
@@ -110,7 +119,7 @@ export async function runMotionProbe() {
       }
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     }
-    if (!baseline) return { status: 'no-ready-temporal' as const, warmup, events };
+    if (!baseline) return { status: 'no-ready-temporal' as const, mode, cameraAntialias, standardProfile, warmup, events };
     const baselineSample = baseline.sampler.sample(184, 135);
     expectMotion(baselineSample, 0, 0);
 
@@ -130,13 +139,20 @@ export async function runMotionProbe() {
     const stationary = movedFrame.sampler.sample(284, 135);
     const background = movedFrame.sampler.sample(8, 8);
     const samples = { baseline: baselineSample, moving, stationary, background };
+    const diagnostics = renderer.inspect({ fields: ['temporal', 'temporalTarget', 'perFramePassNames'] });
     const proof = {
+      mode, cameraAntialias: world.get(camera, Camera).unwrap().antialias, standardProfile, diagnostics,
       fromFrameId: baseline.receipt.frameId, toFrameId: movedFrame.receipt.frameId, before, after, expected,
       pixelExpected: { x: expected.u * canvas.width, y: expected.v * canvas.height },
       coordinates: { baseline: [184, 135], moving: [202, 123], stationary: [284, 135], background: [8, 8] },
       samples, readbackMs: movedFrame.readbackMs, temporal: movedFrame.temporal.metadata, rgb: movedFrame.rgb.metadata,
     };
     try {
+      if (unjittered && (proof.cameraAntialias !== 0 || diagnostics.temporal.mode !== 'none' ||
+          diagnostics.temporalTarget?.schema !== 'forgeax::scene-data::temporal-v1' ||
+          !diagnostics.perFramePassNames.includes('gtao-temporal'))) {
+        throw new Error('The receipt did not confirm an AA=0 camera, TemporalV1 producer, and actual GTAO temporal pass');
+      }
       expectMotion(moving, expected.u, expected.v);
       expectMotion(stationary, 0, 0);
       if (background.status !== 'background' || background.logDepth !== -1) throw new Error('Expected the clear TemporalV1 no-surface marker');
@@ -147,7 +163,7 @@ export async function runMotionProbe() {
   } catch (error) {
     const reported = error as { message?: string; detail?: unknown; code?: string };
     return { status: 'failed' as const, error: { message: reported.message ?? String(error), code: reported.code,
-      detail: reported.detail }, warmup, events };
+      detail: reported.detail }, mode, cameraAntialias, standardProfile, warmup, events };
   } finally {
     unlisten();
     await renderer.dispose();
