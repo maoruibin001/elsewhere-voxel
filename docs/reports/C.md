@@ -102,3 +102,11 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 - 离线在每 tick 消耗输入前，按记录顺序应用该 tick 的全部事务并等待完成。随后同步推进输入，核对实际持久版本及投影摘要后才推进下一 tick。开始前核验初态，遇摘要差异报告首个逻辑 tick。
 - 当前投影限定于已持久权威状态。在线 `scene.apply` 可在存档确认前暂存画面和碰撞，RAF 仍可能产生暂停输入 tick；这些阶段、失败恢复、物理位姿和绘制像素需等等价时间线接入后验证。要声称完整的持久检查点投影，适配器还需获取录制开始前已存在的所有检查点状态。D1 配方库版本等其他持久化来源须由提供方明确纳入初态或用已解析的持久效果作重放。H 装配、真实游戏事务日志、模型、GPU 和归档导出均需独立证据。
 - 严格 TypeScript 和 Node 定向测试 17/17 通过。覆盖同 tick 持久编辑和检查点顺序、旧 EWPI 往返、重复与版本冲突、失序拒绝、事务变化导致首次摘要差异、初态损坏和逐区间展开。付费调用和 GPU 样本均为 0。
+
+## 回放基线的一致存档读回
+
+`BrowserWorldStore.readAuthoritativeReplayBase()` 返回 `{ state, head, checkpoints }`。同一槽位的世界、head、每个检查点的名称及完整存档均来自一条经会话校验的只读 IndexedDB 事务。检查点按名称键排序；异常 slot 索引、未来版本或丢失的 head 引用会阻止返回快照。闭合或失效 writer 拒绝读取。数据库 schema 保持 v2，v1 世界仍走现有迁移，已有事务和检查点接口照常使用。[StoreService](../../src/contracts/services/world.ts)
+
+装配方可用该基线初始化权威世界和录制前已有的检查点集合。返回的 slot 与 writerEpoch 只提供来源标识；重开会分配新的 writerEpoch，世界语义摘要排除它们。立即撤销恢复的历史日志与其他持久库不在这个读回范围内；回放仍应用已持久效果。
+
+严格 TypeScript、91 项 Node、1 项 Vitest 和模块边界检查通过。[C-idb-store](../../perf/scenarios/C-idb-store.ts) 增加 v1 迁移读回、并发入队读写、v2 重开后完整检查点、事务中止和 writer 失效断言。固定候选的实际 CPU Chrome 回执路径为本工作树 `test-results/C-authoritative-replay-base/readback.json`。

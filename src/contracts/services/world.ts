@@ -75,12 +75,27 @@ export interface CheckpointInfo {
   readonly revision: number;
 }
 
+export interface StoredCheckpointSnapshot {
+  readonly name: string;
+  readonly state: BrowserWorldState;
+}
+
+export interface AuthoritativeReplayBase {
+  readonly state: BrowserWorldState;
+  /** Slot and writer epoch identify the source session. Exclude them from the semantic world hash. */
+  readonly head: StoredWorldHead;
+  /** Complete snapshots for this slot, in checkpoint key order. */
+  readonly checkpoints: readonly StoredCheckpointSnapshot[];
+}
+
 export type CheckpointPlan =
   | WorldStoreFailure
   | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt };
 
 export interface BrowserWorldStore {
   readonly state: BrowserWorldState;
+  /** Reads one consistent durable world, head and checkpoint set while verifying writer ownership. */
+  readAuthoritativeReplayBase(): Promise<AuthoritativeReplayBase>;
   lookup(requestId: string): Promise<StoredEditRequest | null>;
   commit(request: WorldStoreCommit): Promise<WorldStoreFailure | {
     readonly ok: true;

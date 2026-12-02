@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.9 · 2026-12-03
+
+- `store@1` 增加 `readAuthoritativeReplayBase()`。绑定同一写入会话的只读事务返回世界、head 与此槽全部检查点快照。slot 和 writerEpoch 用于识别源会话，世界语义哈希排除它们。数据库继续采用现有 schema v2。
+
 ## v1.8 · 2026-12-03
 
 - 增加 `world-edit-episode` v1 日志，由候选、种子、初始权威快照、原 `PlayerInputLog` v1、顺序持久事务和逐 tick 权威投影摘要组成。可以读取 EWPI v1 后组合新日志，旧 EWPI 编码和持久存档格式保留。

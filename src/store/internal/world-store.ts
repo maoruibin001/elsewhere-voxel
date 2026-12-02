@@ -161,6 +161,30 @@ function createWorldStore(
   return {
     get state() { return structuredClone(current); },
 
+    readAuthoritativeReplayBase() {
+      return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readonly', async transaction => {
+        const { world, head } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const keys = await requestResult(transaction.objectStore(CHECKPOINTS).getAllKeys(
+          IDBKeyRange.bound([slot], [slot, []], true, true),
+        ));
+        const checkpoints: CheckpointRecord[] = [];
+        for (const key of keys) {
+          if (!Array.isArray(key) || key.length !== 2 || key[0] !== slot || typeof key[1] !== 'string') {
+            throw storageError('CORRUPT_CHECKPOINT', '检查点索引已损坏。原档已保留。');
+          }
+          const checkpoint = await readCheckpoint(transaction, slot, key[1], validate);
+          if (checkpoint.state.revision > head.worldRevision) {
+            throw storageError('CORRUPT_CHECKPOINT', '检查点版本高于存档头。原档已保留。');
+          }
+          checkpoints.push(checkpoint);
+        }
+        if (head.checkpointId !== null && !checkpoints.some(checkpoint => checkpoint.name === head.checkpointId)) {
+          throw storageError('CORRUPT_CHECKPOINT', '找不到存档头引用的检查点。原档已保留。');
+        }
+        return { state: world.state, head, checkpoints };
+      }));
+    },
+
     lookup(requestId) {
       if (typeof requestId !== 'string' || !requestId) {
         return Promise.reject(storageError('INVALID_REQUEST', '缺少操作 ID。'));
