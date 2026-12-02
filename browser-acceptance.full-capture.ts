@@ -8,6 +8,9 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, type Page } from 'playwright';
 
+type CaptureProgress = { stage?: string; simTick: number; gpuPending: number; pending: number; bytes?: number; atMs: number };
+type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureProgress[] };
+
 const [stageArg, outArg] = process.argv.slice(2);
 assert.ok(stageArg && outArg, 'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT');
 const stage = resolve(stageArg);
@@ -51,6 +54,16 @@ try {
   const feedback = await page.locator('#full-capture-status').textContent();
   assert.equal(feedback, '已采集 8 帧八通道原始记录。');
   assert.deepEqual(pageErrors, []);
+  const progress = await page.evaluate(() => (window as CaptureWindow).elsewhereCaptureTiming?.().filter(row => row.stage) ?? []);
+  const starts = progress.filter(row => row.stage === 'gpu-start');
+  assert.equal(starts.length, 8);
+  const ticks = starts.map(row => row.simTick);
+  assert.deepEqual(ticks, Array.from({ length: 8 }, (_, index) => ticks[0] + index * 2));
+  for (const phase of ['gpu-settled', 'write-start', 'write-settled']) {
+    assert.deepEqual(progress.filter(row => row.stage === phase).map(row => row.simTick).sort((a, b) => a - b), ticks);
+  }
+  assert.ok(progress.every(row => row.gpuPending >= 0 && row.gpuPending <= 2 && row.pending >= 0 && row.pending <= 4));
+  assert.ok(progress.filter(row => row.stage === 'write-settled').every(row => (row.bytes ?? 0) >= 1280 * 720 * 32));
   const download = page.waitForEvent('download', { timeout: 12_000 });
   await page.getByRole('link', { name: '下载八通道原始记录', exact: true }).click();
   const rawPath = join(out, 'channels.tar');
@@ -68,7 +81,7 @@ try {
       const status = await page.evaluate(() => ({
         feedback: document.querySelector('#full-capture-status')?.textContent,
         messages: document.querySelector('#messages')?.textContent,
-        timings: (window as Window & { elsewhereCaptureTiming?: () => unknown }).elsewhereCaptureTiming?.(),
+        timings: (window as CaptureWindow).elsewhereCaptureTiming?.(),
       })).catch(() => ({}));
       await writeFile(join(out, 'status.json'), JSON.stringify({ candidate: candidate.gameSha, ...status, pageErrors }, null, 2) + '\n');
       await page.screenshot({ path: join(out, 'result.png') }).catch(() => {});

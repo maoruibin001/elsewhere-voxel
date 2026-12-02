@@ -477,6 +477,9 @@ fullCaptureStart.addEventListener('click', async () => {
     if (!running || preparation.cancelled) return;
     const session = await openRawEpisode({
       ...plan, idMap, frameCount: fullCaptureFrameCount, startTick: () => moduleRuntime.simTick,
+      onProgress(progress) {
+        trace.push({ event: 'raw-' + progress.stage, ...progress, atMs: performance.now() });
+      },
       sample(frame) {
         if (changing || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
           throw new Error('八通道绘制与请求的模拟步或世界版本不一致。');
