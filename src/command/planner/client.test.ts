@@ -12,6 +12,20 @@ const success = {
   route: { kind: 'codex', provider: 'openai', model: 'fixture', threadId: 'thread-1', turnId: 'turn-1' },
   result: { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } },
 };
+const structureOption = { accepts: 'structure-v1' } as const;
+const structure = {
+  plan: {
+    planId: 'lintel',
+    bounds: { min: [-4, 0, 0], max: [4, 6, 2] },
+    modules: [{ moduleId: 'lintel', bounds: { min: [-4, 0, 0], max: [4, 6, 2] }, dependsOn: [] }],
+  },
+  modules: [{
+    moduleId: 'lintel', revision: 1,
+    description: { kind: 'grid-box-v1', materialId: 'stone', cutout: { min: [-2, 0, 0], max: [2, 4, 2] } },
+  }],
+};
+const structureRaw = '\t' + JSON.stringify({ action: 'structure', color: null, message: null, structure }, null, 2) + '\n';
+const structureSuccess = { ...success, result: { kind: 'structure', ...structure }, rawOutput: structureRaw };
 
 test('fixture wire retains raw output without normalizing whitespace and still accepts legacy responses', async t => {
   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...success, rawOutput }));
@@ -62,4 +76,66 @@ test('fixture wire surfaces a failure without its injected raw text and discards
     assert.equal(receipt.ok, false);
     assert.equal(Object.hasOwn(receipt, 'rawOutput'), false);
   }
+});
+
+test('structure is accepted only when the game opts in, with the unchanged same-turn text', async t => {
+  const bodies: unknown[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+    bodies.push(JSON.parse(String(options.body)));
+    return Response.json(structureSuccess);
+  });
+  assert.deepEqual(await requestModelPlan(requestId, '造一座石拱', structureOption), structureSuccess);
+  assert.equal((await requestModelPlan(requestId, '造一座石拱')).ok, false);
+  assert.deepEqual(bodies, [
+    { requestId, input: '造一座石拱', accepts: 'structure-v1' },
+    { requestId, input: '造一座石拱' },
+  ]);
+});
+
+test('structure requires matching raw output, legal bounds, and the configured material', async t => {
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureSuccess));
+  const movedBounds = { min: [-3, 0, 0], max: [4, 6, 2] };
+  const otherMaterial = {
+    ...structure, modules: [{ ...structure.modules[0], description: { kind: 'grid-box-v1', materialId: 'foreign' } }],
+  };
+  const extraModuleField = { ...structure, modules: [{ ...structure.modules[0], worldRevision: 5 }] };
+  const revisedDetail = { ...structure, modules: [{ ...structure.modules[0], revision: 2 }] };
+  for (const reply of [
+    { ...structureSuccess, rawOutput: undefined },
+    { ...structureSuccess, rawOutput },
+    { ...structureSuccess, rawOutput: '界'.repeat(22_000) + structureRaw },
+    { ...structureSuccess, result: { ...structureSuccess.result, plan: { ...structure.plan, bounds: movedBounds } } },
+    { ...structureSuccess, result: { kind: 'structure', ...revisedDetail } },
+    { ...structureSuccess, result: { kind: 'structure', ...otherMaterial },
+      rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure: otherMaterial }) },
+    { ...structureSuccess, result: { kind: 'structure', ...extraModuleField } },
+  ]) {
+    fetchStub.mock.mockImplementation(async () => Response.json(reply));
+    const result = await requestModelPlan(requestId, '造一座石拱', structureOption);
+    assert.equal(result.ok, false);
+    assert.equal(Object.hasOwn(result, 'rawOutput'), false);
+  }
+});
+
+test('opted-in client retains the existing command and clarification when structure is null', async t => {
+  const command = { ...success, rawOutput: '{"action":"paint-door","color":"#cb9129","message":null,"structure":null}' };
+  const clarification = {
+    ...success, result: { kind: 'clarification', message: '哪座？' },
+    rawOutput: '{"action":"clarify","color":null,"message":"哪座？","structure":null}',
+  };
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(command));
+  assert.deepEqual(await requestModelPlan(requestId, input, structureOption), command);
+  fetchStub.mock.mockImplementation(async () => Response.json(clarification));
+  assert.deepEqual(await requestModelPlan(requestId, '那座', structureOption), clarification);
+});
+
+test('client aborts an oversized HTTP reply before parsing it', async t => {
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) { controller.enqueue(new Uint8Array(maxModelProtocolBytes)); },
+    cancel() { cancelled = true; },
+  });
+  t.mock.method(globalThis, 'fetch', async () => new Response(stream));
+  assert.equal((await requestModelPlan(requestId, '造一座石拱', structureOption)).ok, false);
+  assert.equal(cancelled, true);
 });

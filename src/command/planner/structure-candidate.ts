@@ -1,8 +1,8 @@
 import type { ErrorCode, LggModule, LggPlan } from '../../contracts/command.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
-import { isRecord } from './protocol.ts';
+import { isRecord } from './json.ts';
 
-const maxTextBytes = 65_536;
+export const maxGridCandidateBytes = 65_536;
 const maxModules = 64;
 const coordinateLimit = 32_768;
 const identifier = /^[a-z][a-z0-9-]{0,63}$/;
@@ -71,6 +71,21 @@ function box(value: unknown, path: string, outer?: Aabb): Aabb {
   return { min, max };
 }
 
+function rejectDependencyCycles(modules: LggPlan['modules']): void {
+  const byId = new Map(modules.map(module => [module.moduleId, module]));
+  const visiting = new Set<string>();
+  const complete = new Set<string>();
+  function visit(moduleId: string): void {
+    if (complete.has(moduleId)) return;
+    if (visiting.has(moduleId)) reject('plan.modules', 'Coarse modules have a dependency cycle');
+    visiting.add(moduleId);
+    for (const id of byId.get(moduleId)!.dependsOn) visit(id);
+    visiting.delete(moduleId);
+    complete.add(moduleId);
+  }
+  for (const { moduleId } of modules) visit(moduleId);
+}
+
 function readPlan(value: unknown): LggPlan {
   const plan = object(value, 'plan', ['planId', 'bounds', 'modules']);
   const planId = readId(plan.planId, 'plan.planId');
@@ -94,6 +109,7 @@ function readPlan(value: unknown): LggPlan {
       reject('plan.modules[' + index + '].dependsOn', 'Dependency has no coarse module');
     }
   }
+  rejectDependencyCycles(modules);
   return { planId, bounds, modules };
 }
 
@@ -132,16 +148,21 @@ function readModules(value: unknown, plan: LggPlan): readonly LggModule[] {
 
 /** Parse a provisional wire candidate. The content compiler must still validate the geometry and catalog. */
 export function parseGridBoxCandidate(rawOutput: string): StructureCandidate {
+  if (rawOutput.length > maxGridCandidateBytes || encoder.encode(rawOutput).length > maxGridCandidateBytes) {
+    return { ok: false, code: 'RESOURCE_LIMIT', path: 'output', message: 'Structure candidate exceeds the UTF-8 size limit' };
+  }
+  let value: unknown;
   try {
-    if (rawOutput.length > maxTextBytes || encoder.encode(rawOutput).length > maxTextBytes) {
-      reject('output', 'Structure candidate exceeds the UTF-8 size limit', 'RESOURCE_LIMIT');
-    }
-    let value: unknown;
-    try {
-      value = JSON.parse(rawOutput);
-    } catch {
-      reject('output', 'Expected a JSON structure candidate');
-    }
+    value = JSON.parse(rawOutput);
+  } catch {
+    return { ok: false, code: 'INVALID_INPUT', path: 'output', message: 'Expected a JSON structure candidate' };
+  }
+  return readGridBoxCandidate(value);
+}
+
+/** Shared shape validation after the enclosing transport has checked its byte limit. */
+export function readGridBoxCandidate(value: unknown): StructureCandidate {
+  try {
     const candidate = object(value, 'output', ['plan', 'modules']);
     const plan = readPlan(candidate.plan);
     return { ok: true, plan, modules: readModules(candidate.modules, plan) };
