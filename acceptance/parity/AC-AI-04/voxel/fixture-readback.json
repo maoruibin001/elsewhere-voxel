@@ -1,0 +1,295 @@
+{
+  "scope": "Real Chrome with visible setup controls, exact packaged E2 planner and sidecar, local Codex protocol fixture. Isolated DOM host, no main game or paid model calls.",
+  "gameSha": "5d30f250e8d908ea2dc793e0627f9a9d8b27c5bf",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "realModelRequests": 0,
+  "fixtureGenerationTurns": [
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-1-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-1"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-2-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-2"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-4-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-4"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-5-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-5"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-6-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-6"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-7-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-7"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-8-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-8"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-9-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-9"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-10-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-10"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-11-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-11"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-12-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-12"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-13-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-13"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-14-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-14"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-15-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-15"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-16-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-16"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-17-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-17"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-18-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-18"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-19-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-19"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-20-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-20"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-21-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-21"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-22-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-22"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-23-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-23"
+    },
+    {
+      "model": "fixture-approved-low-a",
+      "threadId": "fixture-approved-low-a-thread",
+      "turnId": "settings-24-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-24"
+    },
+    {
+      "model": "fixture-approved-low-b",
+      "threadId": "fixture-approved-low-b-thread",
+      "turnId": "settings-25-turn",
+      "effort": "low",
+      "clientUserMessageId": "settings-25"
+    }
+  ],
+  "selection": [
+    {
+      "id": "settings-1",
+      "model": "fixture-approved-low-a",
+      "result": {
+        "ok": true,
+        "requestId": "settings-1",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-approved-low-a",
+          "threadId": "fixture-approved-low-a-thread",
+          "turnId": "settings-1-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#cb9129"
+          }
+        },
+        "rawOutput": "  {\"action\":\"paint-door\",\"message\":null,\"color\":\"#cb9129\"}\n"
+      },
+      "feedbackMs": 209.79999995231628
+    },
+    {
+      "id": "settings-2",
+      "model": "fixture-approved-low-b",
+      "result": {
+        "ok": true,
+        "requestId": "settings-2",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-approved-low-b",
+          "threadId": "fixture-approved-low-b-thread",
+          "turnId": "settings-2-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#cb9129"
+          }
+        },
+        "rawOutput": "  {\"action\":\"paint-door\",\"message\":null,\"color\":\"#cb9129\"}\n"
+      },
+      "feedbackMs": 110.39999997615814
+    },
+    {
+      "id": "settings-3",
+      "model": "fixture-approved-low-b",
+      "result": {
+        "ok": false,
+        "requestId": "settings-3",
+        "code": "MODEL_PLAN_MODEL_UNAVAILABLE",
+        "message": "所选模型在当前 Codex 会话中不可用，请重新打开模型设置。"
+      },
+      "feedbackMs": 175.89999997615814
+    }
+  ],
+  "httpStatuses": [
+    200,
+    200,
+    422,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "errors": [],
+  "timing": {
+    "scope": "Local Chrome submit through staged HTTP and fixture process to visible receipt",
+    "warmup": 2,
+    "count": 20,
+    "p50Ms": 117.20000004768372,
+    "p95Ms": 403,
+    "samples": [
+      73.5,
+      101.59999990463257,
+      117.20000004768372,
+      68.80000007152557,
+      96.60000002384186,
+      194,
+      118.10000002384186,
+      403,
+      128.80000007152557,
+      121.19999992847443,
+      174,
+      129.19999992847443,
+      192.5,
+      565.3999999761581,
+      264.89999997615814,
+      82,
+      73.59999990463257,
+      70.89999997615814,
+      63.200000047683716,
+      62.299999952316284
+    ]
+  }
+}
