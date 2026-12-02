@@ -281,7 +281,7 @@ E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可�
 
 ### M5 与 Owner 待办
 
-索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。16 份工作单报告已归档。精确复制原版游戏的专有内容和关卡超出本次可执行范围。原创通用能力仍按实际范围继续验证。[覆盖与证据索引](../../acceptance/report/index.html)
+索引覆盖 90 项、13 组，有 14 项体素侧局部实现或诊断记录，正式判定仍为 0。16 份工作单报告已归档。精确复制原版游戏的专有内容和关卡超出本次可执行范围。原创通用能力仍按实际范围继续验证。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 最后反查发现 UE 5.8.4 已有 Mac 可执行编辑器，arm64 与 x86_64 架构齐全，安装路径为 `/Users/Shared/Epic Games/UE_5.8`。原版当前本地 HEAD `a4b6489`，固定提交 `537c21c` 的 Git 对象仍缺失。`elsewhere-assets` 未初始化，目录内无素材。因此没有做指定版本的原版启动测试。[最终只读反查](../../acceptance/infrastructure/9b07462/original-ue-readiness.json)
 - 需要 owner 提供固定原版的可读副本及固定素材版本的读权限，并在本机启用已授权的 MIMI Codex 会话和模型配置。普通模型入口最后实测为 `MODEL_PLAN_NOT_CONFIGURED`、世界无提交，末尾复查两项 MIMI 环境仍未设置，实际成功调用 0。D-29 法务待确认，相关数据限内部试用。[模型路线读回](../../acceptance/infrastructure/0e19161/model-unconfigured/readback.json)
@@ -342,4 +342,14 @@ I 的 `d02e100` 在相同 `47fde26` 固定候选试导 30 帧，实际 Chrome �
 
 `9b07462` 的隔离真实 Chrome 独立走过 D1 Worker 编译 → C 下一世界快照 → D3 WebGPU 和 Rapier 原生确认 → C IndexedDB。原生确认之前存档保持前一版本。原创两区块先首建、再换一个区块的材质，最后恢复空检查点，耐久版本为 1、2、3，每步均重新打开数据库核对完整结构。两次有网格的真实回执分别同 WebGPU 帧 4、6，恢复后两个原生碰撞形状和实体均移除。独立冷准备各一批，21.5、12.2、0.1 ms。前两次由宿主各绘制一张旧场景帧推进 SDK 管线。该路径来自可复现诊断，普通玩家的真实模型创作和相同存档恢复仍有接线与验收工作。[实读回执](../../acceptance/infrastructure/9b07462/native-admission/native-durable-readback.json) · [验收脚本](../../acceptance/infrastructure/9b07462/native-admission/native-durable-run.ts)
 
-`9b07462` 通过固定 SDK 校验、`npm ci`、构建、235 项 Node 测试、1 项 Vitest、架构边界和有头 WebGPU。真实 Chrome 17 项正式性能、游戏清单服务、正常玩家交互、30 帧 RGB 与相机配对通过。最终本地改色 200/200，p50、p95 为 25.5、30.8 ms。720p 空场景 60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延原件](../../acceptance/infrastructure/9b07462/perf-report.json) · [正常交互](../../acceptance/infrastructure/9b07462/interaction/readback.json) · [采集回归](../../acceptance/infrastructure/9b07462/capture/readback.json)
+`9b07462` 通过固定 SDK 校验、`npm ci`、构建、235 项 Node 测试、1 项 Vitest、架构边界和有头 WebGPU。真实 Chrome 17 项正式性能、游戏清单服务、正常玩家交互、30 帧 RGB 与相机配对通过。本轮本地改色 200/200，p50、p95 为 25.5、30.8 ms。720p 空场景 60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延原件](../../acceptance/infrastructure/9b07462/perf-report.json) · [正常交互](../../acceptance/infrastructure/9b07462/interaction/readback.json) · [采集回归](../../acceptance/infrastructure/9b07462/capture/readback.json)
+
+### 结构编辑的普通玩家入口
+
+`e2fbb61` 的真实 Chrome 通过普通文本框和结构协议创建石墙、重开、恢复空检查点、撤销恢复、再撤销原处结构。石墙重开后稳定挡住正常移动，角色停在 z=0.490 m，恢复空地后穿过原处到 z=−1.040 m。与当前角色占用重叠的规划被拒绝，世界保持版本 0。E2 以明确标注的本地 HTTP 回执夹具验证这条路径。产品的正常真实模型请求仍实际返回 `MODEL_PLAN_NOT_CONFIGURED`，真实 Codex 成功 0。逐模块演出与动态澄清待验。[结构入口证据](../../acceptance/infrastructure/e2fbb61/structure-entry/readback.json) · [存档重开时的实墙](../../acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png) · [真实模型入口缺配置](../../acceptance/infrastructure/e2fbb61/model-unconfigured/readback.json)
+
+固定 SDK 构建、239 项 Node、1 项 Vitest、边界、有头 WebGPU、17 个正式 Chrome 性能场景、普通玩家交互、两版正常入口的旧存档迁移和 30 帧采集通过。普通门框改色 200/200，p50/p95 为 26.4/30.7 ms。720p 空场景 60.0030 FPS，帧时 p95/p99 为 16.7/16.8 ms。[性能原件](../../acceptance/infrastructure/e2fbb61/perf-report.json) · [旧存档正常迁移](../../acceptance/infrastructure/e2fbb61/storage/readback.json)
+
+普通入口的同一次十分钟游玩耗时 600.313 秒，包含四次已保存的结构事务，记录 36,000 个输入和 36,001 条世界摘要。两次实际 Rapier 离线重放均逐项匹配该次在线记录的 36,001 条玩家状态，最终持久版本为 4。压缩归档解包后与两个原始下载逐字节相同。[实录读回及原件](../../acceptance/infrastructure/e2fbb61/structure-episode/recording-readback.json) · [原生双重放](../../acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json)
+
+I 的 `8482788` 从这次实录导出 60 个 720p30 帧。独立解包核对两个分片内 480 个通道记录、邻接绘制回执、两次用于准备原生结构的额外实际绘制以及全部五个持久版本。TAR 原件位于 `test-results/H/e2fbb61/wds-with-structures/`。证据覆盖结构编辑的八通道短片与完整实录的世界及玩家重放。长片八通道沿用 `b2190b3`，本片的在线八通道与离线逐帧对比仍待验。D-29 清单为内部试用。[媒体独立复核](../../acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json) · [分片清单](../../acceptance/infrastructure/e2fbb61/structure-episode/manifest.json) · [离线实墙](../../acceptance/infrastructure/e2fbb61/structure-episode/offline-with-wall.png) · [离线恢复](../../acceptance/infrastructure/e2fbb61/structure-episode/offline-restored-field.png)

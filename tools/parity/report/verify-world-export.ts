@@ -12,7 +12,13 @@ import { checkMediaHeader } from '../../batch/media-headers.ts';
 interface ExportManifest extends CaptureEpisode {
   readonly channels: readonly CaptureChannelId[];
   readonly dataUse: { status: string; decision: string; legalReview: string };
-  readonly replayVerification: { scope: string; initialTick: number; endTick: number; physics: string; onlineOfflinePixels: string };
+  readonly replayVerification: {
+    scope: string; initialTick: number; endTick: number; physics: string; onlineOfflinePixels: string;
+    playerKinematics?: {
+      status: string; comparedTicks: number; sourceWorldSha256: string; sourcePoseSha256: string; proofSha256: string;
+      initialTick: number; endTick: number; replayTraceSha256: readonly string[];
+    };
+  };
 }
 
 interface ExportIndex {
@@ -27,7 +33,13 @@ interface ExportIndex {
 
 interface ExportFrame extends CameraMetadata {
   readonly channelSha256: Readonly<Record<CaptureChannelId, string>>;
-  readonly provenance: NonNullable<CapturedFrame['provenance']>;
+  readonly provenance: NonNullable<CapturedFrame['provenance']> & { structurePreparationFrames?: readonly PreparationReceipt[] };
+}
+
+interface PreparationReceipt extends RawCaptureReceipt {
+  readonly transitionRevision: number;
+  readonly admittedTick: number;
+  readonly requestId: string | null;
 }
 
 const encodings = {
@@ -65,12 +77,18 @@ function* readShard(bytes: Buffer) {
   throw new Error('Missing tar footer');
 }
 
-const [root, source, frameArg] = process.argv.slice(2);
-assert.ok(root && source && /^\d+$/.test(frameArg ?? ''), 'Use: node tools/parity/report/verify-world-export.ts WDS_DIRECTORY WORLD_JSON_OR_GZ FRAME_COUNT');
+const [root, source, frameArg, posesPath, proofPath] = process.argv.slice(2);
+assert.ok(root && source && /^\d+$/.test(frameArg ?? '') && Boolean(posesPath) === Boolean(proofPath),
+  'Use: node tools/parity/report/verify-world-export.ts WDS_DIRECTORY WORLD_JSON_OR_GZ FRAME_COUNT [POSES_EWPS_OR_GZ PROOF_JSON]');
 const expected = Number(frameArg);
 assert.ok(Number.isSafeInteger(expected) && expected > 0);
-const inputFile = readFileSync(source);
-const sourceBytes = source.endsWith('.gz') ? gunzipSync(inputFile) : inputFile;
+function readOriginal(path: string) {
+  const input = readFileSync(path);
+  return path.endsWith('.gz') ? gunzipSync(input) : input;
+}
+const sourceBytes = readOriginal(source);
+const poses = posesPath ? readOriginal(posesPath) : undefined;
+const proof = proofPath ? readFileSync(proofPath) : undefined;
 const sourceSha256 = sha256(sourceBytes);
 const journey = await decodeWorldEditEpisode<StoredWorldEpisodeSnapshot, StoredWorldEpisodePayload>(new Blob([new Uint8Array(sourceBytes)]));
 const index = json<ExportIndex>(readFileSync(join(root, 'index.json')));
@@ -82,6 +100,7 @@ assert.equal(index.source, 'game');
 const initialTick = journey.metadata.firstTick - 1;
 const firstTick = journey.metadata.firstTick + journey.metadata.firstTick % 2;
 const transactions = journey.transactions;
+const transactionForRevision = new Map(transactions.filter(edit => edit.kind === 'commit').map(edit => [edit.worldRevision, edit]));
 const inputLog = encodePlayerInputEpisode(journey.metadata, journey.playerInput);
 const rawInput = Buffer.from(await inputLog.arrayBuffer());
 const receipts = transactions.map(({ kind, admittedTick, requestId, payload }) => ({
@@ -89,13 +108,17 @@ const receipts = transactions.map(({ kind, admittedTick, requestId, payload }) =
 }));
 const metaKeys = ['manifest.json', 'id-map.json', 'replay.snapshot.bin', 'replay.inputs.bin', 'replay.poses.bin',
   'replay.commands.jsonl', 'replay.receipts.jsonl', 'replay.planner.jsonl', 'replay.hashes.jsonl'];
+if (poses && proof) metaKeys.push('replay.poses-evidence.json');
 const meta = new Map<string, Buffer>();
 const prefix = index.episodeId + '-';
 const revisions: Record<number, number> = {};
 let renderer: RawCaptureReceipt | undefined;
+let lastSampleTick = initialTick;
 let camera: (CameraMetadata & { renderer: RawCaptureReceipt }) | undefined;
 let channelHashes: Partial<Record<CaptureChannelId, string>> = {};
 let verifiedFrames = 0;
+let initialPreparationFrames = 0;
+let preparationFrames = 0;
 let mediaBytes = 0;
 let transactionIndex = 0;
 let revision = journey.metadata.initialRevision;
@@ -117,16 +140,51 @@ function verifyManifest() {
   assert.equal(manifest.firstTick, firstTick);
   assert.equal(manifest.frameCount, expected);
   assert.deepEqual(manifest.dataUse, { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' });
-  assert.deepEqual(manifest.replayVerification, { scope: 'authoritative-world', firstInputTick: initialTick + 1, initialTick,
+  const { playerKinematics, ...worldVerification } = manifest.replayVerification;
+  assert.deepEqual(worldVerification, { scope: 'authoritative-world', firstInputTick: initialTick + 1, initialTick,
     endTick: journey.metadata.endTick, physics: 'unverified', onlineOfflinePixels: 'unverified' });
+  if (poses && proof) {
+    assert.ok(playerKinematics);
+    assert.equal(playerKinematics.status, 'verified');
+    assert.equal(playerKinematics.sourceWorldSha256, sourceSha256);
+    assert.equal(playerKinematics.sourcePoseSha256, sha256(poses));
+    assert.equal(playerKinematics.proofSha256, sha256(proof));
+    assert.equal(playerKinematics.initialTick, initialTick);
+    assert.equal(playerKinematics.endTick, journey.metadata.endTick);
+    assert.equal(playerKinematics.comparedTicks, journey.hashes.length);
+    assert.deepEqual(playerKinematics.replayTraceSha256, [sha256(poses), sha256(poses)]);
+    assert.deepEqual(saved('replay.poses.bin'), poses);
+    assert.deepEqual(saved('replay.poses-evidence.json'), proof);
+  } else {
+    assert.equal(playerKinematics, undefined);
+    assert.equal(saved('replay.poses.bin').length, 0, 'A pose stream was not part of this source');
+  }
   assert.deepEqual(json(saved('replay.snapshot.bin')), journey.initialState);
   assert.equal(rawInput.compare(saved('replay.inputs.bin')), 0, 'Stored raw input differs');
   assert.deepEqual(jsonLines(saved('replay.commands.jsonl')), transactions);
   assert.deepEqual(jsonLines(saved('replay.receipts.jsonl')), receipts);
   assert.deepEqual(jsonLines(saved('replay.hashes.jsonl')), journey.hashes);
   assert.deepEqual(jsonLines(saved('replay.planner.jsonl')), manifest.planning);
-  assert.equal(saved('replay.poses.bin').length, 0, 'An observed pose stream did not belong to this source');
   assert.ok(Object.keys(json<object>(saved('id-map.json'))).length > 0);
+  const preRoll = manifest.scene.preRoll as unknown as { receipt?: RawCaptureReceipt } | undefined;
+  assert.ok(preRoll?.receipt && Number.isSafeInteger(preRoll.receipt.frameId));
+  renderer = preRoll.receipt;
+  const initial = manifest.scene.initialStructurePreparationFrames as unknown as readonly PreparationReceipt[] | undefined;
+  if (initial) {
+    assert.ok(Array.isArray(initial));
+    let previous = 0;
+    for (const auxiliary of initial) {
+      assert.ok(journey.initialState.world.structureState);
+      assert.equal(auxiliary.requestId, null);
+      assert.equal(auxiliary.admittedTick, initialTick);
+      assert.equal(auxiliary.transitionRevision, journey.metadata.initialRevision);
+      assert.equal(auxiliary.deviceGeneration, renderer.deviceGeneration);
+      assert.ok(Number.isSafeInteger(auxiliary.graphGeneration) && auxiliary.graphGeneration >= 0);
+      assert.ok(Number.isSafeInteger(auxiliary.frameId) && auxiliary.frameId > previous && auxiliary.frameId < renderer.frameId);
+      previous = auxiliary.frameId;
+    }
+    initialPreparationFrames = initial.length;
+  }
   meta.clear();
   return manifest;
 }
@@ -169,11 +227,23 @@ for (const [shardIndex, shard] of index.shards.entries()) {
         assert.equal(attachment.deviceGeneration, next.deviceGeneration);
         assert.equal(attachment.graphGeneration, next.graphGeneration);
       }
-      if (renderer) {
-        assert.equal(next.frameId, renderer.frameId + 1);
-        assert.equal(next.deviceGeneration, renderer.deviceGeneration);
+      assert.ok(renderer);
+      let frameId = renderer.frameId;
+      for (const auxiliary of provenance.structurePreparationFrames ?? []) {
+        const edit = transactionForRevision.get(auxiliary.transitionRevision);
+        assert.ok(edit && 'state' in edit.payload);
+        assert.equal(edit.requestId, auxiliary.requestId);
+        assert.equal(edit.admittedTick, auxiliary.admittedTick);
+        assert.ok(auxiliary.admittedTick > lastSampleTick && auxiliary.admittedTick <= tick);
+        assert.ok(Number.isSafeInteger(auxiliary.graphGeneration) && auxiliary.graphGeneration >= 0);
+        assert.equal(auxiliary.deviceGeneration, renderer.deviceGeneration);
+        assert.equal(auxiliary.frameId, ++frameId);
+        preparationFrames++;
       }
+      assert.equal(next.frameId, frameId + 1);
+      assert.equal(next.deviceGeneration, renderer.deviceGeneration);
       renderer = next;
+      lastSampleTick = tick;
       revisions[revision] = (revisions[revision] ?? 0) + 1;
       verifiedFrames++;
       channelHashes = {};
@@ -194,7 +264,7 @@ assert.ok(verifiedManifest);
 assert.equal(verifiedFrames, expected);
 console.log(JSON.stringify({ candidate: index.candidateId, frames: verifiedFrames, channels: channels.length,
   channelRecords: verifiedFrames * channels.length, shards: index.shards.length, mediaBytes, firstTick,
-  lastTick: firstTick + (verifiedFrames - 1) * 2, revisions, hashRows: journey.hashes.length,
+  lastTick: firstTick + (verifiedFrames - 1) * 2, revisions, initialPreparationFrames, preparationFrames, hashRows: journey.hashes.length,
   inputRows: journey.playerInput.samples.length, sourceSha256, scope: 'authoritative-world',
   dataUse: verifiedManifest.dataUse,
 }, null, 2));

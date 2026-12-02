@@ -1,0 +1,36 @@
+{
+  "scope": "normal world episode with real inputs, WebGPU, Rapier and IndexedDB; design returned by local HTTP fixture",
+  "candidate": "e2fbb61a15c03e4a31d332bd8e38caa8097d2ee5",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "elapsedMs": 600312.676416,
+  "firstTick": 16,
+  "endTick": 36015,
+  "actions": [
+    {
+      "admittedTick": 29,
+      "requestId": "0ed0dd7f-b4eb-46b2-8aa0-853fef78fe0b",
+      "worldRevision": 1,
+      "type": "build-structure"
+    },
+    {
+      "admittedTick": 45,
+      "requestId": "f44498cf-f0ba-43c4-b97a-756a9d929846",
+      "worldRevision": 2,
+      "type": "restore-checkpoint"
+    },
+    {
+      "admittedTick": 52,
+      "requestId": "0146b585-e620-41b3-a194-c49c1a8d1372",
+      "worldRevision": 3,
+      "type": "undo-checkpoint-restore"
+    },
+    {
+      "admittedTick": 57,
+      "requestId": "1a170b29-9665-4305-9585-7388fd925b25",
+      "worldRevision": 4,
+      "type": "undo-structure"
+    }
+  ],
+  "pageErrors": []
+}

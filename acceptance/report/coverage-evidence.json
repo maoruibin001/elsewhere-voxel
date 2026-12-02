@@ -12,9 +12,9 @@
     ]
   },
   "AI-04": {
-    "summary": "普通文字入口真实模型路线已接线，未配置时服务明确拒绝。成功模型回合依赖获授权的 MIMI 会话。",
+    "summary": "普通文字入口实际向真实模型服务请求，经新结构协议协商时仍明确报告未配置。真实 Codex 成功回合与模型切换待验。",
     "files": [
-      "acceptance/infrastructure/0b97e6e/model-unconfigured/readback.json"
+      "acceptance/infrastructure/e2fbb61/model-unconfigured/readback.json"
     ]
   },
   "AI-05": {
@@ -29,6 +29,16 @@
     "summary": "普通文字入口创建了可进入的小屋。粗盒和其他建造分支待测。",
     "files": [
       "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "BL-02": {
+    "summary": "普通玩家输入、明示结构协商、原子普通提交和整件撤销已用真实 Chrome 验证。规划回执由本地夹具提供。真实模型、逐模块草案修改、断线取消和渐进首段待验。",
+    "files": [
+      "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
+      "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
+      "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
+      "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
+      "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json"
     ]
   },
   "BL-06": {
@@ -71,11 +81,12 @@
     ]
   },
   "TX-03": {
-    "summary": "游戏菜单保存并恢复命名检查点，普通文字入口撤销恢复。仍需菜单撤销、动量、坏档和重名分支。",
+    "summary": "游戏菜单保存、恢复命名检查点，普通文字入口撤销恢复。真实 Chrome 也核对了恢复空档后移除石墙与碰撞，再撤销恢复。菜单撤销、动量、坏档和重名分支待验。",
     "files": [
       "acceptance/infrastructure/f1104a9/storage/readback.json",
       "acceptance/infrastructure/f1104a9/storage/03-restored.png",
-      "acceptance/infrastructure/f1104a9/storage/04-undo-restore.png"
+      "acceptance/infrastructure/f1104a9/storage/04-undo-restore.png",
+      "acceptance/infrastructure/e2fbb61/structure-entry/readback.json"
     ]
   },
   "TX-04": {
@@ -95,9 +106,10 @@
     ]
   },
   "PH-01": {
-    "summary": "普通入口走入有实际开口的小屋。墙阻挡和活动门扇需补证。",
+    "summary": "普通入口走入有实际开口的小屋。重开真实 Chrome 后，原生石墙保持碰撞，恢复空档便可通过。同一门洞与活动门扇分支待验。",
     "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+      "acceptance/infrastructure/110120d/legacy-text-journey.json",
+      "acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png"
     ]
   }
 }

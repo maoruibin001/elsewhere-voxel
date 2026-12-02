@@ -47,30 +47,41 @@ async function replay(browser: Browser, origin: string) {
       const sceneEntry = '/scene.mjs';
       const worldEntry = '/world-state.mjs';
       const inputTokens = '/src/contracts/services/player-input.js';
-      const [{ startGameModules, gameSeed }, { createPrairieScene }, { initialWorldState }, { PlayerInputService: inputToken }] =
+      const [{ startGameModules, gameSeed, createPrairieStructureHost }, { createPrairieScene }, { initialWorldState }, { PlayerInputService: inputToken }] =
         await Promise.all([import(gameEntry), import(sceneEntry), import(worldEntry), import(inputTokens)]);
       if (gameSeed !== episode.metadata.seed) throw new Error('Game seed differs from the actual source journey');
       const canvas = document.createElement('canvas');
       canvas.width = 1280;
       canvas.height = 720;
       document.body.append(canvas);
-      const scene = await createPrairieScene(canvas);
       const { firstTick, endTick } = episode.metadata;
       const scratch = {} as PlayerKinematicState;
       let append: ((simTick: number) => void) | undefined;
       const runtime = await startGameModules({ sample() { throw new Error('Unexpected capture during a player-state comparison'); } },
         (simTick: number) => { append?.(simTick); });
+      let scene: Awaited<ReturnType<typeof createPrairieScene>> | undefined;
       try {
+        const hasStructures = Boolean(episode.initialState.world.structureState) || episode.transactions.some(transaction =>
+          'state' in transaction.payload && Boolean(transaction.payload.state.structureState));
+        if (hasStructures && !createPrairieStructureHost) throw new Error('Stage cannot restore the recorded structures');
+        const structureHost = hasStructures ? await createPrairieStructureHost(runtime) : undefined;
+        try {
+          scene = await createPrairieScene(canvas, undefined, undefined, structureHost);
+        } catch (error) {
+          structureHost?.close();
+          throw error;
+        }
+        const activeScene = scene;
         let world = episode.initialState.world;
-        await scene.apply(initialWorldState(), world);
-        await scene.renderCommitted();
+        await activeScene.apply(initialWorldState(), world);
+        await activeScene.renderCommitted();
         const player = runtime.read(inputToken) as PlayerInputService;
-        player.bindMotion({ move: scene.move, turn: scene.turn });
+        player.bindMotion({ move: activeScene.move, turn: activeScene.turn });
         runtime.stepTo(firstTick - 1);
         if (!player.createStateTrace || !player.compareStateTraces) throw new Error('Stage lacks the EWPS state trace provider');
         const output = player.createStateTrace(firstTick - 1, endTick);
         append = (simTick) => {
-          scene.readPlayerKinematics(scratch);
+          activeScene.readPlayerKinematics(scratch);
           output.append(simTick, scratch);
         };
         append(firstTick - 1);
@@ -79,7 +90,7 @@ async function replay(browser: Browser, origin: string) {
           if (transaction.kind !== 'commit') continue;
           if (!('state' in transaction.payload)) throw new Error('Committed scene edit carries no durable state');
           runtime.stepTo(transaction.admittedTick - 1);
-          await scene.apply(world, transaction.payload.state);
+          await activeScene.apply(world, transaction.payload.state);
           world = transaction.payload.state;
         }
         runtime.stepTo(endTick);
@@ -88,10 +99,10 @@ async function replay(browser: Browser, origin: string) {
         const comparison = await player.compareStateTraces(observed, replayed);
         const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await replayed.arrayBuffer()));
         return { comparison, traceSha256: Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join(''),
-          finalRevision: world.revision, finalPosition: scene.position() };
+          finalRevision: world.revision, finalPosition: activeScene.position() };
       } finally {
-        runtime.dispose();
-        scene.close();
+        try { scene?.close(); }
+        finally { runtime.dispose(); }
       }
     }, { episode, recorded: trace.toString('base64') });
     assert.deepEqual(errors, []);

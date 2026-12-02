@@ -1,0 +1,28 @@
+{
+  "candidate": "e2fbb61a15c03e4a31d332bd8e38caa8097d2ee5",
+  "frames": 60,
+  "channels": 8,
+  "channelRecords": 480,
+  "shards": 2,
+  "mediaBytes": 10829092,
+  "firstTick": 16,
+  "lastTick": 134,
+  "revisions": {
+    "0": 7,
+    "1": 8,
+    "2": 3,
+    "3": 3,
+    "4": 39
+  },
+  "initialPreparationFrames": 0,
+  "preparationFrames": 2,
+  "hashRows": 36001,
+  "inputRows": 36000,
+  "sourceSha256": "58e692677104eddf40548cad78082e91bf5fce396f69fef78487190d6dec00a4",
+  "scope": "authoritative-world",
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  }
+}
