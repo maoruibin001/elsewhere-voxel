@@ -1,13 +1,13 @@
 import type { ChunkPatchSnapshot } from '../../contracts/services/chunk-patch.ts';
 import type { PreparedStructureLayer } from '../../contracts/services/stored-structures.ts';
-import type { StoredStructureFill, WorldStoreFailure } from '../../contracts/services/world.ts';
-import type { ChunkKey, ChunkRecord } from '../../contracts/world.ts';
+import type { StoredCellFill, WorldStoreFailure } from '../../contracts/services/world.ts';
+import type { ChunkKey, ChunkRecord, MaterialId } from '../../contracts/world.ts';
 import { cellCoordinateLimit, chunkAddress, chunkEdge, parseChunkAddress } from './chunk-grid.ts';
-import { createChunkPatchPublisher } from './chunk-patch.ts';
+import { createChunkPatchPublisher, prepareInitialChunkSnapshot } from './chunk-patch.ts';
 
 interface StructureLayer {
   readonly worldRevision: number;
-  readonly ops: readonly StoredStructureFill[];
+  readonly ops: readonly StoredCellFill[];
   readonly touchedChunks: readonly ChunkKey[];
 }
 
@@ -22,12 +22,19 @@ type SnapshotPreparation = { readonly ok: true; readonly snapshot: ChunkPatchSna
 
 function snapshot(layer: StructureLayer): SnapshotPreparation {
   const { ops, worldRevision, touchedChunks } = layer;
-  const publisher = createChunkPatchPublisher({
-    worldRevision: ops.length ? worldRevision - 1 : worldRevision,
-    allowedMaterials: new Set(ops.map(op => op.materialId)),
-  });
-  if (ops.length === 0) return { ok: true, snapshot: publisher.snapshot() };
-  const prepared = publisher.prepare({ ops, touchedChunks, touchedEntities: [], dependencies: { worldRevision: worldRevision - 1 } });
+  const allowedMaterials = new Set<MaterialId>();
+  for (const op of ops) if (op.materialId !== null) allowedMaterials.add(op.materialId);
+  if (ops.length === 0) {
+    return { ok: true, snapshot: createChunkPatchPublisher({ worldRevision, allowedMaterials }).snapshot() };
+  }
+  const baseRevision = Math.max(0, worldRevision - 1);
+  const patch = { ops, touchedChunks, touchedEntities: [], dependencies: { worldRevision: baseRevision } };
+  if (worldRevision === 0) {
+    const prepared = prepareInitialChunkSnapshot(patch, allowedMaterials);
+    return prepared.ok ? prepared : { ok: false, reason: prepared.code, message: prepared.message };
+  }
+  const publisher = createChunkPatchPublisher({ worldRevision: baseRevision, allowedMaterials });
+  const prepared = publisher.prepare(patch);
   if (!prepared.ok) return { ok: false, reason: prepared.code, message: prepared.message };
   const inspected = publisher.inspectPrepared(prepared.prepared);
   if (!inspected.ok) return { ok: false, reason: inspected.code, message: inspected.message };
@@ -35,7 +42,7 @@ function snapshot(layer: StructureLayer): SnapshotPreparation {
   return inspected;
 }
 
-function sameOps(left: readonly StoredStructureFill[], right: readonly StoredStructureFill[]): boolean {
+function sameOps(left: readonly StoredCellFill[], right: readonly StoredCellFill[]): boolean {
   return left.length === right.length && left.every((before, index) => {
     const after = right[index]!;
     return before.materialId === after.materialId && axes.every(axis =>
