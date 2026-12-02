@@ -407,3 +407,21 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `8fe4b6b` 的普通文字入口在真实 Chrome 使用本地规划回执夹具，将 `structure-2` 移到小屋入口右侧并转 90°。原位置的角色阻挡在 z≈4.239 m，编辑后角色走到 z≈3.474 m 并在新位置被真实 Rapier 阻挡于 x≈7.263 m。继续侧移 22 个固定步，位置仅变 2.2 mm。无效锚点和取消删除保持世界版本及 ID，确认删除后重开仍为空，撤销后再重开恢复同一个 `structure-2`，最终版本 5。[普通入口读回](../../acceptance/infrastructure/8fe4b6b/structure-edit/readback.json) · [位姿编辑前](../../acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png) · [实际移动后](../../acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png)
 
 使用固定 SDK 的 336 项 Node、1 项 Vitest、架构边界、真实 Chrome WebGPU 与 19 个有头正式性能场景通过。普通文字无模型配置实测返回 `MODEL_PLAN_NOT_CONFIGURED`，世界版本为 0，成功真实模型调用 0 次。BL-08 有体素侧局部证据，对象菜单改名、缩放和实际模型待验。20 项有体素侧记录，90 项仍待成对签收。[无配置真实入口](../../acceptance/infrastructure/8fe4b6b/model-unconfigured/readback.json) · [全量验证](../../acceptance/infrastructure/8fe4b6b/full-ci.log) · [正式原样](../../acceptance/infrastructure/8fe4b6b/perf-headed.json)
+
+## 参考图与对象菜单
+
+`4b0ea74` 用普通入口拖入含文字与门洞的图。分析回合保存了尺寸未知的说明。另一次分析模式收到试图建造的夹具回包后拒绝执行，两次都保持版本 0 且画布 PNG 摘要与发令前一致。用户输入「按这张做个入口」后进入创作模式，使用两次分析时已提交的同一份 8,535 字节归一图，随后施工并接纳一个真实可见门洞。三次 HTTP multipart 的附件摘要相同，规划来自本地回执夹具。[逐回合读回](../../acceptance/infrastructure/4b0ea74/images-and-menu/readback.json) · [分析结果](../../acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png) · [明确授权后的建造](../../acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png)
+
+对象菜单将同一个结构改名为「参考图门廊」，重开后继续读出同一名称与 ID。菜单取消删除保持版本，再确认删除并撤销恢复同一个原件及名称。体素侧局部记录 21 项。固定 SDK、346 Node、1 Vitest、边界、有头 WebGPU、19 项正式性能、已有结构编辑及庭院回归通过。首轮画布断言同时比较了 CSS 焦点外框，复验在同样输入焦点条件下保存了三份逐字节相同的画布 PNG。缩放普通入口、有效的真实模型回合和原版配对仍待验。[重开后的改名](../../acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png) · [全量构建](../../acceptance/infrastructure/4b0ea74/full-ci.log) · [正式原始样本](../../acceptance/infrastructure/4b0ea74/perf-headed.json)
+
+## 对象缩放与原生通行复验
+
+`808d7eb` 用实际普通菜单对建好的门廊输入 150%，世界保持版本 2，反馈说明比例无法保留格点边界。输入 200% 后生成版本 3，原 ID 与名称不变。在 x≈1.755 m 的同一路线上，角色在原门洞被阻于 z≈0.990 m，放大后实际走到 z≈−0.285 m，撤销后两次接触位置仅差 0.0001 m 以内。重开保留放大后的原 ID 和名称，撤销、取消删除、确认删除及恢复通过。关卡切换后 Escape 实际把焦点交给已连接的新画布。[缩放及碰撞读回](../../acceptance/infrastructure/808d7eb/scale/readback.json) · [放大重开](../../acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png) · [换场焦点](../../acceptance/infrastructure/808d7eb/levels/readback.json)
+
+固定 SDK、348 Node、1 Vitest、架构边界、真实 Chrome WebGPU 和 19 项有头正式性能通过。施工建造来源为已标注的本地回执夹具，未产生真实模型成功回合，正式对等仍为 0/90。缩放功能的实景校核使用有效门廊和实际玩家碰撞，其他地形上的通用结构支撑另待测。[全量构建](../../acceptance/infrastructure/808d7eb/full-ci.log) · [性能样本](../../acceptance/infrastructure/808d7eb/perf-headed.json)
+
+## 同源网页伙伴与参考图隔离
+
+`252cf79` 从普通主游戏建出 `house-1`，再打开网页伙伴按正常输入「给刚才那间加一层」。主游戏与伙伴的请求编号相同，原件 ID 保留，持久版本从 1 到 2。伙伴发令期间主游戏的可见性为 `visible`。取消另一次指令时，实际同源 HTTP 返回 `net::ERR_ABORTED` 并保留版本 2，主游戏未发送的草稿仍在。随后让伙伴页离开、主游戏把门刷蓝并持久化到版本 3，再关掉主游戏。从原伙伴页回去并重开主游戏后，按原请求编号查得已存回执，整个旅程 4 次夹具 POST，断线后的提交重发为 0。[伙伴实景读回](../../acceptance/infrastructure/252cf79/companion/readback.json) · [原件续改](../../acceptance/infrastructure/252cf79/companion/01-companion-same-house.png) · [重连接回执](../../acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png)
+
+固定 SDK 在普通入口另验证了草原和碎石庭院 A/B 的三组参考图。三份浏览器归一图摘要不同，目标素材失败保留 A 图，成功换档取回各槽原图与草稿，页面完全重开后本页图片草稿为空。351 Node、1 Vitest、边界、固定 SDK 真 WebGPU、19 项有头正式性能以及普通无模型配置回归通过。真实模型成功仍为 0。22 项有体素侧记录，90 项待原版成对签收。[按槽读回](../../acceptance/infrastructure/252cf79/level-image-slots/readback.json) · [正式性能](../../acceptance/infrastructure/252cf79/perf-headed.json) · [真实配置检查](../../acceptance/infrastructure/252cf79/model-unconfigured/readback.json)

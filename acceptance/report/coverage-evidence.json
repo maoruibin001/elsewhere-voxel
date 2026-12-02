@@ -29,18 +29,20 @@
     ]
   },
   "AI-05": {
-    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。",
+    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。 换关后按 Escape 收起对话，实际焦点回到新画布。",
     "files": [
       "acceptance/infrastructure/0b97e6e/interaction/readback.json",
       "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
-      "docs/reports/E3.md"
+      "docs/reports/E3.md",
+      "acceptance/infrastructure/808d7eb/levels/readback.json"
     ]
   },
   "AI-06": {
-    "summary": "真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。",
+    "summary": "真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。 同源伙伴的原编号在中断后由新宿主读取已存回执，模型 POST 无重发。",
     "files": [
       "acceptance/infrastructure/2094372/planning-cancel/readback.json",
-      "docs/reports/E2.md"
+      "docs/reports/E2.md",
+      "acceptance/infrastructure/252cf79/companion/readback.json"
     ]
   },
   "BL-01": {
@@ -170,12 +172,34 @@
     ]
   },
   "BL-08": {
-    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名、缩放及真实 Codex 待普通入口验收。",
+    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。对象菜单实际缩放，非格点比例零写入，合法放大改变同一门洞碰撞，撤销恢复原阻挡。真实 Codex 及原版配对待验。",
     "files": [
       "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
       "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
       "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
-      "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png"
+      "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
+      "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+      "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
+      "acceptance/infrastructure/808d7eb/scale/readback.json",
+      "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
+    ]
+  },
+  "AI-03": {
+    "summary": "普通入口拖入参考图后分析，画面与版本均不变。分析模式夹具故意返回建造提议，浏览器拒绝。用户明确授权按图建造后，同一个归一化图随新请求引导施工，门洞实际可见。真实 Codex 成功回合和原版图组待验。 草原和庭院 A/B 的图组以不同摘要验明按槽隔离，并可在同页回槽时恢复。",
+    "files": [
+      "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+      "acceptance/infrastructure/4b0ea74/images-and-menu/reference.png",
+      "acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png",
+      "acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png",
+      "acceptance/infrastructure/252cf79/level-image-slots/readback.json"
+    ]
+  },
+  "AI-01": {
+    "summary": "从普通主游戏打开同源伙伴页，以同一个请求编号将首轮小屋加到二层，原件 ID 不变。取消在主游戏真实 HTTP 上中止且零写入，持久化后断开并重开主游戏，原编号只查询回执且不重发。规划使用本地回包夹具，真实模型与原版对照待验。",
+    "files": [
+      "acceptance/infrastructure/252cf79/companion/readback.json",
+      "acceptance/infrastructure/252cf79/companion/01-companion-same-house.png",
+      "acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png"
     ]
   }
 }

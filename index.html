@@ -52,11 +52,13 @@
                 <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
                 <button id="send" type="submit" disabled>发送</button>
               </form>
+              <div class="chat-images" data-chat-images></div>
             </div>
           </div>
         </details>
         <output id="model-status" aria-live="polite" hidden></output>
         <button id="model-cancel" type="button" hidden>取消规划</button>
+        <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
         <dialog id="structure-delete" aria-labelledby="structure-delete-title">
           <h2 id="structure-delete-title">删除结构</h2>
           <p>确定删除 <strong id="structure-delete-name"></strong>？</p>
@@ -71,6 +73,12 @@
           <button id="construction-cancel" type="button">取消建造</button>
         </div>
       </div>
+      <details id="structure-objects" hidden>
+        <summary>结构对象</summary>
+        <label for="structure-target">选中结构</label>
+        <select id="structure-target"></select>
+        <div id="structure-menu-root"></div>
+      </details>
       <details id="checkpoint-panel" hidden>
         <summary>世界检查点</summary>
         <form id="checkpoint-form">

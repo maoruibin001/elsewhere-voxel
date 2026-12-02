@@ -52,6 +52,7 @@ try {
   const log = page.getByRole('log');
   const status = page.locator('#level-status');
   const canvas = page.locator('#world');
+  const references = page.locator('.reference-image-list img');
   const switchSamples: { label: string; elapsedMs: number }[] = [];
   const observe = () => page.evaluate(() => (window as unknown as TestWindow).elsewhereObservation!);
   async function active(storageSlot: string) {
@@ -79,10 +80,36 @@ try {
     await page.getByText(`已保存检查点「${name}」。`, { exact: true }).waitFor();
   }
   const checkpoints = () => page.locator('#checkpoint-target option').allTextContents();
+  async function imageIdentity() {
+    if (await references.count() === 0) return undefined;
+    return references.first().evaluate(async image => {
+      const source = await fetch((image as HTMLImageElement).src);
+      const sha = await crypto.subtle.digest('SHA-256', await source.arrayBuffer());
+      return Array.from(new Uint8Array(sha), byte => byte.toString(16).padStart(2, '0')).join('');
+    });
+  }
+  async function attachReference(color: string) {
+    const png = await page.evaluate(fill => {
+      const icon = document.createElement('canvas');
+      icon.width = icon.height = 24;
+      const context = icon.getContext('2d')!;
+      context.fillStyle = fill;
+      context.fillRect(0, 0, 24, 24);
+      return icon.toDataURL('image/png').split(',')[1];
+    }, color);
+    await page.locator('[data-chat-images] input[type="file"]').setInputFiles({
+      name: 'slot-reference.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+    });
+    await page.getByText('已添加 1 张参考图。', { exact: true }).waitFor();
+    const identity = await imageIdentity();
+    assert.ok(identity);
+    return identity;
+  }
 
   const yardKey = 'gravel-court@1/';
   const yardSlot = 'level:gravel-court@1:';
   const prairie = await active('prairie');
+  const prairieImage = await attachReference('#64997a');
   await canvas.focus();
   await page.keyboard.press('F6');
   await page.getByText('全景视图', { exact: true }).waitFor();
@@ -90,12 +117,21 @@ try {
   await page.mouse.wheel(0, -100);
   await page.waitForFunction(() => ((window as unknown as TestWindow).elsewhereObservation?.overview?.horizontalFovRadians ?? Infinity) < Math.PI / 2);
   const yardA = await enter(yardKey + 'A', yardSlot + 'A', '碎石庭院 · A 档');
+  assert.equal(await imageIdentity(), undefined);
   assert.equal(yardA.viewMode, 'player');
   assert.equal(yardA.revision, 0);
   assert.ok(yardA.structureSurfaces > 0);
   assert.equal(yardA.player.x, -0.5);
   assert.equal(yardA.player.z, 2);
   assert.ok(Math.abs(yardA.player.y - 0.54) < 0.03);
+  const dialogue = page.locator('details[data-chat-panel]');
+  await field.focus();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement === document.getElementById('world') &&
+    !document.querySelector<HTMLDetailsElement>('details[data-chat-panel]')?.open);
+  const chatFocusAfterSwitch = await page.evaluate(() => ({ target: document.activeElement?.id, connected: document.activeElement?.isConnected }));
+  assert.deepEqual(chatFocusAfterSwitch, { target: 'world', connected: true });
+  await dialogue.locator('summary').click();
   await canvas.focus();
   await page.keyboard.press('F6');
   await page.waitForFunction(() => (window as unknown as TestWindow).elsewhereObservation?.overview?.horizontalFovRadians === Math.PI / 2);
@@ -118,6 +154,7 @@ try {
   assert.ok(edited.house?.id);
   await log.getByText('小屋 1已经建好，沿小路穿过门洞就能进去。', { exact: true }).waitFor();
   const messagesA = await log.locator('p').allTextContents();
+  const imageA = await attachReference('#b63730');
   await field.fill('A 档草稿');
   await page.screenshot({ path: join(out, '01-yard-a-edited.png') });
 
@@ -132,6 +169,7 @@ try {
   assert.deepEqual(afterFailed.house, edited.house);
   assert.equal(await field.inputValue(), 'A 档草稿');
   assert.deepEqual(await log.locator('p').allTextContents(), messagesA);
+  assert.equal(await imageIdentity(), imageA);
 
   const yardB = await enter(yardKey + 'B', yardSlot + 'B', '碎石庭院 · B 档');
   assert.equal(yardB.revision, 0);
@@ -141,6 +179,9 @@ try {
   assert.equal(await field.inputValue(), '');
   const messagesB = await log.locator('p').allTextContents();
   assert.equal(messagesB.length, 1);
+  assert.equal(await imageIdentity(), undefined);
+  const imageB = await attachReference('#3569ac');
+  assert.equal(new Set([prairieImage, imageA, imageB]).size, 3);
   await field.fill('B 档草稿');
   await checkpoint('庭院 B 检查点');
   await page.screenshot({ path: join(out, '02-yard-b-independent.png') });
@@ -151,19 +192,27 @@ try {
   assert.deepEqual(await checkpoints(), ['庭院 A 检查点']);
   assert.equal(await field.inputValue(), 'A 档草稿');
   assert.deepEqual(await log.locator('p').allTextContents(), messagesA);
+  assert.equal(await imageIdentity(), imageA);
   await page.screenshot({ path: join(out, '03-yard-a-restored.png') });
+  await enter(yardKey + 'B', yardSlot + 'B', '碎石庭院 · B 档');
+  assert.equal(await imageIdentity(), imageB);
+  assert.equal(await field.inputValue(), 'B 档草稿');
+  await enter('prairie@1/default', 'prairie', '草原');
+  assert.equal(await imageIdentity(), prairieImage);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await active('prairie');
   const reopened = await enter(yardKey + 'B', yardSlot + 'B', '碎石庭院 · B 档');
   assert.equal(reopened.revision, 0);
   assert.deepEqual(await checkpoints(), ['庭院 B 检查点']);
   assert.deepEqual(await log.locator('p').allTextContents(), messagesB);
+  assert.equal(await imageIdentity(), undefined);
   assert.deepEqual(pageErrors, []);
   await writeFile(join(out, 'readback.json'), JSON.stringify({
     scope: 'ordinary play and level chooser in real Chrome WebGPU, IndexedDB slots, plus a single interrupted asset fetch fixture',
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(),
     prairie, yardA, moving, edited, refusedAssets, afterFailed, yardB, returned, reopened, switchSamples, pageErrors,
-    conversations: { messagesA, messagesB, restoredDraftA: 'A 档草稿', separateDraftB: 'B 档草稿' },
+    conversations: { messagesA, messagesB, restoredDraftA: 'A 档草稿', separateDraftB: 'B 档草稿', chatFocusAfterSwitch },
+    referenceImages: { prairie: prairieImage, yardA: imageA, yardB: imageB, samePageRestored: true },
   }, null, 2) + '\n');
 } finally {
   await browser?.close();

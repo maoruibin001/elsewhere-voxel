@@ -1,0 +1,64 @@
+{
+  "scope": "normal text UI with unconfigured model",
+  "candidate": "252cf79945dfa4b6af9f3d79b82739e05edf6010",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "checkedModel": null,
+  "input": "造一间小屋",
+  "httpStatus": 503,
+  "requestId": "031f9651-094e-4c81-a4dd-55f2505d5ec9",
+  "response": {
+    "ok": false,
+    "requestId": "031f9651-094e-4c81-a4dd-55f2505d5ec9",
+    "code": "MODEL_PLAN_NOT_CONFIGURED",
+    "message": "真实模型尚未配置。"
+  },
+  "world": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 0,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "pageErrors": []
+}

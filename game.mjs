@@ -8,10 +8,15 @@ let canvas = $('world');
 const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
+const localRouteOption = commandRoute.querySelector('option[value="local"]');
+const imageControls = document.querySelector('[data-chat-images]');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const companionLink = $('companion-link');
 const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
+const structureObjects = $('structure-objects');
+const structureTarget = $('structure-target');
 const levelControls = $('level-controls');
 const levelChoice = $('level-choice');
 const levelStatus = $('level-status');
@@ -62,6 +67,8 @@ let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
 let activePlanning;
+let companionService;
+let companionHost;
 let moduleRuntime;
 let localCommandRouter;
 let createPrairieStructureHost;
@@ -73,6 +80,13 @@ let switchLevelConversation;
 let storedStructures;
 let structureEditService;
 let capturePrairieEditContext;
+let referenceImages;
+let unsubscribeReferenceImages;
+let structureMenu;
+let defaultStoredStructureName;
+let menuLastSlot;
+let menuLastRevision;
+let activeWriterEpoch;
 let lggCompiler;
 let presenter;
 let previewRenderer;
@@ -127,6 +141,51 @@ function message(kind, text) {
   row.textContent = text;
   $('messages').append(row);
   $('messages').scrollTop = $('messages').scrollHeight;
+  companionHost?.publish();
+}
+
+function commandReceipt(status, text, entityId, worldRevision = store?.state.revision ?? 0) {
+  return { status, message: text, worldRevision, ...(entityId ? { entityId } : {}) };
+}
+
+async function lookupCompanionCommit(requestId) {
+  const current = store;
+  const entry = await current?.lookup(requestId);
+  if (!entry || current !== store) return null;
+  return commandReceipt('committed', '已查到这次操作的存档回执。', entry.receipt.structureId ?? entry.receipt.houseId, entry.revision);
+}
+
+function companionScope() {
+  return store && scene && activeWriterEpoch !== undefined
+    ? { slot: worldSlot, writerEpoch: activeWriterEpoch, worldRevision: store.state.revision } : null;
+}
+
+function openCompanionHost() {
+  if (!companionService || !companionScope()) return;
+  companionLink.hidden = false;
+  void companionService.startHost({
+    snapshot() {
+      const scope = companionScope();
+      if (!scope) return null;
+      const messages = Array.from($('messages').children).slice(-32).map(row => ({
+        kind: row.dataset.kind === 'player' || row.dataset.kind === 'error' ? row.dataset.kind : 'assistant',
+        text: (row.textContent ?? '').slice(0, 2_000),
+      })).filter(row => row.text.trim());
+      return { ...scope, title: levelTitle.textContent, messages };
+    },
+    submit(request) {
+      const current = companionScope();
+      if (!current || current.slot !== request.scope.slot || current.writerEpoch !== request.scope.writerEpoch ||
+          current.worldRevision !== request.scope.worldRevision) {
+        return Promise.resolve(commandReceipt('rejected', '当前存档已变化，请等伙伴刷新后重发。'));
+      }
+      return submit(request.input, 'companion', request);
+    },
+    lookup: lookupCompanionCommit,
+  }).then(host => {
+    if (running) companionHost = host;
+    else host?.close();
+  }).catch(error => console.error('网页伙伴暂时不可用', error));
 }
 
 function houseTitle(house) {
@@ -140,6 +199,7 @@ function refresh() {
   const floor = house ? scene.inside(house) : 0;
   const observation = scene.observe();
   const structures = state.structureState?.structures ?? [];
+  updateStructureMenu(state);
   const sceneName = levelHost?.session.active()?.level.title ?? '草原';
   $('property').textContent = house
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
@@ -162,7 +222,9 @@ function refresh() {
 
 function controls() {
   field.disabled = !store || changing;
-  send.disabled = !store || changing;
+  send.disabled = !store || changing || Boolean(referenceImages?.blocked);
+  if (imageControls) imageControls.inert = changing;
+  structureObjects.inert = changing || !store;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
   checkpointPanel.hidden = !store?.saveCheckpoint;
@@ -183,6 +245,90 @@ function controls() {
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
   episodeCancel.hidden = !activeInputEpisode;
+}
+
+function updateStructureMenu(state, selectionChanged = false) {
+  if (!structureMenu || (activeWriterEpoch === undefined)) return;
+  const sameSlot = menuLastSlot === worldSlot;
+  if (!selectionChanged && sameSlot && menuLastRevision === state.revision) return;
+  const entries = state.structureState?.structures ?? [];
+  const chosen = sameSlot ? structureTarget.value : '';
+  if (!selectionChanged) structureTarget.replaceChildren(...entries.map(({ id, name }) =>
+    new Option(name ?? defaultStoredStructureName(id), id)));
+  const selected = entries.find(({ id }) => id === chosen) ?? entries.at(-1);
+  if (selected) structureTarget.value = selected.id;
+  structureObjects.hidden = !selected;
+  menuLastSlot = worldSlot;
+  menuLastRevision = state.revision;
+  structureMenu.setTarget(selected ? { worldId: worldSlot, sessionEpoch: activeWriterEpoch, worldRevision: state.revision,
+    structureId: selected.id, name: selected.name ?? defaultStoredStructureName(selected.id) } : null);
+}
+
+structureTarget.addEventListener('change', () => { if (store) updateStructureMenu(store.state, true); });
+
+function sameStructureWorld(target, state) {
+  return target.worldId === worldSlot && target.sessionEpoch === activeWriterEpoch && target.worldRevision === state?.revision;
+}
+
+async function confirmMenuAction(action, signal) {
+  if (changing || !sameStructureWorld(action.target, store?.state)) return false;
+  if (action.kind !== 'delete') return true;
+  setChanging(true);
+  try { return await confirmStructureDeletion(action.target.name, signal); }
+  finally { if (running) setChanging(false); }
+}
+
+function playerBounds(player) {
+  return { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
+    max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
+}
+
+function prepareScaleAction(before, action) {
+  return storedStructures.planScale(before, {
+    expectedRevision: action.target.worldRevision, structureId: action.target.structureId,
+    factor: action.factor, playerBoundsMeters: playerBounds(scene.position()),
+  });
+}
+
+function preflightMenuScale(action, signal) {
+  const before = store?.state;
+  if (signal.aborted || changing || !sameStructureWorld(action.target, before)) {
+    return { ok: false, message: '场景已变化，请重新选择结构。' };
+  }
+  const plan = prepareScaleAction(before, action);
+  return plan.ok ? { ok: true } : { ok: false, message: plan.message };
+}
+
+async function applyMenuAction(action) {
+  const before = store?.state;
+  if (changing || !sameStructureWorld(action.target, before)) return { ok: false, message: '场景已变化，请重新选择结构。' };
+  setChanging(true);
+  try {
+    const { structureId, worldRevision: expectedRevision } = action.target;
+    let plan;
+    if (action.kind === 'rename') plan = storedStructures.planRename(before, { expectedRevision, structureId, name: action.name });
+    else if (action.kind === 'scale') plan = prepareScaleAction(before, action);
+    else plan = structureEditService.prepare(before, { expectedRevision, selection: { kind: 'exact', id: structureId }, kind: 'delete' });
+    if (!plan.ok) return { ok: false, message: plan.message };
+    const committed = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), origin: 'menu',
+      fingerprint: JSON.stringify(action) });
+    if (!committed) return { ok: false, message: '未完成结构编辑。' };
+    const feedback = action.kind === 'rename' ? '已改名为「' + action.name + '」。'
+      : action.kind === 'scale' ? '已缩放' + action.target.name + '。' : '已删除' + action.target.name + '。';
+    message('mimi', feedback);
+    return { ok: true, message: feedback };
+  } finally { if (running) setChanging(false); }
+}
+
+function updateReferenceImageControls() {
+  const attached = Boolean(referenceImages.read().length);
+  field.required = !attached;
+  localRouteOption.disabled = attached;
+  if (attached && commandRoute.value === 'local') {
+    commandRoute.value = 'codex';
+    commandRoute.dispatchEvent(new Event('change'));
+  }
+  controls();
 }
 
 function outcome(command, state, receipt) {
@@ -250,9 +396,11 @@ async function enterSelectedLevel() {
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
+      activeWriterEpoch = prepared.head.writerEpoch;
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
         : '你可以说“造一间小屋”，再沿小路走进去。');
+      referenceImages?.switchSlot?.(worldSlot);
       latestFrame = preparedFrame;
       lastReceipt = null;
       drag = undefined;
@@ -262,6 +410,7 @@ async function enterSelectedLevel() {
     published = true;
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
+    companionHost?.publish();
     checkpointStatus.textContent = '';
     refresh();
     await refreshCheckpoints();
@@ -289,12 +438,18 @@ function cancelModelPlanning() {
   activePlanning.abort();
 }
 
-function confirmStructureDeletion(label) {
+function confirmStructureDeletion(label, signal) {
+  if (signal?.aborted) return Promise.resolve(false);
   structureDeleteName.textContent = label;
   structureDelete.returnValue = 'cancel';
   structureDelete.showModal();
   return new Promise(resolve => {
-    structureDelete.addEventListener('close', () => resolve(structureDelete.returnValue === 'delete'), { once: true });
+    const cancel = () => { if (structureDelete.open) structureDelete.close('cancel'); };
+    signal?.addEventListener('abort', cancel, { once: true });
+    structureDelete.addEventListener('close', () => {
+      signal?.removeEventListener('abort', cancel);
+      resolve(!signal?.aborted && structureDelete.returnValue === 'delete');
+    }, { once: true });
   });
 }
 
@@ -426,15 +581,24 @@ function setChanging(value) {
   controls();
 }
 
-async function submit(text, origin) {
-  if (changing || !store || !text.trim()) return;
+async function submit(text, origin, companionRequest) {
+  if (companionRequest?.signal.aborted) return commandReceipt('cancelled', '已取消规划。');
+  if (changing || !store || (origin === 'text' && referenceImages?.blocked)) {
+    return commandReceipt('rejected', '当前游戏正在处理操作，请稍后重试。');
+  }
   const input = text.trim();
-  message('player', input);
-  let command, structure, edit, editContext, requestId, planning;
-  if (origin === 'text' && commandRoute.value === 'codex') {
+  const references = origin === 'text' ? referenceImages?.read() : undefined;
+  const imageInput = references?.length ? { mode: referenceImages.modeFor?.(input) ?? 'analyze', references } : undefined;
+  if (!input && !imageInput) return commandReceipt('rejected', '请输入指令。');
+  message('player', input || '分析参考图');
+  let command, structure, edit, editContext, planning;
+  const remoteSignal = companionRequest?.signal;
+  let requestId = companionRequest?.requestId;
+  if (origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput))) {
     const cancellation = new AbortController();
+    const signal = remoteSignal ? AbortSignal.any([cancellation.signal, remoteSignal]) : cancellation.signal;
     activePlanning = cancellation;
-    requestId = crypto.randomUUID();
+    requestId ??= crypto.randomUUID();
     modelStatusVersion++;
     modelStatus.hidden = false;
     modelStatus.textContent = '正在等待真实模型';
@@ -444,21 +608,22 @@ async function submit(text, origin) {
     try {
       if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       const planner = await planningService();
-      if (!running) return;
+      if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
-          : storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
+          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, signal,
       });
-      if (!running || cancellation.signal.aborted) return;
+      if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
         modelStatus.textContent = '真实模型未完成规划';
         message('error', plan.message);
-        return;
+        return commandReceipt('rejected', plan.message);
       }
       modelStatus.textContent = 'Codex · ' + plan.route.model;
+      if (imageInput) referenceImages.markSubmitted();
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
-        return;
+        return commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message);
       }
       if (plan.result.kind === 'structure') structure = plan.result;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
@@ -466,15 +631,16 @@ async function submit(text, origin) {
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
-      if (!running || cancellation.signal.aborted) return;
+      if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       modelStatus.textContent = '真实模型连接失败';
-      message('error', '未能连接真实模型，请检查 MIMI Codex 配置后重试。');
-      return;
+      const failure = '未能连接真实模型，请检查 MIMI Codex 配置后重试。';
+      message('error', failure);
+      return commandReceipt('rejected', failure);
     } finally {
       activePlanning = undefined;
       modelCancel.hidden = true;
       if (running) {
-        if (cancellation.signal.aborted) {
+        if (signal.aborted) {
           modelStatus.textContent = '已取消规划';
           message('mimi', '已取消规划。');
         }
@@ -485,60 +651,65 @@ async function submit(text, origin) {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
   if (!command && !structure && !edit) {
-    message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
-    return;
+    const failure = '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。';
+    message('error', failure);
+    return commandReceipt('rejected', failure);
   }
   setChanging(true);
   let construction;
+  const cancelRemoteConstruction = () => { if (activeConstruction === construction) cancelConstruction('伙伴取消建造。'); };
+  remoteSignal?.addEventListener('abort', cancelRemoteConstruction, { once: true });
   try {
     const before = store.state;
     const checkpointUndo = command?.type === 'undo'
       ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
-    if (!running) return;
+    if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     const player = scene.position();
     const anchor = scene.buildAnchor();
-    const playerBoundsMeters = { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
-      max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
+    const playerBoundsMeters = playerBounds(player);
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (edit && !selectedEdit) {
-      message('error', '无法在发令时的场景找到对象或位置。请重新选择。');
-      return;
+      const failure = '无法在发令时的场景找到对象或位置。请重新选择。';
+      message('error', failure);
+      return commandReceipt('rejected', failure);
     }
-    if (selectedEdit?.request.kind === 'delete' && !(await confirmStructureDeletion(selectedEdit.label))) {
+    if (selectedEdit?.request.kind === 'delete' && !(await confirmStructureDeletion(selectedEdit.label, remoteSignal))) {
       if (running) message('mimi', '已取消删除。');
-      return;
+      return commandReceipt('cancelled', '已取消删除。');
     }
-    if (!running) return;
+    if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
     let plan;
     if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
     else plan = checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
-    if (!running) return;
+    if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
       message('mimi', '已取消建造。');
-      return;
+      return commandReceipt('cancelled', '已取消建造。');
     }
     if (!plan.ok) {
       message('error', plan.message);
-      return;
+      return commandReceipt('rejected', plan.message);
     }
     if (construction) {
       if (!plan.preview || !plan.preview.anchorMeters.every((value, axis) => value === construction.anchorMeters[axis])) {
         throw new Error('结构的施工预览与提交方案不一致。');
       }
       const coarseTick = await construction.firstDraw;
-      if (!running) return;
+      if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消建造。');
       if (construction.error) throw construction.error;
       let preparation;
       if (coarseTick !== null && construction.handle.phase !== 'cancelled') {
         let lease = construction.lease;
         if (fullCaptureHost) {
           const parts = await bindPrairieConstructionParts(requestId, plan.preview.modules, fullCaptureHost.describeBindings);
-          if (!running || activeConstruction !== construction || construction.handle.phase === 'cancelled') return;
+          if (!running || remoteSignal?.aborted || activeConstruction !== construction || construction.handle.phase === 'cancelled') {
+            return commandReceipt('cancelled', '已取消建造。');
+          }
           lease = openPrairieConstructionCapture(moduleRuntime, scene).open(construction.handle, construction.anchorMeters);
           construction.nativeLease = lease;
           construction.nativeParts = parts;
@@ -551,11 +722,11 @@ async function submit(text, origin) {
         preparation = { readyAfterTick: coarseTick + coarseDisplayTicks, moduleIds: plan.preview.modules.map(module => module.moduleId) };
       }
       const allowed = await moduleRuntime.constructionClock.waitForAdmission(construction.handle, preparation);
-      if (!running) return;
+      if (!running) return commandReceipt('unknown', '游戏已关闭，请查原请求状态。');
       if (construction.error) throw construction.error;
       if (!allowed) {
         message('mimi', '已取消建造。');
-        return;
+        return commandReceipt('cancelled', '已取消建造。');
       }
       constructionSkip.disabled = true;
       constructionCancel.disabled = true;
@@ -575,12 +746,22 @@ async function submit(text, origin) {
         : structure ? '结构已经建好。'
         : outcome(command, committed.state, committed.receipt);
       message('mimi', feedback);
-      field.value = '';
-      canvas.focus();
+      if (origin !== 'companion') {
+        field.value = '';
+        canvas.focus();
+      }
+      return commandReceipt('committed', feedback, committed.receipt.structureId ?? committed.receipt.houseId, committed.state.revision);
     }
+    if (companionRequest) {
+      const durable = await lookupCompanionCommit(requestId);
+      if (durable) return durable;
+    }
+    return commandReceipt('rejected', '操作未能完成。');
   } catch (error) {
     if (running) message('error', error.message);
+    return commandReceipt('rejected', error.message);
   } finally {
+    remoteSignal?.removeEventListener('abort', cancelRemoteConstruction);
     try {
       if (construction?.paint) await construction.paint;
       if (closeConstruction(construction) && running && scene) {
@@ -613,6 +794,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     });
     latestFrame = await scene.renderCommitted();
     refresh();
+    companionHost?.publish();
     return committed;
   } catch (error) {
     const authoritative = store.state;
@@ -1224,6 +1406,8 @@ function animate(timestamp) {
 
 window.addEventListener('pagehide', () => {
   running = false;
+  companionHost?.close();
+  unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
   resetEpisodeDownload();
@@ -1252,6 +1436,7 @@ try {
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       capturePrairieEditContext: captureEditContext,
+      defaultStoredStructureName: nameStructure,
       bindPrairiePlayerCamera: bindPlayerCamera,
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
@@ -1259,7 +1444,7 @@ try {
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
-      { ChunkPatchService }] = await Promise.all([
+      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1271,6 +1456,9 @@ try {
       import('./src/contracts/services/render.js'),
       import('./src/contracts/services/levels.js'),
       import('./src/contracts/services/chunk-patch.js'),
+      import('./src/contracts/services/reference-images.js'),
+      import('./src/contracts/services/structure-menu.js'),
+      import('./src/contracts/services/companion.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1310,7 +1498,17 @@ try {
     bindPrairiePlayerCamera = bindPlayerCamera;
     storedStructures = moduleRuntime.read(StoredStructureService);
     structureEditService = moduleRuntime.read(StructureEditService);
+    companionService = moduleRuntime.read(CompanionService);
     capturePrairieEditContext = captureEditContext;
+    defaultStoredStructureName = nameStructure;
+    structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {
+      confirm: confirmMenuAction, apply: applyMenuAction,
+      ...(storedStructures.planScale && { scalePreflight: preflightMenuScale }),
+    });
+    referenceImages = moduleRuntime.read(ReferenceImagesService);
+    unsubscribeReferenceImages = referenceImages.subscribe(updateReferenceImageControls);
+    referenceImages.switchSlot?.(worldSlot);
+    updateReferenceImageControls();
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
@@ -1357,6 +1555,7 @@ try {
   latestFrame = await scene.renderCommitted();
   if (createLevelHost && playerCamera?.resetForScene) {
     const head = await storeService.head(worldSlot);
+    activeWriterEpoch = head.writerEpoch;
     levelHost = createLevelHost(levelService, storeService, storedStructures, options, head, chunkPatchServiceId);
     if (levelHost) {
       levelChoice.replaceChildren(...levelHost.choices.map(({ key, label }) => new Option(label, key)));
@@ -1370,6 +1569,7 @@ try {
     : '你可以说“造一间小屋”，再沿小路走进去。');
   canvas.focus();
   requestAnimationFrame(animate);
+  openCompanionHost();
 } catch (error) {
   try { scene?.close(); }
   catch (cleanupError) { console.error('清理未打开的草原场景失败', cleanupError); }
