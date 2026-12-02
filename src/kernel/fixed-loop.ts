@@ -1,6 +1,6 @@
-import type { FixedUpdate } from '../contracts/index.ts';
+import type { FixedUpdate } from '../contracts/app.ts';
 
-export function createFixedLoop(tickRateHz: number, update: FixedUpdate) {
+export function createFixedCounter(tickRateHz: number, update: (simTick: number, deltaSeconds: number) => void) {
   if (!Number.isSafeInteger(tickRateHz) || tickRateHz <= 0) {
     throw new RangeError('tickRateHz must be a positive safe integer');
   }
@@ -21,7 +21,7 @@ export function createFixedLoop(tickRateHz: number, update: FixedUpdate) {
     try {
       while (simTick < targetTick) {
         const nextTick = simTick + 1;
-        update({ simTick: nextTick, deltaSeconds });
+        update(nextTick, deltaSeconds);
         simTick = nextTick;
       }
     } catch (error) {
@@ -39,4 +39,9 @@ export function createFixedLoop(tickRateHz: number, update: FixedUpdate) {
     step() { stepTo(simTick + 1); },
     stepTo,
   };
+}
+
+/** The legacy replay helper gives callbacks a retainable step snapshot. */
+export function createFixedLoop(tickRateHz: number, update: FixedUpdate) {
+  return createFixedCounter(tickRateHz, (simTick, deltaSeconds) => update({ simTick, deltaSeconds }));
 }

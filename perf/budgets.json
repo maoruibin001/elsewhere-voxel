@@ -10,6 +10,18 @@
       "metrics": {
         "stepMs": { "minSamples": 240, "max": 6 }
       }
+    },
+    "H-local-edit": {
+      "metrics": {
+        "editMs": { "minSamples": 200, "p50Max": 150, "p95Max": 350 },
+        "feedbackMs": { "minSamples": 200, "p95Max": 100 },
+        "correctness": { "minSamples": 200, "meanMin": 0.95 }
+      }
+    },
+    "I-rgb-capture": {
+      "metrics": {
+        "captureMs": { "minSamples": 60, "p95Max": 33 }
+      }
     }
   }
 }
