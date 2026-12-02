@@ -450,15 +450,19 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
   }
 
+  let captureConstruction = false;
   const captureScene = {
     renderer, world, camera, source, canvas,
     prepare() {
-      if (pending || renderError) throw new Error('草原场景尚未准备好采集。');
+      if (renderError || (pending && !captureConstruction)) throw new Error('草原场景尚未准备好采集。');
       updateCamera();
       propagateTransforms(world).unwrap();
     },
   };
-  const capture = createCaptureSource?.(captureScene);
+  const capture = createCaptureSource?.({ ...captureScene, prepare() {
+    if (pending) throw new Error('草原场景尚未准备好采集。');
+    captureScene.prepare();
+  } });
   const fullCapture = attachmentCapture?.bind(captureScene);
 
   return {
@@ -471,6 +475,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     },
     capture,
     fullCapture,
+    setConstructionCapture(value) { captureConstruction = value; },
     surfaceBindings: fullCapture ? () => {
       surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);
       return surfaceSnapshot;

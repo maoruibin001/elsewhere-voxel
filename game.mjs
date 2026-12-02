@@ -73,6 +73,8 @@ let lggCompiler;
 let presenter;
 let previewRenderer;
 let activeConstruction;
+let openPrairieConstructionCapture;
+let bindPrairieConstructionParts;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
@@ -172,7 +174,7 @@ function controls() {
   levelControls.hidden = !levelHost;
   levelChoice.disabled = !scene || changing || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
-  fullCaptureStart.disabled = !scene?.fullCapture || changing || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
@@ -294,7 +296,7 @@ function openConstruction(plan, anchor, requestId) {
     const firstDraw = new Promise(resolve => { confirmCoarse = resolve; });
     const recording = activeInputEpisode;
     noteEpisodeConstruction(recording, recorder => recorder.open(requestId, anchorMeters, handle, firstTick));
-    const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse, recording,
+    const construction = { handle, lease, requestId, anchorMeters, firstDraw, confirmCoarse, recording,
       dirty: true, drawnPhase: undefined, paint: undefined, error: undefined, outcome: undefined };
     constructionControls.hidden = false;
     constructionSkip.disabled = false;
@@ -310,6 +312,7 @@ function openConstruction(plan, anchor, requestId) {
 
 function closeConstruction(construction, outcome = construction?.outcome ?? { kind: 'failed', reason: '施工未提交。' }) {
   if (!construction || activeConstruction !== construction) return false;
+  endConstructionCapture(construction);
   activeConstruction = undefined;
   constructionControls.hidden = true;
   construction.confirmCoarse(null);
@@ -317,6 +320,20 @@ function closeConstruction(construction, outcome = construction?.outcome ?? { ki
   try { construction.lease.close(); }
   finally { presenter.close(construction.handle); }
   return true;
+}
+
+function constructionForCapture() {
+  const current = activeConstruction;
+  return current?.nativeActive && current.handle.phase === 'building' ? current : undefined;
+}
+
+function endConstructionCapture(construction) {
+  if (!construction.nativeLease) return;
+  scene.setConstructionCapture(false);
+  construction.nativeActive = false;
+  if (construction.captureInProgress) stopCapture('施工阶段结束，当前八通道采集已停止。');
+  construction.nativeLease.close();
+  construction.nativeLease = undefined;
 }
 
 function drawConstruction() {
@@ -328,8 +345,17 @@ function drawConstruction() {
     construction.handle.requestCancel();
   }
   try {
-    if (construction.lease.sync()) construction.dirty = true;
     const { phase } = construction.handle;
+    if (phase === 'building' && construction.nativeLease && !construction.nativeActive) {
+      construction.lease.close();
+      construction.nativeActive = true;
+      construction.dirty = true;
+      scene.setConstructionCapture(true);
+      controls();
+    }
+    if (construction.captureInProgress) return;
+    const lease = construction.nativeLease && construction.nativeActive ? construction.nativeLease : construction.lease;
+    if (lease.sync()) construction.dirty = true;
     if (phase === 'cancelled') construction.confirmCoarse(null);
     if (!construction.dirty) return;
     construction.dirty = false;
@@ -483,9 +509,16 @@ async function submit(text, origin) {
       if (construction.error) throw construction.error;
       let preparation;
       if (coarseTick !== null && construction.handle.phase !== 'cancelled') {
-        for (const { moduleId, occupiedLocalCells } of plan.preview.modules) {
-          construction.lease.setModuleBoxes(moduleId, occupiedLocalCells);
+        let lease = construction.lease;
+        if (fullCaptureHost) {
+          const parts = await bindPrairieConstructionParts(requestId, plan.preview.modules, fullCaptureHost.describeBindings);
+          if (!running || activeConstruction !== construction || construction.handle.phase === 'cancelled') return;
+          lease = openPrairieConstructionCapture(moduleRuntime, scene).open(construction.handle, construction.anchorMeters);
+          construction.nativeLease = lease;
+          construction.nativeParts = parts;
+          construction.captureGeometry = plan.preview.modules;
         }
+        for (const { moduleId, occupiedLocalCells } of plan.preview.modules) lease.setModuleBoxes(moduleId, occupiedLocalCells);
         noteEpisodeConstruction(construction.recording, recorder => recorder.setGeometry({
           availableTick: moduleRuntime.simTick + 1, modules: plan.preview.modules,
         }));
@@ -500,6 +533,7 @@ async function submit(text, origin) {
       }
       constructionSkip.disabled = true;
       constructionCancel.disabled = true;
+      endConstructionCapture(construction);
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
@@ -771,8 +805,10 @@ async function releaseRawEpisode() {
 
 fullCaptureStart.addEventListener('click', async () => {
   if (fullCaptureStart.disabled || !scene?.fullCapture) return;
+  const construction = constructionForCapture();
   const preparation = { cancelled: false, status: fullCaptureStatus };
   const trace = [];
+  if (construction) construction.captureInProgress = true;
   capturePreparation = preparation;
   captureTrace = trace;
   fullCaptureStatus.textContent = '正在准备 WebGPU 八通道读回。';
@@ -783,27 +819,48 @@ fullCaptureStart.addEventListener('click', async () => {
     candidateId: captureCandidate, episodeId: crypto.randomUUID(),
     worldRevision: window.elsewhereObservation.revision, width: canvas.width, height: canvas.height,
   };
+  function syncConstruction(frame) {
+    if (!construction) return undefined;
+    if (constructionForCapture() !== construction || construction.handle.tick !== frame.simTick) {
+      throw new Error('八通道绘制与施工生长的模拟步不一致。');
+    }
+    construction.nativeLease.sync();
+    return { phase: construction.handle.phase, progress: construction.handle.modules.map(module => module.progress) };
+  }
   try {
     await releaseRawEpisode();
+    await construction?.paint;
     if (!running || preparation.cancelled) return;
-    const { idMap, entries } = surfaceBindings();
-    const prepared = await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
+    const base = surfaceBindings();
+    const idMap = construction?.nativeParts.combine(base) ?? base.idMap;
+    const setupFrame = { ...plan, frameId: 0, simTick: moduleRuntime.simTick };
+    syncConstruction(setupFrame);
+    const prepared = await fullCapture.warmup(setupFrame);
     if (!running || preparation.cancelled) return;
     const preRollFrame = { ...plan, frameId: 0, simTick: moduleRuntime.simTick };
     const snapshot = store.state;
+    const constructionAtPreRoll = syncConstruction(preRollFrame);
     const preRoll = await fullCapture.warmup(preRollFrame, { historyVersion: (prepared.historyVersion + 1) >>> 0 });
     if (!running || preparation.cancelled) return;
     trace.push({ event: 'raw-pre-roll', frame: preRollFrame, preRoll, snapshot });
+    if (construction) trace.push({ event: 'raw-construction-pre-roll', simTick: preRollFrame.simTick,
+      requestId: construction.requestId, anchorMeters: construction.anchorMeters, bounds: construction.handle.bounds,
+      planId: construction.handle.planId,
+      modules: construction.handle.modules.map(({ moduleId, bounds }) => ({ moduleId, bounds })),
+      geometry: construction.captureGeometry, ...constructionAtPreRoll });
     const session = await openRawEpisode({
       ...plan, idMap, frameCount: fullCaptureFrameCount, liveBurst: true, startTick: () => moduleRuntime.simTick,
       onProgress(progress) {
         trace.push({ event: 'raw-' + progress.stage, ...progress, atMs: performance.now() });
       },
       sample(frame) {
-        if (changing || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
+        if ((changing && !construction) || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
           throw new Error('八通道绘制与请求的模拟步或世界版本不一致。');
         }
         const { simTick, frameId } = frame;
+        const progress = syncConstruction(frame);
+        const entries = construction ? construction.nativeParts.read(base.entries, construction.nativeLease.bindings()) : base.entries;
+        if (construction) trace.push({ event: 'raw-construction-frame', frameId, simTick, ...progress });
         trace.push({ event: 'raw-request', simTick, frameId, atMs: performance.now() });
         return fullCapture.sample(frame).then(raw => {
           const { frameId, deviceGeneration, graphGeneration } = raw.receipt;
@@ -834,6 +891,7 @@ fullCaptureStart.addEventListener('click', async () => {
   } catch (error) {
     if (!preparation.cancelled) fullCaptureStatus.textContent = error.message;
   } finally {
+    if (construction) construction.captureInProgress = false;
     capturePreparation = undefined;
     activeCapture = undefined;
     if (running) controls();
@@ -1166,6 +1224,7 @@ try {
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       bindPrairiePlayerCamera: bindPlayerCamera,
+      openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
@@ -1241,6 +1300,8 @@ try {
       fullCaptureControls.hidden = false;
       capturePanel.open = true;
       fullCaptureHost = { createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings };
+      openPrairieConstructionCapture = openConstructionCapture;
+      bindPrairieConstructionParts = bindConstructionParts;
       openRawEpisode = openBrowserRawEpisode;
     }
     encodeInputEpisode = encodePlayerInputEpisode;

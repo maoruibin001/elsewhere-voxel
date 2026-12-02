@@ -1,5 +1,8 @@
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { PresenterService, type ConstructionHandle } from './src/contracts/services/presenter.ts';
+import type { ConstructionCaptureBinding } from './src/contracts/services/render.ts';
+import type { Aabb } from './src/contracts/world.ts';
+import type { describeStableSurfaceBindings, RawEntityBinding } from './src/capture/raw-episode.ts';
 
 interface ConstructionPreparation {
   readonly readyAfterTick: number;
@@ -47,4 +50,62 @@ export function createPrairieConstructionClock() {
   }
 
   return { module, waitForAdmission };
+}
+
+interface ConstructionBoxes {
+  readonly moduleId: string;
+  readonly occupiedLocalCells: readonly Aabb[];
+}
+
+export async function bindPrairieConstructionParts(requestId: string, modules: readonly ConstructionBoxes[],
+  describe: typeof describeStableSurfaceBindings) {
+  const text = new TextEncoder();
+  async function digest(value: string): Promise<string> {
+    const hash = await crypto.subtle.digest('SHA-256', text.encode(JSON.stringify(value)));
+    return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+  const instance = `prairie/construction/request-${await digest(requestId)}`;
+  const moduleDigests = await Promise.all(modules.map(({ moduleId }) => digest(moduleId)));
+  type Name = Parameters<typeof describeStableSurfaceBindings>[0][number];
+  const names: Name[] = [];
+  const boxes = new Map<string, readonly number[]>();
+  for (const [index, { moduleId, occupiedLocalCells }] of modules.entries()) {
+    if (boxes.has(moduleId)) throw new Error('Construction capture contains duplicate module IDs');
+    const prefix = `${instance}/module-${moduleDigests[index]}`;
+    boxes.set(moduleId, occupiedLocalCells.map((_, boxIndex) => {
+      const entityKey = names.length;
+      names.push({ entityKey, instance, part: `${prefix}/box-${boxIndex}`, semantic: 'structure/construction' });
+      return entityKey;
+    }));
+  }
+  const { idMap, entries } = describe(names);
+  return {
+    combine(base: ReturnType<typeof describeStableSurfaceBindings>) {
+      const merged = { instance: { ...base.idMap.instance }, part: { ...base.idMap.part }, semantic: { ...base.idMap.semantic } };
+      for (const kind of ['instance', 'part', 'semantic'] as const) {
+        for (const [id, name] of Object.entries(idMap[kind])) {
+          const previous = merged[kind][Number(id)];
+          if (previous !== undefined && previous !== name) throw new Error('Construction capture surface ID collides with the world');
+          merged[kind][Number(id)] = name;
+        }
+      }
+      return merged;
+    },
+    read(base: readonly RawEntityBinding[], visible: readonly ConstructionCaptureBinding[]): readonly RawEntityBinding[] {
+      const handles = new Set(base.map(binding => binding.entityKey));
+      const parts = new Set<number>();
+      const joined = [...base];
+      for (const { visualEntity, moduleId, boxIndex } of visible) {
+        const index = boxes.get(moduleId)?.[boxIndex];
+        if (!Number.isInteger(visualEntity) || visualEntity < 0 || visualEntity > 0xffffffff ||
+            handles.has(visualEntity) || !Number.isSafeInteger(boxIndex) || boxIndex < 0 || index === undefined || parts.has(index)) {
+          throw new Error('Construction capture returned an unknown or duplicate visible part');
+        }
+        handles.add(visualEntity);
+        parts.add(index);
+        joined.push({ entityKey: visualEntity, ids: entries[index].ids });
+      }
+      return joined;
+    },
+  };
 }

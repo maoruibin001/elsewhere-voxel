@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, type Page } from 'playwright';
 import type { CameraMetadata, FrameMetadata } from './src/contracts/capture.ts';
+import type { Aabb, Vec3 } from './src/contracts/world.ts';
 import type { PlayerInputLog } from './src/contracts/services/player-input.ts';
 import type { BrowserWorldState } from './src/contracts/services/world.ts';
 import { encodePlayerInputEpisode } from './src/kernel/index.ts';
@@ -20,13 +21,23 @@ type CapturePreRoll = {
   event: 'raw-pre-roll'; frame: FrameMetadata; snapshot: BrowserWorldState;
   preRoll: { camera: CameraMetadata; receipt: { frameId: number; deviceGeneration: number; graphGeneration: number }; historyVersion: number };
 };
-type CaptureTraceEntry = CaptureProgress | CapturePreRoll;
+export type ConstructionFrame = { phase: 'building'; progress: readonly number[]; simTick: number };
+export type ConstructionClip = {
+  readonly start: ConstructionFrame & { requestId: string; anchorMeters: Vec3; planId: string; bounds: Aabb;
+    modules: readonly { moduleId: string; bounds: Aabb }[];
+    geometry: readonly { moduleId: string; occupiedLocalCells: readonly Aabb[] }[] };
+  readonly frames: readonly ConstructionFrame[];
+};
+type CaptureTraceEntry = CaptureProgress | CapturePreRoll |
+  (ConstructionClip['start'] & { event: 'raw-construction-pre-roll' }) |
+  (ConstructionFrame & { event: 'raw-construction-frame'; frameId: number });
 type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureTraceEntry[]; elsewhereInputLog?: () => PlayerInputLog };
 
 const [stageArg, outArg, mode] = process.argv.slice(2);
-assert.ok(stageArg && outArg && (!mode || mode === '--with-overview'),
-  'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT [--with-overview]');
+assert.ok(stageArg && outArg && (!mode || mode === '--with-overview' || mode === '--with-construction'),
+  'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT [--with-overview | --with-construction]');
 const overview = mode === '--with-overview';
+const construction = mode === '--with-construction';
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -42,22 +53,33 @@ let page: Page | undefined;
 const pageErrors: string[] = [];
 try {
   const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
-  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  browser = await chromium.launch({ channel: 'chrome', headless: process.env.EW_ACCEPTANCE_HEADED !== '1' });
   page = await browser.newPage({ viewport: { width: 1320, height: 900 }, acceptDownloads: true });
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.goto('http://127.0.0.1:' + Number(port), { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  const origin = 'http://127.0.0.1:' + Number(port);
+  let fixtureRequests = 0;
+  if (construction) await page.route(origin + '/api/model-plan', async route => {
+    fixtureRequests++;
+    const { requestId } = route.request().postDataJSON();
+    const bounds = { min: [-8, 0, 0], max: [8, 8, 2] };
+    const structure = { plan: { planId: 'captured-wall', bounds, modules: [{ moduleId: 'wall', bounds, dependsOn: [] }] },
+      modules: [{ moduleId: 'wall', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } }] };
+    await route.fulfill({ json: { ok: true, requestId, route: { kind: 'codex', provider: 'openai', model: 'local-acceptance-fixture',
+      threadId: 'fixture-thread', turnId: 'fixture-turn' }, result: { kind: 'structure', ...structure },
+      rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure }) } });
+  });
+  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await page.getByText('RGB 与相机试采集', { exact: true }).click({ timeout: 25_000 });
   await page.getByRole('link', { name: '打开八通道采集档', exact: true }).click();
   await page.waitForURL(url => url.searchParams.get('capture') === 'channels');
   const start = page.getByRole('button', { name: '采集 8 帧', exact: true });
   await start.waitFor({ state: 'visible', timeout: 25_000 });
 
-  // The authored doorway supplies two real draw parts in the same moving sample.
-  // This local fixture exercises capture only and does not make a model request.
-  await page.getByLabel('指令处理').selectOption('local');
-  await page.getByLabel('世界指令', { exact: true }).fill('造一间小屋');
+  const revision = construction ? 0 : 1;
+  if (!construction) await page.getByLabel('指令处理').selectOption('local');
+  await page.getByLabel('世界指令', { exact: true }).fill(construction ? '在前方施工一面石墙' : '造一间小屋');
   await page.getByRole('button', { name: '发送', exact: true }).click();
-  await page.getByText('已保存 · 版本 1', { exact: true }).waitFor({ timeout: 25_000 });
+  await page.getByText(construction ? '正在逐段施工。' : '已保存 · 版本 1', { exact: true }).waitFor({ timeout: 25_000 });
   if (overview) {
     const canvas = page.locator('#world');
     await canvas.focus();
@@ -67,12 +89,12 @@ try {
     await page.mouse.wheel(0, -100);
   }
   await start.click();
-  await page.keyboard.down('KeyW');
+  if (!construction) await page.keyboard.down('KeyW');
   try {
-    await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#full-capture-start')?.disabled,
+    await page.waitForFunction(() => document.querySelector('#full-capture-status')?.textContent?.startsWith('已采集'),
       undefined, { timeout: 30_000 });
   } finally {
-    await page.keyboard.up('KeyW');
+    if (!construction) await page.keyboard.up('KeyW');
   }
   const feedback = await page.locator('#full-capture-status').textContent();
   assert.equal(feedback, '已采集 8 帧八通道原始记录。');
@@ -93,10 +115,16 @@ try {
   await page.getByRole('link', { name: '下载八通道原始记录', exact: true }).click();
   const rawPath = join(out, 'channels.tar');
   await (await download).saveAs(rawPath);
-  const { preRoll, input } = await page.evaluate(() => ({
+  const { preRoll, input, constructionRun, constructionFrames } = await page.evaluate(() => ({
     preRoll: (window as CaptureWindow).elsewhereCaptureTiming?.()
       .find((row): row is CapturePreRoll => 'event' in row && row.event === 'raw-pre-roll'),
     input: (window as CaptureWindow).elsewhereInputLog?.(),
+    constructionRun: (window as CaptureWindow).elsewhereCaptureTiming?.()
+      .find((row): row is ConstructionClip['start'] & { event: 'raw-construction-pre-roll' } =>
+        'event' in row && row.event === 'raw-construction-pre-roll'),
+    constructionFrames: (window as CaptureWindow).elsewhereCaptureTiming?.()
+      .filter((row): row is ConstructionFrame & { event: 'raw-construction-frame'; frameId: number } =>
+        'event' in row && row.event === 'raw-construction-frame'),
   }));
   assert.ok(preRoll);
   assert.ok(input);
@@ -105,8 +133,8 @@ try {
     assert.ok(input.samples.some(sample => sample.overviewWheel === 1));
     assert.ok(preRoll.preRoll.camera.cameraToWorld[13] > 27);
   }
-  assert.equal(preRoll.snapshot.revision, 1);
-  assert.equal(preRoll.snapshot.houses.length, 1);
+  assert.equal(preRoll.snapshot.revision, revision);
+  assert.equal(preRoll.snapshot.houses.length, revision);
   assert.equal(preRoll.preRoll.camera.simTick, preRoll.frame.simTick);
   assert.ok(preRoll.frame.simTick < ticks[0]);
   const endTick = ticks.at(-1)!;
@@ -114,12 +142,20 @@ try {
     { ...input, samples: input.samples.filter(row => row.simTick <= endTick) });
   await writeFile(join(out, 'pre-roll.json'), JSON.stringify(preRoll, null, 2) + '\n');
   await writeFile(join(out, 'clip-input.ewpi'), new Uint8Array(await clipInputs.arrayBuffer()));
+  if (construction) {
+    assert.ok(constructionRun && constructionFrames);
+    assert.equal(fixtureRequests, 1);
+    assert.equal(constructionRun.simTick, preRoll.frame.simTick);
+    assert.deepEqual(constructionFrames.map(frame => frame.simTick), ticks);
+    assert.ok(constructionFrames.at(-1)!.progress[0] > constructionRun.progress[0]);
+    await writeFile(join(out, 'construction-clip.json'), JSON.stringify({ start: constructionRun, frames: constructionFrames }, null, 2) + '\n');
+  }
   const sha256 = createHash('sha256');
   for await (const chunk of createReadStream(rawPath)) sha256.update(chunk);
   await writeFile(join(out, 'download.json'), JSON.stringify({
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(),
-    width: 1280, height: 720, fps: 30, frameCount: 8, worldRevision: 1,
-    viewMode: overview ? 'overview' : 'player',
+    width: 1280, height: 720, fps: 30, frameCount: 8, worldRevision: revision,
+    viewMode: overview ? 'overview' : 'player', planningFixtureRequests: fixtureRequests, realModelCalls: 0,
     file: 'channels.tar', byteLength: (await stat(rawPath)).size, sha256: sha256.digest('hex'),
   }, null, 2) + '\n');
 } finally {
