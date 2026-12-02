@@ -10,6 +10,9 @@ import { bootstrap } from './src/kernel/index.ts';
 
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
+export { encodePlayerInputEpisode } from './src/kernel/index.ts';
+
+export const gameSeed = 0;
 
 export function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {
   const sceneCapture: ModuleDef = {
@@ -25,5 +28,7 @@ export function startGameModules(source: SceneCaptureSource, record: (simTick: n
       });
     },
   };
-  return bootstrap([plannerModule, playerModule, storeModule, contentModule, captureModule, chatModule, sceneCapture]);
+  return bootstrap([plannerModule, playerModule, storeModule, contentModule, captureModule, chatModule, sceneCapture], {
+    seed: gameSeed,
+  });
 }

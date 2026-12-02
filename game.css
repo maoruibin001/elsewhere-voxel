@@ -34,6 +34,10 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #checkpoint-target, #recipe-target { border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; }
 #checkpoint-status:not(:empty), #recipe-status:not(:empty), #capture-status:not(:empty) { display: block; margin-top: 6px; }
 #capture-start { margin-top: 8px; padding: 5px 6px; }
+.input-episode-controls { border-top: 1px solid #45554b; margin-top: 9px; padding-top: 9px; }
+.input-episode-controls button { padding: 5px 6px; }
+#input-episode-status:not(:empty), #input-episode-download:not([hidden]) { display: block; margin-top: 6px; }
+#input-episode-download { color: #d1e299; }
 #command-form { display: flex; gap: 8px; min-width: 0; }
 input, button { font: inherit; border-radius: 7px; padding: 9px 11px; }
 input { min-width: 0; flex: 1; border: 1px solid #637861; background: #19251d; color: #eef3e5; }

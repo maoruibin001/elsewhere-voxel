@@ -114,11 +114,25 @@ try {
   }
   assert.notEqual(frameProof[0].sha256, frameProof.at(-1)!.sha256);
   assert.notDeepEqual(frameProof[0].camera.cameraToWorld, frameProof.at(-1)!.camera.cameraToWorld);
+
+  const episodeStatus = page.locator('#input-episode-status');
+  const cancel = page.getByRole('button', { name: '取消输入记录', exact: true });
+  await page.getByRole('button', { name: '记录 10 分钟输入', exact: true }).click();
+  const episodeDuringRecord = await episodeStatus.textContent();
+  assert.match(episodeDuringRecord ?? '', /正在记录 60 Hz/);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'world');
+  await cancel.click();
+  const episodeAfterCancel = await episodeStatus.textContent();
+  assert.equal(episodeAfterCancel, '输入记录已取消。');
+  assert.equal(await page.getByRole('link', { name: '下载键鼠输入日志', exact: true }).isVisible(), false);
+  await page.screenshot({ path: join(out, 'input-episode-cancelled.png') });
+
   assert.deepEqual(pageErrors, []);
   await writeFile(join(out, 'camera.jsonl'), rows.map(row => row.cameraLine.trim()).join('\n') + '\n');
   await writeFile(join(out, 'readback.json'), JSON.stringify({
     scope: 'normal root with movement, 30 real SDK RGB/camera pairs, nominal 30 fps sampled every two fixed ticks',
-    candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(), feedback, frameProof, pageErrors,
+    candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(), feedback, frameProof,
+    inputEpisodeControls: { episodeDuringRecord, episodeAfterCancel }, pageErrors,
   }, null, 2) + '\n');
   console.log(JSON.stringify({ out, candidate: candidate.gameSha, frames: rows.length, width: 1280, height: 720 }));
 } finally {

@@ -20,6 +20,10 @@ const recipeStatus = $('recipe-status');
 const capturePanel = $('capture-panel');
 const captureStart = $('capture-start');
 const captureStatus = $('capture-status');
+const episodeStart = $('input-episode-start');
+const episodeCancel = $('input-episode-cancel');
+const episodeStatus = $('input-episode-status');
+const episodeDownload = $('input-episode-download');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -47,8 +51,15 @@ let capturePreparation;
 let completedCapture;
 let captureTrace;
 let captureDrawTick;
+let storeService;
+let encodeInputEpisode;
+let simulationSeed;
+let activeInputEpisode;
+let savingInputEpisode = false;
+let episodeDownloadUrl;
 let lastFrameTime;
 let running = true;
+const worldSlot = 'prairie';
 
 function interpret(text) {
   const phrase = text.normalize('NFKC').replace(/[\s，。！？、,.!?]/gu, '');
@@ -112,6 +123,8 @@ function controls() {
   $('recipe-place').disabled = !recipe || !store || changing;
   capturePanel.hidden = !captureService;
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
+  episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
+  episodeCancel.hidden = !activeInputEpisode;
 }
 
 function outcome(command, state, receipt) {
@@ -421,6 +434,63 @@ captureStart.addEventListener('click', async () => {
   }
 });
 
+function resetEpisodeDownload() {
+  if (episodeDownloadUrl) URL.revokeObjectURL(episodeDownloadUrl);
+  episodeDownloadUrl = undefined;
+  episodeDownload.hidden = true;
+  episodeDownload.removeAttribute('href');
+}
+
+function cancelInputEpisode(reason) {
+  if (!activeInputEpisode) return;
+  activeInputEpisode = undefined;
+  playerInput.cancelEpisodeRecording();
+  episodeStatus.textContent = reason;
+  if (running) controls();
+}
+
+episodeStart.addEventListener('click', () => {
+  if (!playerInput || !scene || changing || activeInputEpisode || savingInputEpisode) return;
+  try {
+    const timing = playerInput.startEpisodeRecording();
+    activeInputEpisode = { ...timing, episodeId: crypto.randomUUID() };
+    resetEpisodeDownload();
+    episodeStatus.textContent = '正在记录 60 Hz 键鼠输入。';
+    controls();
+    canvas.focus();
+  } catch (error) {
+    episodeStatus.textContent = error.message;
+  }
+});
+episodeCancel.addEventListener('click', () => cancelInputEpisode('输入记录已取消。'));
+
+async function saveCompletedInputEpisode() {
+  const { episodeId, firstTick, endTick, tickRateHz } = activeInputEpisode;
+  activeInputEpisode = undefined;
+  savingInputEpisode = true;
+  episodeStatus.textContent = '正在保存键鼠输入日志。';
+  controls();
+  try {
+    const log = playerInput.finishEpisodeRecording();
+    const bytes = encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
+    await storeService.saveEpisode(worldSlot, episodeId, bytes);
+    const stored = await storeService.loadEpisode(worldSlot, episodeId);
+    if (!stored || stored.size !== bytes.size) throw new Error('输入日志存档读回不完整。');
+    if (!running) return;
+    episodeDownloadUrl = URL.createObjectURL(stored);
+    episodeDownload.href = episodeDownloadUrl;
+    episodeDownload.download = 'input-' + episodeId + '.ewpi';
+    episodeDownload.hidden = false;
+    episodeStatus.textContent = '已保存 36,000 个固定步输入。';
+  } catch (error) {
+    playerInput.cancelEpisodeRecording();
+    episodeStatus.textContent = error.message;
+  } finally {
+    savingInputEpisode = false;
+    if (running) controls();
+  }
+}
+
 commandRoute.addEventListener('change', async () => {
   const version = ++modelStatusVersion;
   modelStatus.hidden = commandRoute.value !== 'codex';
@@ -496,6 +566,7 @@ function resetInput() {
   drag = undefined;
   lastFrameTime = undefined;
   stopCapture('游戏离开前台，当前试采样已停止。');
+  cancelInputEpisode('游戏离开前台，输入记录已停止。');
 }
 
 window.addEventListener('blur', resetInput);
@@ -528,6 +599,10 @@ function animate(timestamp) {
       captureTrace.push({ event: 'raf', simTick: moduleRuntime.simTick, timestamp, atMs: performance.now(),
         steps: frame?.steps ?? 0, droppedSteps: frame?.droppedSteps ?? 0 });
     }
+    if (activeInputEpisode) {
+      if (frame?.droppedSteps) cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
+      else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
+    }
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();
       refresh();
@@ -542,6 +617,7 @@ function animate(timestamp) {
 window.addEventListener('pagehide', () => {
   running = false;
   resetInput();
+  resetEpisodeDownload();
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -551,7 +627,7 @@ window.addEventListener('pageshow', event => {
 });
 
 try {
-  const options = { slot: 'prairie', initialState: initialWorldState(), validateState: validateWorldState };
+  const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
   const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
   if (manifest.status === 404) {
     store = await openWorldStore(options);
@@ -559,7 +635,7 @@ try {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
-    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession },
+    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
@@ -586,12 +662,15 @@ try {
         captureDrawTick = undefined;
       }
     });
-    store = await moduleRuntime.read(StoreService).openWorld(options);
+    storeService = moduleRuntime.read(StoreService);
+    store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
     captureService = moduleRuntime.read(CaptureService);
     createCaptureSource = createForgeaxSceneCaptureSource;
     createCaptureSession = createRgbCameraSession;
+    encodeInputEpisode = encodePlayerInputEpisode;
+    simulationSeed = gameSeed;
     canvas.width = 1280;
     canvas.height = 720;
     canvas.classList.add('capture-frame-size');
