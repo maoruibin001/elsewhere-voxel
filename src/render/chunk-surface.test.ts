@@ -262,4 +262,6 @@ test('dirty bounds rebuild only the center and touching valid face neighbours wi
   const border: ChunkDiff = { ...corner, key: '-1024,0,0', bounds: { min: [0, 1, 1], max: [1, 2, 2] } };
   assert.deepEqual(dirtyChunkSurfaceKeys([corner, interior, border]),
     ['-1,0,0', '-1024,0,0', '0,-1,0', '0,0,0', '0,0,1']);
+  assert.deepEqual(dirtyChunkSurfaceKeys(['-1024,0,0']),
+    ['-1023,0,0', '-1024,-1,0', '-1024,0,-1', '-1024,0,0', '-1024,0,1', '-1024,1,0']);
 });

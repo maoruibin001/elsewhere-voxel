@@ -90,16 +90,18 @@ export function readChunkSurfaceInput(snapshot: ChunkPatchSnapshot, key: ChunkKe
   };
 }
 
-/** Rebuild changed chunks and the face neighbours whose common planes touch a diff. */
-export function dirtyChunkSurfaceKeys(diffs: readonly Pick<ChunkDiff, 'key' | 'bounds'>[]): readonly ChunkKey[] {
+/** Given only a changed key, invalidate all its faces. Known diff bounds narrow that set. */
+export function dirtyChunkSurfaceKeys(changes: readonly (ChunkKey | Pick<ChunkDiff, 'key' | 'bounds'>)[]): readonly ChunkKey[] {
   const dirty = new Set<ChunkKey>();
-  for (const { key, bounds } of diffs) {
+  for (const change of changes) {
+    const key = typeof change === 'string' ? change : change.key;
+    const bounds = typeof change === 'string' ? undefined : change.bounds;
     const coordinates = chunkCoordinates(key);
     const adjacent = chunkNeighborKeys(coordinates);
     dirty.add(key);
     for (let axis = 0; axis < 3; axis++) {
-      if (bounds.min[axis] === 0 && isChunkCoordinate(coordinates[axis]! - 1)) dirty.add(adjacent[axis * 2]!);
-      if (bounds.max[axis] === chunkEdge && isChunkCoordinate(coordinates[axis]! + 1)) dirty.add(adjacent[axis * 2 + 1]!);
+      if ((!bounds || bounds.min[axis] === 0) && isChunkCoordinate(coordinates[axis]! - 1)) dirty.add(adjacent[axis * 2]!);
+      if ((!bounds || bounds.max[axis] === chunkEdge) && isChunkCoordinate(coordinates[axis]! + 1)) dirty.add(adjacent[axis * 2 + 1]!);
     }
   }
   return [...dirty].sort();
