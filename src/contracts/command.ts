@@ -20,20 +20,24 @@ export interface LggModule {
   readonly description: JsonObject;
 }
 
-export type Intent =
-  | { readonly type: 'setCells'; readonly cells: readonly CellEdit[] }
-  | { readonly type: 'spawnFromPrototype'; readonly prototypeId: string; readonly params: JsonObject; readonly anchor: Anchor }
-  | { readonly type: 'spawnFromLgg'; readonly plan: LggPlan; readonly modules: readonly LggModule[] }
-  | { readonly type: 'editPart'; readonly target: Ref; readonly partId: PartId; readonly material?: MaterialId }
-  | { readonly type: 'changeBlueprint'; readonly target: Ref; readonly params: JsonObject; readonly preservePartIds?: readonly PartId[] }
-  | { readonly type: 'changePose'; readonly target: Ref; readonly pose: Partial<Pose> }
-  | { readonly type: 'removeEntity'; readonly target: Ref }
-  | { readonly type: 'setBody'; readonly target: Ref; readonly kind: BodyKind }
-  | { readonly type: 'setBehavior'; readonly target: Ref; readonly behavior: BehaviorSpec | null }
-  | { readonly type: 'setEnvironment'; readonly env: Partial<EnvironmentState>; readonly preview?: boolean }
-  | { readonly type: 'checkpoint'; readonly op: 'create' | 'restore'; readonly name: string }
-  | { readonly type: 'composite'; readonly steps: readonly Intent[] }
-  | { readonly type: 'undo'; readonly txId?: string };
+/** Closed wire fields remain stable. Modules augment the map from their own types.ts. */
+export interface IntentMap {
+  setCells: { readonly cells: readonly CellEdit[] };
+  spawnFromPrototype: { readonly prototypeId: string; readonly params: JsonObject; readonly anchor: Anchor };
+  spawnFromLgg: { readonly plan: LggPlan; readonly modules: readonly LggModule[] };
+  editPart: { readonly target: Ref; readonly partId: PartId; readonly material?: MaterialId };
+  changeBlueprint: { readonly target: Ref; readonly params: JsonObject; readonly preservePartIds?: readonly PartId[] };
+  changePose: { readonly target: Ref; readonly pose: Partial<Pose> };
+  removeEntity: { readonly target: Ref };
+  setBody: { readonly target: Ref; readonly kind: BodyKind };
+  setBehavior: { readonly target: Ref; readonly behavior: BehaviorSpec | null };
+  setEnvironment: { readonly env: Partial<EnvironmentState>; readonly preview?: boolean };
+  checkpoint: { readonly op: 'create' | 'restore'; readonly name: string };
+  composite: { readonly steps: readonly Intent[] };
+  undo: { readonly txId?: string };
+}
+
+export type Intent = { [Kind in keyof IntentMap]: { readonly type: Kind } & IntentMap[Kind] }[keyof IntentMap];
 
 export interface Preconditions {
   readonly worldRevision?: number;
@@ -85,11 +89,31 @@ export interface CommandReceipt {
   readonly observation?: Observation;
 }
 
-export type WorldOp =
-  | { readonly type: 'setCells'; readonly cells: readonly CellEdit[] }
-  | { readonly type: 'setEntity'; readonly entity: EntityRecord }
-  | { readonly type: 'removeEntity'; readonly entityId: EntityId }
-  | { readonly type: 'setEnvironment'; readonly environment: EnvironmentState };
+export interface ChunkRuns {
+  readonly palette: readonly MaterialId[];
+  /** Pairs of run length and 1-based palette index. Zero represents air. X is the fastest axis. */
+  readonly runs: Uint32Array;
+}
+
+export interface ChunkCells {
+  readonly palette: readonly MaterialId[];
+  /** 1-based palette indices. Zero represents air. X is the fastest axis. */
+  readonly cells: Uint8Array | Uint16Array;
+}
+
+export interface OpMap {
+  /** For small edits of at most 64 cells. The command bus validates the limit. */
+  setCells: { readonly cells: readonly CellEdit[] };
+  /** World cell coordinates with an exclusive max corner. */
+  fillBox: { readonly aabb: Aabb; readonly materialId: MaterialId | null };
+  setChunkRuns: ChunkRuns & { readonly key: ChunkKey; readonly baseRevision: number | null };
+  setChunkCells: ChunkCells & { readonly key: ChunkKey; readonly baseRevision: number | null };
+  setEntity: { readonly entity: EntityRecord };
+  removeEntity: { readonly entityId: EntityId };
+  setEnvironment: { readonly environment: EnvironmentState };
+}
+
+export type WorldOp = { [Kind in keyof OpMap]: { readonly type: Kind } & OpMap[Kind] }[keyof OpMap];
 
 export interface WorldPatch {
   readonly ops: readonly WorldOp[];
@@ -98,12 +122,17 @@ export interface WorldPatch {
   readonly dependencies: Preconditions;
 }
 
-export interface ChunkDiff {
+export type ChunkDiff = {
   readonly key: ChunkKey;
   readonly previousRevision: number | null;
   readonly revision: number | null;
-  readonly cells: readonly CellEdit[];
-}
+  /** Chunk-local, exclusive max. The payload encodes this box, including air. */
+  readonly bounds: Aabb;
+} & (
+  | ({ readonly encoding: 'runs' } & ChunkRuns)
+  | ({ readonly encoding: 'cells' } & ChunkCells)
+  | { readonly encoding: 'removed' }
+);
 
 export interface WorldCommitted {
   readonly txId: string;

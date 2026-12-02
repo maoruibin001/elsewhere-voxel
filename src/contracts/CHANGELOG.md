@@ -1,5 +1,12 @@
 # 契约变更记录
 
+## v1 草案 · 2026-12-02
+
+- 增加模块、版本化服务 token、注册表、阶段事件、固定步及渲染帧接口，详见 [Kernel v1 迁移通告](../../docs/contract-requests/C-01-kernel-v1.md)。
+- `IntentMap`、`OpMap` 和 `EventMap` 开放声明合并。增加盒填充、游程与紧凑区块数据。新 `ChunkDiff` 使用区块局部脏盒和压缩数据。
+- 发布 World、CommandBus、Store、Capture 服务及 CaptureChannels 注册表草案。类型发布不代表服务端接线完成。
+- `TickHash` 已进入 contracts。命令与 episode 已存 `schemaVersion` 不变。
+
 ## v0 · 2026-12-02
 
 发布通用基础设施草案。公开入口为 `src/contracts/index.ts`，供工具链、装配和采集代码使用。应用契约版本与命令封包的 `schemaVersion: 1` 独立。

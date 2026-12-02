@@ -1,6 +1,10 @@
-export const CONTRACT_VERSION = 0;
+export const CONTRACT_VERSION = 1;
 
 export type * from './app.ts';
 export type * from './capture.ts';
 export type * from './command.ts';
+export * from './events.ts';
+export * from './kernel.ts';
+export type * from './replay.ts';
+export type * from './workers.ts';
 export type * from './world.ts';

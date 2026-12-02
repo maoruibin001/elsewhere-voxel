@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scenarios": {
+    "B-empty": {
+      "metrics": {
+        "frameMs": { "minSamples": 240, "p95Max": 20, "p99Max": 33, "fpsMin": 60 }
+      }
+    },
+    "C-phased-step": {
+      "metrics": {
+        "stepMs": { "minSamples": 240, "max": 6 }
+      }
+    }
+  }
+}
