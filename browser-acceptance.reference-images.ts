@@ -160,6 +160,16 @@ try {
     } finally { await page.keyboard.up(key); }
     return observe();
   }
+  async function alignWithPier() {
+    await canvas.focus();
+    await page.keyboard.down('KeyD');
+    try {
+      await page.waitForFunction(() => ((window as GameWindow).elsewhereObservation?.player.x ?? 0) >= 1.75);
+    } finally { await page.keyboard.up('KeyD'); }
+    const state = await observe();
+    assert.ok(state.player.x < 2.06, 'The player passed the intended side of the enlarged entrance: ' + JSON.stringify(state.player));
+    return state;
+  }
   await openObjects();
   await menu.getByLabel('名称').fill('参考图门廊');
   await menu.getByRole('button', { name: '改名', exact: true }).click();
@@ -178,10 +188,11 @@ try {
   await menu.getByText('这个比例无法保留格点边界，请改用其他比例。', { exact: true }).waitFor();
   const scaleRefused = await observe();
   assert.equal(scaleRefused.revision, 2);
-  await walk('KeyD', 27);
+  const aligned = await alignWithPier();
   const smallBlocked = await walk('KeyW', 132);
-  assert.ok(smallBlocked.player.x > 1.3 && smallBlocked.player.x < 1.7);
-  assert.ok(smallBlocked.player.z > 0.85 && smallBlocked.player.z < 1.25, 'The original narrow opening did not block this side');
+  await writeFile(join(out, 'scale-native-alignment.json'), JSON.stringify({ aligned, smallBlocked }, null, 2) + '\n');
+  assert.ok(smallBlocked.player.x > 1.6 && smallBlocked.player.x < 2.06, 'The player left the target path: ' + JSON.stringify(smallBlocked.player));
+  assert.ok(smallBlocked.player.z > 0.85 && smallBlocked.player.z < 1.25, 'The original narrow opening did not block this side: ' + JSON.stringify(smallBlocked.player));
   await factor.fill('200%');
   await resize.click();
   const scaled = await revision(3);
@@ -198,7 +209,7 @@ try {
   await send.click();
   const scaleUndone = await revision(4);
   assert.deepEqual(scaleUndone.structures, [structureId]);
-  await walk('KeyD', 27);
+  await alignWithPier();
   const blockedAfterUndo = await walk('KeyW', 132);
   assert.ok(Math.abs(blockedAfterUndo.player.z - smallBlocked.player.z) < 0.08, 'Undo did not restore the original collider');
   await menu.getByRole('button', { name: '删除', exact: true }).click();

@@ -413,3 +413,9 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `4b0ea74` 用普通入口拖入含文字与门洞的图。分析回合保存了尺寸未知的说明。另一次分析模式收到试图建造的夹具回包后拒绝执行，两次都保持版本 0 且画布 PNG 摘要与发令前一致。用户输入「按这张做个入口」后进入创作模式，使用两次分析时已提交的同一份 8,535 字节归一图，随后施工并接纳一个真实可见门洞。三次 HTTP multipart 的附件摘要相同，规划来自本地回执夹具。[逐回合读回](../../acceptance/infrastructure/4b0ea74/images-and-menu/readback.json) · [分析结果](../../acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png) · [明确授权后的建造](../../acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png)
 
 对象菜单将同一个结构改名为「参考图门廊」，重开后继续读出同一名称与 ID。菜单取消删除保持版本，再确认删除并撤销恢复同一个原件及名称。体素侧局部记录 21 项。固定 SDK、346 Node、1 Vitest、边界、有头 WebGPU、19 项正式性能、已有结构编辑及庭院回归通过。首轮画布断言同时比较了 CSS 焦点外框，复验在同样输入焦点条件下保存了三份逐字节相同的画布 PNG。缩放普通入口、有效的真实模型回合和原版配对仍待验。[重开后的改名](../../acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png) · [全量构建](../../acceptance/infrastructure/4b0ea74/full-ci.log) · [正式原始样本](../../acceptance/infrastructure/4b0ea74/perf-headed.json)
+
+## 对象缩放与原生通行复验
+
+`808d7eb` 用实际普通菜单对建好的门廊输入 150%，世界保持版本 2，反馈说明比例无法保留格点边界。输入 200% 后生成版本 3，原 ID 与名称不变。在 x≈1.755 m 的同一路线上，角色在原门洞被阻于 z≈0.990 m，放大后实际走到 z≈−0.285 m，撤销后两次接触位置仅差 0.0001 m 以内。重开保留放大后的原 ID 和名称，撤销、取消删除、确认删除及恢复通过。关卡切换后 Escape 实际把焦点交给已连接的新画布。[缩放及碰撞读回](../../acceptance/infrastructure/808d7eb/scale/readback.json) · [放大重开](../../acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png) · [换场焦点](../../acceptance/infrastructure/808d7eb/levels/readback.json)
+
+固定 SDK、348 Node、1 Vitest、架构边界、真实 Chrome WebGPU 和 19 项有头正式性能通过。施工建造来源为已标注的本地回执夹具，未产生真实模型成功回合，正式对等仍为 0/90。缩放功能的实景校核使用有效门廊和实际玩家碰撞，其他地形上的通用结构支撑另待测。[全量构建](../../acceptance/infrastructure/808d7eb/full-ci.log) · [性能样本](../../acceptance/infrastructure/808d7eb/perf-headed.json)

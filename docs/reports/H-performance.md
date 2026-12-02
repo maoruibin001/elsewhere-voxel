@@ -69,3 +69,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 参考图与对象菜单候选
 
 `4b0ea74919467cf22c8ea3af20fb288789a1a4da` 的 19 个有头 Chrome 正式场景全部通过。空场景 240 样本，120.012 FPS、p95/p99 9.8/10.3 ms。普通本地编辑 200/200，提交 p50/p95 16.6/22.0 ms，输入反馈代理 p95 14.8 ms。参考图普通入口本轮仅测到本地回包和实际媒体读回，真实模型时延无样本。[性能原件](../../acceptance/infrastructure/4b0ea74/perf-headed.json) · [普通参考图读回](../../acceptance/infrastructure/4b0ea74/images-and-menu/readback.json)
+
+## 对象缩放候选
+
+`808d7ebfc9974a347ca060455c97e1bba741bc06` 的 19 个有头 Chrome 正式场景全部通过。1280×720 空场景 240 份，120.006 FPS、p95/p99 9.8/10.2 ms。普通本地编辑 200/200，提交 p50/p95 19.0/25.2 ms，反馈代理 p95 15.0 ms。原生放大和撤销的可通行验证随同一普通入口读回。[性能原件](../../acceptance/infrastructure/808d7eb/perf-headed.json) · [接触读回](../../acceptance/infrastructure/808d7eb/scale/readback.json)

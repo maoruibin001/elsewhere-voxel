@@ -29,11 +29,12 @@
     ]
   },
   "AI-05": {
-    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。",
+    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。 换关后按 Escape 收起对话，实际焦点回到新画布。",
     "files": [
       "acceptance/infrastructure/0b97e6e/interaction/readback.json",
       "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
-      "docs/reports/E3.md"
+      "docs/reports/E3.md",
+      "acceptance/infrastructure/808d7eb/levels/readback.json"
     ]
   },
   "AI-06": {
@@ -170,14 +171,16 @@
     ]
   },
   "BL-08": {
-    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。缩放及真实 Codex 待普通入口验收。",
+    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。对象菜单实际缩放，非格点比例零写入，合法放大改变同一门洞碰撞，撤销恢复原阻挡。真实 Codex 及原版配对待验。",
     "files": [
       "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
       "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
       "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
       "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
       "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png"
+      "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
+      "acceptance/infrastructure/808d7eb/scale/readback.json",
+      "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
     ]
   },
   "AI-03": {
