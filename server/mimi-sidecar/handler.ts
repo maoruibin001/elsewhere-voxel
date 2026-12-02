@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
-  isModelImageMode, isRecord, readModelWireFormat, type ModelImageMode,
-  type ModelPlanResponse, type ModelPlanStatus, type ModelWireFormat,
+  isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
+  type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
@@ -11,12 +11,14 @@ import { readReferenceImages, type ReferenceImage } from './reference-images.ts'
 
 const MAX_REQUEST_BYTES = 4_096;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
+const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query']);
 
 interface PlanRequest {
   requestId: string;
   input: string;
   format: ModelWireFormat;
   formatKey: string;
+  query?: ModelQueryMode;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
@@ -115,17 +117,17 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   }
   let data: unknown;
   try { data = JSON.parse(text); } catch { throw invalidRequest(); }
-  if (!isRecord(data) ||
-      Object.keys(data).length !== 2 + Number(Object.hasOwn(data, 'accepts')) + Number(Object.hasOwn(data, 'editContext')) + Number(multipart) ||
+  if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > 140) throw invalidRequest();
-  const { requestId, imageMode } = data;
+  const { requestId, imageMode, query } = data;
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
-  if (format === undefined || (!input && imageMode !== 'analyze')) throw invalidRequest();
+  if (format === undefined || (!input && imageMode !== 'analyze') ||
+      (query !== undefined && (!isModelQueryMode(query) || multipart))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, formatKey: JSON.stringify(format) };
+    return { requestId, input, format, query, formatKey: JSON.stringify({ format, query }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
@@ -182,7 +184,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const controller = new AbortController();
         const started: SharedPlan = {
           input: plan.input, formatKey: plan.formatKey, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image)
+          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))

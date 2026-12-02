@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelResult, type ModelRoute, type ModelWireFormat,
+  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
 import { planCancelled, PlanningError } from './errors.ts';
@@ -71,8 +71,9 @@ interface ImageTurn {
 
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
-  cancellation?: AbortSignal, image?: ImageTurn,
+  cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode,
 ): Promise<CodexPlanReceipt> {
+  if (image && query) throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
   const deadline = AbortSignal.timeout(27_000);
   const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
   function aborted(): PlanningError {
@@ -93,7 +94,7 @@ export async function runCodexPlan(
       }
     }
     if (signal.aborted) throw aborted();
-    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments);
+    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -109,10 +110,12 @@ async function runPrivateTurn(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
   cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
   attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
+  query: ModelQueryMode | undefined,
 ): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode);
+  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
-  const playerText = typeof format === 'object' && !imageMode ? JSON.stringify({ playerRequest: userText, editContext: format.editContext }) : userText;
+  const playerText = typeof format === 'object' && !imageMode && query !== 'only'
+    ? JSON.stringify({ playerRequest: userText, editContext: format.editContext }) : userText;
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -212,7 +215,7 @@ async function runPrivateTurn(
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
-        const result = parseModelOutput(output, format, imageMode);
+        const result = parseModelOutput(output, format, imageMode, query);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }

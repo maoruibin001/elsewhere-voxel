@@ -1,4 +1,4 @@
-import { doorColors, structureMaterial, type ModelImageMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
+import { doorColors, structureMaterial, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
 
 const actions = ['build', 'add-floor', 'paint-door', 'undo', 'clarify'];
 const text = { type: 'string' };
@@ -145,9 +145,48 @@ function imageAuthorFormat(format: ModelWireFormat) {
   };
 }
 
-export function codexPlanningFormat(format: ModelWireFormat, imageMode?: ModelImageMode) {
+const queryFields = { anyOf: [nil, objectOf({
+  filters: { anyOf: [nil, objectOf({ name: message, role: message, area: message,
+    source: { type: ['string', 'null'], enum: ['house', 'structure', null] } })] },
+  order: { type: ['string', 'null'], enum: ['id', 'distance', null] },
+  limit: { type: ['integer', 'null'] },
+})] };
+
+const queryInstructions = [
+  'For a request to find, list or count existing objects in the active world, use action query.',
+  'Translate only the requested semantics into filters: name or alias, object role, area, or source house/structure.',
+  'Use short semantic labels. A phrase like “院内的墙” means role wall and area courtyard.',
+  'For nearest or distance ordering use distance. The game supplies the reference point and breaks ties by stable ID.',
+  'Use id for ID ordering. Set limit only for an explicit page size between 1 and 256. Use null for unspecified fields.',
+  'Do not supply entity or part IDs, world or slot identifiers, coordinates, bounds, a cursor, or editing fields in query.',
+  'Do not claim that any object exists or that the query ran. The game reads and displays its published world facts.',
+];
+
+const queryOnlyFormat = {
+  outputSchema: objectOf({ action: action(['query', 'clarify']), message, query: queryFields }),
+  instructions: [
+    'You translate one player request into a read-only object query. Return only the provided schema.',
+    ...queryInstructions,
+    'Set message to null for query. For ambiguity or any request involving a write, use clarify, set query to null,',
+    'and ask one concise question or state the limitation in the player’s language. Do not plan an edit.',
+    inputBoundary,
+  ].join('\n'),
+};
+
+export function codexPlanningFormat(format: ModelWireFormat, imageMode?: ModelImageMode, query?: ModelQueryMode) {
   if (imageMode === 'analyze') return imageAnalysisFormat;
   if (imageMode === 'author') return imageAuthorFormat(format);
-  if (typeof format === 'object') return structureEditFormat;
-  return format ? structureFormat : legacyFormat;
+  if (query === 'only') return queryOnlyFormat;
+  const base = typeof format === 'object' ? structureEditFormat : format ? structureFormat : legacyFormat;
+  if (query !== 'allow') return base;
+  const queryActions = [...actions, 'query'];
+  if (format !== false) queryActions.push('structure');
+  if (typeof format === 'object') queryActions.push('edit');
+  return {
+    outputSchema: objectOf({ ...base.outputSchema.properties, action: action(queryActions), query: queryFields }),
+    instructions: [base.instructions, ...queryInstructions,
+      'For action query set all other action payload fields to null. For any other action set query to null.',
+      'For one request mixing a query and a write, use clarify and ask which operation to perform first.',
+    ].join('\n'),
+  };
 }
