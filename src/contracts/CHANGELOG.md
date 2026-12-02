@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.14 · 2026-12-03
+
+- `planner@1` 为已完成且通过路由校验的成功回执增加可选 `ModelPlanSuccess.rawOutput`。同一次回执的 `requestId` 和 `route` 标识来源。原文按观测保留格式与 Unicode，超出协议限制或不具备内部留存条件时省略。旧回执、失败返回和现有提议类型保持兼容。
+
 ## v1.13 · 2026-12-03
 
 - `store@1` 新增 `saveEpisodeParts(slot, parts)`。归档部件经预校验后在 v2 的 `episodes` 表以一条事务全部写入。冲突键返回 `EPISODE_PART_EXISTS` 并回滚整组。成功的部件由既有 `loadEpisode(slot, id)` 逐条读取，原单文件 `saveEpisode` 保留覆写行为。
