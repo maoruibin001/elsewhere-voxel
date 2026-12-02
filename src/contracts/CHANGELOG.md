@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.11 · 2026-12-03
+
+- `player-input@1` 发布 D2-04 的玩家状态轨迹契约。提供者可追加 `createStateTrace` 和 `compareStateTraces`，消费方在录制前核对两项能力。EWPS v1 按逻辑 tick 保存玩家位置、四元数、垂直速度、模拟视角和 grounded，支持初态与 36,000 次固定步，浮点比较区分正负零。轨迹独立于原 EWPI 输入档和持久世界日志。
+
 ## v1.10 · 2026-12-03
 
 - 新增存档世界的录制和验证适配器。它将现有权威初态、持久编辑和检查点保存统一为 `world-edit-episode` v1 的 `{world, checkpoints}` 投影。既有存档和 EWPI 版本保持不变。
