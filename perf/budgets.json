@@ -47,6 +47,11 @@
       "metrics": {
         "captureMs": { "minSamples": 60, "p95Max": 33 }
       }
+    },
+    "J-rule-schedule": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 1 }
+      }
     }
   }
 }
