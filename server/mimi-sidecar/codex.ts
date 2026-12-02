@@ -102,9 +102,16 @@ async function* protocolLines(source: AsyncIterable<Buffer>) {
   }
 }
 
+interface CodexPlanReceipt {
+  readonly route: ModelRoute;
+  readonly result: ModelResult;
+  /** Original completed assistant text. Keep private until the recording contract is available. */
+  readonly rawOutput: string;
+}
+
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv,
-): Promise<{ route: ModelRoute; result: ModelResult }> {
+): Promise<CodexPlanReceipt> {
   const cwd = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-')));
   const signal = AbortSignal.timeout(27_000);
   const child = spawn(config.binary, launchFlags, {
@@ -201,6 +208,7 @@ export async function runCodexPlan(
         return {
           route: { kind: 'codex', provider: 'openai', model: started.model, threadId, turnId },
           result: textResult(output),
+          rawOutput: output,
         };
       }
     }
