@@ -1,3 +1,4 @@
+import { isStoredStructureSnapshot } from './stored-structure-data.ts';
 import type {
   JsonValue, PlayerInputEpisodeMetadata, StoredWorldCheckpointEvent, StoredWorldCommitEvent, StoredWorldCommitPayload,
   StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot, TickHash, WorldEditEpisodeMetadata, WorldEditProjection,
@@ -24,7 +25,7 @@ export interface StoredWorldEpisodeRecorder {
 function validateWorld(state: BrowserWorldState) {
   if (state?.schemaVersion !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 ||
       !Array.isArray(state.houses) || !Array.isArray(state.undo) ||
-      (state.lastHouseId !== null && typeof state.lastHouseId !== 'string')) {
+      (state.lastHouseId !== null && typeof state.lastHouseId !== 'string') || !isStoredStructureSnapshot(state)) {
     throw new TypeError('Invalid persisted world snapshot for the edit episode');
   }
 }

@@ -1,3 +1,4 @@
+import type { WorldPatch } from '../../src/contracts/command.ts';
 import type { PerfScenario } from '../runner/scenario.ts';
 import type { PlayerInputLog } from '../../src/contracts/services/player-input.ts';
 import type {
@@ -37,12 +38,17 @@ export const scenario: PerfScenario = {
       const kernelPath = '/src/kernel/index.js';
       const storePath = '/src/store/index.js';
       const contractPath = '/src/contracts/services/world.js';
+      const worldModulePath = '/src/world/index.js';
+      const structuresPath = '/src/contracts/services/stored-structures.js';
       const statePath = '/world-state.mjs';
       const legacyStorePath = '/world-store.mjs';
-      const [{ bootstrap, encodePlayerInputEpisode }, { module }, { StoreService }, stateApi, legacyStore] = await Promise.all([
+      const [{ bootstrap, encodePlayerInputEpisode }, { module }, { StoreService },
+        { module: worldModule }, { StoredStructureService }, stateApi, legacyStore] = await Promise.all([
         import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
         import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
         import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
+        import(worldModulePath) as Promise<typeof import('../../src/world/index.ts')>,
+        import(structuresPath) as Promise<typeof import('../../src/contracts/services/stored-structures.ts')>,
         import(statePath) as Promise<typeof import('../../world-state.mjs')>,
         import(legacyStorePath) as Promise<{ openWorldStore(): Promise<Pick<BrowserWorldStore, 'state' | 'commit' | 'close'>> }>,
       ]);
@@ -93,7 +99,7 @@ export const scenario: PerfScenario = {
       };
       (await request(legacyOpen)).close();
 
-      const runtime = await bootstrap([module]);
+      const runtime = await bootstrap([module, worldModule]);
       let world: BrowserWorldStore | undefined;
       const checks: string[] = [];
       const commitMs: number[] = [];
@@ -272,6 +278,63 @@ export const scenario: PerfScenario = {
         assert(undoPlacement.ok && JSON.stringify(undoPlacement.state.houses) === JSON.stringify(beforePlacement.houses),
           'undo did not restore the houses preceding recipe placement');
         checks.push('recipe appearance, identity and undo persisted in the normal world store');
+
+        const structureOptions = { ...options, slot: 'C-structure-recovery' };
+        const structures = runtime.read(StoredStructureService);
+        let mixed = await store.openWorld(structureOptions);
+        const structurePatch = (state: BrowserWorldState, id: 'a' | 'b'): WorldPatch => ({
+          ops: [{ type: 'fillBox', materialId: id === 'a' ? 'stone' : 'clay', aabb: { min: [0, 0, 0], max: [2, 2, 2] } }],
+          touchedChunks: ['0,0,0'], touchedEntities: [], dependencies: { worldRevision: state.revision },
+        });
+        const count = (state: BrowserWorldState) => state.structureState?.structures.length ?? 0;
+        try {
+          assert((await edit(mixed, build, 'mixed-house')).ok, 'old house did not persist in the mixed world');
+          assert((await mixed.saveCheckpoint('legacy')).ok, 'old checkpoint could not be saved');
+          const addA = await edit(mixed, structures.planAdd(mixed.state, structurePatch(mixed.state, 'a')), 'structure-a');
+          assert(addA.ok && count(addA.state) === 1 && (await mixed.saveCheckpoint('structure-a')).ok,
+            'structure A or its checkpoint did not persist');
+          for (const [id, command] of [
+            ['floor', { type: 'add-floor' }], ['door', { type: 'paint-door', color: '#112233' }],
+          ] as const) {
+            assert((await edit(mixed, stateApi.planWorldCommand(mixed.state, command), id)).ok, id + ' failed');
+          }
+          assert((await edit(mixed, structures.planAdd(mixed.state, structurePatch(mixed.state, 'b')), 'structure-b')).ok,
+            'structure B did not persist');
+          const prematureHouseUndo = stateApi.planWorldCommand(mixed.state, { type: 'undo' });
+          expectFailure(await edit(mixed, prematureHouseUndo, 'skip-structure'), 'INVALID_STATE');
+          for (const [index, expected] of ['undo-structure', 'undo', 'undo', 'undo-structure'].entries()) {
+            const plan = structures.planUndo(mixed.state) ?? stateApi.planWorldCommand(mixed.state, { type: 'undo' });
+            const result = await edit(mixed, plan, 'mixed-undo-' + index);
+            assert(result.ok && result.receipt.type === expected, 'wrong mixed undo order');
+          }
+          assert(!Object.hasOwn(mixed.state, 'structureState') &&
+            JSON.stringify(mixed.state.houses) === JSON.stringify(build.nextState.houses), 'mixed undo changed the old house');
+          checks.push('structure and legacy house edits share one undo order, with bypass rejected');
+
+          const restoreA = await edit(mixed, await mixed.planCheckpointRestore('structure-a'), 'restore-a');
+          assert(restoreA.ok && count(restoreA.state) === 1, 'structure checkpoint could not be restored');
+          const againB = await edit(mixed, structures.planAdd(mixed.state, structurePatch(mixed.state, 'b')), 'structure-b-again');
+          assert(againB.ok && count(againB.state) === 2, 'second structure candidate did not persist');
+          const restoreAgain = await edit(mixed, await mixed.planCheckpointRestore('structure-a'), 'restore-a-again');
+          assert(restoreAgain.ok && count(restoreAgain.state) === 1, 'restore did not select one known structure');
+          await mixed.close();
+          mixed = await store.openWorld(structureOptions);
+          const plan = await mixed.planUndoCheckpointRestore();
+          assert(plan !== null, 'restore undo was not recovered after reopen');
+          const undoRestore = await edit(mixed, plan, 'mixed-undo-restore');
+          assert(undoRestore.ok && JSON.stringify(undoRestore.state.structureState) === JSON.stringify(againB.state.structureState),
+            'undo restore lost durable structure bodies');
+          await mixed.close();
+          mixed = await store.openWorld(structureOptions);
+          const recovered = await mixed.readAuthoritativeReplayBase();
+          assert(JSON.stringify(recovered.state) === JSON.stringify(undoRestore.state) &&
+            recovered.checkpoints.find(row => row.name === 'legacy')?.state.structureState === undefined &&
+            count(recovered.checkpoints.find(row => row.name === 'structure-a')!.state) === 1,
+          'recovered base or old/new checkpoints differ after reopening');
+          checks.push('structured checkpoint restore, undo and authoritative readback survive reopen');
+        } finally {
+          await mixed.close();
+        }
 
         await store.saveEpisode(slot, 'C-fixture', new Blob(['episode fixture']));
         assert(await (await store.loadEpisode(slot, 'C-fixture'))?.text() === 'episode fixture' &&

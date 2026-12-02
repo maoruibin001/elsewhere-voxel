@@ -1,6 +1,7 @@
 import type {
   BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
+import { isStoredStructureSnapshot } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
 export interface WorldRecord {
@@ -47,6 +48,9 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 export function validateState(value: unknown, validate: OpenWorldOptions['validateState']): BrowserWorldState {
   const validity = validate(value);
   if (!validity.ok) throw storageError(validity.reason, validity.message);
+  if (!isStoredStructureSnapshot(value)) {
+    throw storageError('CORRUPT_SAVE', '存档里的结构数据或撤销顺序损坏。原档已保留。');
+  }
   return value as BrowserWorldState;
 }
 

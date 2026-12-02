@@ -1,6 +1,7 @@
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
+import { isStoredStructureSnapshot, validStoredStructureTransition } from '../../kernel/index.ts';
 import {
   CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
 } from './database.ts';
@@ -118,7 +119,7 @@ function createWorldStore(
         return { ok: true as const, duplicate: true, state: world.state, receipt: existing.receipt };
       }
       if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
-      if (!validate(nextState).ok || nextState.revision !== world.state.revision + 1) {
+      if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) || nextState.revision !== world.state.revision + 1) {
         return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
       }
 
@@ -142,8 +143,11 @@ function createWorldStore(
         checkpointId = previous.checkpointId;
       }
       if (targetState && (JSON.stringify(nextState) !== JSON.stringify({ ...targetState, revision: nextState.revision }) ||
-          accepted.houseId !== targetState.lastHouseId)) {
+          accepted.houseId !== targetState.lastHouseId || accepted.structureId !== undefined)) {
         return fail('INVALID_STATE', '提交的世界与检查点不一致。');
+      }
+      if (!targetState && !validStoredStructureTransition(world.state, nextState, accepted)) {
+        return fail('INVALID_STATE', '提交的结构变更与当前撤销顺序不一致。');
       }
 
       await requestResult(transaction.objectStore(WORLDS).put({ ...world, state: nextState }, slot));
