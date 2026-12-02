@@ -22,6 +22,14 @@ Apple M2 Pro，Node `v24.14.1`，冻结候选，180 个预热 tick 后测量 300
 
 [性能场景](../../perf/scenarios/J-rule-schedule.ts) · [预算](../../perf/budgets.json) · [Node 原始样本](../../test-results/J/534223e/node-rule-schedule.json)
 
+## 公共规则服务
+
+代码候选 `171626d9f624ceeadb97ae0e79ea0029e23a1b71` 保留 `integration@1d4ec6c` 和 C 公共规则契约原提交 `ba215d9`。真实 `rules` 模块注册 `RuleService` 和 `periodic-trigger`，配置通过 `RuleKinds` 解析，扩展夹具用同一入口加入一种 timing compiler。首个 `rules` 固定步前完成配置，未知种类、非法冷配置保留原快照，第一个 `rules` 固定步后拒绝重配置。非零逻辑基准按初始 tick 加宿主从 0 推进的固定步映射，夹具从 40 开始，记录逻辑 tick 41、43 两次触发。
+
+两次内核复验使用同一个公共服务与 `ctx.use`，241 个逐 tick 哈希和 208 次请求保持一致。真实 `admit` 阶段夹具核对同 tick 队列和 FIFO 复制。`CommandBus` 探针收到 0 次调用。9 项定向测试、严格 TypeScript 和模块边界检查通过。
+
+公共服务的 CPU 复测沿用上述机器、负载和门槛。300 个样本为 p50 **0.01483 ms**、p95 **0.01804 ms**、p99 **0.02800 ms**，最大 **0.06975 ms**。全轮 122,880 次读出，溢出为 0。[公共模块](../../src/rules/index.ts) · [真实内核测试](../../src/rules/periodic.test.ts) · [公共服务性能原始样本](../../test-results/J/171626d/node-rule-schedule.json)
+
 ## 验收状态
 
-本轮提供 BE-04 和 BE-05 所需的规则时钟、资源边界及可复验请求顺序。J 单的 12 个 AC 仍待普通入口核验。原版参考的实体生命周期、故障后的用户反馈和动态录像尚待实际世界接线。J-01 已向 C 提出 `RuleService` 和 `RuleKinds`，正式接纳依赖 C `CommandBus`，模块清单由 H 装配。
+本轮提供 BE-04 和 BE-05 所需的规则时钟、资源边界及可复验请求顺序。J 单的 12 个 AC 仍待普通入口核验。原版参考的实体生命周期、故障后的用户反馈和动态录像尚待实际世界接线。正式接纳依赖 C `CommandBus`，模块清单由 H 装配。
