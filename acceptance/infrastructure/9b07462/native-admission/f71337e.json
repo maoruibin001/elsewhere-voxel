@@ -1,0 +1,7 @@
+{
+  "candidate": "f71337e347c0c864e2ea9b9e2112dec5d4c8dedc",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "errors": [],
+  "chrome": "158.0.8127.108",
+  "failure": "page.evaluate: Target page, context or browser has been closed"
+}

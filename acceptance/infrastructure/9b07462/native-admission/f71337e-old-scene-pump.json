@@ -1,0 +1,157 @@
+{
+  "candidate": "f71337e347c0c864e2ea9b9e2112dec5d4c8dedc",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "errors": [],
+  "phases": [
+    "D3-native imports ",
+    "D3-native create-scene ",
+    "D3-native initial-render ",
+    "D3-native initial-ready 2",
+    "D3-native chunk-surface-service 1",
+    "D3-native stage-start 1",
+    "D3-native bodies-start 2",
+    "D3-native bodies-ready 2",
+    "D3-native pipelines-start 1",
+    "D3-native old-scene-preparation-frame 3",
+    "D3-native pipelines-complete 1",
+    "D3-native prepared 1",
+    "D3-native queued 1",
+    "D3-native after-native-step 1",
+    "D3-native finalized 1",
+    "D3-native accepted-frame 4",
+    "D3-native chunk-surface-service 2",
+    "D3-native stage-start 2",
+    "D3-native pipelines-start 2",
+    "D3-native old-scene-preparation-frame 5",
+    "D3-native pipelines-complete 2",
+    "D3-native prepared 2",
+    "D3-native queued 2",
+    "D3-native after-native-step 2",
+    "D3-native finalized 2",
+    "D3-native accepted-frame 6",
+    "D3-native chunk-surface-service 3",
+    "D3-native stage-start 3",
+    "D3-native prepared 3",
+    "D3-native queued 3",
+    "D3-native after-native-step 3",
+    "D3-native finalized 3",
+    "D3-native accepted-frame 7"
+  ],
+  "chrome": "158.0.8127.108",
+  "native": {
+    "firstDraw": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "observations": [
+      {
+        "revision": 1,
+        "stageMs": 19.699999928474426,
+        "beforeFinalization": [
+          {
+            "key": "-1,0,0",
+            "sourceKey": "chunk:-1,0,0",
+            "entity": 26,
+            "visualEntity": 27,
+            "fixedStep": 3,
+            "candidateId": "derived:1:26:1:1",
+            "count": 1
+          },
+          {
+            "key": "0,0,0",
+            "sourceKey": "chunk:0,0,0",
+            "entity": 28,
+            "visualEntity": 29,
+            "fixedStep": 3,
+            "candidateId": "derived:1:28:2:1",
+            "count": 1
+          }
+        ],
+        "draw": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "renderReceipts": [
+          {
+            "entity": 27,
+            "frame": 4
+          },
+          {
+            "entity": 29,
+            "frame": 4
+          }
+        ]
+      },
+      {
+        "revision": 2,
+        "stageMs": 9.800000071525574,
+        "beforeFinalization": [
+          {
+            "key": "-1,0,0",
+            "sourceKey": "chunk:-1,0,0",
+            "entity": 26,
+            "visualEntity": 27,
+            "fixedStep": 4,
+            "candidateId": "derived:1:26:3:2",
+            "count": 1
+          },
+          {
+            "key": "0,0,0",
+            "sourceKey": "chunk:0,0,0",
+            "entity": 28,
+            "visualEntity": 30,
+            "fixedStep": 4,
+            "candidateId": "derived:1:28:4:2",
+            "count": 1
+          }
+        ],
+        "draw": {
+          "frameId": 6,
+          "geometry": []
+        },
+        "renderReceipts": [
+          {
+            "entity": 27,
+            "frame": 6
+          },
+          {
+            "entity": 30,
+            "frame": 6
+          }
+        ]
+      },
+      {
+        "revision": 3,
+        "stageMs": 0.10000002384185791,
+        "beforeFinalization": [
+          {
+            "key": "-1,0,0",
+            "sourceKey": "chunk:-1,0,0",
+            "entity": 26,
+            "fixedStep": 5,
+            "candidateId": "derived:1:26:5:3",
+            "count": 0
+          },
+          {
+            "key": "0,0,0",
+            "sourceKey": "chunk:0,0,0",
+            "entity": 28,
+            "fixedStep": 5,
+            "candidateId": "derived:1:28:6:3",
+            "count": 0
+          }
+        ],
+        "draw": {
+          "frameId": 7,
+          "geometry": []
+        },
+        "renderReceipts": []
+      }
+    ],
+    "scene": {
+      "tick": 6,
+      "renderError": null,
+      "pendingCandidates": 0
+    }
+  }
+}

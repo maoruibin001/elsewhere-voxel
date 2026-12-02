@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-03",
+  "scope": "read-only check after voxel gates",
+  "engine": {
+    "version": "5.8.4",
+    "changelist": 58902052,
+    "macArchitectures": [
+      "x86_64",
+      "arm64"
+    ],
+    "editor": "/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor",
+    "executable": true,
+    "editorStarted": false
+  },
+  "original": {
+    "head": "a4b64890d144d9efa2275d42b454ed85385e747a",
+    "required": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "requiredPresent": false,
+    "assets": {
+      "path": "elsewhere-assets",
+      "required": "1ca9e3b0d73597cbd375237a03bd193a404c3a35",
+      "initialized": false,
+      "nonHiddenEntries": 0
+    }
+  },
+  "modelEnvironmentPresent": {
+    "EW_MIMI_CODEX_HOME": false,
+    "EW_MIMI_MODEL": false
+  }
+}

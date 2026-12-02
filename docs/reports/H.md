@@ -283,9 +283,8 @@ E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可�
 
 索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。16 份工作单报告已归档。精确复制原版游戏的专有内容和关卡超出本次可执行范围。原创通用能力仍按实际范围继续验证。[覆盖与证据索引](../../acceptance/report/index.html)
 
-- 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
-- 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
-- 游戏正常模型路线仍以 `MODEL_PLAN_NOT_CONFIGURED` 结束，世界无改变。运行环境的 MIMI 工作目录与模型字段均未设置，实际成功模型调用 0。需要 owner 提供获授权的会话和模型配置。D-29 法务待确认，相关数据限内部试用。[本轮模型路线读回](../../acceptance/infrastructure/2240c9d/model-unconfigured/readback.json)
+- 最后反查发现 UE 5.8.4 已有 Mac 可执行编辑器，arm64 与 x86_64 架构齐全，安装路径为 `/Users/Shared/Epic Games/UE_5.8`。原版当前本地 HEAD `a4b6489`，固定提交 `537c21c` 的 Git 对象仍缺失。`elsewhere-assets` 未初始化，目录内无素材。因此没有做指定版本的原版启动测试。[最终只读反查](../../acceptance/infrastructure/9b07462/original-ue-readiness.json)
+- 需要 owner 提供固定原版的可读副本及固定素材版本的读权限，并在本机启用已授权的 MIMI Codex 会话和模型配置。普通模型入口最后实测为 `MODEL_PLAN_NOT_CONFIGURED`、世界无提交，末尾复查两项 MIMI 环境仍未设置，实际成功调用 0。D-29 法务待确认，相关数据限内部试用。[模型路线读回](../../acceptance/infrastructure/0e19161/model-unconfigured/readback.json)
 
 ### 原创格点装配性能与签收总表
 
@@ -338,3 +337,9 @@ I 的 `d02e100` 在相同 `47fde26` 固定候选试导 30 帧，实际 Chrome �
 ### 关卡公共名册与版本准备
 
 `e5dc021` 的游戏清单装配 W `level@1`。真实 Chrome 读出原创碎石庭院 `gravel-court@1`，按宿主版本 13 准备五个压缩盒。缺少版本返回 `NOT_FOUND`，缺运行依赖返回 `MISSING_DEPENDENCY`，整个过程只读。160 个真实 Chrome 最大容量样本经公共注册服务准备 p50 0.8 ms、p95 1.1 ms。233 Node、1 Vitest、边界、固定 SDK、有头 WebGPU、17 个性能场景、玩家交互和 30 帧双通道通过。普通关卡切换和原版 WB 验收仍待完成。[游戏服务读回](../../acceptance/infrastructure/e5dc021/module-services/readback.json) · [正式性能原样](../../acceptance/infrastructure/e5dc021/perf-report.json)
+
+### 同源结构图层的原生接纳与耐久验证
+
+`9b07462` 的隔离真实 Chrome 独立走过 D1 Worker 编译 → C 下一世界快照 → D3 WebGPU 和 Rapier 原生确认 → C IndexedDB。原生确认之前存档保持前一版本。原创两区块先首建、再换一个区块的材质，最后恢复空检查点，耐久版本为 1、2、3，每步均重新打开数据库核对完整结构。两次有网格的真实回执分别同 WebGPU 帧 4、6，恢复后两个原生碰撞形状和实体均移除。独立冷准备各一批，21.5、12.2、0.1 ms。前两次由宿主各绘制一张旧场景帧推进 SDK 管线。该路径来自可复现诊断，普通玩家的真实模型创作和相同存档恢复仍有接线与验收工作。[实读回执](../../acceptance/infrastructure/9b07462/native-admission/native-durable-readback.json) · [验收脚本](../../acceptance/infrastructure/9b07462/native-admission/native-durable-run.ts)
+
+`9b07462` 通过固定 SDK 校验、`npm ci`、构建、235 项 Node 测试、1 项 Vitest、架构边界和有头 WebGPU。真实 Chrome 17 项正式性能、游戏清单服务、正常玩家交互、30 帧 RGB 与相机配对通过。最终本地改色 200/200，p50、p95 为 25.5、30.8 ms。720p 空场景 60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延原件](../../acceptance/infrastructure/9b07462/perf-report.json) · [正常交互](../../acceptance/infrastructure/9b07462/interaction/readback.json) · [采集回归](../../acceptance/infrastructure/9b07462/capture/readback.json)

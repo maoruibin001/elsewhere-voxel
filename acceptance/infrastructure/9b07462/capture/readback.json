@@ -1,0 +1,1364 @@
+{
+  "scope": "normal root with movement, 30 real SDK RGB/camera pairs, nominal 30 fps sampled every two fixed ticks",
+  "candidate": "9b07462ee64e99a0db2e369101257afdfb999e36",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "feedback": "已采集 30 帧 RGB 与相机。",
+  "frameProof": [
+    {
+      "name": "rgb-00.png",
+      "sha256": "234b2bf3f1fbd26b0399ae5e98ba8257d583a20c53a6253121f97a16120c3299",
+      "bytes": 82664,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 14,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          1.9599997997283936,
+          9.698999404907227,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 4,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-01.png",
+      "sha256": "3b49e12f3c9491d232547f845830b7b36d8aa94cb7bfa6a08ab5876a737a7fac",
+      "bytes": 82725,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 1,
+        "simTick": 16,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12500424683094025,
+          1.9599992036819458,
+          9.596957206726074,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 5,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-02.png",
+      "sha256": "61a768e32129e290beccd814fb3965c766bf3668f969f184d152f71ee5074ef6",
+      "bytes": 82713,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 2,
+        "simTick": 18,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.1249268651008606,
+          1.9599997997283936,
+          9.494918823242188,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-03.png",
+      "sha256": "d1cdd795f35557b5e50b97814efb0af0741fa6644ddc8405ed1765d97a7b1373",
+      "bytes": 82696,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 3,
+        "simTick": 20,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12488576024770737,
+          1.9599997997283936,
+          9.392911911010742,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-04.png",
+      "sha256": "8932be9b02d5939c313775233bdab12e50f3ffd59aafdd6e9f86eaf5833594d2",
+      "bytes": 82606,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 4,
+        "simTick": 22,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12481855601072311,
+          1.9617961645126343,
+          9.291068077087402,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-05.png",
+      "sha256": "460063a8ff41e996d1aef52b6706e350b3d2090b0ba822c5ff8e16a3cbfb4ef4",
+      "bytes": 82654,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 5,
+        "simTick": 24,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12481335550546646,
+          1.9600998163223267,
+          9.18907356262207,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-06.png",
+      "sha256": "2b5e8f31cb445958fbd892c396328d2568bfbeaf979ee94c8df41f5320273244",
+      "bytes": 82694,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 6,
+        "simTick": 26,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493131309747696,
+          1.959999680519104,
+          9.087223052978516,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 10,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-07.png",
+      "sha256": "d23a0a2165f48e4441166c68474825edaccc30710ee29354be35de89374a34ee",
+      "bytes": 82687,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 7,
+        "simTick": 28,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493322044610977,
+          1.960099697113037,
+          8.985222816467285,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 11,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-08.png",
+      "sha256": "9d5343c9c90f806fcdae6609c6bfe3bf7b693b4db245e97cc0a9aaf141913b02",
+      "bytes": 82686,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 8,
+        "simTick": 30,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12499315291643143,
+          1.9604859352111816,
+          8.883255004882812,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 12,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-09.png",
+      "sha256": "065a4235be9a71914f13133414b745d8c5f901c75eb00c5ee35da6d7dfe2be50",
+      "bytes": 82641,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 9,
+        "simTick": 32,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12499045580625534,
+          1.9600998163223267,
+          8.781261444091797,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 13,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-10.png",
+      "sha256": "6d362ace80e0ee7c957c07c2ab1f093864019e0621442deec8544c49126ee88d",
+      "bytes": 82744,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 10,
+        "simTick": 34,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12495030462741852,
+          1.960014820098877,
+          8.679222106933594,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 14,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-11.png",
+      "sha256": "7d74d130b1e4958f472fda953301534a9e3677d2005f92f9226948d8292a52c1",
+      "bytes": 82732,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 11,
+        "simTick": 36,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493736296892166,
+          1.9593545198440552,
+          8.577201843261719,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 15,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-12.png",
+      "sha256": "6fe168c7a73fe1818aaf998dc1fb59b7de2236de824903b3cc5f0040035a800b",
+      "bytes": 82678,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 12,
+        "simTick": 38,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493736296892166,
+          1.9595545530319214,
+          8.475202560424805,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 16,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-13.png",
+      "sha256": "978d4729e57ee4d804fd4270ebe48fad9d37fa133a67fe450fc34065b8a61301",
+      "bytes": 82802,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 13,
+        "simTick": 40,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493736296892166,
+          1.959754467010498,
+          8.373201370239258,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 17,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-14.png",
+      "sha256": "d17001e88d715fab0a211e4aa4de485edabd3eb61dc0bfb18808deb2e3d28cbe",
+      "bytes": 82886,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 14,
+        "simTick": 42,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493736296892166,
+          1.9599545001983643,
+          8.271202087402344,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 18,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-15.png",
+      "sha256": "824c8bf1736ecf8997b536a7369960ce45a1886edf822195ebf919b17886955c",
+      "bytes": 83087,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 15,
+        "simTick": 44,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12493344396352768,
+          1.960099697113037,
+          8.169200897216797,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 19,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-16.png",
+      "sha256": "ac6d327c73c0fc8c83913af3125c68eb4b45a7e494f18ad0187be6ecf39c0ed9",
+      "bytes": 83159,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 16,
+        "simTick": 46,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12490204721689224,
+          1.9600998163223267,
+          8.067182540893555,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 20,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-17.png",
+      "sha256": "f9d0e0af74709021ac004f54454db71e961826279a7b4231196cf8edcdb46364",
+      "bytes": 83345,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 17,
+        "simTick": 48,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12472577393054962,
+          1.9599997997283936,
+          7.965422630310059,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 21,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-18.png",
+      "sha256": "69ba49109da3d5e322adc46cca8fa42602ee356f600f95461216c01a704e289d",
+      "bytes": 83405,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 18,
+        "simTick": 50,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12476415932178497,
+          1.9599997997283936,
+          7.863406181335449,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 22,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-19.png",
+      "sha256": "dc4e3c0a5103c4ff67acf222e187e9f73a9b5fcd8acfeb9ca3641a4c0f4d4ec9",
+      "bytes": 83739,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 19,
+        "simTick": 52,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12468695640563965,
+          1.9599995613098145,
+          7.761367321014404,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 23,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-20.png",
+      "sha256": "1d9abc9c267124b78d7ef06652fb141857ad3dff0b8c06a10933c6e069866f8c",
+      "bytes": 83944,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 20,
+        "simTick": 54,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12468504160642624,
+          1.9600998163223267,
+          7.659367084503174,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 24,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-21.png",
+      "sha256": "0a5a2f4936462dd07fad9ca15e8b95ac052843d1e12d27978931a6dba7f1f239",
+      "bytes": 84196,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 21,
+        "simTick": 56,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12467820197343826,
+          1.959999680519104,
+          7.5573601722717285,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 25,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-22.png",
+      "sha256": "6d104c06109c129493711bf69233b63194cdcc19c451b353b1ede7f1787097ef",
+      "bytes": 84473,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 22,
+        "simTick": 58,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12467820197343826,
+          1.9610719680786133,
+          7.455435752868652,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 26,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-23.png",
+      "sha256": "9ab8a22be24136823ed6d956a5c8d749d2005f38fae8f3447354267e858d18d2",
+      "bytes": 84858,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 23,
+        "simTick": 60,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12466234713792801,
+          1.9600998163223267,
+          7.353444576263428,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 27,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-24.png",
+      "sha256": "765e38cc9b3abe3b47f97629b06d6238ac6f8f9192059f0dbc81593972a11bd7",
+      "bytes": 84956,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 24,
+        "simTick": 62,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12500837445259094,
+          1.9635286331176758,
+          7.251693248748779,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 28,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-25.png",
+      "sha256": "6f57e2d0dab60332bb585b999a09a338ed62bd194625f19b9d640d5231ae0117",
+      "bytes": 85304,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 25,
+        "simTick": 64,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12500837445259094,
+          1.9600998163223267,
+          7.149693012237549,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 29,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-26.png",
+      "sha256": "6698ce92fd33db5ee06f5b1971a2bcc17873bb3f62197fa4a0b8292ad977d339",
+      "bytes": 85360,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 26,
+        "simTick": 66,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12501363456249237,
+          1.9600998163223267,
+          7.047658920288086,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 30,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-27.png",
+      "sha256": "a6ecbec9da503fb2038312bffe76b63cdad494f9e00827862bc415f4e3e26e39",
+      "bytes": 85406,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 27,
+        "simTick": 68,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12582562863826752,
+          1.9599997997283936,
+          6.94654655456543,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 31,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-28.png",
+      "sha256": "54119a13398582ca1a82906c2f7204960a550d2ce77502d744d00f78eae7d395",
+      "bytes": 85767,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 28,
+        "simTick": 70,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.1258304864168167,
+          1.9599788188934326,
+          6.8445024490356445,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 32,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    },
+    {
+      "name": "rgb-29.png",
+      "sha256": "8af46e7526626d4832ea8e2f3a469ff8b82e2a3ff8ce7ce881c3e0a3ac17213e",
+      "bytes": 85713,
+      "camera": {
+        "candidateId": "9b07462ee64e99a0db2e369101257afdfb999e36",
+        "episodeId": "76781f61-b13f-4962-be2e-f2a565a80889",
+        "width": 1280,
+        "height": 720,
+        "frameId": 29,
+        "simTick": 72,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.12587539851665497,
+          1.9600906372070312,
+          6.742486476898193,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 33,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      }
+    }
+  ],
+  "inputEpisodeControls": {
+    "episodeDuringRecord": "正在记录 60 Hz 键鼠输入。",
+    "episodeAfterCancel": "输入记录已取消。"
+  },
+  "pageErrors": []
+}
