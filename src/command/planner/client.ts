@@ -1,7 +1,8 @@
 import {
-  isModelOutputFor, isRecord, isRoute, maxModelProtocolBytes, readModelResult, structureCapability,
+  isModelImageMode, isModelOutputFor, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
+import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
 const maxHttpReplyBytes = 2 * maxModelProtocolBytes;
@@ -50,14 +51,36 @@ export async function requestModelPlan(requestId: string, input: string, options
   const cancelled = { ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。' } as const;
   const cancellation = options?.signal;
   if (cancellation?.aborted) return cancelled;
+  const format = readModelWireFormat(options?.accepts, options?.editContext);
+  if (format === undefined) {
+    return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_REQUEST', message: '规划请求格式不正确。' };
+  }
+  const image = options?.imageInput;
+  const plan = {
+    requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
+    imageMode: image?.mode,
+  };
+  let body: string | FormData;
+  if (image) {
+    if (!isModelImageMode(image.mode) || !Array.isArray(image.references) || !image.references.length ||
+        image.references.length > maxReferenceImages || !Array.from(image.references).every(isReferenceImageBlob) ||
+        (image.mode === 'author' && (format === false || !input.trim()))) {
+      return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_IMAGE', message: '参考图不符合规范，请重新添加图片。' };
+    }
+    const form = new FormData();
+    form.append('plan', JSON.stringify(plan));
+    for (const reference of image.references) form.append('reference', reference, reference.type === 'image/png' ? 'reference.png' : 'reference.jpg');
+    body = form;
+  } else {
+    body = JSON.stringify(plan);
+  }
   const timeout = AbortSignal.timeout(31_000);
   const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout;
-  const acceptsStructure = options?.accepts === structureCapability;
   try {
     const response = await fetch('/api/model-plan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(acceptsStructure ? { requestId, input, accepts: structureCapability } : { requestId, input }),
+      headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+      body,
       signal,
     });
     if (cancellation?.aborted) return cancelled;
@@ -68,11 +91,11 @@ export async function requestModelPlan(requestId: string, input: string, options
       return { ok: false, requestId, code: data.code, message: data.message };
     }
     if (!response.ok || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
-    const result = readModelResult(data.result, acceptsStructure);
+    const result = readModelResult(data.result, format, image?.mode);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
-    if (!Object.hasOwn(data, 'rawOutput')) return result.kind === 'structure' ? failure : success;
-    return isModelOutputFor(data.rawOutput, result, acceptsStructure) ? { ...success, rawOutput: data.rawOutput } : failure;
+    if (!Object.hasOwn(data, 'rawOutput')) return image || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+    return isModelOutputFor(data.rawOutput, result, format, image?.mode) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return cancellation?.aborted ? cancelled : failure;
   }
