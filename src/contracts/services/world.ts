@@ -69,13 +69,21 @@ export interface StoredStructurePose {
   readonly yawQuarter: Pose['yawQuarter'];
 }
 
-export interface StoredStructureEditUndo {
-  readonly kind: 'pose' | 'delete' | 'rename';
+export interface StoredStructureScaleFactor {
+  /** Positive safe integers defining an exact uniform ratio. */
+  readonly numerator: number;
+  readonly denominator: number;
+}
+
+export type StoredStructureMutation = { readonly kind: 'pose' | 'delete' | 'rename' }
+  | { readonly kind: 'scale'; readonly factor: StoredStructureScaleFactor };
+
+export type StoredStructureEditUndo = StoredStructureMutation & {
   readonly revision: number;
   readonly houseUndoDepth: number;
   /** Exact previous record. The creation revision in its ID determines its insertion order. */
   readonly before: StoredStructure;
-}
+};
 
 export interface StoredStructureState {
   readonly schemaVersion: 1;
