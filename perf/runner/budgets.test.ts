@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { evaluateScenario, readBudgets } from './budgets.ts';
+import type { PerfSamples } from './scenario.ts';
 
 test('rejects absent and erroneous budgets instead of creating a no-op run', () => {
   for (const scenarios of [
@@ -31,7 +32,8 @@ test('evaluates nearest-rank frame quantiles and measured cadence against exact 
 
 test('zero samples, non-finite values and undersampling each fail', () => {
   const budget = { metrics: { editMs: { minSamples: 2, max: 350 } } };
-  for (const samples of [{}, { editMs: [] }, { editMs: [100] }, { editMs: [100, NaN] }]) {
+  const invalidSamples: PerfSamples['samples'][] = [{}, { editMs: [] }, { editMs: [100] }, { editMs: [100, NaN] }];
+  for (const samples of invalidSamples) {
     const result = evaluateScenario(budget, { samples });
     assert.match(result.issues[0], /valid numeric samples/);
   }
