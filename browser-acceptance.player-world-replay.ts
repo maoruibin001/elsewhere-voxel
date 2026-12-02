@@ -47,7 +47,8 @@ async function replay(browser: Browser, origin: string) {
       const sceneEntry = '/scene.mjs';
       const worldEntry = '/world-state.mjs';
       const inputTokens = '/src/contracts/services/player-input.js';
-      const [{ startGameModules, gameSeed, createPrairieStructureHost, restorePrairiePlayerSpawn }, { createPrairieScene }, { initialWorldState }, { PlayerInputService: inputToken }] =
+      const [{ startGameModules, gameSeed, createPrairieStructureHost, restorePrairiePlayerSpawn, bindPrairiePlayerCamera },
+        { createPrairieScene }, { initialWorldState }, { PlayerInputService: inputToken }] =
         await Promise.all([import(gameEntry), import(sceneEntry), import(worldEntry), import(inputTokens)]);
       if (gameSeed !== episode.metadata.seed) throw new Error('Game seed differs from the actual source journey');
       const canvas = document.createElement('canvas');
@@ -75,9 +76,10 @@ async function replay(browser: Browser, origin: string) {
         let world = episode.initialState.world;
         await activeScene.apply(initialWorldState(), world);
         restorePrairiePlayerSpawn?.(runtime, activeScene);
+        bindPrairiePlayerCamera?.(runtime, activeScene);
         await activeScene.renderCommitted();
         const player = runtime.read(inputToken) as PlayerInputService;
-        player.bindMotion({ move: activeScene.move, turn: activeScene.turn });
+        player.bindMotion({ move: activeScene.move, turn: activeScene.turn, readCameraAnchor: activeScene.readCameraAnchor });
         runtime.stepTo(firstTick - 1);
         if (!player.createStateTrace || !player.compareStateTraces) throw new Error('Stage lacks the EWPS state trace provider');
         const output = player.createStateTrace(firstTick - 1, endTick);

@@ -16,6 +16,7 @@ const cell = 0.25;
 const floorCells = 9;
 const start = [0.125, 0.54, 6.5];
 const playerCapsule = { radiusMeters: 0.23, halfSegmentMeters: 0.26 };
+const followFov = Math.PI / 3.15;
 const placeholder = [[-1, -100, -1, 0, -99, 0]];
 function regionsForHouse(floors) {
   const height = floorCells * floors;
@@ -64,6 +65,10 @@ function surfaceMesh(regions) {
 }
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+function cameraRotation(angle, yaw) {
+  const half = angle / 2, cos = Math.cos(yaw / 2), sin = Math.sin(yaw / 2);
+  return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
+}
 
 export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService) {
   const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
@@ -144,10 +149,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       radius: playerCapsule.radiusMeters, halfHeight: playerCapsule.halfSegmentMeters } },
     { component: CharacterController, data: {} },
   ], 'prairie/player', 'prairie/player/body', 'player/body');
+  const cameraSettings = { fov: followFov, aspect: canvas.width / canvas.height,
+    near: 0.065, far: 140, clearColor: [0.38, 0.57, 0.68, 1] };
   const camera = world.spawn(
     { component: Transform, data: { pos: [0.125, 2.55, 10.3], quat: pitch(-0.23) } },
-    { component: Camera, data: { fov: Math.PI / 3.15, aspect: canvas.width / canvas.height,
-      near: 0.065, far: 140, clearColor: [0.38, 0.57, 0.68, 1] } },
+    { component: Camera, data: cameraSettings },
   ).unwrap();
   world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
   world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
@@ -169,6 +175,9 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let verticalSpeed = 0;
   let lookingYaw = 0;
   let pointerPitch = 0;
+  let playerCamera;
+  let currentFov = followFov;
+  const overviewPose = { x: 0, y: 0, z: 0, yawRadians: 0, pitchRadians: 0, horizontalFovRadians: 0 };
   let pending = false;
   let liveChanges = [];
   let houses = [];
@@ -243,17 +252,37 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     target.pitch = pointerPitch;
   }
 
+  function readCameraAnchor(out) {
+    const { pos } = world.get(player, Transform).unwrap();
+    out.x = pos[0];
+    out.y = pos[1];
+    out.z = pos[2];
+    out.yawRadians = lookingYaw;
+    return true;
+  }
+
+  function setCameraFov(fov) {
+    if (currentFov === fov) return;
+    world.set(camera, Camera, { ...cameraSettings, fov }).unwrap();
+    currentFov = fov;
+  }
+
   function updateCamera() {
+    if (playerCamera?.readOverview(overviewPose)) {
+      const { x, y, z, pitchRadians, yawRadians, horizontalFovRadians } = overviewPose;
+      setCameraFov(2 * Math.atan(Math.tan(horizontalFovRadians / 2) / cameraSettings.aspect));
+      world.set(camera, Transform, { pos: [x, y, z], quat: cameraRotation(pitchRadians, yawRadians) }).unwrap();
+      return;
+    }
+    setCameraFov(followFov);
     const { x, y, z } = position();
     const indoors = houses.some(house => withinHouse({ x, z }, house));
     const distance = indoors ? 0.82 : 3.25;
     const height = indoors ? 0.92 : 1.46;
     const angle = indoors ? -0.25 : -0.27;
-    const cos = Math.cos(lookingYaw / 2), sin = Math.sin(lookingYaw / 2);
-    const half = (angle + pointerPitch) / 2;
     world.set(camera, Transform, {
       pos: [x + Math.sin(lookingYaw) * distance, y + height, z + Math.cos(lookingYaw) * distance],
-      quat: [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos],
+      quat: cameraRotation(angle + pointerPitch, lookingYaw),
     }).unwrap();
   }
 
@@ -441,6 +470,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     },
     position,
     prepareInitialPlayer,
+    bindCamera(service) { playerCamera = service; },
+    readCameraAnchor,
     readPlayerKinematics,
     setPending(value) { pending = value; },
     turn(dx, dy) {
@@ -460,8 +491,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       return point.y > 2.3 ? 2 : 1;
     },
     observe() {
+      const overview = playerCamera?.readOverview(overviewPose) ? { ...overviewPose } : undefined;
       return { tick: world.getResource(FixedTime).tick, renderError: renderError ?? null,
-        pendingCandidates: liveChanges.length, structureSurfaces: structureEntities.size };
+        pendingCandidates: liveChanges.length, structureSurfaces: structureEntities.size,
+        viewMode: overview ? 'overview' : 'player', overview };
     },
     close() {
       try { constructionPreview?.dispose(); }
