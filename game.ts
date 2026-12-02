@@ -10,6 +10,8 @@ import { bootstrap } from './src/kernel/index.ts';
 
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
+export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';
+export { createForgeaxAttachmentCapture } from './src/render/forgeax-attachments.ts';
 export { encodePlayerInputEpisode } from './src/kernel/index.ts';
 
 export const gameSeed = 0;

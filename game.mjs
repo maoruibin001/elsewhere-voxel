@@ -20,6 +20,13 @@ const recipeStatus = $('recipe-status');
 const capturePanel = $('capture-panel');
 const captureStart = $('capture-start');
 const captureStatus = $('capture-status');
+const captureProfileLink = $('capture-profile');
+const fullCaptureControls = $('full-capture-controls');
+const fullCaptureStart = $('full-capture-start');
+const fullCaptureStatus = $('full-capture-status');
+const fullCaptureDownload = $('full-capture-download');
+const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';
+const fullCaptureFrameCount = 8;
 const episodeStart = $('input-episode-start');
 const episodeCancel = $('input-episode-cancel');
 const episodeStatus = $('input-episode-status');
@@ -51,6 +58,9 @@ let capturePreparation;
 let completedCapture;
 let captureTrace;
 let captureDrawTick;
+let fullCaptureHost;
+let openRawEpisode;
+let completedRawEpisode;
 let storeService;
 let encodeInputEpisode;
 let simulationSeed;
@@ -123,6 +133,7 @@ function controls() {
   $('recipe-place').disabled = !recipe || !store || changing;
   capturePanel.hidden = !captureService;
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || changing || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   episodeCancel.hidden = !activeInputEpisode;
 }
@@ -238,7 +249,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, m
     const authoritative = store.state;
     try {
       scene.close();
-      scene = await createPrairieScene(canvas, createCaptureSource);
+      scene = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost);
       await scene.apply(initialWorldState(), authoritative);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
@@ -381,14 +392,14 @@ recipePanel.addEventListener('toggle', () => {
 function stopCapture(reason) {
   if (capturePreparation) {
     capturePreparation.cancelled = true;
-    captureStatus.textContent = reason;
+    capturePreparation.status.textContent = reason;
   }
   activeCapture?.cancel(reason);
 }
 
 captureStart.addEventListener('click', async () => {
   if (changing || !scene?.capture || capturePreparation || activeCapture) return;
-  const preparation = { cancelled: false };
+  const preparation = { cancelled: false, status: captureStatus };
   const trace = [];
   captureTrace = trace;
   capturePreparation = preparation;
@@ -427,6 +438,79 @@ captureStart.addEventListener('click', async () => {
     captureStatus.textContent = '已采集 ' + pairs.length + ' 帧 RGB 与相机。';
   } catch (error) {
     if (!preparation.cancelled) captureStatus.textContent = error.message;
+  } finally {
+    capturePreparation = undefined;
+    activeCapture = undefined;
+    if (running) controls();
+  }
+});
+
+async function releaseRawEpisode() {
+  if (!completedRawEpisode) return;
+  const { url, dispose } = completedRawEpisode;
+  completedRawEpisode = undefined;
+  fullCaptureDownload.hidden = true;
+  fullCaptureDownload.removeAttribute('href');
+  URL.revokeObjectURL(url);
+  await dispose();
+}
+
+fullCaptureStart.addEventListener('click', async () => {
+  if (fullCaptureStart.disabled || !scene?.fullCapture) return;
+  const preparation = { cancelled: false, status: fullCaptureStatus };
+  const trace = [];
+  capturePreparation = preparation;
+  captureTrace = trace;
+  fullCaptureStatus.textContent = '正在准备 WebGPU 八通道读回。';
+  controls();
+  canvas.focus();
+  const { fullCapture, surfaceBindings } = scene;
+  const plan = {
+    candidateId: captureCandidate, episodeId: crypto.randomUUID(),
+    worldRevision: window.elsewhereObservation.revision, width: canvas.width, height: canvas.height,
+  };
+  try {
+    await releaseRawEpisode();
+    if (!running || preparation.cancelled) return;
+    const { idMap, entries } = surfaceBindings();
+    await fullCapture.warmup({ ...plan, frameId: 0, simTick: moduleRuntime.simTick });
+    if (!running || preparation.cancelled) return;
+    const session = await openRawEpisode({
+      ...plan, idMap, frameCount: fullCaptureFrameCount, startTick: () => moduleRuntime.simTick,
+      sample(frame) {
+        if (changing || captureDrawTick !== frame.simTick || window.elsewhereObservation.revision !== frame.worldRevision) {
+          throw new Error('八通道绘制与请求的模拟步或世界版本不一致。');
+        }
+        const { simTick, frameId } = frame;
+        trace.push({ event: 'raw-request', simTick, frameId, atMs: performance.now() });
+        return fullCapture.sample(frame).then(raw => {
+          const { frameId, deviceGeneration, graphGeneration } = raw.receipt;
+          const { readbackIdentity } = raw.visible.metadata;
+          return { ...raw, bindings: { frame, receipt: { frameId, deviceGeneration, graphGeneration, readbackIdentity }, entries } };
+        }).finally(() => trace.push({ event: 'raw-settled', simTick, frameId, atMs: performance.now() }));
+      },
+    });
+    if (!running || preparation.cancelled) {
+      session.cancel('八通道采集已取消。');
+      await session.result.catch(() => {});
+      return;
+    }
+    capturePreparation = undefined;
+    activeCapture = session;
+    fullCaptureStatus.textContent = '正在采集 720p30 八通道。';
+    const file = await session.result;
+    if (!running) {
+      await session.dispose();
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    completedRawEpisode = { url, dispose: session.dispose };
+    fullCaptureDownload.href = url;
+    fullCaptureDownload.download = 'channels-' + plan.episodeId + '.tar';
+    fullCaptureDownload.hidden = false;
+    fullCaptureStatus.textContent = '已采集 ' + fullCaptureFrameCount + ' 帧八通道原始记录。';
+  } catch (error) {
+    if (!preparation.cancelled) fullCaptureStatus.textContent = error.message;
   } finally {
     capturePreparation = undefined;
     activeCapture = undefined;
@@ -598,6 +682,7 @@ function animate(timestamp) {
     if (activeCapture) {
       captureTrace.push({ event: 'raf', simTick: moduleRuntime.simTick, timestamp, atMs: performance.now(),
         steps: frame?.steps ?? 0, droppedSteps: frame?.droppedSteps ?? 0 });
+      if (activeCapture.dispose && frame?.droppedSteps) stopCapture('游戏发生固定步丢失，八通道采集已停止。');
     }
     if (activeInputEpisode) {
       if (frame?.droppedSteps) cancelInputEpisode('游戏发生固定步丢失，输入记录已停止。');
@@ -618,6 +703,7 @@ window.addEventListener('pagehide', () => {
   running = false;
   resetInput();
   resetEpisodeDownload();
+  void releaseRawEpisode().catch(() => {});
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -635,7 +721,8 @@ try {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
-    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode, gameSeed },
+    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
+      createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
@@ -669,6 +756,14 @@ try {
     captureService = moduleRuntime.read(CaptureService);
     createCaptureSource = createForgeaxSceneCaptureSource;
     createCaptureSession = createRgbCameraSession;
+    if (fullCaptureProfile) {
+      captureProfileLink.href = './';
+      captureProfileLink.textContent = '返回普通档';
+      fullCaptureControls.hidden = false;
+      capturePanel.open = true;
+      fullCaptureHost = { createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings };
+      openRawEpisode = openBrowserRawEpisode;
+    }
     encodeInputEpisode = encodePlayerInputEpisode;
     simulationSeed = gameSeed;
     canvas.width = 1280;
@@ -682,7 +777,7 @@ try {
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }
-  scene = await createPrairieScene(canvas, createCaptureSource);
+  scene = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost);
   await scene.apply(initialWorldState(), store.state);
   latestFrame = await scene.renderCommitted();
   if (store.listCheckpoints) await refreshCheckpoints();

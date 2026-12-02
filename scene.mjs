@@ -64,8 +64,9 @@ function surfaceMesh(regions) {
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
 
-export async function createPrairieScene(canvas, createCaptureSource) {
-  const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu' }, {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost) {
+  const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
+  const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
     shaderManifestUrl: '/shaders/manifest.json',
   })).unwrap();
   const world = new World();
@@ -104,33 +105,43 @@ export async function createPrairieScene(canvas, createCaptureSource) {
     return doorMaterials.get(value);
   }
 
-  const spawnVisual = (handle, materials, pos, components = []) => world.spawn(
-    { component: Transform, data: { pos } },
-    { component: MeshFilter, data: { assetHandle: handle } },
-    { component: MeshRenderer, data: { materials } },
-    ...components,
-  ).unwrap();
+  const surfaceLabels = attachmentCapture ? new Map() : undefined;
+  let surfaceSnapshot;
+  function spawnVisual(handle, materials, pos, components, instance, part, semantic, draws) {
+    const entity = world.spawn(
+      { component: Transform, data: { pos } },
+      { component: MeshFilter, data: { assetHandle: handle } },
+      { component: MeshRenderer, data: { materials } },
+      ...components,
+    ).unwrap();
+    if (surfaceLabels) {
+      surfaceLabels.set(entity, { entityKey: entity, instance, part, semantic, draws });
+      surfaceSnapshot = undefined;
+    }
+    return entity;
+  }
   const fixedBody = { component: RigidBody, data: { type: RigidBodyTypeValue.static } };
   spawnVisual(box(128, 0.25, 128), [dirt], [0, -0.125, 0], [
     fixedBody,
     { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [64, 0.125, 64] } },
-  ]);
+  ], 'prairie/ground', 'prairie/ground/surface', 'terrain/soil');
   const turf = box(44, 0.02, 58);
-  spawnVisual(turf, [grass], [-23, 0.001, -17]);
-  spawnVisual(turf, [grass], [23, 0.001, -17]);
-  spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1]);
+  spawnVisual(turf, [grass], [-23, 0.001, -17], [], 'prairie/west-lawn', 'prairie/west-lawn/surface', 'terrain/grass');
+  spawnVisual(turf, [grass], [23, 0.001, -17], [], 'prairie/east-lawn', 'prairie/east-lawn/surface', 'terrain/grass');
+  spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1], [], 'prairie/trail', 'prairie/trail/surface', 'terrain/path');
   const woodShape = box(0.35, 1.6, 0.35);
   const leavesShape = box(1.34, 1.12, 1.34);
   for (const [x, z, height] of [[-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35]]) {
-    spawnVisual(woodShape, [trunk], [x, 0.79, z]);
-    spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z]);
-    spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2]);
+    const tree = `prairie/tree/${x},${z}`;
+    spawnVisual(woodShape, [trunk], [x, 0.79, z], [], tree, `${tree}/trunk`, 'vegetation/trunk');
+    spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z], [], tree, `${tree}/crown`, 'vegetation/leaves');
+    spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2], [], tree, `${tree}/branch`, 'vegetation/leaves');
   }
   const player = spawnVisual(box(0.38, 0.88, 0.32), [clothes], start, [
     { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
     { component: Collider, data: { shape: ColliderShapeValue.capsule, radius: 0.23, halfHeight: 0.26 } },
     { component: CharacterController, data: {} },
-  ]);
+  ], 'prairie/player', 'prairie/player/body', 'player/body');
   const camera = world.spawn(
     { component: Transform, data: { pos: [0.125, 2.55, 10.3], quat: pitch(-0.23) } },
     { component: Camera, data: { fov: Math.PI / 3.15, aspect: canvas.width / canvas.height,
@@ -184,11 +195,16 @@ export async function createPrairieScene(canvas, createCaptureSource) {
       { component: Transform, data: { pos: [house.x, 0, house.z] } },
       fixedBody,
     ).unwrap();
-    const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }]);
+    const label = `prairie/${house.id}`;
+    const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
+      label, `${label}/shell`, 'structure/shell');
     // The arch and apron share the slot identity of the true opening in the wall.
     const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], [0.125, 0, 2.66], [
       { component: ChildOf, data: { parent: body } },
-    ]);
+    ], label, `${label}/entrance`, 'structure/entrance', surfaceLabels ? [
+      { drawItemIndex: 0, part: `${label}/entrance/walls`, semantic: 'structure/entrance/walls' },
+      { drawItemIndex: 1, part: `${label}/entrance/lintel`, semantic: 'structure/entrance/lintel' },
+    ] : undefined);
     handles.set(house.id, { body, shell, arch });
     return handles.get(house.id);
   }
@@ -247,6 +263,11 @@ export async function createPrairieScene(canvas, createCaptureSource) {
       if (house && oldHouse?.doorColor !== house.doorColor)
         world.set(ref.arch, MeshRenderer, { materials: [doorTint(house.doorColor), beam] }).unwrap();
       if (!house) {
+        if (surfaceLabels) {
+          surfaceLabels.delete(ref.arch);
+          surfaceLabels.delete(ref.shell);
+          surfaceSnapshot = undefined;
+        }
         world.despawn(ref.arch).unwrap();
         world.despawn(ref.shell).unwrap();
         world.despawn(ref.body).unwrap();
@@ -299,18 +320,25 @@ export async function createPrairieScene(canvas, createCaptureSource) {
     if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
   }
 
-  const capture = createCaptureSource?.({
+  const captureScene = {
     renderer, world, camera, source, canvas,
     prepare() {
       if (pending || renderError) throw new Error('草原场景尚未准备好采集。');
       updateCamera();
       propagateTransforms(world).unwrap();
     },
-  });
+  };
+  const capture = createCaptureSource?.(captureScene);
+  const fullCapture = attachmentCapture?.bind(captureScene);
 
   return {
     apply,
     capture,
+    fullCapture,
+    surfaceBindings: fullCapture ? () => {
+      surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);
+      return surfaceSnapshot;
+    } : undefined,
     renderCommitted,
     move,
     presentMotion,
