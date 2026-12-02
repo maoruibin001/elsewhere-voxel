@@ -29,6 +29,7 @@ python3 launch.py /path/to/forgeax-engine /path/to/core-build-a1 \
 
 ## 开发与验收
 
+- 参与拆解和方案评审前，先读 [需求、架构与 Agent 方案单](docs/architecture-and-agent-brief.md)。
 - `scene.mjs` 使用 ForgeaX 原生 WebGPU、Rapier KCC 和成对提交的体素渲染与碰撞。`runtime/doorway.pack.ts` 是门框的 Modeling 源，`runtime/doorway.meshbin` 是固定版本产物。
 - `world-state.mjs` 规划确定性的建屋、加层、门框改色和撤销。`world-store.mjs` 在 IndexedDB 原子提交世界与回执，并用 Web Locks 约束同一存档的并发编辑。
 - `node --test world-state.test.mjs` 跑领域层测试。真实 Chrome 回归与官方模板记录见 [实施与验收](docs/verification.md)。
