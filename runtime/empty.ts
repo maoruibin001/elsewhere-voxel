@@ -1,5 +1,5 @@
 import { loadModelingKernel } from '@forgeax/engine/modeling';
-import { Camera } from '@forgeax/engine/render';
+import { Camera, type FrameReceipt } from '@forgeax/engine/render';
 import { propagateTransforms, Transform } from '@forgeax/engine/scene';
 import { createBrowserRuntime } from './bootstrap.js';
 import { drawReadyFrame } from './ready-render-frame.js';
@@ -8,7 +8,7 @@ const canvas = document.querySelector('canvas')!;
 const status = document.querySelector<HTMLOutputElement>('#probe-status')!;
 const totalSamples = 240;
 const warmupFrames = 60;
-const samples: number[] = [];
+const samples = new Float64Array(totalSamples);
 const fixedTicks = new Uint32Array(totalSamples + warmupFrames);
 let tickCount = 0;
 
@@ -46,23 +46,46 @@ async function run() {
 
   let lastTime: number | undefined;
   let presented = 0;
+  let sampleCount = 0;
   let lastFrameId = first.frameId;
-  while (samples.length < totalSamples) {
-    const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    kernel.stepTo(kernel.simTick + 1);
-    const submitted = renderer.draw(request);
-    if (!submitted.ok) throw submitted.error;
-    const frame = submitted.value;
-    const finished = await frame.completed;
-    if (!finished.ok) throw finished.error;
-    if (frame.backendId !== 'webgpu' || frame.presentation !== 'ready' || frame.frameId <= lastFrameId) {
-      throw new Error(`Invalid WebGPU presentation at frame ${frame.frameId}`);
+  let frameTime: number;
+  let pendingFrame: FrameReceipt;
+  await new Promise<void>((resolve, reject) => {
+    function onGPUComplete(finished: Awaited<FrameReceipt['completed']>) {
+      if (!finished.ok) {
+        reject(finished.error);
+        return;
+      }
+      if (pendingFrame.backendId !== 'webgpu' || pendingFrame.presentation !== 'ready' ||
+          pendingFrame.frameId <= lastFrameId) {
+        reject(new Error(`Invalid WebGPU presentation at frame ${pendingFrame.frameId}`));
+        return;
+      }
+      lastFrameId = pendingFrame.frameId;
+      if (presented >= warmupFrames && lastTime !== undefined) {
+        samples[sampleCount++] = frameTime - lastTime;
+      }
+      lastTime = frameTime;
+      presented++;
+      if (sampleCount === totalSamples) resolve();
+      else requestAnimationFrame(onAnimationFrame);
     }
-    lastFrameId = frame.frameId;
-    if (presented >= warmupFrames && lastTime !== undefined) samples.push(time - lastTime);
-    lastTime = time;
-    presented++;
-  }
+
+    function onAnimationFrame(time: number) {
+      frameTime = time;
+      try {
+        kernel.stepTo(kernel.simTick + 1);
+        const submitted = renderer.draw(request);
+        if (!submitted.ok) throw submitted.error;
+        pendingFrame = submitted.value;
+        void pendingFrame.completed.then(onGPUComplete, reject);
+      } catch (error) {
+        reject(error);
+      }
+    }
+
+    requestAnimationFrame(onAnimationFrame);
+  });
 
   const sorted = [...samples].sort((left, right) => left - right);
   const quantile = (fraction: number) => sorted[Math.ceil(sorted.length * fraction) - 1];
@@ -73,14 +96,14 @@ async function run() {
     startupMs,
     firstFrameId: first.frameId,
     lastFrameId,
-    measuredFrameCount: samples.length,
+    measuredFrameCount: sampleCount,
     warmupFrames,
     fps,
     p50Ms: quantile(0.50),
     p95Ms: quantile(0.95),
     p99Ms: quantile(0.99),
     modelingExportCount: Object.keys(modeling).length,
-    samplesMs: samples,
+    samplesMs: Array.from(samples),
     fixedTicks: Array.from(fixedTicks),
     kernelModuleIds: kernel.moduleIds,
   };
