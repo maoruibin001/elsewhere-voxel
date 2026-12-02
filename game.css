@@ -51,6 +51,8 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #structure-target { width: 100%; padding: 5px 6px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; }
 .structure-menu-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }
 .structure-menu-form :is(input, button) { width: 100%; padding: 5px 6px; }
+.structure-menu-scale { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; }
+.structure-menu-scale :is(input, button) { width: 100%; padding: 5px 6px; }
 #checkpoint-panel summary, #recipe-panel summary, #capture-panel summary { cursor: pointer; }
 #checkpoint-form, .checkpoint-restore, .recipe-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 8px; margin-top: 8px; }
 #checkpoint-form label, .checkpoint-restore label, .recipe-controls label { grid-column: 1 / -1; }

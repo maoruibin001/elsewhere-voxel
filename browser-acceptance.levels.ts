@@ -96,6 +96,14 @@ try {
   assert.equal(yardA.player.x, -0.5);
   assert.equal(yardA.player.z, 2);
   assert.ok(Math.abs(yardA.player.y - 0.54) < 0.03);
+  const dialogue = page.locator('details[data-chat-panel]');
+  await field.focus();
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement === document.getElementById('world') &&
+    !document.querySelector<HTMLDetailsElement>('details[data-chat-panel]')?.open);
+  const chatFocusAfterSwitch = await page.evaluate(() => ({ target: document.activeElement?.id, connected: document.activeElement?.isConnected }));
+  assert.deepEqual(chatFocusAfterSwitch, { target: 'world', connected: true });
+  await dialogue.locator('summary').click();
   await canvas.focus();
   await page.keyboard.press('F6');
   await page.waitForFunction(() => (window as unknown as TestWindow).elsewhereObservation?.overview?.horizontalFovRadians === Math.PI / 2);
@@ -163,7 +171,7 @@ try {
     scope: 'ordinary play and level chooser in real Chrome WebGPU, IndexedDB slots, plus a single interrupted asset fetch fixture',
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(),
     prairie, yardA, moving, edited, refusedAssets, afterFailed, yardB, returned, reopened, switchSamples, pageErrors,
-    conversations: { messagesA, messagesB, restoredDraftA: 'A 档草稿', separateDraftB: 'B 档草稿' },
+    conversations: { messagesA, messagesB, restoredDraftA: 'A 档草稿', separateDraftB: 'B 档草稿', chatFocusAfterSwitch },
   }, null, 2) + '\n');
 } finally {
   await browser?.close();

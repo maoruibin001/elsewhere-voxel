@@ -224,10 +224,31 @@ function sameStructureWorld(target, state) {
 
 async function confirmMenuAction(action, signal) {
   if (changing || !sameStructureWorld(action.target, store?.state)) return false;
-  if (action.kind === 'rename') return true;
+  if (action.kind !== 'delete') return true;
   setChanging(true);
   try { return await confirmStructureDeletion(action.target.name, signal); }
   finally { if (running) setChanging(false); }
+}
+
+function playerBounds(player) {
+  return { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
+    max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
+}
+
+function prepareScaleAction(before, action) {
+  return storedStructures.planScale(before, {
+    expectedRevision: action.target.worldRevision, structureId: action.target.structureId,
+    factor: action.factor, playerBoundsMeters: playerBounds(scene.position()),
+  });
+}
+
+function preflightMenuScale(action, signal) {
+  const before = store?.state;
+  if (signal.aborted || changing || !sameStructureWorld(action.target, before)) {
+    return { ok: false, message: '场景已变化，请重新选择结构。' };
+  }
+  const plan = prepareScaleAction(before, action);
+  return plan.ok ? { ok: true } : { ok: false, message: plan.message };
 }
 
 async function applyMenuAction(action) {
@@ -236,14 +257,16 @@ async function applyMenuAction(action) {
   setChanging(true);
   try {
     const { structureId, worldRevision: expectedRevision } = action.target;
-    const plan = action.kind === 'rename'
-      ? storedStructures.planRename(before, { expectedRevision, structureId, name: action.name })
-      : structureEditService.prepare(before, { expectedRevision, selection: { kind: 'exact', id: structureId }, kind: 'delete' });
+    let plan;
+    if (action.kind === 'rename') plan = storedStructures.planRename(before, { expectedRevision, structureId, name: action.name });
+    else if (action.kind === 'scale') plan = prepareScaleAction(before, action);
+    else plan = structureEditService.prepare(before, { expectedRevision, selection: { kind: 'exact', id: structureId }, kind: 'delete' });
     if (!plan.ok) return { ok: false, message: plan.message };
     const committed = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), origin: 'menu',
       fingerprint: JSON.stringify(action) });
     if (!committed) return { ok: false, message: '未完成结构编辑。' };
-    const feedback = action.kind === 'rename' ? '已改名为「' + action.name + '」。' : '已删除' + action.target.name + '。';
+    const feedback = action.kind === 'rename' ? '已改名为「' + action.name + '」。'
+      : action.kind === 'scale' ? '已缩放' + action.target.name + '。' : '已删除' + action.target.name + '。';
     message('mimi', feedback);
     return { ok: true, message: feedback };
   } finally { if (running) setChanging(false); }
@@ -329,6 +352,7 @@ async function enterSelectedLevel() {
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
         : '你可以说“造一间小屋”，再沿小路走进去。');
+      referenceImages?.switchSlot?.(worldSlot);
       latestFrame = preparedFrame;
       lastReceipt = null;
       drag = undefined;
@@ -583,8 +607,7 @@ async function submit(text, origin) {
     if (!running) return;
     const player = scene.position();
     const anchor = scene.buildAnchor();
-    const playerBoundsMeters = { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
-      max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
+    const playerBoundsMeters = playerBounds(player);
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (edit && !selectedEdit) {
@@ -1404,9 +1427,11 @@ try {
     defaultStoredStructureName = nameStructure;
     structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {
       confirm: confirmMenuAction, apply: applyMenuAction,
+      ...(storedStructures.planScale && { scalePreflight: preflightMenuScale }),
     });
     referenceImages = moduleRuntime.read(ReferenceImagesService);
     unsubscribeReferenceImages = referenceImages.subscribe(updateReferenceImageControls);
+    referenceImages.switchSlot?.(worldSlot);
     updateReferenceImageControls();
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);

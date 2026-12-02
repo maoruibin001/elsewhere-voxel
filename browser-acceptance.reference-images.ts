@@ -7,7 +7,13 @@ import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright';
 
-interface Observation { readonly revision: number; readonly structures: readonly string[]; readonly structureSurfaces: number }
+interface Observation {
+  readonly revision: number;
+  readonly structures: readonly string[];
+  readonly structureSurfaces: number;
+  readonly inputTick: number;
+  readonly player: { readonly x: number; readonly y: number; readonly z: number };
+}
 type GameWindow = Window & { elsewhereObservation?: Observation };
 type RequestPlan = { requestId: string; imageMode: 'analyze' | 'author'; input: string; accepts: string };
 
@@ -145,6 +151,15 @@ try {
     await page.waitForFunction(value => (window as GameWindow).elsewhereObservation?.revision === value, expected);
     return observe();
   }
+  async function walk(key: string, steps: number) {
+    await canvas.focus();
+    const start = (await observe()).inputTick;
+    await page.keyboard.down(key);
+    try {
+      await page.waitForFunction(tick => ((window as GameWindow).elsewhereObservation?.inputTick ?? 0) >= tick, start + steps);
+    } finally { await page.keyboard.up(key); }
+    return observe();
+  }
   await openObjects();
   await menu.getByLabel('名称').fill('参考图门廊');
   await menu.getByRole('button', { name: '改名', exact: true }).click();
@@ -156,28 +171,59 @@ try {
   await openObjects();
   assert.equal(await menu.getByLabel('名称').inputValue(), '参考图门廊');
   await page.screenshot({ path: join(out, '03-named-and-reopened.png') });
+  const factor = menu.getByLabel('相对当前大小');
+  const resize = menu.getByRole('button', { name: '缩放', exact: true });
+  await factor.fill('150%');
+  await resize.click();
+  await menu.getByText('这个比例无法保留格点边界，请改用其他比例。', { exact: true }).waitFor();
+  const scaleRefused = await observe();
+  assert.equal(scaleRefused.revision, 2);
+  await walk('KeyD', 27);
+  const smallBlocked = await walk('KeyW', 132);
+  assert.ok(smallBlocked.player.x > 1.3 && smallBlocked.player.x < 1.7);
+  assert.ok(smallBlocked.player.z > 0.85 && smallBlocked.player.z < 1.25, 'The original narrow opening did not block this side');
+  await factor.fill('200%');
+  await resize.click();
+  const scaled = await revision(3);
+  assert.deepEqual(scaled.structures, [structureId]);
+  const largerClear = await walk('KeyW', 26);
+  assert.ok(largerClear.player.z < smallBlocked.player.z - 0.8, 'The enlarged physical opening still blocks the same player route');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await revision(3);
+  await openObjects();
+  assert.equal(await menu.getByLabel('名称').inputValue(), '参考图门廊');
+  await page.screenshot({ path: join(out, '04-scaled-and-reopened.png') });
+  await page.getByLabel('指令处理').selectOption('local');
+  await field.fill('撤销刚才的操作');
+  await send.click();
+  const scaleUndone = await revision(4);
+  assert.deepEqual(scaleUndone.structures, [structureId]);
+  await walk('KeyD', 27);
+  const blockedAfterUndo = await walk('KeyW', 132);
+  assert.ok(Math.abs(blockedAfterUndo.player.z - smallBlocked.player.z) < 0.08, 'Undo did not restore the original collider');
   await menu.getByRole('button', { name: '删除', exact: true }).click();
   const prompt = page.getByRole('dialog', { name: '删除结构' });
   await prompt.waitFor();
   await prompt.getByRole('button', { name: '取消删除' }).click();
   await prompt.waitFor({ state: 'hidden' });
   const menuCancelled = await observe();
-  assert.equal(menuCancelled.revision, 2);
+  assert.equal(menuCancelled.revision, 4);
   await menu.getByRole('button', { name: '删除', exact: true }).click();
   await prompt.getByRole('button', { name: '确认删除' }).click();
-  const menuDeleted = await revision(3);
+  const menuDeleted = await revision(5);
   assert.deepEqual(menuDeleted.structures, []);
   await page.getByLabel('指令处理').selectOption('local');
   await field.fill('撤销刚才的操作');
   await send.click();
-  const menuRestored = await revision(4);
+  const menuRestored = await revision(6);
   assert.deepEqual(menuRestored.structures, [structureId]);
   assert.equal(await menu.getByLabel('名称').inputValue(), '参考图门廊');
   assert.deepEqual(errors, []);
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest,
     chrome: browser.version(), scope: 'ordinary UI and browser multipart, local model reply fixture', realModelCalls: 0,
     initial, unchanged, rejected, created, beforeImageSha256: hash(blank), requests, errors,
-    objectMenu: { named, menuCancelled, menuDeleted, menuRestored, reopenedName: '参考图门廊' },
+    objectMenu: { named, scaleRefused, smallBlocked, scaled, largerClear, scaleUndone, blockedAfterUndo,
+      menuCancelled, menuDeleted, menuRestored, reopenedName: '参考图门廊' },
   }, null, 2) + '\n');
 } finally {
   await browser?.close();
