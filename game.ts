@@ -6,6 +6,7 @@ import { module as plannerModule } from './src/command/planner/index.ts';
 import { module as localCommandModule } from './src/command/local/index.ts';
 import { module as chatModule } from './src/ui/chat/index.ts';
 import { module as inputMenuModule } from './src/ui/input/index.ts';
+import { module as companionModule } from './src/companion/index.ts';
 import { module as worldModule } from './src/world/index.ts';
 import { module as renderModule } from './src/render/index.ts';
 import { module as rulesModule } from './src/rules/index.ts';
@@ -83,7 +84,7 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
   const structureAdmissionClock = createPrairieAdmissionClock();
   const constructionClock = createPrairieConstructionClock();
   const runtime = await bootstrap([
-    plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule, inputMenuModule,
+    plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule, inputMenuModule, companionModule,
     worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, presentationModule,
     prairieCatalog, sceneCapture, structureAdmissionClock.module, constructionClock.module,
   ], { seed: gameSeed });

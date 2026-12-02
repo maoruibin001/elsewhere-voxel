@@ -36,6 +36,7 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .model-route select { font: inherit; min-width: 0; color: #edf1e4; background: #19251d; border: 1px solid #637861; border-radius: 7px; padding: 5px 7px; }
 #model-status:not([hidden]) { display: block; margin-top: 8px; color: #d4dec5; font-size: 12px; overflow-wrap: anywhere; }
 #model-cancel:not([hidden]) { display: inline-block; margin-top: 6px; padding: 5px 8px; font: inherit; font-size: 12px; }
+#companion-link:not([hidden]) { display: inline-block; margin-top: 6px; color: #d1e299; font-size: 12px; }
 #structure-delete { width: min(360px, calc(100% - 32px)); border: 1px solid #637861; border-radius: 14px; padding: 20px; background: #202a22; color: #edf1e4; }
 #structure-delete::backdrop { background: rgba(0, 0, 0, .5); }
 #structure-delete form { display: flex; justify-content: flex-end; gap: 8px; }
