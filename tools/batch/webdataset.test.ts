@@ -7,15 +7,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import { assertMatchingFrameDigests, pixelChannels, type CaptureEpisode, type CapturedFrame, type FrameDigest } from '../../src/capture/internal/episode.ts';
+import { encodeDepthPng, encodeTemporalMotionExr } from './channel-encoders.ts';
 import { writeEpisodeWebDataset } from './webdataset.ts';
 
 const width = 1280;
 const height = 720;
-const word = (value: number) => {
-  const bytes = Buffer.alloc(4);
-  bytes.writeUInt32LE(value);
-  return bytes;
-};
 
 function pngChunk(type: string, contents: Buffer): Buffer {
   const size = Buffer.alloc(4);
@@ -26,13 +22,13 @@ function pngChunk(type: string, contents: Buffer): Buffer {
   return Buffer.concat([size, body, checksum]);
 }
 
-function flatPng(bitDepth: 8 | 16, colorType: 0 | 2, value: number, changeOnePixel = false): Buffer {
+function flatRgbPng(value: number, changeOnePixel = false): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width);
   header.writeUInt32BE(height, 4);
-  header[8] = bitDepth;
-  header[9] = colorType;
-  const stride = width * (colorType === 2 ? 3 : 2) + 1;
+  header[8] = 8;
+  header[9] = 2;
+  const stride = width * 3 + 1;
   const image = Buffer.alloc(stride * height, value);
   for (let y = 0; y < height; y += 1) image[y * stride] = 0;
   if (changeOnePixel) image[1] ^= 1;
@@ -44,48 +40,14 @@ function flatPng(bitDepth: 8 | 16, colorType: 0 | 2, value: number, changeOnePix
   ]);
 }
 
-function flatMotionExr(): Buffer {
-  const cstr = (value: string) => Buffer.from(value + '\0', 'ascii');
-  const attribute = (name: string, type: string, payload: Buffer) =>
-    Buffer.concat([cstr(name), cstr(type), word(payload.length), payload]);
-  const windows = Buffer.concat([word(0), word(0), word(width - 1), word(height - 1)]);
-  const channels = Buffer.concat([
-    cstr('X'), word(1), word(0), word(1), word(1),
-    cstr('Y'), word(1), word(0), word(1), word(1), Buffer.from([0]),
-  ]);
-  const one = Buffer.alloc(4);
-  one.writeFloatLE(1);
-  const header = Buffer.concat([
-    word(20000630), word(2),
-    attribute('channels', 'chlist', channels),
-    attribute('compression', 'compression', Buffer.from([0])),
-    attribute('dataWindow', 'box2i', windows),
-    attribute('displayWindow', 'box2i', windows),
-    attribute('lineOrder', 'lineOrder', Buffer.from([0])),
-    attribute('pixelAspectRatio', 'float', one),
-    attribute('screenWindowCenter', 'v2f', Buffer.alloc(8)),
-    attribute('screenWindowWidth', 'float', one),
-    Buffer.from([0]),
-  ]);
-  const table = Buffer.alloc(height * 8);
-  const scanlines = Buffer.alloc(height * (8 + width * 4));
-  for (let y = 0; y < height; y += 1) {
-    const offset = y * (8 + width * 4);
-    table.writeBigUInt64LE(BigInt(header.length + table.length + offset), y * 8);
-    scanlines.writeUInt32LE(y, offset);
-    scanlines.writeUInt32LE(width * 4, offset + 4);
-  }
-  return Buffer.concat([header, table, scanlines]);
-}
-
 const media = {
-  rgb: flatPng(8, 2, 32),
-  depth: flatPng(16, 0, 99),
-  normal: flatPng(8, 2, 127),
-  instanceId: flatPng(8, 2, 0),
-  partId: flatPng(8, 2, 0),
-  semanticId: flatPng(8, 2, 0),
-  motionVector: flatMotionExr(),
+  rgb: flatRgbPng(32),
+  depth: encodeDepthPng(Buffer.alloc(width * height * 4), { width, height, nearMeters: 0.1, farMeters: 500 }),
+  normal: flatRgbPng(127),
+  instanceId: flatRgbPng(0),
+  partId: flatRgbPng(0),
+  semanticId: flatRgbPng(0),
+  motionVector: encodeTemporalMotionExr(Buffer.alloc(width * height * 8), { width, height, bytesPerRow: width * 8 }),
 };
 
 const digest = (data: Uint8Array | string) => createHash('sha256').update(data).digest('hex');
@@ -240,7 +202,7 @@ test('two independent frame digest records agree until a single RGB pixel change
     const first = frame(0);
     const changed = { ...first, channels: {
       ...first.channels,
-      rgb: { ...first.channels.rgb, bytes: flatPng(8, 2, 32, true) },
+      rgb: { ...first.channels.rgb, bytes: flatRgbPng(32, true) },
     } };
     await Promise.all(candidates.map(async (dest, index) => {
       const options = exportOptions(dest);
