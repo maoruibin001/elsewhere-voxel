@@ -212,6 +212,8 @@ export async function runCodexPlan(
     turnEvents = undefined;
     child.stdin.end();
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    child.stdout.destroy();
+    await packets.return(undefined);
     await closed;
     await rmdir(cwd).catch(() => {});
   }

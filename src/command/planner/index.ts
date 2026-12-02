@@ -1,11 +1,13 @@
 import type { ModuleDef } from '../../contracts/kernel.ts';
-import { getModelPlanStatus } from './client.ts';
+import { PlannerService } from '../../contracts/services/planner.ts';
+import { getModelPlanStatus, requestModelPlan } from './client.ts';
 
 export const module: ModuleDef = {
   id: 'planner',
+  provides: [PlannerService],
   deterministic: false,
-  async install(ctx) {
-    const status = await getModelPlanStatus();
-    if (status.configured) ctx.logger.info('Codex 规划入口已配置', { model: status.model });
+
+  install(ctx) {
+    ctx.provide(PlannerService, { status: getModelPlanStatus, plan: requestModelPlan });
   },
 };

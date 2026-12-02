@@ -53,6 +53,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
         if (variant === 'rerouted') {
           send({method:'model/rerouted',params:{...ref, fromModel:params.model, toModel:'expensive-model'}});
+          send({method:'warning',params:{tail:'x'.repeat(250_000)}});
         }
         const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}

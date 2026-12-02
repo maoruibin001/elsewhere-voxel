@@ -1,37 +1,11 @@
-export const doorColors = ['#aa3a2b', '#315ebf', '#307e57', '#cb9129', '#995d39'] as const;
-export type DoorColor = typeof doorColors[number];
-export type ModelCommand =
-  | { type: 'build' | 'add-floor' | 'undo' }
-  | { type: 'paint-door'; color: DoorColor };
-export type ModelResult =
-  | { kind: 'command'; command: ModelCommand }
-  | { kind: 'clarification'; message: string };
-export interface ModelRoute {
-  kind: 'codex';
-  provider: 'openai';
-  model: string;
-  threadId: string;
-  turnId: string;
-}
-export interface ModelPlanSuccess {
-  ok: true;
-  requestId: string;
-  route: ModelRoute;
-  result: ModelResult;
-}
-export interface ModelPlanFailure {
-  ok: false;
-  requestId?: string;
-  code: string;
-  message: string;
-}
-export type ModelPlanResponse = ModelPlanSuccess | ModelPlanFailure;
-export interface ModelPlanStatus {
-  configured: boolean;
-  model?: string;
-  provider?: 'openai';
-  code?: string;
-}
+import type { DoorColor, ModelResult, ModelRoute } from '../../contracts/services/planner.ts';
+
+export type {
+  DoorColor, ModelCommand, ModelPlanFailure, ModelPlanResponse, ModelPlanStatus, ModelPlanSuccess,
+  ModelResult, ModelRoute,
+} from '../../contracts/services/planner.ts';
+
+export const doorColors = ['#aa3a2b', '#315ebf', '#307e57', '#cb9129', '#995d39'] as const satisfies readonly DoorColor[];
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
