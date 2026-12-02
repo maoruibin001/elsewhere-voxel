@@ -36,10 +36,17 @@ test('content exposes both services, snapshots queued plans and publishes no wor
   t.after(() => Reflect.deleteProperty(globalThis, 'Worker'));
 
   const bounds = { min: [0, 0, 0], max: [4, 3, 2] } as const;
-  const plan = { planId: 'frame', bounds, modules: [{ moduleId: 'left', bounds, dependsOn: [] }] } satisfies LggPlan;
+  const insertBounds = { min: [1, 0, 0], max: [2, 1, 2] } as const;
+  const plan = { planId: 'frame', bounds, modules: [
+    { moduleId: 'a-insert', bounds: insertBounds, dependsOn: ['z-frame'] },
+    { moduleId: 'z-frame', bounds, dependsOn: [] },
+  ] } satisfies LggPlan;
   const description = { kind: 'grid-box-v1', materialId: 'copper',
     cutout: { min: [1, 0, 0], max: [3, 2, 2] } };
-  const modules = [{ moduleId: 'left', revision: 1, description }] satisfies LggModule[];
+  const modules = [
+    { moduleId: 'z-frame', revision: 1, description },
+    { moduleId: 'a-insert', revision: 1, description: { kind: 'grid-box-v1', materialId: 'copper' } },
+  ] satisfies LggModule[];
   const materials = new Set(['copper']);
   let publishCount = 0;
   const world: ModuleDef = { id: 'fixture-world', provides: [CommandBus], install(ctx) {
@@ -55,7 +62,12 @@ test('content exposes both services, snapshots queued plans and publishes no wor
     const result = await first;
     assert.ok(result.ok);
     assert.deepEqual(await queued, result);
-    assert.equal(result.patch.ops.length, 3);
+    assert.equal(result.patch.ops.length, 4);
+    assert.deepEqual(result.moduleRanges, [
+      { moduleId: 'z-frame', firstOp: 0, opCount: 3 },
+      { moduleId: 'a-insert', firstOp: 3, opCount: 1 },
+    ]);
+    assert.deepEqual(result.patch.ops[3], { type: 'fillBox', materialId: 'copper', aabb: insertBounds });
     assert.deepEqual(result.patch.touchedChunks, ['0,0,0']);
     assert.deepEqual(result.patch.dependencies, { worldRevision: 21 });
     const rejected = await compiler.compile(plan, modules, { worldRevision: 21, allowedMaterials: materials });
