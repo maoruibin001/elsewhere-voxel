@@ -7,7 +7,7 @@
 ## 1. 必读文档（开工前读完）
 
 0. `docs/dispatch/ARCHITECTURE.md`（架构与性能规范，必须最先读）
-1. `docs/implementation-requirements.md`（v0.4）：需求、架构、契约、速度线、对照验收（第 8 节）、决策结果（第 11 节）。
+1. `docs/implementation-requirements.md`（v0.5）：需求、架构、契约、速度线、对照验收（第 8 节）、决策结果（第 11 节）。
 2. `docs/architecture-and-agent-brief.md`：原始方案单。
 3. 原版产品文档，路径 `/Users/maoruibin/extensions/github/elsewhere-ue/docs/forgeax-migration/`：
    - `01-现有游戏能力清单.md`：91 项能力，是功能定义。
