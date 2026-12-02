@@ -136,7 +136,7 @@ try {
         if (!preparation.ok) throw new Error(preparation.message);
         const next = publisher.inspectPrepared(preparation.prepared);
         if (!next.ok) throw new Error(next.message);
-        const surfaces = runtime.read(ChunkSurfaceService);
+        const surfaces: import('./src/contracts/services/render.ts').ChunkSurfaceService = runtime.read(ChunkSurfaceService);
         const artifacts = await surfaces.prepare(next.snapshot, ['1,0,0', '0,0,0']);
         chunkArtifacts = { currentRevision: publisher.snapshot().worldRevision, cancelled: publisher.cancel(preparation.prepared).ok,
           artifacts: artifacts.map(({ key, worldRevision, mesh, materialIds, collisionRegions }) => ({
