@@ -17,7 +17,9 @@ const { values } = parseArgs({ options: {
   out: { type: 'string' },
   stage: { type: 'string' },
   only: { type: 'string' },
+  headed: { type: 'boolean' },
 } });
+const headless = !values.headed;
 const output = resolve(values.out ?? 'test-results/perf/perf-report.json');
 const report: {
   schemaVersion: number;
@@ -89,10 +91,10 @@ async function run() {
     if (!served.ok || JSON.stringify(await served.json()) !== JSON.stringify(candidate)) {
       throw new Error('Performance server does not identify the staged candidate');
     }
-    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    browser = await chromium.launch({ channel: 'chrome', headless });
     const cdp = await browser.newBrowserCDPSession();
     const { gpu } = await cdp.send('SystemInfo.getInfo');
-    report.browser = { version: browser.version(), os: platform(), release: release(), arch: arch(), headless: true, gpu };
+    report.browser = { version: browser.version(), os: platform(), release: release(), arch: arch(), headless, gpu };
 
     for (const scenario of scenarios) {
       let timer: ReturnType<typeof setTimeout> | undefined;
