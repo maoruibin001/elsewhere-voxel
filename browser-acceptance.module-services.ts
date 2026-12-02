@@ -11,8 +11,9 @@ import type {
 } from './src/contracts/services/chunk-patch.ts';
 
 const [stageArg, outArg, chunkArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher'),
-  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher]');
+const simulationProbe = chunkArg === '--with-world-services';
+assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher' || simulationProbe),
+  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -31,7 +32,7 @@ try {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + Number(port) + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async (checkChunks) => {
+  const result = await page.evaluate(async ({ checkChunks, checkSimulation }) => {
     const gameEntry = '/game.js';
     const worldTokens = '/src/contracts/services/world.js';
     const contentTokens = '/src/contracts/services/content.js';
@@ -52,6 +53,7 @@ try {
       const recipeRead = await recipes.read({ name: '', revision: 1 });
 
       let chunkPublication;
+      let simulation;
       if (checkChunks) {
         if (!compiled.ok) throw new Error('The real D1 Worker did not produce a patch');
         const worldEntry = '/src/world/index.js';
@@ -94,6 +96,31 @@ try {
         }
       }
 
+      if (checkSimulation) {
+        const patchTokens = '/src/contracts/services/chunk-patch.js';
+        const ruleTokens = '/src/contracts/services/rules.js';
+        const fieldTokens = '/src/contracts/services/field.js';
+        const [{ ChunkPatchService }, { RuleService }, { FieldService }] = await Promise.all([
+          import(patchTokens), import(ruleTokens), import(fieldTokens),
+        ]);
+        const initial = runtime.read(ChunkPatchService).create({ worldRevision: 0, allowedMaterials: new Set(['copper']) });
+        const rules = runtime.read(RuleService);
+        const field = runtime.read(FieldService);
+        rules.configure(['pulse-b', 'pulse-a'].map(behaviorId => ({ behaviorId, type: 'periodic-trigger',
+          parameters: { firstTick: 1, periodTicks: 2, cooldownTicks: 0 } })));
+        field.configureWater({ regionId: 'closed-plot', originCellX: 0, originCellZ: 0, width: 2, height: 1,
+          floor: new Int32Array([0, 0]), depth: new Uint16Array([8, 0]), worldRevision: 7, metersPerHeightUnit: .125,
+          edgesPerTick: 1, unitsPerEdge: 2 });
+        runtime.stepTo(1);
+        const sample = { simTick: 0, worldRevision: 0, depthUnits: 0, depthMeters: 0, wet: false };
+        const found = field.readWater('closed-plot', 1, 0, sample);
+        const beforeMissing = { ...sample };
+        const missing = field.readWater('closed-plot', 2, 0, sample);
+        simulation = { initialRevision: initial.snapshot().worldRevision, requests: rules.snapshot().requests,
+          worldEdited: initial.snapshot().chunkKeys().length !== 0, found, sample, beforeMissing, missing,
+          accounting: field.waterAccount('closed-plot') };
+      }
+
       const slot = 'module-service-probe';
       await store.saveEpisodeParts(slot, [
         { id: 'journey', blob: new Blob(['world-proof']) },
@@ -111,12 +138,12 @@ try {
       const [storedWorld, storedMotion, rolledBack] = await Promise.all([
         store.loadEpisode(slot, 'journey'), store.loadEpisode(slot, 'journey.ewps'), store.loadEpisode(slot, 'partial'),
       ]);
-      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication,
+      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation,
         worldPart: await storedWorld?.text(), motionPart: await storedMotion?.text(), simTick: runtime.simTick };
     } finally {
       runtime.dispose();
     }
-  }, Boolean(chunkArg));
+  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, chrome: browser.version(),
     scope: 'real Chrome Worker and IndexedDB against staged module services, GPU disabled', result, errors }, null, 2) + '\n');
   assert.deepEqual(errors, []);
@@ -129,10 +156,24 @@ try {
   assert.equal(result.rolledBack, null);
   assert.equal(result.worldPart, 'world-proof');
   assert.equal(result.motionPart, 'motion-proof');
-  assert.equal(result.simTick, 0);
+  assert.equal(result.simTick, simulationProbe ? 1 : 0);
   if (chunkArg) {
     assert.deepEqual(result.chunkPublication, { revisionBefore: 7, oldChunkCountAfter: 0,
       revisionAfter: 8, diffCount: 1, filledCells: 16, materials: ['copper'], duplicate: 'PUBLISH_REJECTED' });
+  }
+  if (simulationProbe) {
+    const resultAtTick = result.simulation;
+    assert.ok(resultAtTick);
+    assert.equal(resultAtTick.initialRevision, 0);
+    assert.equal(resultAtTick.worldEdited, false);
+    assert.deepEqual(resultAtTick.requests, [{ ruleId: 'pulse-a', simTick: 1 }, { ruleId: 'pulse-b', simTick: 1 }]);
+    assert.equal(resultAtTick.found, true);
+    assert.equal(resultAtTick.missing, false);
+    assert.deepEqual(resultAtTick.sample, resultAtTick.beforeMissing);
+    assert.equal(resultAtTick.sample.simTick, 1);
+    assert.equal(resultAtTick.sample.worldRevision, 7);
+    assert.equal(resultAtTick.sample.wet, true);
+    assert.equal(resultAtTick.accounting.totalUnits, 8);
   }
 } finally {
   await browser?.close();
