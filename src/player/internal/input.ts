@@ -45,8 +45,6 @@ export function createPlayerInput() {
   let queuedLook = new Float64Array(lookValuesPerTick);
   let sampledLook = new Float64Array(lookValuesPerTick);
   let replay: readonly PlayerInputSample[] | undefined;
-  let initialReplayCamera: PlayerCameraSnapshot | undefined;
-  let restoreReplayCamera = false;
   let replayCursor = 0;
   let recording: EpisodeRecording | undefined;
 
@@ -82,11 +80,6 @@ export function createPlayerInput() {
   function sample(step: FixedStep): void {
     tick = step.simTick;
     if (replay) {
-      if (restoreReplayCamera) {
-        changed ||= camera.state.overview || initialReplayCamera?.mode === 'overview';
-        camera.restore(initialReplayCamera);
-        restoreReplayCamera = false;
-      }
       const replaySample = replay[replayCursor];
       if (replaySample) replayCursor++;
       tickButtons = replaySample?.buttons ?? 0;
@@ -279,15 +272,13 @@ export function createPlayerInput() {
       const next = copyReplay(log, tick + 1);
       const initialCamera = copyCameraSnapshot(log.initialCamera);
       clearLiveInput();
+      changed ||= camera.state.overview || initialCamera?.mode === 'overview';
+      camera.restore(initialCamera);
       replay = next;
-      initialReplayCamera = initialCamera;
-      restoreReplayCamera = true;
       replayCursor = 0;
     },
     stopReplay() {
       replay = undefined;
-      initialReplayCamera = undefined;
-      restoreReplayCamera = false;
       replayCursor = 0;
       clearLiveInput();
     },
