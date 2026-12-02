@@ -1,7 +1,17 @@
+import type { ModuleDef } from '../../src/contracts/kernel.ts';
+import type { LevelDef } from '../../src/contracts/services/levels.ts';
 import type { PerfSamples, PerfScenario } from '../runner/scenario.ts';
 
-export async function measureSceneManifest(modulePath = '../../src/levels/web/internal/scene-catalog.ts'): Promise<PerfSamples> {
-  const { loadSceneCatalog, prepareScenePatch } = await import(modulePath) as typeof import('../../src/levels/web/internal/scene-catalog.ts');
+export async function measureSceneManifest(paths = {
+  catalog: '../../src/levels/web/internal/scene-catalog.ts',
+  web: '../../src/levels/web/index.ts',
+  kernel: '../../src/kernel/index.ts',
+  contracts: '../../src/contracts/services/levels.ts',
+}): Promise<PerfSamples> {
+  const { loadSceneCatalog, prepareScenePatch } = await import(paths.catalog) as typeof import('../../src/levels/web/internal/scene-catalog.ts');
+  const { module } = await import(paths.web) as typeof import('../../src/levels/web/index.ts');
+  const { bootstrap } = await import(paths.kernel) as typeof import('../../src/kernel/index.ts');
+  const { Levels, LevelService } = await import(paths.contracts) as typeof import('../../src/contracts/services/levels.ts');
   const boxCount = 256;
   const chunkCount = 256;
   const cellWrites = 1_048_576;
@@ -21,7 +31,13 @@ export async function measureSceneManifest(modulePath = '../../src/levels/web/in
     worldRevision: 0, services: new Set(['chunk-patch@1']), materials: new Set(['stone']),
     rules: new Set<string>(), panels: new Set<string>(),
   };
+  const registered = JSON.parse(source) as LevelDef;
+  const registrar: ModuleDef = {
+    id: 'w-perf-fixture',
+    install(ctx) { ctx.extend(Levels, 'prepared-scene-fixture@1', registered); },
+  };
   const loadMs: number[] = [];
+  const registryLoadMs: number[] = [];
   for (let sample = 0; sample < warmup + sampleCount; sample++) {
     const start = performance.now();
     const scene = loadSceneCatalog([source]).get('prepared-scene-fixture', 1);
@@ -31,14 +47,36 @@ export async function measureSceneManifest(modulePath = '../../src/levels/web/in
       throw new Error('The scene manifest benchmark requires a complete bounded terrain patch');
     }
     if (sample >= warmup) loadMs.push(elapsed);
+
+    const registryStart = performance.now();
+    const kernel = await bootstrap([module, registrar]);
+    try {
+      const service = kernel.read(LevelService);
+      const levels = service.list();
+      const prepared = service.prepare(registered.id, registered.revision, context);
+      const registryElapsed = performance.now() - registryStart;
+      if (levels.length !== 2 || levels[0].id !== 'gravel-court' || !prepared.ok ||
+          prepared.level !== levels[1] || prepared.worldRevision !== context.worldRevision ||
+          prepared.patch?.ops.length !== boxCount || prepared.patch.touchedChunks.length !== chunkCount || kernel.simTick !== 0) {
+        throw new Error('The registry benchmark requires the maximal terrain patch and built-in scene from the public service');
+      }
+      if (sample >= warmup) registryLoadMs.push(registryElapsed);
+    } finally {
+      kernel.dispose();
+    }
   }
-  return { samples: { loadMs }, details: { boxCount, chunkCount, cellWrites, jsonBytes: source.length, warmup, sampleCount } };
+  return { samples: { loadMs, registryLoadMs }, details: { boxCount, chunkCount, cellWrites, jsonBytes: source.length, warmup, sampleCount } };
 }
 
 export const scenario: PerfScenario = {
   id: 'W-scene-manifest',
   async run({ page, origin }) {
     await page.goto(origin + '/perf/runner/browser.html');
-    return page.evaluate(measureSceneManifest, '/src/levels/web/internal/scene-catalog.js');
+    return page.evaluate(measureSceneManifest, {
+      catalog: '/src/levels/web/internal/scene-catalog.js',
+      web: '/src/levels/web/index.js',
+      kernel: '/src/kernel/index.js',
+      contracts: '/src/contracts/services/levels.js',
+    });
   },
 };
