@@ -1,9 +1,10 @@
 import { initialWorldState, validateWorldState } from './world-state.mjs';
 
 const DATABASE = 'elsewhere-voxel-world';
-const DATABASE_VERSION = 1;
 const WORLDS = 'worlds';
 const REQUESTS = 'requests';
+const HEADS = 'heads';
+const LOG = 'log';
 
 function failure(reason, message) {
   return { ok: false, reason, message };
@@ -24,7 +25,8 @@ function requestResult(request) {
 
 function openDatabase(indexedDB) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, DATABASE_VERSION);
+    // The legacy launcher may reopen a database upgraded by the TypeScript runtime.
+    const request = indexedDB.open(DATABASE);
     let blocked = false;
     request.onupgradeneeded = () => {
       const db = request.result;
@@ -36,8 +38,12 @@ function openDatabase(indexedDB) {
       db.createObjectStore(REQUESTS);
     };
     request.onsuccess = () => {
-      if (blocked) request.result.close();
-      else resolve(request.result);
+      const db = request.result;
+      if (blocked) db.close();
+      else if (db.version > 2 || (db.version === 2 && (!db.objectStoreNames.contains(HEADS) || !db.objectStoreNames.contains(LOG)))) {
+        db.close();
+        reject(storageError('UNSUPPORTED_SAVE_SCHEMA', '此版本无法打开该格式的存档。原档已保留。'));
+      } else resolve(db);
     };
     request.onerror = () => {
       const reason = request.error?.name === 'VersionError' ? 'UNSUPPORTED_SAVE_SCHEMA' : 'STORAGE_UNAVAILABLE';
@@ -93,8 +99,21 @@ function readRequest(entry, requestId, version) {
   return entry;
 }
 
+function v2Head(slot, prior, head) {
+  if (head === undefined) {
+    return { slot, schemaVersion: 2, checkpointId: null, logTail: 0, seed: 0 };
+  }
+  if (!head || head.slot !== slot || head.schemaVersion !== 2 || head.writerEpoch !== prior.writerEpoch
+    || head.worldRevision !== prior.state.revision || !Number.isSafeInteger(head.logTail)
+    || head.logTail < 0 || head.logTail > head.worldRevision || !Number.isSafeInteger(head.seed) || head.seed < 0
+    || (head.checkpointId !== null && typeof head.checkpointId !== 'string')) {
+    throw storageError('CORRUPT_SAVE', '存档头与世界版本不一致。原档已保留。');
+  }
+  return head;
+}
+
 async function claimWorld(db, slot, initialState) {
-  return transact(db, [WORLDS], 'readwrite', async transaction => {
+  return transact(db, db.version === 2 ? [WORLDS, HEADS] : [WORLDS], 'readwrite', async transaction => {
     const worldStore = transaction.objectStore(WORLDS);
     const existing = await requestResult(worldStore.get(slot));
     const exists = existing !== undefined || await requestResult(worldStore.getKey(slot)) !== undefined;
@@ -102,7 +121,12 @@ async function claimWorld(db, slot, initialState) {
     if (old.writerEpoch === Number.MAX_SAFE_INTEGER) {
       throw storageError('REVISION_EXHAUSTED', '该存档无法再获得新的写入会话。');
     }
-    const record = { writerEpoch: old.writerEpoch + 1, state: old.state };
+    const record = { ...old, writerEpoch: old.writerEpoch + 1 };
+    if (db.version === 2) {
+      const heads = transaction.objectStore(HEADS);
+      const head = v2Head(slot, old, await requestResult(heads.get(slot)));
+      await requestResult(heads.put({ ...head, writerEpoch: record.writerEpoch, worldRevision: record.state.revision }, slot));
+    }
     await requestResult(worldStore.put(record, slot));
     return record;
   });
@@ -159,7 +183,8 @@ function createWorldStore(db, slot, initial, releaseLock) {
       }
 
       return enqueue(async () => {
-        const result = await transact(db, [WORLDS, REQUESTS], 'readwrite', async transaction => {
+        const tables = db.version === 2 ? [WORLDS, REQUESTS, HEADS, LOG] : [WORLDS, REQUESTS];
+        const result = await transact(db, tables, 'readwrite', async transaction => {
           const worlds = transaction.objectStore(WORLDS);
           const requests = transaction.objectStore(REQUESTS);
           const record = checkWorld(await requestResult(worlds.get(slot)));
@@ -196,6 +221,15 @@ function createWorldStore(db, slot, initial, releaseLock) {
             revision: proposedState.revision,
             receipt: acceptedReceipt,
           }, key));
+          if (db.version === 2) {
+            const heads = transaction.objectStore(HEADS);
+            const head = v2Head(slot, record, await requestResult(heads.get(slot)));
+            const revision = proposedState.revision;
+            await requestResult(transaction.objectStore(LOG).add({
+              revision, requestId, admittedTick: null, receipt: acceptedReceipt,
+            }, [slot, revision]));
+            await requestResult(heads.put({ ...head, worldRevision: revision, logTail: revision }, slot));
+          }
           return { ok: true, duplicate: false, state: proposedState, receipt: acceptedReceipt };
         });
 
