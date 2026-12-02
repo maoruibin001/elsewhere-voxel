@@ -80,6 +80,7 @@ assert.ok(stageArg && outputArg && (!mode || ['--record-episode', '--record-cons
   '--with-construction', '--with-safe-spawn', '--cancel-planning'].includes(mode)),
   'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --record-construction-episode | --with-construction | --with-safe-spawn | --cancel-planning]');
 const stage = resolve(stageArg), out = resolve(outputArg);
+const headed = process.env.EW_ACCEPTANCE_HEADED === '1';
 const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
 assert.equal(identity.trackedClean, true);
 await mkdir(out, { recursive: true });
@@ -92,7 +93,7 @@ let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
   const origin = 'http://127.0.0.1:' + Number(port);
-  browser = await chromium.launch({ channel: 'chrome', headless: true });
+  browser = await chromium.launch({ channel: 'chrome', headless: !headed });
   const chrome = browser.version();
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, acceptDownloads: true });
   const pageErrors: string[] = [];
@@ -169,6 +170,13 @@ try {
     await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#world-episode-start')?.disabled,
       undefined, { polling: 500, timeout: 650_000 });
     const status = await page.locator('#input-episode-status').textContent();
+    if (status !== '已保存 36,000 个固定步输入与世界编辑。') {
+      const fixedStepFailure = await page.evaluate(() =>
+        (window as unknown as { elsewhereInputEpisodeFailure?: unknown }).elsewhereInputEpisodeFailure);
+      await writeFile(join(out, 'recording-failure.json'), JSON.stringify({
+        candidate: identity.gameSha, chrome, headed, status, fixedStepFailure, elapsedMs: performance.now() - started, pageErrors,
+      }, null, 2) + '\n');
+    }
     assert.equal(status, '已保存 36,000 个固定步输入与世界编辑。');
     const elapsedMs = performance.now() - started;
     assert.ok(elapsedMs >= 590_000 && elapsedMs < 645_000);
@@ -214,7 +222,7 @@ try {
     await page.screenshot({ path: join(out, 'saved.png') });
     await writeFile(join(out, 'readback.json'), JSON.stringify({
       scope: 'normal world episode with real inputs, WebGPU, Rapier and IndexedDB; design returned by local HTTP fixture',
-      candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome,
+      candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome, headed,
       elapsedMs, firstTick: episode.metadata.firstTick, endTick: episode.metadata.endTick, actions, presentation, pageErrors,
     }, null, 2) + '\n');
   }
