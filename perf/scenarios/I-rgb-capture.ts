@@ -13,21 +13,21 @@ export const scenario: PerfScenario = {
       const readyPath = '/runtime/ready-render-frame.js';
       const servicesPath = '/src/contracts/services/capture.js';
       const capturePath = '/src/capture/index.js';
+      const forgeaxSourcePath = '/src/capture/forgeax-source.js';
       const renderPath = '@forgeax/engine/render';
       const scenePath = '@forgeax/engine/scene';
       const geometryPath = '@forgeax/engine/geometry';
-      const mathPath = '@forgeax/engine/math';
       const { createBrowserRuntime } = await import(runtimePath) as typeof import('../../runtime/bootstrap.ts');
       const { drawReadyFrame } = await import(readyPath) as typeof import('../../runtime/ready-render-frame.ts');
       const { CaptureChannels, CaptureService, SceneCaptureEncoder } =
         await import(servicesPath) as typeof import('../../src/contracts/services/capture.ts');
       const { module: captureModule } = await import(capturePath) as typeof import('../../src/capture/index.ts');
+      const { createForgeaxSceneCaptureSource } =
+        await import(forgeaxSourcePath) as typeof import('../../src/capture/forgeax-source.ts');
       const { Camera, DirectionalLight, Materials, MeshFilter, MeshRenderer } =
         await import(renderPath) as typeof import('@forgeax/engine/render');
-      const { Transform, propagateTransforms, readPresentationWorldMatrix } =
-        await import(scenePath) as typeof import('@forgeax/engine/scene');
+      const { Transform, propagateTransforms } = await import(scenePath) as typeof import('@forgeax/engine/scene');
       const { createBoxGeometry } = await import(geometryPath) as typeof import('@forgeax/engine/geometry');
-      const { mat4 } = await import(mathPath) as typeof import('@forgeax/engine/math');
       const response = await fetch('/candidate-manifest.json');
       if (!response.ok) throw new Error('Capture fixture could not read the staged candidate');
       const { gameSha, trackedClean } = await response.json() as { gameSha?: string; trackedClean?: boolean };
@@ -83,68 +83,26 @@ export const scenario: PerfScenario = {
         if (warm.backendId !== 'webgpu' || !renderer.requestObservation) throw new Error('SDK WebGPU observations are unavailable');
         const adapter = await navigator.gpu?.requestAdapter();
 
-        // Pair a known simulation tick with the camera copied before submission, then
-        // request bytes from that exact SDK receipt without advancing the simulation.
-        const domains = ['final-display'] as const;
-        const submittedCameraToWorld = mat4.create();
         let renderSubmissions = 0;
-        captureDraw = async (frame) => {
-          if (frame.simTick !== kernel.simTick || frame.worldRevision !== 0 ||
-              frame.width !== canvas.width || frame.height !== canvas.height) {
-            throw new Error('Simulation state cannot supply the requested frame');
-          }
-          const settings = world.get(camera, Camera).unwrap();
-          const matrix = readPresentationWorldMatrix(world, camera);
-          if (!matrix || matrix.length !== 16 || settings.projection !== 0 || settings.antialias !== 0 ||
-              Math.abs(settings.aspect - width / height) > .00001) {
-            throw new Error('Scene capture requires an unjittered perspective camera at the output size');
-          }
-          const focalY = height / (2 * Math.tan(settings.fov / 2));
-          const cameraMetadata: CameraMetadata = {
-            ...frame,
-            intrinsics: { fx: width / height / settings.aspect * focalY, fy: focalY, cx: width / 2, cy: height / 2 },
-            cameraToWorld: Array.from(matrix) as unknown as CameraMetadata['cameraToWorld'],
-            nearMeters: settings.near, farMeters: settings.far,
-          };
-          const armed = renderer.requestObservation!(domains);
-          if (!armed.ok) throw armed.error;
-          const submitted = renderer.draw(draw);
-          if (!submitted.ok) throw submitted.error;
-          const receipt = submitted.value;
-          renderSubmissions++;
-          if (receipt.presentation !== 'ready' || receipt.backendId !== 'webgpu' || receipt.graphGeneration === undefined) {
-            throw new Error('Captured frame was not a ready WebGPU scene submission');
-          }
-          const mapping = receipt.barrelDistortion;
-          const receiptCamera = mapping?.camera;
-          if (!mapping || mapping.strength !== 0 || mapping.width !== frame.width || mapping.height !== frame.height ||
-              !receiptCamera || receiptCamera.projection !== 'perspective' || !mat4.equals(
-                mat4.invert(submittedCameraToWorld, receiptCamera.viewMatrix), matrix, .00001,
-              ) || Math.abs(receiptCamera.projectionMatrix[0] * width / 2 - cameraMetadata.intrinsics.fx) > .001 ||
-              Math.abs(receiptCamera.projectionMatrix[5] * height / 2 - cameraMetadata.intrinsics.fy) > .001) {
-            throw new Error('SDK draw receipt did not confirm the same unwarped pinhole camera');
-          }
-          const output = await renderer.observe(receipt, { include: domains });
-          if (!output.ok) throw output.error;
-          const sample = output.value.observations?.find(value => value.domain === 'final-display');
-          if (!sample || sample.domain !== 'final-display' ||
-              sample.metadata.frameId !== receipt.frameId || sample.metadata.deviceGeneration !== receipt.deviceGeneration ||
-              sample.metadata.graphGeneration !== receipt.graphGeneration || sample.metadata.backendId !== 'webgpu' ||
-              sample.metadata.width !== frame.width || sample.metadata.height !== frame.height ||
-              sample.colorSpace !== 'srgb' || !(sample.bytes.buffer instanceof ArrayBuffer)) {
-            throw new Error('Final-display readback did not match its capture receipt');
-          }
-          const format = sample.metadata.format;
-          if (format !== 'rgba8unorm' && format !== 'rgba8unorm-srgb' && format !== 'bgra8unorm' && format !== 'bgra8unorm-srgb') {
-            throw new Error('Unsupported display attachment format: ' + format);
-          }
-          return {
-            camera: cameraMetadata, rendererFrameId: receipt.frameId,
-            deviceGeneration: receipt.deviceGeneration, graphGeneration: receipt.graphGeneration,
-            colorSpace: sample.colorSpace, format, bytesPerRow: sample.metadata.bytesPerRow,
-            bytes: new Uint8Array(sample.bytes.buffer, sample.bytes.byteOffset, sample.bytes.byteLength),
-          };
-        };
+        const capture = createForgeaxSceneCaptureSource({
+          renderer: {
+            requestObservation: renderer.requestObservation.bind(renderer),
+            observe: renderer.observe.bind(renderer),
+            draw(frame) {
+              const result = renderer.draw(frame);
+              if (result.ok) renderSubmissions++;
+              return result;
+            },
+          },
+          world, camera, canvas, source: attached.value,
+          prepare(frame) {
+            if (frame.simTick !== kernel.simTick || frame.worldRevision !== 0) {
+              throw new Error('Simulation state cannot supply the requested frame');
+            }
+            propagateTransforms(world).unwrap();
+          },
+        });
+        captureDraw = capture.sample;
 
         const service = kernel.read(CaptureService);
         if (service.channels().join(',') !== 'camera,rgb') throw new Error('Expected paired SDK capture channels');
@@ -158,7 +116,6 @@ export const scenario: PerfScenario = {
         for (let frameId = 0; frameId < warmupFrames + measuredFrames; frameId++) {
           kernel.stepTo(frameId * 2);
           const cameraX = (frameId - 33) / 90;
-          propagateTransforms(world).unwrap();
           const frame: FrameMetadata = {
             candidateId: gameSha, episodeId: 'renderer-rgb-capture', frameId,
             simTick: kernel.simTick, worldRevision: 0, width, height,
