@@ -1,15 +1,7 @@
 import type { PerfScenario } from '../runner/scenario.ts';
 import type {
-  BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreFailure,
+  BrowserWorldState, BrowserWorldStore, CheckpointPlan, StoredWorldHead, WorldStoreFailure,
 } from '../../src/contracts/services/world.ts';
-
-type LegacyState = {
-  initialWorldState(): BrowserWorldState;
-  validateWorldState: OpenWorldOptions['validateState'];
-  planWorldCommand(state: BrowserWorldState, command: { type: string; color?: string }, context?: {
-    anchor?: { x: number; z: number };
-  }): CheckpointPlan;
-};
 
 export const scenario: PerfScenario = {
   id: 'C-idb-store',
@@ -26,7 +18,7 @@ export const scenario: PerfScenario = {
         import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
         import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
         import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
-        import(statePath) as Promise<LegacyState>,
+        import(statePath) as Promise<typeof import('../../world-state.mjs')>,
         import(legacyStorePath) as Promise<{ openWorldStore(): Promise<Pick<BrowserWorldStore, 'state' | 'commit' | 'close'>> }>,
       ]);
 
