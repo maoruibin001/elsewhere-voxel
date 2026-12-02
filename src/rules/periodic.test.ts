@@ -1,17 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ModuleDef } from '../contracts/kernel.ts';
+import { RuleKinds, RuleService, type RuleScheduleOptions } from '../contracts/services/rules.ts';
+import { CommandBus } from '../contracts/services/world.ts';
 import type { BehaviorSpec, JsonObject } from '../contracts/world.ts';
 import { bootstrap, hashWorldState } from '../kernel/index.ts';
-import { createPeriodicRuleSchedule, installPeriodicRuleSchedule } from './internal/periodic.ts';
+import { module } from './index.ts';
+import { createPeriodicRuleSchedule as createSchedule, periodicRuleKind } from './internal/periodic.ts';
 
 function periodic(behaviorId: string, firstTick: number, periodTicks: number, cooldownTicks: number): BehaviorSpec {
   return { behaviorId, type: 'periodic-trigger', parameters: { firstTick, periodTicks, cooldownTicks } };
 }
 
-type Schedule = ReturnType<typeof createPeriodicRuleSchedule>;
+const builtInKinds = new Map([['periodic-trigger', periodicRuleKind]]);
 
-function drain(schedule: Schedule): [number, string][] {
+function createPeriodicRuleSchedule(specs: readonly BehaviorSpec[], options?: RuleScheduleOptions) {
+  return createSchedule(specs, builtInKinds, options);
+}
+
+function drain(schedule: Pick<RuleService, 'takeRequest'>): [number, string][] {
   const item = { ruleId: '', simTick: 0 };
   const result: [number, string][] = [];
   while (schedule.takeRequest(item)) result.push([item.simTick, item.ruleId]);
@@ -95,19 +102,19 @@ test('caller changes after construction cannot change the schedule', () => {
 
 async function replay(specs: readonly BehaviorSpec[], reverseModules: boolean) {
   const seed = 1931;
-  let schedule: Schedule | undefined;
+  let schedule: RuleService | undefined;
   const delivered: JsonObject[] = [];
   const item = { ruleId: '', simTick: 0 };
-  const timer: ModuleDef = { id: 'fixture-timer', deterministic: true, install(ctx) {
-    schedule = installPeriodicRuleSchedule(ctx, specs, { requestCapacity: 32 });
-  } };
-  const consumer: ModuleDef = { id: 'fixture-admission', deterministic: true, install(ctx) {
+  const consumer: ModuleDef = { id: 'fixture-admission', deterministic: true, requires: [RuleService], install(ctx) {
+    const rules = ctx.use(RuleService);
+    rules.configure(specs, { requestCapacity: 32 });
+    schedule = rules;
     ctx.schedule({ id: 'fixture.admit', phase: 'admit', run(step) {
       if (step.simTick % 5 !== 0) return;
-      while (schedule?.takeRequest(item)) delivered.push({ ruleId: item.ruleId, simTick: item.simTick });
+      while (rules.takeRequest(item)) delivered.push({ ruleId: item.ruleId, simTick: item.simTick });
     } });
   } };
-  const host = await bootstrap(reverseModules ? [consumer, timer] : [timer, consumer], { seed });
+  const host = await bootstrap(reverseModules ? [consumer, module] : [module, consumer], { seed });
   try {
     assert.ok(schedule);
     const hashes = [];
@@ -132,4 +139,90 @@ test('two kernel replays produce the same 241 hashes with shuffled declarations 
     { ruleId: 'edge', simTick: 1 }, { ruleId: 'pulse', simTick: 1 },
     { ruleId: 'edge', simTick: 3 }, { ruleId: 'later', simTick: 4 },
   ]);
+});
+
+test('public rules registration configures cold and delivers in the admit phase without submitting commands', async () => {
+  const pending = { ruleId: 'untouched', simTick: -1 };
+  const delivered: [number, string][] = [];
+  const observedAt: number[] = [];
+  let submits = 0;
+  const consumer: ModuleDef = { id: 'fixture-admit', requires: [RuleService], install(ctx) {
+    const rules = ctx.use(RuleService);
+    assert.strictEqual(ctx.registry(RuleKinds).get('periodic-trigger'), periodicRuleKind);
+    assert.throws(() => periodicRuleKind.compile(periodic('alpha', 0, 1, 0), -1), /Invalid tick range/);
+    rules.configure([periodic('zeta', 1, 1, 0), periodic('alpha', 1, 2, 0)]);
+    const initial = rules.snapshot();
+    assert.throws(() => rules.configure([periodic('other', 2, 3, 0), {
+      behaviorId: 'unknown', type: 'unregistered', parameters: {},
+    }]), /Unknown rule kind: unregistered/);
+    assert.deepEqual(rules.snapshot(), initial);
+    assert.equal(rules.takeRequest(pending), false);
+    assert.deepEqual(pending, { ruleId: 'untouched', simTick: -1 });
+    ctx.schedule({ id: 'fixture.admit', phase: 'admit', run(step) {
+      while (rules.takeRequest(pending)) {
+        delivered.push([pending.simTick, pending.ruleId]);
+        observedAt.push(step.simTick);
+      }
+    } });
+  } };
+  const commandSpy: ModuleDef = { id: 'fixture-command-spy', provides: [CommandBus], install(ctx) {
+    ctx.provide(CommandBus, { async submit() {
+      submits++;
+      throw new Error('Rule producer submitted a command');
+    } });
+  } };
+  const host = await bootstrap([consumer, commandSpy, module]);
+  try {
+    host.stepTo(3);
+    const rules = host.read(RuleService);
+    assert.ok(rules);
+    const after = rules.snapshot();
+    assert.throws(() => rules.configure([]), /before the first rules step/);
+    assert.deepEqual(rules.snapshot(), after);
+    assert.deepEqual(delivered, [[1, 'alpha'], [1, 'zeta'], [2, 'zeta'], [3, 'alpha'], [3, 'zeta']]);
+    assert.deepEqual(observedAt, [1, 1, 2, 3, 3]);
+    assert.deepEqual(after.requests, []);
+    assert.equal(submits, 0);
+  } finally {
+    host.dispose();
+  }
+});
+
+test('a rules module can advance without configuration or a command provider', async () => {
+  const host = await bootstrap([module]);
+  try {
+    const rules = host.read(RuleService);
+    assert.ok(rules);
+    host.stepTo(2);
+    assert.deepEqual(rules.snapshot(), { simTick: 2, requestCapacity: 1024, droppedRequests: 0, requests: [], rules: [] });
+    assert.throws(() => rules.configure([periodic('late', 3, 1, 0)]), /before the first rules step/);
+  } finally {
+    host.dispose();
+  }
+});
+
+test('public registry supports another timing compiler and respects the logical initial tick', async () => {
+  const extension: ModuleDef = { id: 'fixture-kind', install(ctx) {
+    ctx.extend(RuleKinds, 'fixture-valid', { compile(_spec, initialTick) {
+      return { firstTick: initialTick + 1, periodTicks: 2, cooldownTicks: 0 };
+    } });
+    ctx.extend(RuleKinds, 'fixture-invalid', { compile() {
+      return { firstTick: 50.5, periodTicks: 1, cooldownTicks: 0 };
+    } });
+  } };
+  const host = await bootstrap([module, extension]);
+  try {
+    const rules = host.read(RuleService);
+    assert.ok(rules);
+    rules.configure([{ behaviorId: 'other', type: 'fixture-valid', parameters: {} }], { initialTick: 40 });
+    const before = rules.snapshot();
+    assert.equal(before.simTick, 40);
+    assert.throws(() => rules.configure([{ behaviorId: 'other', type: 'fixture-invalid', parameters: {} }]), /Invalid tick range/);
+    assert.deepEqual(rules.snapshot(), before);
+    host.stepTo(4);
+    assert.equal(rules.snapshot().simTick, 44);
+    assert.deepEqual(drain(rules), [[41, 'other'], [43, 'other']]);
+  } finally {
+    host.dispose();
+  }
 });
