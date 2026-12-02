@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected "actual" to be strictly unequal to:
+
+'c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161'
+    at verifyConstruction (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.structure-entry.ts:201:12)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.structure-entry.ts:177:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161',
+  expected: 'c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161',
+  operator: 'notStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

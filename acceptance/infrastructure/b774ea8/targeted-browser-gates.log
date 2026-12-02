@@ -1,0 +1,10 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --stage .runtime-cache/sdk-stage-S2VaIV --only B-empty --out test-results/H/b774ea8/B-empty-isolated.json
+
+B-empty: frameMs.fpsMin: actual 59.506099375185954, budget 60
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/b774ea8/B-empty-isolated.json
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/b774ea8/structure-entry","candidate":"b774ea8d749d8c0ed1020f3515cc08a9a18c1128","built":["structure-1"],"blocked":0.4899270534515381,"unobstructed":-1.1418946981430054,"finalRevision":4}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/b774ea8/interaction","candidate":"b774ea8d749d8c0ed1020f3515cc08a9a18c1128","wallZ":1.4901008605957031,"retreatZ":2.102100372314453}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/b774ea8/capture","candidate":"b774ea8d749d8c0ed1020f3515cc08a9a18c1128","frames":30,"width":1280,"height":720}

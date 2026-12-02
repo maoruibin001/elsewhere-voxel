@@ -26,19 +26,31 @@
     ]
   },
   "BL-01": {
-    "summary": "普通文字入口创建了可进入的小屋。粗盒和其他建造分支待测。",
+    "summary": "普通文字入口可建小屋。石门廊的普通玩家路径实际显示施工粗框，规划回包来自本地夹具。大小两类真实模型方案与热配方粗框待验。",
     "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+      "acceptance/infrastructure/110120d/legacy-text-journey.json",
+      "acceptance/infrastructure/b774ea8/preview-ui/01-coarse.png",
+      "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
     ]
   },
   "BL-02": {
-    "summary": "普通玩家输入、明示结构协商、原子普通提交和整件撤销已用真实 Chrome 验证。规划回执由本地夹具提供。真实模型、逐模块草案修改、断线取消和渐进首段待验。",
+    "summary": "普通入口用真实 Chrome 验证渐进形体、预览中断网零写入、一次耐久提交和整件撤销。规划回执为本地夹具。逐模块草案修改、规划中断线及真实模型待验。",
     "files": [
       "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
       "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
       "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
       "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
-      "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json"
+      "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json",
+      "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
+    ]
+  },
+  "BL-04": {
+    "summary": "真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。",
+    "files": [
+      "acceptance/infrastructure/b774ea8/preview-ui/02-growth.png",
+      "acceptance/infrastructure/b774ea8/preview-ui/03-cancelled.png",
+      "acceptance/infrastructure/b774ea8/preview-ui/04-skipped-and-saved.png",
+      "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
     ]
   },
   "BL-06": {

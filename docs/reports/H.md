@@ -357,3 +357,9 @@ I 的 `8482788` 从这次实录导出 60 个 720p30 帧。独立解包核对两�
 ### 固定步施工演出服务合流
 
 `a574399` 联合 I 结构回放、C 的 `presenter@1` 和 E1 的固定步演出。H 在实际 Chrome 从正常游戏模块配置读取公开 token，验证底层模块先长、上层模块等待，以及取消释放且未进入接纳。CPU 预排程 200 样本 p50/p95 0.05000/0.06875 ms，固定生长 3,600 样本 p50/p95 0/0.00625 ms。252 Node、1 Vitest、边界、真实有头 WebGPU、18 项正式性能、普通角色互动、30 帧采集与结构存档回归全过。下一阶段接入普通命令流程的原生可见粗框、生长、跳过和取消。当前模型来源与原版对照缺口见前节。[实际 Chrome 模块读回](../../acceptance/infrastructure/a574399/module-services/readback.json) · [性能总表](H-performance.md) · [正式门禁](../../acceptance/infrastructure/a574399/full-ci.log)
+
+### 普通入口的粗框、生长、取消与跳过
+
+`b774ea8` 从普通文字框收到石门廊夹具回执，D1 一次编译的实心盒同时供 D3 预览与 C 持久事务。H 在 Chrome 看到同锚点粗框和从固定底面生长的柱脚。点击取消后画布 PNG 与同机位基线逐字节一致，重开保持版本 0。预览中断网没有写入。按 Esc 后一次提交到版本 1，整件撤销到版本 2。本次从点击发送一轮到见粗框 226.4 ms，从 Esc 到持久版本可见 305.3 ms，各 1 个夹具样本。真实 Codex 成功仍为 0。先前的绘制未完成与粗框停留过短问题分别保留原样，当前就绪取自实际原生绘制回执，并在固定步保留粗框。[普通入口读回](../../acceptance/infrastructure/b774ea8/preview-ui/readback.json) · [粗框](../../acceptance/infrastructure/b774ea8/preview-ui/01-coarse.png) · [逐段显露](../../acceptance/infrastructure/b774ea8/preview-ui/02-growth.png) · [取消后的画布](../../acceptance/infrastructure/b774ea8/preview-ui/03-cancelled.png)
+
+固定 SDK 构建、259 Node、1 Vitest、边界、普通角色交互、结构完整演出和重开、30 帧双通道通过。有头空场景 120.0300 FPS，p95/p99 9.8/10.2 ms。无头正式空场景的两次 240 样本记录为 59.0174 和 59.5061 FPS，p95/p99 均为 16.7/16.8 ms，其余 17 项正式 Chrome 性能通过。候选及证据保留在 `wo/H`，`integration` 保持上次完成门禁的 `ae7408f`。瞬态演出尚需写入可回放记录，正式对照仍待 90 项成对验收。[正式性能](../../acceptance/infrastructure/b774ea8/perf-report.json) · [独立空场景原样](../../acceptance/infrastructure/b774ea8/B-empty-isolated.json) · [有头 WebGPU](../../acceptance/infrastructure/b774ea8/full-ci.log)
