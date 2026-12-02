@@ -8,16 +8,17 @@ interface PresentationLease {
   sync(): boolean;
   close(): void;
 }
-interface PresentationRenderer {
-  open(view: PreviewView, anchorMeters: Vec3): PresentationLease;
+export interface PresentationRenderer<Lease extends PresentationLease> {
+  open(view: PreviewView, anchorMeters: Vec3): Lease;
 }
 
 /** An offline presentation view backed by recorded fixed steps. The port only owns a visual lease. */
-export function createConstructionPresentationReplay(trace: ConstructionPresentationTrace, renderer: PresentationRenderer) {
+export function createConstructionPresentationReplay<Lease extends PresentationLease>(trace: ConstructionPresentationTrace,
+  renderer: PresentationRenderer<Lease>) {
   let next = 0;
   let tick = trace.initialTick - 1;
   let stopped = false;
-  let active: { readonly run: ConstructionPresentationRun; readonly lease: PresentationLease;
+  let active: { readonly run: ConstructionPresentationRun; readonly lease: Lease;
     stage(row: ConstructionPresentationRow): void; geometryApplied: boolean } | undefined;
 
   function release() {
@@ -27,6 +28,13 @@ export function createConstructionPresentationReplay(trace: ConstructionPresenta
   }
 
   return {
+    activeLease(): { readonly requestId: string; readonly lease: Lease } | undefined {
+      return active ? { requestId: active.run.requestId, lease: active.lease } : undefined;
+    },
+    beforeWorldAdmission(simTick: number): void {
+      if (stopped || !Number.isSafeInteger(simTick) || simTick < tick) throw new Error(`Invalid construction admission tick ${simTick}`);
+      if (active && simTick >= active.run.endTick) release();
+    },
     renderAt(simTick: number): ConstructionPresentationRow | undefined {
       if (stopped || !Number.isSafeInteger(simTick) || simTick < trace.initialTick || simTick < tick || simTick > trace.endTick) {
         throw new Error(`Invalid construction replay advance to tick ${simTick}`);

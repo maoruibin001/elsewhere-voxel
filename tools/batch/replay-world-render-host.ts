@@ -1,10 +1,13 @@
 import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.ts';
+import type { ConstructionPresentationTrace } from '../../src/contracts/construction-presentation.ts';
 import type { PlayerInputService as PlayerInput } from '../../src/contracts/services/player-input.ts';
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
 import type { RawCaptureReceipt, RawEntityBinding, RawEpisodeFrame, RawEpisodeIdMap,
   RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { packReplayFrame } from './replay-frame-wire.ts';
+import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
+import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';
 import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraReader } from './replay-player-camera.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
@@ -17,8 +20,9 @@ type PreRoll = { camera: CameraMetadata; receipt: RawCaptureReceipt; historyVers
 type Surfaces = { idMap: RawEpisodeIdMap; entries: readonly RawEntityBinding[] };
 type Runtime = Awaited<ReturnType<typeof import('../../game.ts')['startGameModules']>>;
 type StagedGame = typeof import('../../game.ts') & {
-  restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene): void | Promise<void>;
+  restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene, state?: BrowserWorldState): void | Promise<void>;
   bindPrairiePlayerCamera?(runtime: Runtime, scene: Scene): ReplayCameraReader | void | Promise<ReplayCameraReader | void>;
+  openPrairieConstructionCapture?(runtime: Runtime, scene: Scene): NativeConstructionRenderer | Promise<NativeConstructionRenderer>;
   createPrairieStructureHost?(runtime: Runtime, options: { onPreparationFrame(frame: StagedPreparationFrame): void }): Promise<unknown>;
   describeStructureSurfaces?(runtime: Runtime, state: BrowserWorldState): { idMap: RawEpisodeIdMap } | Promise<{ idMap: RawEpisodeIdMap }>;
 };
@@ -55,7 +59,8 @@ export interface RenderReplayHost {
   close(): void;
 }
 
-export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode): Promise<RenderReplayHost> {
+export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode,
+  constructionTrace?: ConstructionPresentationTrace): Promise<RenderReplayHost> {
   const gameEntry = '/game.js';
   const sceneEntry = '/scene.mjs';
   const worldEntry = '/world-state.mjs';
@@ -64,12 +69,17 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     import(gameEntry) as Promise<StagedGame>,
     import(sceneEntry) as Promise<{ createPrairieScene(canvas: HTMLCanvasElement, unused: undefined,
       host: { createAttachments: StagedGame['createForgeaxAttachmentCapture']; describeBindings: StagedGame['describeStableSurfaceBindings'] },
-      structureHost?: unknown): Promise<Scene> }>,
+      structureHost?: unknown, previewService?: unknown, levelBase?: ReplayLevelBase): Promise<Scene> }>,
     import(worldEntry) as Promise<{ initialWorldState(): BrowserWorldState }>,
     import(playerContract) as Promise<typeof import('../../src/contracts/services/player-input.ts')>,
   ]);
   const { seed, firstTick, endTick, tickRateHz, candidateId, initialRevision } = episode.metadata;
   if (seed !== game.gameSeed || tickRateHz !== 60) throw new Error('Replay clock or seed differs from the staged game');
+  const initialWorld = episode.initialState.world;
+  const levelBase = verifyReplaySingleLevel(episode);
+  if (levelBase && !game.restorePrairiePlayerSpawn) throw new Error('The frozen stage lacks the recorded level spawn host');
+  const initialTransition = hasReplayStructureLayer(initialWorld) ?
+    { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
   const structureStates = structureReplayStates(episode);
   const hasStructures = structureStates.length > 0;
   const transitions = hasStructures ? structureReplayTransitions(episode) : undefined;
@@ -77,6 +87,8 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
   if (hasStructures && (!createPrairieStructureHost || !describeStructureSurfaces)) {
     throw new Error('The frozen stage lacks the durable structure scene host');
   }
+  const needsConstruction = Boolean(constructionTrace?.presentations.length);
+  if (needsConstruction && !game.openPrairieConstructionCapture) throw new Error('The frozen stage lacks native construction capture');
   const canvas = document.createElement('canvas');
   canvas.width = plan.width;
   canvas.height = plan.height;
@@ -85,16 +97,20 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
   const startRuntime = () => game.startGameModules({ sample() { throw new Error('Unexpected dual-channel draw during offline replay'); } }, () => {});
   let runtime: Runtime | undefined;
   let attachedScene: Scene | undefined;
+  let construction: Awaited<ReturnType<typeof createNativeConstructionCapture>> | undefined;
   let activeTransition: StructureTransition | undefined;
   const preparations: RawStructurePreparationReceipt[] = [];
   function close() {
-    try {
-      if (hasStructures) {
-        try { attachedScene?.close(); } finally { runtime?.dispose(); }
-      } else {
-        try { runtime?.dispose(); } finally { attachedScene?.close(); }
-      }
-    } finally { canvas.remove(); }
+    try { construction?.close(); }
+    finally {
+      try {
+        if (hasStructures) {
+          try { attachedScene?.close(); } finally { runtime?.dispose(); }
+        } else {
+          try { runtime?.dispose(); } finally { attachedScene?.close(); }
+        }
+      } finally { canvas.remove(); }
+    }
   }
   try {
     const projectedMaps: RawEpisodeIdMap[] = [];
@@ -105,7 +121,13 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
       });
       if (!structureHost) throw new Error('The frozen stage returned no structure host');
       for (const state of structureStates) projectedMaps.push((await describeStructureSurfaces(runtime, state)).idMap);
-      attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost);
+      if (levelBase) {
+        activeTransition = initialTransition;
+        try { attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost, undefined, levelBase); }
+        finally { activeTransition = undefined; }
+      } else {
+        attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost, structureHost);
+      }
     } else {
       attachedScene = await sceneModule.createPrairieScene(canvas, undefined, fullCaptureHost);
       runtime = await startRuntime();
@@ -117,11 +139,14 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
       try { await scene.apply(before, after); }
       finally { activeTransition = undefined; }
     }
-    const initialTransition = episode.initialState.world.structureState ?
-      { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
-    await applySceneSnapshot(worldModule.initialWorldState(), episode.initialState.world, initialTransition);
-    await game.restorePrairiePlayerSpawn?.(runtime, scene);
+    await applySceneSnapshot(worldModule.initialWorldState(), initialWorld, initialTransition);
+    await game.restorePrairiePlayerSpawn?.(runtime, scene, initialWorld);
     const camera = await game.bindPrairiePlayerCamera?.(runtime, scene);
+    if (needsConstruction && constructionTrace && game.openPrairieConstructionCapture) {
+      const renderer = await game.openPrairieConstructionCapture(runtime, scene);
+      try { construction = await createNativeConstructionCapture(constructionTrace, renderer, game.describeStableSurfaceBindings); }
+      catch (error) { renderer.dispose(); throw error; }
+    }
     await scene.renderCommitted();
     const player: PlayerInput = runtime.read(playerModule.PlayerInputService);
     const motion = { move: scene.move, turn: scene.turn,
@@ -132,15 +157,19 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     assertReplayCameraBaseline(episode.playerInput, camera, Boolean(motion.readCameraAnchor));
     const base = { candidateId, episodeId: plan.episodeId, width: plan.width, height: plan.height };
     const boundaryFrame = { ...base, frameId: 0, simTick: firstTick - 1, worldRevision: initialRevision };
-    const warm = await scene.fullCapture.warmup(boundaryFrame);
+    const warmup = () => scene.fullCapture.warmup(boundaryFrame);
+    const warm = await (construction ? construction.warmHidden(warmup) : warmup());
+    construction?.renderAt(boundaryFrame.simTick);
     const preRoll = await scene.fullCapture.warmup(boundaryFrame, { historyVersion: (warm.historyVersion + 1) >>> 0 });
     const initialStructurePreparationFrames = preparations.splice(0);
     checkInitialStructurePreparations(initialStructurePreparationFrames, preRoll.receipt, firstTick - 1, initialRevision);
     let surfaces = scene.surfaceBindings();
-    const idMap = hasStructures ? mergeReplaySurfaceMaps([surfaces.idMap, ...projectedMaps]) : surfaces.idMap;
+    const worldIdMap = hasStructures ? mergeReplaySurfaceMaps([surfaces.idMap, ...projectedMaps]) : surfaces.idMap;
+    const idMap = construction ? mergeReplaySurfaceMaps([worldIdMap, construction.idMap]) : worldIdMap;
     const timeline = createWorldRenderTimeline(episode, { stepTo, async apply(before, after, commit) {
+      construction?.beforeWorldAdmission(commit.admittedTick);
       await applySceneSnapshot(before, after, transitions?.get(commit.worldRevision));
-      if (hasStructures) verifyReplaySurfaceMap(idMap, scene.surfaceBindings().idMap, true);
+      if (hasStructures) verifyReplaySurfaceMap(worldIdMap, scene.surfaceBindings().idMap, true);
     } });
     let nextFrame = 0;
     let simTick = firstTick - 1;
@@ -159,14 +188,16 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
         simTick = plan.firstSampleTick + 2 * frameId;
         try {
           const worldRevision = await timeline.stepTo(simTick);
+          construction?.renderAt(simTick);
           const snapshot = scene.surfaceBindings();
-          if (snapshot !== surfaces) verifyReplaySurfaceMap(idMap, snapshot.idMap, hasStructures);
+          if (snapshot !== surfaces) verifyReplaySurfaceMap(worldIdMap, snapshot.idMap, hasStructures);
           surfaces = snapshot;
+          const entries = construction?.readBindings(surfaces.entries) ?? surfaces.entries;
           const frame = { ...base, frameId, simTick, worldRevision };
           const raw = await scene.fullCapture.sample(frame);
           const structurePreparationFrames = preparations.splice(0);
           checkStructurePreparationGap(rendererFrame, previousSampleTick, raw.receipt, simTick, structurePreparationFrames, transitions);
-          const bindings = { frame, receipt: { ...raw.receipt, readbackIdentity: raw.visible.metadata.readbackIdentity }, entries: surfaces.entries };
+          const bindings = { frame, receipt: { ...raw.receipt, readbackIdentity: raw.visible.metadata.readbackIdentity }, entries };
           const body = packReplayFrame({ ...raw, bindings, ...(structurePreparationFrames.length ? { structurePreparationFrames } : {}) });
           const response = await fetch(`${plan.uploadPath}/${frameId}`, { method: 'POST', body });
           if (!response.ok) throw new Error(`Binary replay frame transport rejected HTTP ${response.status}`);
@@ -185,6 +216,7 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
         const previousSampleTick = simTick;
         if (simTick + 2 > endTick) simTick = endTick;
         const worldRevision = await timeline.stepTo(simTick);
+        construction?.beforeWorldAdmission(simTick);
         const structurePreparationFrames = preparations.splice(0);
         checkStructurePreparationGap(rendererFrame, previousSampleTick, undefined, simTick, structurePreparationFrames, transitions);
         return { worldRevision, simTick, ...(structurePreparationFrames.length ? { structurePreparationFrames } : {}) };

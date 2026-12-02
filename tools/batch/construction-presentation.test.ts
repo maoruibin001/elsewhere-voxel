@@ -3,9 +3,12 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
+import { describeStableSurfaceBindings } from '../../src/capture/raw-episode.ts';
+import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';
 import { createConstructionPresentationReplay } from './construction-presentation-replay.ts';
 import { decodeConstructionPresentationTrace, type ConstructionPresentationRun, type ConstructionPresentationTrace } from './construction-presentation-trace.ts';
 import { compareConstructionRenderEvidence, type ConstructionRenderEvidence } from './construction-render-evidence.ts';
+import { createWorldRenderTimeline } from './replay-world-timeline.ts';
 
 const sha = (text: string) => createHash('sha256').update(text).digest('hex');
 const worldSha256 = sha('synthetic world');
@@ -85,6 +88,65 @@ test('construction replay unwinds the visual lease on an error and refuses to co
   assert.throws(() => replay.renderAt(14), /Invalid construction replay advance/);
   replay.close();
   assert.equal(closed, 1);
+});
+
+test('native construction keeps stable original box identities and disappears before authoritative apply', async () => {
+  let nextEntity = 101;
+  let visible = 0;
+  let disposed = false;
+  let reportedBox = 0;
+  const renderer: NativeConstructionRenderer = {
+    open(view) {
+      let boxesReady = false;
+      let closed = false;
+      const visualEntity = nextEntity++;
+      return {
+        setModuleBoxes() { boxesReady = true; },
+        sync() { visible = boxesReady && view.modules[0].progress > 0 ? 1 : 0; return true; },
+        bindings() { return !closed && visible ? [{ visualEntity, moduleId: 'wall', boxIndex: reportedBox }] : []; },
+        close() { closed = true; visible = 0; },
+      };
+    },
+    dispose() { disposed = true; },
+  };
+  const native = await createNativeConstructionCapture(decode(), renderer, describeStableSurfaceBindings);
+  const again = await createNativeConstructionCapture(decode(), renderer, describeStableSurfaceBindings);
+  assert.deepEqual(native.idMap, again.idMap);
+  const [placedPart, cancelledPart] = ['placed', 'cancelled'].map(request =>
+    `prairie/construction/request-${sha(JSON.stringify(request))}/module-${sha(JSON.stringify('wall'))}/box-0`);
+  assert.deepEqual(Object.values(native.idMap.part).sort(), [placedPart, cancelledPart].sort());
+
+  await native.warmHidden(async () => {
+    assert.equal(visible, 0);
+    assert.deepEqual(native.readBindings(), []);
+  });
+  native.renderAt(12);
+  assert.deepEqual(native.readBindings(), []);
+  native.renderAt(14);
+  const [active] = native.readBindings();
+  assert.equal(active.entityKey, 102);
+  assert.equal(native.idMap.part[active.ids.part], placedPart);
+  assert.throws(() => native.readBindings([active]), /duplicate active surface/);
+  reportedBox = 1;
+  assert.throws(() => native.readBindings(), /unknown or duplicate/);
+  reportedBox = 0;
+
+  const timeline = createWorldRenderTimeline(world, { stepTo() {}, async apply(_before, committed, event) {
+    native.beforeWorldAdmission(event.admittedTick);
+    assert.equal(visible, 0);
+    assert.deepEqual(native.readBindings(), []);
+    assert.equal(committed.revision, 1);
+  } });
+  assert.equal(await timeline.stepTo(16), 1);
+  assert.equal(native.renderAt(16), undefined);
+  native.renderAt(20);
+  const [later] = native.readBindings();
+  assert.equal(native.idMap.part[later.ids.part], cancelledPart);
+  native.renderAt(22);
+  assert.deepEqual(native.readBindings(), []);
+  native.close();
+  again.close();
+  assert.equal(disposed, true);
 });
 
 function evidence(): ConstructionRenderEvidence[] {

@@ -1,13 +1,14 @@
 import { rawMetadataLimit, type RawEpisodeIdMap } from '../../src/capture/raw-episode-format.ts';
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 import type { WorldRenderTimelineInput } from './replay-world-timeline.ts';
+import { hasReplayStructureLayer } from './replay-level-base.ts';
 
 const kinds = ['instance', 'part', 'semantic'] as const;
 
 /** Only active journal snapshots can contribute structure surfaces to rendered frames. */
 export function structureReplayStates(episode: WorldRenderTimelineInput): readonly BrowserWorldState[] {
   const states: BrowserWorldState[] = [];
-  if (episode.initialState.world.structureState !== undefined) states.push(episode.initialState.world);
+  if (hasReplayStructureLayer(episode.initialState.world)) states.push(episode.initialState.world);
   for (const edit of episode.transactions) {
     if (edit.kind === 'commit' && 'state' in edit.payload && edit.payload.state.structureState !== undefined) {
       states.push(edit.payload.state);

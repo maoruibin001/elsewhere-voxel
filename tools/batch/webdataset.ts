@@ -19,6 +19,7 @@ interface ReplayEvidence {
   readonly capturedHashes: readonly TickHash[];
   readonly replayedHashes: readonly TickHash[];
   readonly playerKinematicProof?: Uint8Array;
+  readonly constructionPresentation?: { readonly bytes: Uint8Array; readonly sha256: string };
   readonly hashWindow?: {
     readonly firstInputTick: number;
     readonly endTick: number;
@@ -97,6 +98,12 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     if (replay.capturedHashes.length <= finalFrameTick) throw new Error('Replay hashes do not cover the final frame tick');
   }
   const playerProof = replay.playerKinematicProof;
+  const construction = replay.constructionPresentation;
+  const capture = episode.scene.constructionCapture;
+  if (construction && (!hashWindow || !capture || typeof capture !== 'object' ||
+      !('traceSha256' in capture) || capture.traceSha256 !== construction.sha256 || sha256(construction.bytes) !== construction.sha256)) {
+    throw new Error('Construction trace archive bytes are not bound to the replay manifest');
+  }
   const sourceWorldSha256 = episode.scene.replaySourceSha256;
   if (playerProof && (!hashWindow || typeof sourceWorldSha256 !== 'string')) {
     throw new Error('Player kinematic evidence requires an authoritative tick window and a world log digest');
@@ -146,6 +153,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
           ['replay.inputs.bin', replay.inputs],
           ['replay.poses.bin', replay.poses],
           ...(playerProof ? [['replay.poses-evidence.json', playerProof] as const] : []),
+          ...(construction ? [['replay.construction.json', construction.bytes] as const] : []),
           ['replay.commands.jsonl', Buffer.from(replay.commands)],
           ['replay.receipts.jsonl', Buffer.from(replay.receipts)],
           ['replay.planner.jsonl', jsonLines(episode.planning)],

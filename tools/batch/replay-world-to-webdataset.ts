@@ -11,6 +11,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 import type { StoredWorldEpisode, StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../../src/contracts/stored-world-episode.ts';
 import { decodeWorldEditEpisode, encodePlayerInputEpisode, replayStoredWorldEpisode } from '../../src/kernel/index.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
+import { decodeConstructionPresentationTrace, maxConstructionTraceBytes } from './construction-presentation-trace.ts';
 import { rawMetadataLimit, rawRecordsLimit, type RawCaptureReceipt, type RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
 import { startReplayLoopback } from './replay-loopback.ts';
@@ -19,6 +20,7 @@ import { maxPlayerProofBytes, maxPlayerStateBytes, validatePlayerKinematicEviden
 import type { ReplayRawFrame } from './replay-frame-wire.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
 import { structureReplayStates } from './replay-structure-surfaces.ts';
+import { verifyReplaySingleLevel } from './replay-level-base.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -65,7 +67,7 @@ async function readEvidence(path: string, limit: number) {
 }
 
 async function preflight(stage: string, world: string, requestedFrames?: number,
-  player?: { readonly statePath: string; readonly proofPath: string }) {
+  player?: { readonly statePath: string; readonly proofPath: string }, constructionPath?: string) {
   const manifest = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8')) as StageManifest;
   const original = await readFile(world);
   const replaySourceSha256 = sha256(original);
@@ -83,6 +85,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   const frameCount = requestedFrames ?? availableFrames;
   if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > availableFrames) throw new Error(`Choose 1…${availableFrames} replay frames`);
   assertStableHouseSet(logged);
+  const levelBase = verifyReplaySingleLevel(logged);
   const { sdkRoot } = JSON.parse(await readFile(join(stage, 'mounts.json'), 'utf8')) as { sdkRoot: string };
   for (const [name, digest] of Object.entries({ ...manifest.jsDigests, ...manifest.packDigests,
     '/shaders/manifest.json': manifest.shaderDigest, '/import-map.json': manifest.importMapDigest,
@@ -93,6 +96,11 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     await verifyAsset(resolve(sdkRoot), name.slice('/sdk/'.length), digest);
   }
   const replayed = await replayStoredWorldEpisode(source);
+  let construction: { trace: ReturnType<typeof decodeConstructionPresentationTrace>; bytes: Uint8Array; sha256: string } | undefined;
+  if (constructionPath) {
+    const bytes = await readEvidence(constructionPath, maxConstructionTraceBytes);
+    construction = { bytes, sha256: sha256(bytes), trace: decodeConstructionPresentationTrace(bytes, { world: logged, worldSha256: replaySourceSha256 }) };
+  }
   const input = encodePlayerInputEpisode(logged.metadata, logged.playerInput);
   const planning: CaptureEpisode['planning'][number][] = [];
   const receipts: unknown[] = [];
@@ -121,12 +129,13 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   const replay = {
     snapshot: Buffer.from(JSON.stringify(logged.initialState) + '\n'), inputs: new Uint8Array(await input.arrayBuffer()),
     poses, ...(playerProof ? { playerKinematicProof: playerProof } : {}), commands: jsonl(logged.transactions), receipts: jsonl(receipts),
+    ...(construction ? { constructionPresentation: { bytes: construction.bytes, sha256: construction.sha256 } } : {}),
     capturedHashes: logged.hashes, replayedHashes: replayed, hashWindow: { firstInputTick: firstTick, endTick, scope: logged.metadata.projection },
   };
   const full = frameCount === availableFrames;
   const episodeId = `world-${replaySourceSha256.slice(0, 24)}${full ? '' : '-pilot-' + frameCount}`;
   return { stage, logged, manifest, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics };
+    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase };
 }
 
 async function bounded<T>(task: Promise<T>, milliseconds: number, context: string): Promise<T> {
@@ -167,7 +176,7 @@ async function checkDestination(destination: string) {
 async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, destination: string) {
   await checkDestination(destination);
   const { stage, manifest, logged, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick, episodeId, planning, playerKinematics } = input;
+    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase } = input;
   const [module] = (await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), 'replay-world-render-host.ts')],
     bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'silent', target: 'es2023' })).outputFiles;
   const staged = await serveFrozenStage(stage);
@@ -183,12 +192,12 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     await page.goto(transport.origin + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded', timeout: 20_000 });
     const plan: RenderReplayPlan = { frameCount, firstSampleTick, width, height, episodeId, uploadPath: transport.uploadPath };
     const { metadata, initialState, transactions, playerInput } = logged;
-    const { idMap, preRoll, initialStructurePreparationFrames } = await bounded(page.evaluate(async ({ modulePath, plan, episode }) => {
+    const { idMap, preRoll, initialStructurePreparationFrames } = await bounded(page.evaluate(async ({ modulePath, plan, episode, constructionTrace }) => {
       const { openRenderReplay } = await import(modulePath) as typeof import('./replay-world-render-host.ts');
-      const host = await openRenderReplay(plan, episode);
+      const host = await openRenderReplay(plan, episode, constructionTrace);
       window.offlineWorldRender = host;
       return { idMap: host.idMap, preRoll: host.preRoll, initialStructurePreparationFrames: host.initialStructurePreparationFrames };
-    }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput } }),
+    }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput }, constructionTrace: construction?.trace }),
     60_000, 'preparing the real renderer');
     const chrome = browser.version();
     const preRollProof = { historyVersion: preRoll.historyVersion, receipt: { ...preRoll.receipt },
@@ -205,8 +214,11 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
       sdkDigest: manifest.sdkDigest, cliIdentity: manifest.cliIdentity, wasmDigests: manifest.wasmDigests,
       packDigests: manifest.packDigests, browserBackend: 'webgpu' },
       platformClass: `${process.platform}/${process.arch} Chrome ${chrome}`, source: 'game', kind: 'play', result: 'success',
-      instructionCategory: 'recorded-world-edit', scene: { id: 'prairie', replaySourceSha256, renderScope: full ? 'full' : 'pilot',
+      instructionCategory: 'recorded-world-edit', scene: { id: levelBase?.id ?? 'prairie', ...(levelBase ? { levelRevision: levelBase.revision } : {}),
+        replaySourceSha256, renderScope: full ? 'full' : 'pilot',
         replayStart: 'durable-world-snapshot', recordedPlayerPoses: playerKinematics ? 'EWPS v1' : 'unavailable', preRoll: preRollProof,
+        ...(construction ? { constructionCapture: { traceSha256: construction.sha256, profile: 'native-scene-geometry',
+          presentations: construction.trace.presentations.length } } : {}),
         ...(initialStructurePreparationFrames ? { structureSurfaceIdentity: 'chunk',
           initialStructurePreparationFrames: initialStructurePreparationFrames.map(frame => ({ ...frame })) } : {}) },
       seed, profile: { width, height, fps: 30 }, tickRateHz: logged.metadata.tickRateHz, firstTick: firstSampleTick, frameCount, planning,
@@ -252,6 +264,7 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     return { destination, candidateId, replaySourceSha256, firstSampleTick, lastSampleTick, frameCount: index.frameCount,
       shardCount: index.shards.length, elapsedMs: Number(process.hrtime.bigint() - start) / 1e6, chrome, scope: replay.hashWindow.scope,
       ...(hasStructures ? { tailStructurePreparationFrames } : {}),
+      ...(construction ? { constructionTraceSha256: construction.sha256 } : {}),
       ...(playerKinematics ? { playerKinematics } : {}) };
   } finally {
     try { await browser?.close(); } finally {
@@ -262,25 +275,30 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
 
 const [stageArg, worldArg, destination, ...p] = process.argv.slice(2);
 if (!stageArg || !worldArg || !destination) {
-  throw new Error('Use: node tools/batch/replay-world-to-webdataset.ts STAGE WORLD DESTINATION [--frames N] [--verify-only] [--player-state EWPS --player-proof READBACK]');
+  throw new Error('Use: node tools/batch/replay-world-to-webdataset.ts STAGE WORLD DESTINATION [--frames N] [--verify-only] [--player-state EWPS --player-proof READBACK] [--construction-trace FILE]');
 }
 let requestedFrames: number | undefined;
 let verifyOnly = false;
 let statePath: string | undefined;
 let proofPath: string | undefined;
+let constructionPath: string | undefined;
 for (let index = 0; index < p.length; index++) {
   if (p[index] === '--verify-only' && !verifyOnly) verifyOnly = true;
   else if (p[index] === '--frames' && requestedFrames === undefined && /^(?:[1-9][0-9]*)$/.test(p[index + 1] ?? '')) requestedFrames = Number(p[++index]);
   else if (p[index] === '--player-state' && statePath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) statePath = p[++index];
   else if (p[index] === '--player-proof' && proofPath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) proofPath = p[++index];
+  else if (p[index] === '--construction-trace' && constructionPath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) constructionPath = resolve(p[++index]);
   else throw new Error(`Unexpected offline replay option ${p[index]}`);
 }
 if (!!statePath !== !!proofPath) throw new Error('Supply both --player-state and --player-proof for the same real world episode');
 const input = await preflight(resolve(stageArg), resolve(worldArg), requestedFrames,
-  statePath && proofPath ? { statePath: resolve(statePath), proofPath: resolve(proofPath) } : undefined);
+  statePath && proofPath ? { statePath: resolve(statePath), proofPath: resolve(proofPath) } : undefined, constructionPath);
 const result = verifyOnly ? {
   candidateId: input.candidateId, replaySourceSha256: input.replaySourceSha256, hashesVerified: input.replay.replayedHashes.length,
   hashWindow: input.replay.hashWindow, frameCount: input.frameCount, firstSampleTick: input.firstSampleTick, lastSampleTick: input.lastSampleTick,
   ...(input.playerKinematics ? { playerKinematics: input.playerKinematics } : {}),
+  ...(input.construction ? { constructionTraceSha256: input.construction.sha256,
+    constructionPresentations: input.construction.trace.presentations.length } : {}),
+  ...(input.levelBase ? { levelBase: { id: input.levelBase.id, revision: input.levelBase.revision } } : {}),
 } : await renderArchive(input, resolve(destination));
 process.stdout.write(JSON.stringify(result) + '\n');

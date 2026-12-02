@@ -43,6 +43,8 @@ Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webda
 
 `node tools/batch/verify-construction-replay.ts WORLD TRACE` 在 CPU 上重放同一次持久世界日志并读取可选施工伴随原件。伴随原件绑定实际世界文件摘要、候选、60 Hz 和绝对时间窗。连续活动槽记录实际呈现阶段及模块进度，编译盒和锚点只记一次。成功项必须对应同请求的持久结构事务，世界占用盒也逐项匹配。取消或失败项必须没有该请求的持久事务。`createConstructionPresentationReplay` 可用这些记录驱动既有 D3 视觉租约，在消失或消费异常时清理。正式 WebDataset 的世界日志和现有命令继续独立使用。
 
+正式离线命令 `replay-world-to-webdataset.ts` 可加 `--construction-trace FILE`，CPU 预检同时核对该伴随原件。浏览器使用冻结候选的 `openPrairieConstructionCapture(runtime, scene)`，在同一场景中生成原生施工几何。已录实心盒先以隐藏状态预热。30 fps 采样时按实际进度同步几何，在持久事务接纳前移除已结束的临时几何。每个临时构建实例按请求摘要命名，部件按模块摘要和原始盒序号命名，语义为 `structure/construction`。归档首片保留 `replay.construction.json` 原字节与清单中的摘要。RGB、几何通道和相机来自同一次包含原生施工的绘制，额外的施工辅助合成属于可选媒体。未传该参数的归档沿用现有行为。
+
 验证命令可附 `--evidence ONLINE OFFLINE_FIRST OFFLINE_SECOND`，以比对同源同平台 720p30 中各自同一回执的干净八通道和独立施工合成 RGB。八通道统一使用相同编码的媒体摘要。相机摘要覆盖已规范化的实际校准与位姿，帧标识和 SDK 回执另核。报告记录真实出现的施工阶段。取消前后同一世界版本且相机摘要相同时校验清屏后的 RGB，未满足条件的记录注明缺少可比较样本。当前工具可校验记录，实际游戏采集生产者及 SDK 干净 RGB 与施工合成的双域连接见 [I-02 契约请求](contract-requests/I-02-construction-presentation-trace.md)。
 
 ### 深度和运动矢量的离线编码

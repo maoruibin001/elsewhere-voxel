@@ -264,6 +264,22 @@ test('absolute authoritative hashes require the initial boundary, continuity, an
     assert.deepEqual(motionManifest.replayVerification, { ...manifest.replayVerification,
       playerKinematics: validatePlayerKinematicEvidence(player.poses, playerProof, player.expected) });
     assert.deepEqual(motionManifest.dataUse, { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' });
+
+    const constructionBytes = Buffer.from('{"kind":"synthetic-fixture"}\n');
+    const constructionDigest = digest(constructionBytes);
+    const withConstruction = { ...absolute, destination: join(root, 'construction'),
+      episode: { ...absolute.episode, scene: { constructionCapture: { traceSha256: constructionDigest, profile: 'native-scene-geometry' } } },
+      replay: { ...replay, constructionPresentation: { bytes: constructionBytes, sha256: constructionDigest } } };
+    await assert.rejects(writeEpisodeWebDataset({ ...withConstruction, replay: { ...withConstruction.replay,
+      constructionPresentation: { bytes: Buffer.from('changed'), sha256: constructionDigest },
+    } }), /not bound to the replay manifest/);
+    await writeEpisodeWebDataset(withConstruction);
+    const extractConstruction = (member: string) => execFileSync('tar', ['-xOf', join(withConstruction.destination, 'shard-000000.tar'),
+      `synthetic-planes-meta.${member}`]);
+    assert.deepEqual(extractConstruction('replay.construction.json'), constructionBytes);
+    const constructionManifest = JSON.parse(extractConstruction('manifest.json').toString());
+    assert.deepEqual(constructionManifest.channels, [...pixelChannels, 'camera']);
+    assert.equal(constructionManifest.replayVerification.onlineOfflinePixels, 'unverified');
   });
 });
 

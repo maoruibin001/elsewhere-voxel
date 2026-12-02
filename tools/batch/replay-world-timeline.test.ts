@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
 import type { BrowserWorldState, StoredStructure } from '../../src/contracts/services/world.ts';
+import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation,
   structureReplayTransitions } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
@@ -134,4 +135,37 @@ test('structure preparation only accounts for observed receipt gaps in the match
     [{ ...second, frameId: 9 }, { ...first, frameId: 10 }], transitions), /out-of-order/);
   assert.throws(() => checkStructurePreparationGap(receipt(8), 22, receipt(11), 24,
     [{ ...first, deviceGeneration: 1 }, second], transitions), /Unmatched/);
+});
+
+test('a revision-zero level seeds stable surfaces and preparation, while later snapshots keep the same base', () => {
+  const levelBase: ReplayLevelBase = { schemaVersion: 1, id: 'test-course', revision: 2,
+    spawn: { origin: [1, .25, 6], yawQuarter: 1 },
+    ops: [{ type: 'fillBox', materialId: 'stone', aabb: { min: [0, -1, 0], max: [3, 0, 3] } }],
+  };
+  const first = { ...state(0), levelBase };
+  const next = { ...state(1), levelBase: { ...levelBase, spawn: { yawQuarter: 1 as const, origin: [1, .25, 6] as const } } };
+  const leveled: StoredWorldEpisode = { ...input, metadata: { ...input.metadata, initialRevision: 0 },
+    initialState: { world: first, checkpoints: [{ name: 'course', state: first }] }, transactions: [
+      { kind: 'commit', sequence: 0, requestId: 'fixture-house', admittedTick: 23, baseRevision: 0, worldRevision: 1,
+        payload: { state: next, origin: 'fixture', receipt: { revision: 1 } } },
+    ],
+  };
+  assert.equal(verifyReplaySingleLevel(input), undefined);
+  assert.equal(verifyReplaySingleLevel(leveled), levelBase);
+  assert.equal(hasReplayStructureLayer(first), true);
+  assert.deepEqual(structureReplayStates(leveled), [first]);
+  assert.equal(structureReplayTransitions(leveled).size, 0);
+  const revisionZero = noteStructurePreparation({ frameId: 1, deviceGeneration: 0, graphGeneration: 1, transitionRevision: 0 },
+    { requestId: null, admittedTick: 18, transitionRevision: 0 });
+  checkInitialStructurePreparations([revisionZero], { frameId: 4, deviceGeneration: 0, graphGeneration: 2 }, 18, 0);
+
+  const movedLevel = { ...levelBase, spawn: { origin: [1, .25, 7] as const, yawQuarter: 1 as const } };
+  const changed = { ...next, levelBase: movedLevel };
+  const { transactions: [transaction] } = leveled;
+  assert.throws(() => verifyReplaySingleLevel({ ...leveled, transactions: [{ ...transaction,
+    payload: { state: changed, origin: 'fixture', receipt: { revision: 1 } },
+  }] }), /one immutable level base/);
+  assert.throws(() => verifyReplaySingleLevel({ ...leveled, initialState: { ...leveled.initialState,
+    checkpoints: [{ name: 'other slot', state: state(0) }],
+  } }), /one immutable level base/);
 });
