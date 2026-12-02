@@ -5,6 +5,12 @@ import { maxSourceBytes } from './reference-image-source.ts';
 const maxReferences = 4;
 type Prepared = { readonly blob: Blob; readonly url: string };
 type Preparation = { readonly ok: true; readonly references: readonly Blob[] } | { readonly ok: false; readonly message: string };
+interface SavedGroup {
+  readonly blobs: readonly Blob[];
+  readonly submitted: boolean;
+  readonly retrySources: readonly File[];
+  readonly pendingError?: string;
+}
 
 function button(label: string) {
   const element = document.createElement('button');
@@ -42,7 +48,11 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
   let submitted = false;
   let failed = false;
   let disposed = false;
+  let activeSlot = 'prairie';
+  const parked = new Map<string, SavedGroup>();
   const listeners = new Set<() => void>();
+
+  function withPreview(blob: Blob): Prepared { return { blob, url: URL.createObjectURL(blob) }; }
 
   function releaseGroup() {
     if (dialog.open) dialog.close();
@@ -126,7 +136,7 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
         return;
       }
       if (replacing) releaseGroup();
-      images = [...images, ...result.references.map(blob => ({ blob, url: URL.createObjectURL(blob) }))];
+      images = [...images, ...result.references.map(withPreview)];
       submitted = false;
       lastSources = [];
       refresh();
@@ -155,7 +165,7 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
   });
   retry.addEventListener('click', () => prepare(lastSources));
   close.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => preview.removeAttribute('src'));
+  dialog.addEventListener('close', () => { if (!dialog.open) preview.removeAttribute('src'); });
 
   function paste(event: ClipboardEvent) {
     const files = Array.from(event.clipboardData?.files ?? []);
@@ -180,11 +190,31 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
   }
   refresh();
 
+  function switchSlot(slot: string) {
+    if (disposed || !slot || slot === activeSlot) return;
+    const pendingError = worker ? '图片处理已暂停。回到此存档槽后可以重试。'
+      : failed ? status.textContent || '图片处理失败，请重试。' : undefined;
+    if (images.length || pendingError) {
+      parked.set(activeSlot, { blobs: images.map(({ blob }) => blob), submitted, retrySources: lastSources, pendingError });
+    }
+    stopPreparation();
+    releaseGroup();
+    activeSlot = slot;
+    const saved = parked.get(slot);
+    parked.delete(slot);
+    images = saved?.blobs.map(withPreview) ?? [];
+    submitted = saved?.submitted ?? false;
+    lastSources = saved?.retrySources ?? [];
+    failed = saved?.pendingError !== undefined;
+    refresh(saved?.pendingError);
+  }
+
   const service: ReferenceImagesService = {
     get blocked() { return worker !== undefined || failed; },
     read: () => images.map(({ blob }) => blob),
     markSubmitted() { submitted = images.length > 0; },
     modeFor: modeForReferenceImage,
+    switchSlot,
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
@@ -194,6 +224,7 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
     disposed = true;
     stopPreparation();
     releaseGroup();
+    parked.clear();
     listeners.clear();
     for (const target of targets) {
       target.removeEventListener('paste', paste);
