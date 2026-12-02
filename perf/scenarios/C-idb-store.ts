@@ -1,20 +1,45 @@
 import type { PerfScenario } from '../runner/scenario.ts';
+import type { PlayerInputLog } from '../../src/contracts/services/player-input.ts';
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, StoredWorldHead, WorldStoreFailure,
 } from '../../src/contracts/services/world.ts';
+import type { PlayerInputEpisodeMetadata } from '../../src/kernel/index.ts';
 
 export const scenario: PerfScenario = {
   id: 'C-idb-store',
   timeoutMs: 20_000,
   async run({ page, origin }) {
     await page.goto(origin + '/perf/runner/browser.html');
-    return page.evaluate(async () => {
+    const candidate = await page.request.get(origin + '/candidate-manifest.json');
+    if (!candidate.ok()) throw new Error('Could not read the staged player input episode candidate');
+    const { gameSha, trackedClean } = await candidate.json();
+    if (!trackedClean || typeof gameSha !== 'string' || !gameSha) {
+      throw new Error('Player input episode diagnostic requires a pinned clean candidate');
+    }
+    const metadata: PlayerInputEpisodeMetadata = {
+      candidateId: gameSha, seed: 987654321, tickRateHz: 60, firstTick: 1, endTick: 36_000,
+    };
+    const buttonCycle = [1, 2, 4, 8, 16, 33, 68, 96, 127];
+    const log: PlayerInputLog = {
+      schemaVersion: 1, discardedTicks: 0, discardedLookEvents: 0,
+      samples: Array.from({ length: metadata.endTick }, (_, index) => {
+        const paused = index % 41 === 0;
+        return {
+          simTick: index + 1,
+          buttons: paused ? 0 : buttonCycle[index % buttonCycle.length]!,
+          paused,
+          look: !paused && index % 113 === 0 ? [-0, index / 8, index / 4, -0.375] : [],
+        };
+      }),
+    };
+    const episodeKey = 'C-player-input-episode-v1';
+    const diagnostic = await page.evaluate(async ({ episodeKey, metadata, log }) => {
       const kernelPath = '/src/kernel/index.js';
       const storePath = '/src/store/index.js';
       const contractPath = '/src/contracts/services/world.js';
       const statePath = '/world-state.mjs';
       const legacyStorePath = '/world-store.mjs';
-      const [{ bootstrap }, { module }, { StoreService }, stateApi, legacyStore] = await Promise.all([
+      const [{ bootstrap, encodePlayerInputEpisode }, { module }, { StoreService }, stateApi, legacyStore] = await Promise.all([
         import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
         import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
         import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
@@ -217,11 +242,61 @@ export const scenario: PerfScenario = {
         assert(await (await store.loadEpisode(slot, 'C-fixture'))?.text() === 'episode fixture' &&
           await store.loadEpisode(slot, 'missing') === null, 'episode readback did not match');
         checks.push('episode blob round trip');
-        return { samples: { commitMs }, details: { checks, finalRevision: world.state.revision } };
+        const archive = encodePlayerInputEpisode(metadata, log);
+        await store.saveEpisode(slot, episodeKey, archive);
+        return { samples: { commitMs }, details: { checks, finalRevision: world.state.revision, episodeBytes: archive.size } };
       } finally {
         await world?.close();
         runtime.dispose();
       }
-    });
+    }, { episodeKey, metadata, log });
+
+    // A fresh document opens IndexedDB with a new runtime on the same origin.
+    await page.reload();
+    const episode = await page.evaluate(async ({ episodeKey, metadata, log, size }) => {
+      const kernelPath = '/src/kernel/index.js';
+      const storePath = '/src/store/index.js';
+      const contractPath = '/src/contracts/services/world.js';
+      const [{ bootstrap, decodePlayerInputEpisode, hashWorldState }, { module }, { StoreService }] = await Promise.all([
+        import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
+        import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
+        import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
+      ]);
+      const runtime = await bootstrap([module]);
+      try {
+        const blob = await runtime.read(StoreService).loadEpisode('prairie', episodeKey);
+        if (!blob || blob.size !== size) throw new Error('Persisted player input episode is missing or has the wrong size');
+        const restored = await decodePlayerInputEpisode(blob);
+        if (JSON.stringify(restored.metadata) !== JSON.stringify(metadata) ||
+            restored.log.samples.length !== log.samples.length || restored.log.schemaVersion !== log.schemaVersion ||
+            restored.log.discardedTicks !== 0 || restored.log.discardedLookEvents !== 0) {
+          throw new Error('Persisted player input episode metadata or sample range changed');
+        }
+        for (const [index, expected] of log.samples.entries()) {
+          const actual = restored.log.samples[index];
+          if (!actual || actual.simTick !== expected.simTick || actual.buttons !== expected.buttons ||
+              actual.paused !== expected.paused || actual.look.length !== expected.look.length ||
+              !actual.look.every((value, offset) => Object.is(value, expected.look[offset]))) {
+            throw new Error('Persisted player input changed at tick ' + expected.simTick);
+          }
+        }
+        let rejectedTruncation = false;
+        try { await decodePlayerInputEpisode(blob.slice(0, blob.size - 1)); }
+        catch (error) { rejectedTruncation = error instanceof RangeError; }
+        if (!rejectedTruncation) throw new Error('Truncated player input episode was accepted');
+
+        const projection = (input: PlayerInputLog) => input.samples.map(sample =>
+          [sample.simTick, sample.buttons, sample.paused, [...sample.look]]);
+        const [expectedHash, actualHash] = await Promise.all([
+          hashWorldState(projection(log), metadata.seed), hashWorldState(projection(restored.log), restored.metadata.seed),
+        ]);
+        if (actualHash !== expectedHash) throw new Error('Input projection hash changed after reload');
+        return { ...metadata, ticksRead: restored.log.samples.length, archiveBytes: blob.size, inputHash: actualHash,
+          source: 'synthetic input diagnostic', rejectedTruncation };
+      } finally {
+        runtime.dispose();
+      }
+    }, { episodeKey, metadata, log, size: diagnostic.details.episodeBytes });
+    return { samples: diagnostic.samples, details: { ...diagnostic.details, playerInputEpisode: episode } };
   },
 };
