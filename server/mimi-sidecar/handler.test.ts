@@ -28,6 +28,8 @@ const relativeEdit = {
   operation: 'pose', objectRef: 'object-lintel', quarterTurns: -1,
   destination: { kind: 'view-relative', anchorRef: 'anchor-entry', side: 'right', offsetMeters: 2 },
 };
+const queryPayload = { filters: { name: null, role: 'wall', area: 'courtyard', source: null }, order: 'distance', limit: 2 };
+const queryResult = { kind: 'query', query: { filters: { role: 'wall', area: 'courtyard' }, order: 'distance', limit: 2 } };
 const fixturePngs = [
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4ICIJAAMVAR7BHnUbAAAAAElFTkSuQmCC',
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQOVEBAAJIAVUvAXatAAAAAElFTkSuQmCC',
@@ -49,7 +51,10 @@ async function fakeCodex(t: TestContext, variant: string) {
     const structure = ${JSON.stringify(structure)};
     const relativeEdit = ${JSON.stringify(relativeEdit)};
     const editContext = ${JSON.stringify(editContext)};
-    const edits = variant.startsWith('edit-');
+    const edits = variant.startsWith('edit-') || variant === 'query-allow-edit';
+    const query = variant.startsWith('query-');
+    const queryOnly = query && !variant.startsWith('query-allow');
+    const queryPayload = ${JSON.stringify(queryPayload)};
     const images = variant.startsWith('image-');
     const imageAuthor = variant === 'image-author';
     const controlled = variant === 'controlled' || variant === 'image-controlled';
@@ -77,6 +82,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.sandbox, 'read-only');
         assert.equal(params.approvalPolicy, 'never');
         assert.equal(params.developerInstructions.includes('One cell is 0.25 m'), optedIn);
+        assert.equal(params.developerInstructions.includes('find, list or count'), query);
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
           modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
@@ -93,12 +99,24 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.threadId,'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
-        const required = images && !imageAuthor ? ['action','message'] : ['action','color','message'];
+        const required = queryOnly || (images && !imageAuthor) ? ['action','message'] : ['action','color','message'];
         if (optedIn) required.push('structure');
         if (edits) required.push('edit');
+        if (query) required.push('query');
         assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
+        if (query) {
+          const action = params.outputSchema.properties.action.enum;
+          if (queryOnly) assert.deepEqual(action, ['query','clarify']);
+          else assert.ok(action.includes('query') && action.includes('build'));
+          const payload = params.outputSchema.properties.query.anyOf[1];
+          assert.deepEqual(payload.required, ['filters','order','limit']);
+          assert.deepEqual(payload.properties.filters.anyOf[1].required, ['name','role','area','source']);
+          assert.equal(params.input.length, 1);
+          assert.equal(params.clientUserMessageId.startsWith('query-'), true);
+          if (queryOnly) assert.equal(params.input[0].text, '查找庭院两面墙，按距离排序');
+        }
         if (images) {
           assert.notEqual(variant, 'image-unsupported');
           assert.equal(params.input[0].type, 'text');
@@ -128,7 +146,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         }
         if (variant === 'structured-invalid') structure.modules[0].description.materialId = 'unsupported';
         if (variant === 'edit-unknown-anchor') relativeEdit.destination.anchorRef = 'wrong-anchor';
-        const plan = images && !imageAuthor ? (variant === 'image-injection'
+        const legacyPlan = images && !imageAuthor ? (variant === 'image-injection'
           ? {action:'build',color:null,message:null}
           : {action:'image-analysis',message:'画面有两处色块，实际尺寸无法确定。'})
           : edits ? variant === 'edit-ambiguous'
@@ -140,13 +158,20 @@ async function fakeCodex(t: TestContext, variant: string) {
           : variant === 'structured-command' ? {action:'paint-door',color:'#cb9129',message:null,structure:null}
           : optedIn || variant === 'legacy-structure' ? {action:'structure',color:null,message:null,structure}
           : {action:'paint-door',color:'#cb9129',message:null};
+        const queryPlan = {action:'query',message:null,query:queryPayload};
+        const plan = variant === 'query-allow-edit' ? {...legacyPlan,query:null}
+          : variant === 'query-allow' ? {...queryPlan,color:null}
+          : variant === 'query-clarify' ? {action:'clarify',message:'要查哪片区域？',query:null}
+          : variant === 'query-forbidden-write' ? {action:'undo',message:null,query:null}
+          : variant === 'query-scope' ? {...queryPlan,query:{...queryPayload,worldId:'other-slot'}}
+          : query ? queryPlan : legacyPlan;
         const prefix = variant === 'oversized' ? ' '.repeat(1_048_576)
           : variant === 'structured-oversized' ? '界'.repeat(22_000) : '  ';
         const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
-        if (optedIn) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
-          type:'agentMessage',phase:'final_answer',text:'wrong-turn-placeholder',
+        if (optedIn || query) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
+          type:'agentMessage',phase:'final_answer',text:variant==='query-other-turn' ? text : 'wrong-turn-placeholder',
         }}});
-        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
+        if (variant !== 'query-other-turn') send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
         if (!controlled) respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
       }
@@ -188,10 +213,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   return {
     origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown) => fetch(origin + '/api/model-plan', {
+    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts,editContext}),
+      body: JSON.stringify({requestId,input,accepts,editContext,query}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -216,6 +241,59 @@ async function readStartedTurn(identity: string): Promise<{ pid: number; cwd: st
     }
   }
 }
+
+const queryInput = '查找庭院两面墙，按距离排序';
+
+test('query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'query-success'));
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const requestId = 'query-case-1';
+  const options = { query: 'only', accepts: 'structure-edit-v1', editContext } as const;
+  const [first, duplicate] = await Promise.all([
+    requestModelPlan(requestId, queryInput, options), requestModelPlan(requestId, queryInput, options),
+  ]);
+  assert.ok(first.ok && first.rawOutput);
+  assert.deepEqual(first.result, queryResult);
+  assert.equal(first.rawOutput, '  ' + JSON.stringify({ action: 'query', message: null, query: queryPayload }, null, 2) + '\n');
+  assert.deepEqual(duplicate, first);
+  assert.equal(first.route.turnId, 'fixture-turn');
+  const changed = await requestModelPlan(requestId, queryInput, { ...options, query: 'allow' });
+  assert.ok(!changed.ok);
+  assert.equal(changed.code, 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('query allow works beside the requested legacy format and preserves an opted-in edit', async t => {
+  const query = await startHandler(t, await fakeCodex(t, 'query-allow'));
+  const edit = await startHandler(t, await fakeCodex(t, 'query-allow-edit'));
+  assert.deepEqual((await (await query.post('query-legacy', queryInput, undefined, undefined, undefined, 'allow')).json()).result, queryResult);
+  assert.deepEqual((await (await edit.post('query-with-edit', '移到右边再转九十度', 'structure-edit-v1', undefined, editContext, 'allow')).json()).result,
+    { kind: 'edit', edit: relativeEdit });
+});
+
+test('query only accepts a clarification and fails closed on writes, world scope, and final text from another turn', async t => {
+  const clarify = await startHandler(t, await fakeCodex(t, 'query-clarify'));
+  const post = (testSite: typeof clarify) => testSite.post('query-only', queryInput, undefined, undefined, undefined, 'only');
+  assert.deepEqual((await (await post(clarify)).json()).result, { kind: 'clarification', message: '要查哪片区域？' });
+  for (const [variant, code] of [['query-forbidden-write', 'MODEL_PLAN_INVALID_OUTPUT'], ['query-scope', 'MODEL_PLAN_INVALID_OUTPUT'],
+    ['query-other-turn', 'MODEL_PLAN_PROVIDER_FAILED']]) {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await post(site);
+    assert.equal(response.status, 502);
+    assert.deepEqual(Object.keys(await response.clone().json()).sort(), ['code', 'message', 'ok', 'requestId']);
+    assert.equal((await response.json()).code, code);
+  }
+});
+
+test('malformed query negotiation and image plus query requests fail before taking the provider budget', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'query-success'));
+  assert.equal((await site.post('query-invalid-mode', queryInput, undefined, undefined, undefined, 'unknown')).status, 400);
+  const form = new FormData();
+  form.append('plan', JSON.stringify({ requestId: 'query-with-image', input: queryInput, imageMode: 'analyze', query: 'only' }));
+  form.append('reference', referenceBlobs()[0]!, 'reference.png');
+  assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
+  assert.equal((await site.post('query-not-charged', queryInput, undefined, undefined, undefined, 'only')).status, 200);
+});
 
 test('disabled configuration is diagnosed and never falls back to local intent handling', async t => {
   const site = await startHandler(t, {});

@@ -62,6 +62,30 @@ test('edit negotiation remains a strict superset of construction and legacy resu
   assert.deepEqual(await requestModelPlan(requestId, input, options), built);
 });
 
+test('client query negotiation requires the same request ID and matching read-only raw answer', async t => {
+  const text = '把庭院的墙按距离排序';
+  const options = { query: 'only' } as const;
+  const result = { kind: 'query', query: { filters: { role: 'wall', area: 'courtyard' }, order: 'distance' } };
+  const query = { filters: { name: null, role: 'wall', area: 'courtyard', source: null }, order: 'distance', limit: null };
+  const output = (query: unknown) => JSON.stringify({ action: 'query', message: null, query });
+  const proposed = { ...success, result };
+  const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, query: 'only' });
+    return Response.json({ ...proposed, rawOutput: output(query) });
+  });
+  assert.deepEqual(await requestModelPlan(requestId, text, options), { ...proposed, rawOutput: output(query) });
+  for (const response of [proposed, { ...proposed, requestId: 'older-request', rawOutput: output(query) },
+    { ...proposed, rawOutput: output({ ...query, order: 'id' }) }, { ...success, rawOutput },
+    { ...proposed, rawOutput: output({ ...query, originMeters: [0, 0, 0] }) }]) {
+    transport.mock.mockImplementation(async () => Response.json(response));
+    assert.equal((await requestModelPlan(requestId, text, options)).ok, false);
+  }
+  const count = transport.mock.callCount();
+  const combined = await requestModelPlan(requestId, text, { ...options, imageInput: { mode: 'analyze', references: [] } });
+  assert.equal(transport.mock.callCount(), count);
+  assert.ok(!combined.ok && combined.code === 'MODEL_PLAN_INVALID_REQUEST');
+});
+
 test('an already cancelled planner call returns its original ID without sending an HTTP request', async t => {
   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
   const cancel = new AbortController();
