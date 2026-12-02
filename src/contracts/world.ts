@@ -131,7 +131,10 @@ export interface EnvironmentState {
   /** Radians, in the simulation's right-handed, Y-up coordinates. */
   readonly sunAzimuth: number;
   readonly sunElevation: number;
-  readonly fog: { readonly density: number; readonly height: number };
+  readonly sunIntensity?: number;
+  readonly sunColor?: Vec3;
+  readonly fog: { readonly density: number; readonly height: number; readonly falloff?: number; readonly color?: Vec3 };
+  /** Exposure bias in stops. */
   readonly exposure: number;
   readonly sky: string;
 }

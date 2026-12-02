@@ -1,6 +1,6 @@
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
-import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
+import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
 
 export interface WorldService {
   read(): WorldRead;
@@ -35,6 +35,27 @@ export interface BrowserWorldState {
   readonly levelBase?: StoredLevelBase;
   /** Absent in legacy states and when the structure layer and its edit history are both empty. */
   readonly structureState?: StoredStructureState;
+  /** Absent before any persisted lighting edit. The scene supplies its effective starting environment. */
+  readonly environmentState?: StoredEnvironmentState;
+}
+
+export interface StoredEnvironmentPreset {
+  readonly name: string;
+  readonly environment: EnvironmentState;
+}
+
+export interface StoredEnvironmentEdit {
+  readonly revision: number;
+  readonly houseUndoDepth: number;
+  readonly before: EnvironmentState | null;
+  readonly savedAs?: string;
+}
+
+export interface StoredEnvironmentState {
+  readonly schemaVersion: 1;
+  readonly current: EnvironmentState;
+  readonly presets: readonly StoredEnvironmentPreset[];
+  readonly edits: readonly StoredEnvironmentEdit[];
 }
 
 export type StoredCellFill = Extract<WorldOp, { type: 'fillBox' }>;
