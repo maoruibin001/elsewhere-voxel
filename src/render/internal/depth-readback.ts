@@ -14,6 +14,9 @@ const STORAGE_BINDING = 8;
 const COMPUTE = 4;
 const groupSize = 8;
 const schema = SCENE_DATA_STANDARD_SURFACE_DEPTH_V1_SCHEMA;
+const activeFrame = ok(true);
+const inactiveFrame = ok(false);
+const inactivePlan = ok({ work: [] });
 
 const copyDepthWgsl = `
 @group(0) @binding(0) var sceneDepth: texture_depth_2d;
@@ -31,11 +34,12 @@ fn copyDepth(@builtin(global_invocation_id) id: vec3u) {
 export function createDepthReadbackFeature(enabled: () => boolean): RenderFeature<boolean> {
   return {
     identity: featureIdentity,
+    inactiveSourceData: false,
     placement: 'before-medium',
     requiredCapabilities: ['compute', 'storageTexture', 'depthTextureLoad'],
-    extract() { return ok(enabled()); },
+    extract() { return enabled() ? activeFrame : inactiveFrame; },
     plan(active, context) {
-      if (!active) return ok({ work: [] });
+      if (!active) return inactivePlan;
       const view = context.views.find(candidate => candidate.render);
       const width = view?.frame.extent?.internalWidth ?? view?.frame.width;
       const height = view?.frame.extent?.internalHeight ?? view?.frame.height;

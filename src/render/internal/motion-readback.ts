@@ -14,6 +14,9 @@ const COPY_SRC = 1;
 const STORAGE_BINDING = 8;
 const COMPUTE = 4;
 const groupSize = 8;
+const activeFrame = ok(true);
+const inactiveFrame = ok(false);
+const inactivePlan = ok({ work: [] });
 
 const copyTemporalWgsl = `
 @group(0) @binding(0) var sceneTemporal: texture_2d<f32>;
@@ -27,12 +30,14 @@ fn copyTemporal(@builtin(global_invocation_id) id: vec3u) {
 }`;
 
 /** Copy the current renderer-owned TemporalV1 surface, including both validity lanes. */
-export function createMotionReadbackFeature(): RenderFeature<null> {
+export function createMotionReadbackFeature(enabled: () => boolean = () => true): RenderFeature<boolean> {
   return {
     identity: featureIdentity,
+    inactiveSourceData: false,
     requiredCapabilities: ['compute', 'storageTexture', 'rgba16floatStorage'],
-    extract() { return ok(null); },
-    plan(_data, context) {
+    extract() { return enabled() ? activeFrame : inactiveFrame; },
+    plan(active, context) {
+      if (!active) return inactivePlan;
       const view = context.views.find(candidate => candidate.render);
       const width = view?.frame.extent?.internalWidth ?? view?.frame.width;
       const height = view?.frame.extent?.internalHeight ?? view?.frame.height;
