@@ -20,7 +20,7 @@ W 在 `wo/W` 交付版本化场景名册、压缩初始地形准备和原创「�
 | Node v24.14.1，CPU 合成数据 | 160 | 1.0505 | 1.6388 | 4.8735 | 通过 |
 | Chrome 158.0.8127.108，实际 staged 页面 CPU 场景 | 160 | 0.8 | 1.0 | 1.1 | 通过 |
 
-原始样本可在同一 worktree 的 `test-results/W/aa40214/` 取得。Node 的 `scene-manifest.node.json` SHA-256 为 `c3817652021d93b75288198a90dda14a2836b42ca434671c1b8161a635b75e35`。Chrome 的 `scene-manifest.chrome.json` SHA-256 为 `6385727350b9df1945ecbfdccb151f51a78d51f97f0c2a0e19cf7eec24c6df0a`，其中候选清单记录 `trackedClean: true`。Chrome 证明浏览器中这条加载路径通过预算，测试使用合成关卡且没有启动 WebGPU 场景。
+Node 原始样本 SHA-256 为 `c3817652021d93b75288198a90dda14a2836b42ca434671c1b8161a635b75e35`。Chrome 原始样本 SHA-256 为 `6385727350b9df1945ecbfdccb151f51a78d51f97f0c2a0e19cf7eec24c6df0a`，其中候选清单记录 `trackedClean: true`。Chrome 证明浏览器中这条加载路径通过预算，测试使用合成关卡且没有启动 WebGPU 场景。[Node 原始样本](../../acceptance/infrastructure/5be2b16/level/scene-manifest.node.json) · [Chrome 原始样本](../../acceptance/infrastructure/5be2b16/level/scene-manifest.chrome.json)
 
 ## 尚未签收的对照
 
