@@ -1,0 +1,67 @@
+{
+  "slot": 4,
+  "captures": [
+    {
+      "requestId": "72f3117f-765c-4333-afae-49b5b5e1f8d5",
+      "stamp": {
+        "candidateId": "7815636aeed06159e227c16ee8f807673d1276da",
+        "worldId": "prairie",
+        "sessionEpoch": 1,
+        "worldRevision": 2,
+        "simTick": 183
+      },
+      "frameId": 17,
+      "camera": {
+        "positionMeters": [
+          0.125,
+          27.540000915527344,
+          41.5
+        ],
+        "orientation": [
+          -0.32265907526016235,
+          0,
+          0,
+          0.9465152621269226
+        ],
+        "verticalFovRadians": 0.9095755815505981,
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "width": 1280,
+        "height": 720
+      },
+      "cameraKey": "[1280,720,0.125,27.540000915527344,41.5,0.32265907526016235,0,0,-0.9465152621269226,0.9095755815505981,0.06499999761581421,140]"
+    },
+    null
+  ],
+  "sameCamera": null,
+  "sightline": {
+    "ok": true,
+    "visible": true,
+    "blocked": false,
+    "stamp": {
+      "candidateId": "7815636aeed06159e227c16ee8f807673d1276da",
+      "worldId": "prairie",
+      "sessionEpoch": 1,
+      "worldRevision": 1,
+      "simTick": 64
+    },
+    "cameraKey": "[1280,720,0.125,2,9.75,0.13459031283855438,0,0,-0.9909013509750366,0.9973310232162476,0.06499999761581421,140]",
+    "fromMeters": [
+      0.125,
+      2,
+      9.75
+    ],
+    "toMeters": [
+      6,
+      1,
+      2
+    ],
+    "pointMeters": [
+      6,
+      1,
+      2
+    ],
+    "distanceMeters": 9.776406548420539,
+    "ref": null
+  }
+}

@@ -77,3 +77,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 网页伙伴候选
 
 `252cf79945dfa4b6af9f3d79b82739e05edf6010` 的 19 个有头 Chrome 正式场景全部通过。1280×720 空场景 240 份，119.976 FPS、p95/p99 9.9/10.2 ms。普通本地编辑 200/200，提交 p50/p95 17.1/21.2 ms，输入反馈代理 p95 15.0 ms。伙伴路径定位到普通 UI、浏览器跨页、模型夹具及现实存档写回，未计真实模型延迟。[正式样本](../../acceptance/infrastructure/252cf79/perf-headed.json) · [伙伴入口读回](../../acceptance/infrastructure/252cf79/companion/readback.json)
+
+## 场景评审候选
+
+`7815636aeed06159e227c16ee8f807673d1276da` 的首次空场景 p95 为 23.6 ms。同包复测的空场景探针 p95 9.8 ms，之后 19 个有头正式场景全部通过。720p 空场景 240 份正式样本，119.994 FPS、p95/p99 10.0/10.2 ms。普通本地编辑 200/200，提交 p50/p95 17.0/21.0 ms，反馈代理 p95 14.9 ms。另保留普通游戏界面下载的原始帧间隔 193 份。[首次读回](../../acceptance/infrastructure/7815636/contended-empty-probe/readback.json) · [正式性能样本](../../acceptance/infrastructure/7815636/perf-headed.json) · [普通游戏原样](../../acceptance/infrastructure/7815636/scene-review/frame-times.json)

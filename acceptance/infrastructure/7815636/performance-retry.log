@@ -1,0 +1,31 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-4qKMGV --out /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/7815636/verified-empty-probe
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/7815636/verified-empty-probe","gameSha":"7815636aeed06159e227c16ee8f807673d1276da","backend":"webgpu","fps":120.02400480096023,"p50Ms":8.300000000000182,"p95Ms":9.799999999999727,"p99Ms":10.100000000000364}
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --headed --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-4qKMGV --out /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/7815636/perf-headed.json
+
+B-empty: passed
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D2-overview: passed
+D3-chunk-surface: passed
+D3-observation: passed
+E1-construction-growth: passed
+E1-local-parser: passed
+E2-grid-candidate: passed
+E3-chat-panel: passed
+F-water-field: passed
+G1-fixed-match: passed
+G2-assembly-preview: passed
+H-local-edit: passed
+I-rgb-capture: passed
+J-rule-schedule: passed
+W-scene-manifest: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/7815636/perf-headed.json

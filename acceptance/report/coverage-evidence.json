@@ -91,8 +91,12 @@
     ]
   },
   "QS-06": {
-    "summary": "普通游戏的八通道短录与两次离线重渲逐帧一致。评审面板和原版机位 A/B 待测。 施工生长期间从普通采集档取八帧，两个干净场景的 128 项同帧对照一致。",
+    "summary": "普通场景评审实际记录遮挡的房屋 ID、命中坐标、距离和无遮挡终点。四机位、同机位跨世界版本截图、取消截图及原始帧时下载已复验。普通八通道及施工片段与两次离线重渲逐帧一致，固定原版同机位对照待验。",
     "files": [
+      "acceptance/infrastructure/7815636/scene-review/readback.json",
+      "acceptance/infrastructure/7815636/scene-review/view-A.png",
+      "acceptance/infrastructure/7815636/scene-review/view-B.png",
+      "acceptance/infrastructure/7815636/scene-review/frame-times.json",
       "acceptance/infrastructure/0b97e6e/perf-report.json",
       "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
       "acceptance/infrastructure/0b97e6e/capture/readback.json",
