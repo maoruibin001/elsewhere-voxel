@@ -7,7 +7,7 @@ import {
   isRecord, maxModelProtocolBytes, parseModelOutput, type ModelResult, type ModelRoute,
 } from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
-import { PlanningError } from './errors.ts';
+import { planCancelled, PlanningError } from './errors.ts';
 import { codexPlanningFormat } from './output-format.ts';
 
 const launchFlags = [
@@ -65,10 +65,36 @@ interface CodexPlanReceipt {
 
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, acceptsStructure = false,
+  cancellation?: AbortSignal,
+): Promise<CodexPlanReceipt> {
+  const deadline = AbortSignal.timeout(27_000);
+  const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
+  function aborted(): PlanningError {
+    if (cancellation?.aborted && signal.reason === cancellation.reason) return planCancelled();
+    return new PlanningError('MODEL_PLAN_TIMEOUT', 504, '真实模型规划超时。');
+  }
+  if (signal.aborted) throw aborted();
+  const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-'));
+  try {
+    const cwd = await realpath(directory);
+    if (signal.aborted) throw aborted();
+    const receipt = await runPrivateTurn(config, requestId, input, env, acceptsStructure, cwd, signal);
+    if (signal.aborted) throw aborted();
+    return receipt;
+  } catch (error) {
+    if (signal.aborted) throw aborted();
+    if (error instanceof PlanningError) throw error;
+    throw providerFailed();
+  } finally {
+    await rmdir(directory).catch(() => {});
+  }
+}
+
+async function runPrivateTurn(
+  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, acceptsStructure: boolean,
+  cwd: string, signal: AbortSignal,
 ): Promise<CodexPlanReceipt> {
   const { instructions, outputSchema } = codexPlanningFormat(acceptsStructure);
-  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-')));
-  const signal = AbortSignal.timeout(27_000);
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -171,10 +197,6 @@ export async function runCodexPlan(
         };
       }
     }
-  } catch (error) {
-    if (signal.aborted) throw new PlanningError('MODEL_PLAN_TIMEOUT', 504, '真实模型规划超时。');
-    if (error instanceof PlanningError) throw error;
-    throw providerFailed();
   } finally {
     turnEvents = undefined;
     child.stdin.end();
@@ -182,6 +204,5 @@ export async function runCodexPlan(
     child.stdout.destroy();
     await packets.return(undefined);
     await closed;
-    await rmdir(cwd).catch(() => {});
   }
 }
