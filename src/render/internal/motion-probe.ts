@@ -18,7 +18,7 @@ function expectMotion(sample: ReturnType<ReturnType<typeof readTemporalMotion>['
 }
 
 /** Isolated fixed-SDK proof using one moving box, one static box, and uncovered background. */
-export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
+export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa0' = 'taa') {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
   canvas.height = 270;
@@ -30,7 +30,8 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
     assets.installDecoder(kind as Parameters<typeof assets.installDecoder>[0], decoder);
   }
   world.bindAssets(assets).unwrap();
-  const unjittered = mode === 'gtao-aa0';
+  const unjittered = mode !== 'taa';
+  const retainSurfaceHistory = mode === 'gtao-visible-aa0';
   const cameraAntialias = unjittered ? 0 : 3;
   const standardProfile: RenderProfile = {
     ...DEFAULT_STANDARD_PROFILE,
@@ -38,6 +39,7 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
     ambientOcclusion: unjittered
       ? { enabled: true, method: 'gtao', gtao: { temporalFilter: true } }
       : DEFAULT_STANDARD_PROFILE.ambientOcclusion,
+    ...(retainSurfaceHistory ? { visibleSurface: true } : {}),
   };
   const renderer = unwrap(await createRenderer(canvas, {
     renderBackend: 'webgpu',
@@ -77,7 +79,9 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
     world.spawn({ component: DirectionalLight, data: { direction: [-.2, -.8, -.6], intensity: 3 } }).unwrap();
     propagateTransforms(world).unwrap();
     const source = unwrap(renderer.attach(world));
-    const include = ['feature-texture', 'final-display'] as const;
+    const include = retainSurfaceHistory
+      ? ['feature-texture', 'final-display', 'visible-surface'] as const
+      : ['feature-texture', 'final-display'] as const;
     if (!renderer.requestObservation) throw new Error('This renderer has no receipt observation');
     let drawIndex = 0;
 
@@ -87,24 +91,25 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
       const receipt = unwrap(renderer.draw({ source, camera: { entityKey: camera }, sampleTimeSeconds: ++drawIndex / 60 }));
       unwrap(await receipt.completed);
       if (receipt.preparationCompleted) unwrap(await receipt.preparationCompleted);
+      const available = include.filter(domain => receipt.observationDomains?.includes(domain));
       const rgbReady = receipt.observationDomains?.includes('final-display');
       const temporalReady = receipt.observationDomains?.includes('feature-texture');
       if (receipt.presentation !== 'ready' || !rgbReady || !temporalReady) {
         warmup.push({ frameId: receipt.frameId, presentation: receipt.presentation,
           pending: receipt.presentationPendingReason, domains: receipt.observationDomains });
-        if (rgbReady) await renderer.observe(receipt, { include: temporalReady ? include : ['final-display'] });
-        else if (temporalReady) await renderer.observe(receipt, { include: ['feature-texture'] });
+        if (available.length > 0) await renderer.observe(receipt, { include: available });
         return null;
       }
-      const observed = unwrap(await renderer.observe(receipt, { include }));
+      const observed = unwrap(await renderer.observe(receipt, { include: available }));
       const temporal = observed.observations?.find(value => value.domain === 'feature-texture');
       const rgb = observed.observations?.find(value => value.domain === 'final-display');
+      const visible = observed.observations?.find(value => value.domain === 'visible-surface');
       if (!temporal || !rgb || rgb.metadata.frameId !== receipt.frameId || rgb.metadata.deviceGeneration !== receipt.deviceGeneration ||
           rgb.metadata.graphGeneration !== receipt.graphGeneration || rgb.metadata.width !== canvas.width || rgb.metadata.height !== canvas.height) {
         throw new Error('RGB does not match the accepted motion receipt and resolution');
       }
       const readbackMs = performance.now() - started;
-      return { receipt, rgb, temporal, readbackMs, sampler: readTemporalMotion(temporal, receipt) };
+      return { receipt, rgb, temporal, visible, readbackMs, sampler: readTemporalMotion(temporal, receipt) };
     }
 
     let baseline = null;
@@ -159,7 +164,21 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' = 'taa') {
     } catch (error) {
       return { status: 'mismatch' as const, error: String(error), proof, warmup, events };
     }
-    return { status: 'observed-same-draw' as const, proof, packed: Array.from(movedFrame.temporal.bytes), warmup, events };
+    const visible = movedFrame.visible;
+    const visibleMatches = visible?.metadata.frameId === movedFrame.receipt.frameId &&
+      visible.metadata.deviceGeneration === movedFrame.receipt.deviceGeneration &&
+      visible.metadata.graphGeneration === movedFrame.receipt.graphGeneration &&
+      visible.metadata.format === 'rgba32uint' &&
+      visible.metadata.width === canvas.width && visible.metadata.height === canvas.height &&
+      visible.metadata.bytesPerRow >= canvas.width * 16 && visible.records.length % 16 === 0;
+    const visibleSurface = !retainSurfaceHistory ? undefined : visibleMatches ? {
+      status: 'observed-same-draw' as const,
+      metadata: visible.metadata,
+      pixels: Array.from(visible.bytes),
+      rowWords: Array.from(visible.records),
+    } : { status: 'missing-or-unmatched' as const, metadata: visible?.metadata };
+    return { status: 'observed-same-draw' as const, proof, packed: Array.from(movedFrame.temporal.bytes),
+      visibleSurface, warmup, events };
   } catch (error) {
     const reported = error as { message?: string; detail?: unknown; code?: string };
     return { status: 'failed' as const, error: { message: reported.message ?? String(error), code: reported.code,
