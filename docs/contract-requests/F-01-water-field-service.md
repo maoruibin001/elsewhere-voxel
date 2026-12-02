@@ -1,10 +1,10 @@
 # F-01 · 固定步水量场服务（FX-02、FX-06）
 
-请求 C 冻结公共 `FieldService` 与 `FieldKinds`，供地形宿主、角色浸水查询和未来 `FieldKinds` 扩展使用。当前 `src/sim/internal/water-field.ts` 是私有实现，端口签名以 C 发布的契约为准。
+C 在 `5fdd826` 冻结了 `FieldService` 与 `FieldKinds`，F 已提供区域冷配置、字段查询和会计。端口以发布契约为准。以下保留后续地形与水量接入约定。[已发布的场契约](../../src/contracts/services/field.ts)
 
 ## 只读查询
 
-- 按世界格 X/Z 和区域 ID 查询权威水样本，返回 `simTick`、`worldRevision`、带单位的水深和是否有水。窗口以外或缺失区域应能与干格区分。
+- 按世界格 X/Z 和区域 ID 查询权威水样本，返回区域逻辑 `simTick`、`worldRevision`、带单位的水深和是否有水。宿主内核从 0 开始，默认区域和宿主同 tick。非零区域 `initialTick` 时，宿主第一拍推进区域到 `initialTick + 1`。窗口以外或缺失区域与干格可区分。
 - 建议整数计量在区域描述中用 `metersPerHeightUnit` 转成米，并由宿主声明世界格原点和范围。求解器把每格视为等面积单层 x/z 柱，高程和水深使用同一高度单位。
 - 暴露按区域的上一个固定步会计，含总量、实际注入、实际排出、未满足的注入量和排出量，以及待处理工作数量。内部搬运独立计数，可验证 `post = pre + admittedAdd − admittedDrain`。
 
