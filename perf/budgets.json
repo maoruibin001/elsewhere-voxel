@@ -62,6 +62,11 @@
       "metrics": {
         "tickMs": { "minSamples": 240, "p95Max": 1 }
       }
+    },
+    "F-water-field": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 2 }
+      }
     }
   }
 }
