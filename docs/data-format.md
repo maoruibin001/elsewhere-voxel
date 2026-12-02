@@ -34,6 +34,14 @@
 - `encodeDepthPng` 接收紧密逐行排列的 f32le 视轴米制深度和同帧相机的 `nearMeters`、`farMeters`。16 位灰度 PNG 的码值 `0` 表示无命中。有效码 `1…65535` 线性映射同帧 `[near, far]`，编码为 `1 + round(65534 × (z − near) / (far − near))`，解码为 `near + (code − 1) × (far − near) / 65534`。有限有效值的标量量化误差上限为半个量化步。编码器接受 f32 端点舍入，拒绝超出区间、负值或非数等坏数据。
 - `encodeTemporalMotionExr` 接收固定 SDK 的 TemporalV1 RGBA16F 小端读回及其行步长。以屏幕左上为原点，`X = (currentU − previousU) × width` 向右为正，`Y = (currentV − previousV) × height` 向下为正，单位是像素。扫描线 EXR 使用两个完整分辨率的 half 通道 `X`、`Y`，有效位移舍入到最近的 half，正好一半时取偶。有效静止写为 `0, 0`。背景（B<0）及有表面但运动无效（A≥2）均写为双 quiet NaN（half 字 `0x7e00`），需要区分时结合该帧的深度通道。非法 TemporalV1 数值及超出可表示范围的有效位移使编码失败。
 
+### 可见面几何法线和整数 ID 的离线编码
+
+两种编码器接收 `visible-surface` 的同一 WebGPU 观测里的 RGBA32uint 原始像素及 `records`，保留原始尺寸、行顺序和左上像素原点。用固定 SDK 的 `resolveVisibleSurface` 验核每个有覆盖像素的行和 draw 内三角索引。背景的行地址为 0，且覆盖位清零。行地址与覆盖位矛盾或对应记录、三角无效时终止编码。
+
+- `encodeVisibleSurfaceNormalPng` 将像素第三个 uint32 中的两个 12 位八面体分量解为世界坐标的几何单位法线。非交错 RGB16 PNG 的每个有效分量写成 `round((n + 1) × 65535 / 2)`，读回为 `2 × sample / 65535 − 1`。`R = G = B = 0` 为背景。单位法线不会得到该码，材质和光照不参与此几何通道。
+- `encodeVisibleSurfaceIdPngs` 校验宿主绑定的归档帧标识、模拟 tick、世界版本，以及 SDK 绘制、设备、图和读回标识与原件对应。宿主从该帧世界身份快照为解析后的实例及部件返回稳定的实例、部件和语义 ID。三者各自须是 `1…4294967295` 的整数，并登记在 `id-map.json` 中各自的字典。有覆盖像素缺失任一绑定、登记或有效数值时拒绝输出。三个通道的背景 ID 为 `0`。
+- ID 文件使用非交错 RGB16，无 alpha。`R` 保存 uint32 高 16 位，`G` 保存低 16 位，`B` 恒为 `0`。按原始 16 位通道样本还原 `id = R × 65536 + G`，两字都为零时为背景。数值解码须以原始 PNG 样本为准，图像查看器的颜色转换和位深转换不属于解码。
+
 ## 目录与文件名
 
 - `index.json` 保存分片路径及帧范围，附候选、数据来源、指令类别、结果和场景参数。

@@ -1,6 +1,9 @@
 import { crc32, deflateSync } from 'node:zlib';
-import type { CameraMetadata } from '../../src/contracts/capture.ts';
+import { resolveVisibleSurface, type FrameDomainObservation, type VisibleSurfaceIdentity } from '@forgeax/engine/render';
+import { frameMismatch } from '../../src/capture/internal/frame-identity.ts';
+import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.ts';
 import { checkMediaHeader } from './media-headers.ts';
+import type { IdMap } from './webdataset.ts';
 
 type DepthCamera = Pick<CameraMetadata, 'width' | 'height' | 'nearMeters' | 'farMeters'>;
 
@@ -24,6 +27,22 @@ function pngChunk(type: string, bytes: Buffer): Buffer {
   bytes.copy(chunk, 8);
   chunk.writeUInt32BE(crc32(chunk.subarray(4, chunk.length - 4)), chunk.length - 4);
   return chunk;
+}
+
+function encodeU16Png(
+  channel: 'depth' | 'normal' | 'instanceId' | 'partId' | 'semanticId', rows: Buffer, width: number, height: number,
+): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 16;
+  header[9] = channel === 'depth' ? 0 : 2;
+  const encoded = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(rows)), pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  checkMediaHeader(channel, encoded, width, height);
+  return encoded;
 }
 
 /** Pack tightly packed little-endian f32 view-depth metres using the same frame's camera. */
@@ -53,16 +72,141 @@ export function encodeDepthPng(depth: Uint8Array, camera: DepthCamera): Buffer {
     }
   }
 
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header[8] = 16;
-  const encoded = Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(rows)), pngChunk('IEND', Buffer.alloc(0)),
-  ]);
-  checkMediaHeader('depth', encoded, width, height);
-  return encoded;
+  return encodeU16Png('depth', rows, width, height);
+}
+
+type VisibleSurfaceObservation = Extract<FrameDomainObservation, { readonly domain: 'visible-surface' }>;
+type SurfaceReceipt = Pick<VisibleSurfaceObservation['metadata'], 'frameId' | 'deviceGeneration' | 'graphGeneration' | 'readbackIdentity'>;
+
+export interface VisibleSurfaceInput {
+  readonly frame: FrameMetadata;
+  /** Pixel bytes and row records must come from the same SDK observation. */
+  readonly observation: VisibleSurfaceObservation;
+}
+
+type StableSurfaceIds = Readonly<Record<keyof IdMap, number>>;
+
+export interface VisibleSurfaceIdBindings {
+  readonly frame: FrameMetadata;
+  readonly receipt: SurfaceReceipt;
+  /** Resolve application IDs from a world snapshot bound to this exact frame and receipt. */
+  resolveIds(surface: Readonly<VisibleSurfaceIdentity>): StableSurfaceIds | undefined;
+}
+
+function checkVisibleSurface({ frame, observation }: VisibleSurfaceInput): void {
+  const { width, height } = frame;
+  const { metadata, bytes, records } = observation;
+  const { bytesPerRow, readbackIdentity, frameId, graphGeneration, deviceGeneration } = metadata;
+  checkDimensions(width, height);
+  if (observation.domain !== 'visible-surface' || metadata.backendId !== 'webgpu' || metadata.format !== 'rgba32uint' ||
+      metadata.width !== width || metadata.height !== height || !Number.isSafeInteger(frameId) || frameId < 1 ||
+      !Number.isSafeInteger(readbackIdentity) || readbackIdentity < 1 ||
+      !Number.isSafeInteger(graphGeneration) || graphGeneration < 0 ||
+      !Number.isSafeInteger(deviceGeneration) || deviceGeneration < 0 || records.length % 16 !== 0 ||
+      !Number.isSafeInteger(bytesPerRow) || bytesPerRow < width * 16 || bytesPerRow % 16 !== 0 ||
+      bytes.byteLength < (height - 1) * bytesPerRow + width * 16 || bytes.byteLength > height * bytesPerRow) {
+    throw new Error('Invalid visible-surface receipt, records, or RGBA32uint layout');
+  }
+}
+
+function visitVisibleSurface(
+  input: VisibleSurfaceInput,
+  visit: (offset: number, normalWord: number, surface: VisibleSurfaceIdentity) => void,
+): void {
+  const { width, height } = input.frame;
+  const { bytes, metadata: { bytesPerRow } } = input.observation;
+  const pixels = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let previousRow = 0;
+  let previousPrimitive = 0;
+  let surface: VisibleSurfaceIdentity | undefined;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const location = y * bytesPerRow + x * 16;
+      const row = pixels.getUint32(location, true);
+      const covered = (pixels.getUint32(location + 12, true) & 1) !== 0;
+      if (covered !== (row > 0)) throw new Error(`Conflicting visible-surface coverage at (${x}, ${y})`);
+      if (!covered) continue;
+
+      const primitive = pixels.getUint32(location + 4, true);
+      if (!surface || row !== previousRow || primitive !== previousPrimitive) {
+        const resolved = resolveVisibleSurface(input.observation, row, primitive);
+        if (!resolved.ok || !resolved.value) {
+          throw new Error(`Visible-surface record or primitive does not match pixel (${x}, ${y})`);
+        }
+        surface = resolved.value;
+        previousRow = row;
+        previousPrimitive = primitive;
+      }
+      visit(y * (width * 6 + 1) + 1 + x * 6, pixels.getUint32(location + 8, true), surface);
+    }
+  }
+}
+
+/** RGB16 encoded world-space geometric normals. The all-zero pixel is background. */
+export function encodeVisibleSurfaceNormalPng(input: VisibleSurfaceInput): Buffer {
+  checkVisibleSurface(input);
+  const { width, height } = input.frame;
+  const rows = Buffer.alloc((width * 6 + 1) * height);
+  visitVisibleSurface(input, (offset, word) => {
+    const octX = (word & 4095) * (2 / 4095) - 1;
+    const octY = ((word >>> 12) & 4095) * (2 / 4095) - 1;
+    const z = 1 - Math.abs(octX) - Math.abs(octY);
+    const fold = Math.max(0, -z);
+    const x = octX + (octX >= 0 ? -fold : fold);
+    const y = octY + (octY >= 0 ? -fold : fold);
+    const scale = 32767.5 / Math.hypot(x, y, z);
+    rows.writeUInt16BE(Math.round(32767.5 + x * scale), offset);
+    rows.writeUInt16BE(Math.round(32767.5 + y * scale), offset + 2);
+    rows.writeUInt16BE(Math.round(32767.5 + z * scale), offset + 4);
+  });
+  return encodeU16Png('normal', rows, width, height);
+}
+
+const idCategories = ['instance', 'part', 'semantic'] as const;
+
+/** Write uint32 application IDs exactly as RGB16, with R high word and G low word. */
+export function encodeVisibleSurfaceIdPngs(input: VisibleSurfaceInput, bindings: VisibleSurfaceIdBindings, idMap: IdMap) {
+  checkVisibleSurface(input);
+  const { frameId, graphGeneration, deviceGeneration, readbackIdentity } = input.observation.metadata;
+  const mismatch = frameMismatch(input.frame, bindings.frame);
+  const receipt = bindings.receipt;
+  if (mismatch || receipt.frameId !== frameId || receipt.graphGeneration !== graphGeneration ||
+      receipt.deviceGeneration !== deviceGeneration || receipt.readbackIdentity !== readbackIdentity) {
+    throw new Error('Stable ID bindings do not match this visible-surface frame and receipt');
+  }
+
+  const { width, height } = input.frame;
+  const byteCount = (width * 6 + 1) * height;
+  const instance = Buffer.alloc(byteCount);
+  const part = Buffer.alloc(byteCount);
+  const semantic = Buffer.alloc(byteCount);
+  let previous: VisibleSurfaceIdentity | undefined;
+  let previousIds: StableSurfaceIds | undefined;
+  visitVisibleSurface(input, (offset, _word, surface) => {
+    if (surface !== previous || !previousIds) {
+      const ids = bindings.resolveIds(surface);
+      if (!ids) throw new Error(`Visible-surface entity ${surface.entityKey} has no stable ID binding`);
+      for (const category of idCategories) {
+        const id = ids[category];
+        const names = idMap[category];
+        if (!Number.isInteger(id) || id < 1 || id > 0xffffffff || !Object.hasOwn(names, id) ||
+            typeof names[id] !== 'string' || names[id].trim().length === 0) {
+          throw new Error(`Unregistered stable ${category} ID for visible-surface entity ${surface.entityKey}`);
+        }
+      }
+      previous = surface;
+      previousIds = ids;
+    }
+    instance.writeUInt32BE(previousIds.instance, offset);
+    part.writeUInt32BE(previousIds.part, offset);
+    semantic.writeUInt32BE(previousIds.semantic, offset);
+  });
+  return {
+    instanceId: encodeU16Png('instanceId', instance, width, height),
+    partId: encodeU16Png('partId', part, width, height),
+    semanticId: encodeU16Png('semanticId', semantic, width, height),
+  };
 }
 
 const invalidHalf = 0x7e00;

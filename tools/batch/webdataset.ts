@@ -18,7 +18,7 @@ interface ReplayEvidence {
   readonly replayedHashes: readonly TickHash[];
 }
 
-interface IdMap {
+export interface IdMap {
   readonly instance: Readonly<Record<number, string>>;
   readonly part: Readonly<Record<number, string>>;
   readonly semantic: Readonly<Record<number, string>>;
