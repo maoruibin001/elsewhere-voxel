@@ -235,6 +235,12 @@ H 独立核对每帧的 GPU 回执和八通道文件摘要，实读八帧部件 
 
 C 的世界日志已接到普通入口。`996713a` 实际走过一个旧检查点、加层、新检查点、改色、恢复和撤销。录制开始约 253 秒后检测到固定步丢失并中止。未发布不完整日志，先保存现场与诊断。[长录中止证据](../../acceptance/infrastructure/996713a/world-episode/status.json) · [实录界面](../../acceptance/infrastructure/996713a/world-episode/recording.png)
 
+### 十分钟世界日志与两次摘要重放通过
+
+H 用 `b2190b3` 在单独 Chrome 会话重测。开场载入重新打开的版本 2 世界和之前保存的「开场」检查点。600.711 秒内正常录得 36,000 个连续输入 tick，并记录实际加层、保存「二层」检查点、改色、恢复「开场」、撤销恢复五笔操作。起始摘要在 tick 18，末尾在 tick 36018。两次离线分别重建持久世界与检查点，36,001 条摘要逐 tick 和录制一致。普通入口下载的 5,346,131 B 原始日志用无损 gzip 归档。[完整原始日志](../../acceptance/infrastructure/b2190b3/world-episode/world-episode.json.gz) · [逐 tick 校验结果](../../acceptance/infrastructure/b2190b3/world-episode/readback.json) · [浏览器完成界面](../../acceptance/infrastructure/b2190b3/world-episode/saved.png)
+
+`b2190b3` 通过固定 SDK、构建、109 项 Node、1 项 Vitest、模块边界、有头 WebGPU、九项 Chrome 性能、普通入口双通道和旧档迁移。240 个空场景帧间隔为 60.0030 FPS，p95 16.7 ms、p99 16.8 ms。200 次本地改色成功，提交 p50 26.3 ms、p95 29.8 ms，输入回显代理 p95 30.8 ms。代码和证据已合流。本次长录摘要覆盖持久世界与检查点，Rapier 运动全量状态和 18,000 帧媒体分片待验。[旧档迁移](../../acceptance/infrastructure/b2190b3/world-episode/storage-readback.json) · [性能原始样本](../../acceptance/infrastructure/b2190b3/perf-report.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
