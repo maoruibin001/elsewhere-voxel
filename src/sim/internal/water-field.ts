@@ -1,23 +1,14 @@
 import type { ModuleContext } from '../../contracts/kernel.ts';
+import type { WaterFieldOptions } from '../../contracts/services/field.ts';
 
 export const maxWaterCells = 100_000;
 export const maxQueuedWaterEdits = 256;
-const maxDepth = 65_535;
+export const maxWaterDepthUnits = 65_535;
+export const waterStepBudgetMs = 2;
 const maxEdgeBudget = 16_384;
 const addWater = 1;
 const drainWater = 2;
 const setBarrier = 3;
-
-interface WaterFieldOptions {
-  readonly width: number;
-  readonly height: number;
-  readonly floor: Int32Array;
-  readonly depth?: Uint16Array;
-  readonly barriers?: Uint8Array;
-  readonly initialTick?: number;
-  readonly edgesPerTick?: number;
-  readonly unitsPerEdge?: number;
-}
 
 export type WaterEdit = { readonly x: number; readonly z: number } & (
   | { readonly kind: 'add' | 'drain'; readonly units: number }
@@ -31,7 +22,7 @@ export function createWaterField(options: WaterFieldOptions) {
   const { width, height, edgesPerTick = 8_192, unitsPerEdge = 32, initialTick = 0 } = options;
   const cells = width * height;
   if (!positiveWithin(width, maxWaterCells) || !positiveWithin(height, maxWaterCells) || cells > maxWaterCells ||
-      !positiveWithin(edgesPerTick, maxEdgeBudget) || !positiveWithin(unitsPerEdge, maxDepth) ||
+      !positiveWithin(edgesPerTick, maxEdgeBudget) || !positiveWithin(unitsPerEdge, maxWaterDepthUnits) ||
       !Number.isSafeInteger(initialTick) || initialTick < 0 || initialTick === Number.MAX_SAFE_INTEGER) {
     throw new RangeError('Invalid water field dimensions, clock or capacity');
   }
@@ -101,7 +92,7 @@ export function createWaterField(options: WaterFieldOptions) {
     switch (edit.kind) {
       case 'add':
       case 'drain':
-        if (!positiveWithin(edit.units, maxDepth)) throw new RangeError('Invalid water edit quantity');
+        if (!positiveWithin(edit.units, maxWaterDepthUnits)) throw new RangeError('Invalid water edit quantity');
         kind = edit.kind === 'add' ? addWater : drainWater;
         value = edit.units;
         break;
@@ -135,7 +126,7 @@ export function createWaterField(options: WaterFieldOptions) {
       }
       const before = depth[cell];
       if (kind === addWater) {
-        const accepted = barriers[cell] ? 0 : Math.min(value, maxDepth - before);
+        const accepted = barriers[cell] ? 0 : Math.min(value, maxWaterDepthUnits - before);
         depth[cell] += accepted;
         addedUnits += accepted;
         unfulfilledAddUnits += value - accepted;
@@ -160,7 +151,7 @@ export function createWaterField(options: WaterFieldOptions) {
     if (difference > -2 && difference < 2) return;
     const from = difference > 0 ? a : b;
     const to = difference > 0 ? b : a;
-    const units = Math.min(unitsPerEdge, Math.floor(Math.abs(difference) / 2), depth[from], maxDepth - depth[to]);
+    const units = Math.min(unitsPerEdge, Math.floor(Math.abs(difference) / 2), depth[from], maxWaterDepthUnits - depth[to]);
     if (units === 0) return;
     depth[from] -= units;
     depth[to] += units;
@@ -195,6 +186,7 @@ export function createWaterField(options: WaterFieldOptions) {
     enqueue,
     step,
     depthAt(x: number, z: number) { return depth[cellIndex(x, z)]; },
+    get simTick() { return simTick; },
     get totalUnits() { return totalUnits; },
     get edgesProcessed() { return edgesProcessed; },
     account() {
@@ -216,6 +208,6 @@ export function createWaterField(options: WaterFieldOptions) {
 /** Installs a private field for a scoped simulation host or acceptance fixture. */
 export function installWaterField(ctx: ModuleContext, options: WaterFieldOptions) {
   const field = createWaterField(options);
-  ctx.schedule({ id: 'sim.water', phase: 'sim', budgetMs: 2, run(step) { field.step(step.simTick); } });
+  ctx.schedule({ id: 'sim.water', phase: 'sim', budgetMs: waterStepBudgetMs, run(step) { field.step(step.simTick); } });
   return field;
 }
