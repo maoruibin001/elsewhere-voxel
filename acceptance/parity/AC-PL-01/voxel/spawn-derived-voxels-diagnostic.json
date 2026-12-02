@@ -1,0 +1,283 @@
+{
+  "scope": "Real fixed SDK in Node. Validation of derived voxel collision and the stationary clearance adapter.",
+  "playerSpawnCandidate": "b622e77d09373732ee8886f31259882dfbb96818",
+  "ordinaryBrowserFailureCandidate": "62dbc9610d8abb3d47a19a01d989185bcacf4f31",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "nativeWorld": {
+    "tick": 2,
+    "ground": 0,
+    "bodyLeft": 1,
+    "bodyRight": 2,
+    "player": 3,
+    "hasBody": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "queries": [
+    {
+      "center": [
+        0.125,
+        0.54,
+        6.5
+      ],
+      "motion": [
+        0,
+        0,
+        0
+      ],
+      "result": {
+        "ok": false,
+        "code": "physics-query-failed",
+        "reason": "native overlap lacks target contact evidence"
+      }
+    },
+    {
+      "center": [
+        0.125,
+        1.04,
+        6.5
+      ],
+      "motion": [
+        0,
+        0,
+        0
+      ],
+      "result": {
+        "ok": false,
+        "code": "physics-query-failed",
+        "reason": "native overlap lacks target contact evidence"
+      }
+    },
+    {
+      "center": [
+        0.125,
+        2.54,
+        6.5
+      ],
+      "motion": [
+        0,
+        0,
+        0
+      ],
+      "result": {
+        "ok": true,
+        "truncated": false,
+        "hits": []
+      }
+    },
+    {
+      "center": [
+        0.125,
+        2.54,
+        6.5
+      ],
+      "motion": [
+        0,
+        -2.625,
+        0
+      ],
+      "result": {
+        "ok": true,
+        "truncated": false,
+        "hits": [
+          {
+            "fraction": 0.019047601148486137,
+            "upNormal": 1,
+            "entity": 2
+          }
+        ]
+      }
+    },
+    {
+      "center": [
+        0,
+        2.54,
+        6.5
+      ],
+      "motion": [
+        0,
+        -2.625,
+        0
+      ],
+      "result": {
+        "ok": true,
+        "truncated": false,
+        "hits": [
+          {
+            "fraction": 0.019047601148486137,
+            "upNormal": 1,
+            "entity": 2
+          }
+        ]
+      }
+    },
+    {
+      "center": [
+        0.125,
+        1.04,
+        6.5
+      ],
+      "motion": [
+        0,
+        0.0002,
+        0
+      ],
+      "result": {
+        "ok": false,
+        "code": "physics-query-failed",
+        "reason": "native overlap lacks target contact evidence"
+      }
+    }
+  ],
+  "beforeMapping": {
+    "withRepair": false,
+    "choose": {
+      "ok": false,
+      "code": "SPAWN_QUERY_FAILED"
+    },
+    "queried": [
+      {
+        "centerMeters": [
+          0.125,
+          0.54,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": false,
+          "code": "physics-query-failed",
+          "reason": "native overlap lacks target contact evidence"
+        }
+      }
+    ]
+  },
+  "afterMapping": {
+    "withRepair": true,
+    "choose": {
+      "ok": true,
+      "centerMeters": [
+        0.125,
+        2.5400390625,
+        6.5
+      ],
+      "relocated": true
+    },
+    "queried": [
+      {
+        "centerMeters": [
+          0.125,
+          0.54,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": false,
+          "code": "physics-query-failed",
+          "reason": "native overlap lacks target contact evidence"
+        }
+      },
+      {
+        "centerMeters": [
+          0.125,
+          1.04,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": false,
+          "code": "physics-query-failed",
+          "reason": "native overlap lacks target contact evidence"
+        }
+      },
+      {
+        "centerMeters": [
+          0.125,
+          1.54,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": false,
+          "code": "physics-query-failed",
+          "reason": "native overlap lacks target contact evidence"
+        }
+      },
+      {
+        "centerMeters": [
+          0.125,
+          2.54,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": true,
+          "truncated": false,
+          "hits": []
+        }
+      },
+      {
+        "centerMeters": [
+          0.125,
+          2.54,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          -2.625,
+          0
+        ],
+        "result": {
+          "ok": true,
+          "truncated": false,
+          "hits": [
+            {
+              "fraction": 0.019047601148486137,
+              "upNormal": 1,
+              "entity": 2
+            }
+          ]
+        }
+      },
+      {
+        "centerMeters": [
+          0.125,
+          2.5400390625,
+          6.5
+        ],
+        "motionMeters": [
+          0,
+          0,
+          0
+        ],
+        "result": {
+          "ok": true,
+          "truncated": false,
+          "hits": []
+        }
+      }
+    ]
+  }
+}
