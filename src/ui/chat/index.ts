@@ -1,5 +1,6 @@
 import type { ModuleDef } from '../../contracts/kernel.ts';
 import { ReferenceImagesService } from '../../contracts/services/reference-images.ts';
+import { modeForReferenceImage } from './internal/reference-image-mode.ts';
 import { connectReferenceImages } from './internal/reference-images.ts';
 
 export const module: ModuleDef = {
@@ -9,12 +10,11 @@ export const module: ModuleDef = {
   install(ctx) {
     const mounted = typeof document === 'undefined' ? undefined : mountReferences();
     ctx.provide(ReferenceImagesService, mounted?.service ?? {
-      blocked: false, read: () => [], markSubmitted() {}, subscribe() { return () => {}; },
+      blocked: false, read: () => [], markSubmitted() {}, subscribe() { return () => {}; }, modeFor: modeForReferenceImage,
     });
     if (typeof document === 'undefined') return;
     const panel = document.querySelector<HTMLDetailsElement>('details[data-chat-panel]');
-    const world = document.getElementById('world');
-    if (!panel || !world) return mounted?.dispose;
+    if (!panel) return mounted?.dispose;
 
     const log = panel.querySelector<HTMLElement>('[role="log"]');
     const onToggle = () => {
@@ -26,7 +26,7 @@ export const module: ModuleDef = {
       if (event.target instanceof Element && event.target.closest('dialog[open]')) return;
       event.preventDefault();
       panel.open = false;
-      world.focus({ preventScroll: true });
+      document.getElementById('world')?.focus({ preventScroll: true });
     };
 
     panel.addEventListener('keydown', onKeyDown);

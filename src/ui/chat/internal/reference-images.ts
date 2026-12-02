@@ -1,4 +1,5 @@
 import type { ReferenceImagesService } from '../../../contracts/services/reference-images.ts';
+import { modeForReferenceImage } from './reference-image-mode.ts';
 import { maxSourceBytes } from './reference-image-source.ts';
 
 const maxReferences = 4;
@@ -183,6 +184,7 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
     get blocked() { return worker !== undefined || failed; },
     read: () => images.map(({ blob }) => blob),
     markSubmitted() { submitted = images.length > 0; },
+    modeFor: modeForReferenceImage,
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
