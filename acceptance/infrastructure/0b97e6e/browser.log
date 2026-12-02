@@ -1,0 +1,5 @@
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-gVqmgv
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/B-empty","gameSha":"0b97e6ee9548ccff4b2e32cbb3befb903da3daa7","backend":"webgpu","fps":119.98200269959507,"p50Ms":8.300000000000182,"p95Ms":9.099999999999909,"p99Ms":9.300000000000182}

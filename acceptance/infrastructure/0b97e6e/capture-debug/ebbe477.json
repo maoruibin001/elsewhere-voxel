@@ -1,0 +1,142 @@
+{
+  "candidate": "ebbe47748e06ed19836521ebf93a476468fffcb2",
+  "feedback": "Scene GPU readback is still active at tick 18",
+  "traceComplete": true,
+  "timings": [
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 10,
+      "episodeId": "8115ed8d-f52e-4c6e-9ce6-6bd8fb853bfb",
+      "frameId": 0,
+      "atMs": 3421.100000023842
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 10,
+      "episodeId": "8115ed8d-f52e-4c6e-9ce6-6bd8fb853bfb",
+      "frameId": 0,
+      "atMs": 3430.399999976158
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 10,
+      "episodeId": "8115ed8d-f52e-4c6e-9ce6-6bd8fb853bfb",
+      "frameId": 0,
+      "atMs": 3444
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 10,
+      "episodeId": "8115ed8d-f52e-4c6e-9ce6-6bd8fb853bfb",
+      "frameId": 0,
+      "atMs": 3485.899999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 10,
+      "episodeId": "8115ed8d-f52e-4c6e-9ce6-6bd8fb853bfb",
+      "frameId": 0,
+      "atMs": 3485.899999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 15,
+      "timestamp": 3493.9,
+      "atMs": 3495.5,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 16,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 0,
+      "atMs": 3517.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 16,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 0,
+      "atMs": 3523.3000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 16,
+      "timestamp": 3510.6,
+      "atMs": 3523.3000000715256,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 18,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 1,
+      "atMs": 3528.899999976158
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 18,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 1,
+      "atMs": 3530.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 18,
+      "timestamp": 3527.3,
+      "atMs": 3530.3000000715256,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 18,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 1,
+      "atMs": 3530.399999976158
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 18,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 1,
+      "atMs": 3530.399999976158
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 16,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 0,
+      "atMs": 3534.2000000476837
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 16,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 0,
+      "atMs": 3534.3000000715256
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 16,
+      "episodeId": "a03e950b-e1fa-403a-911e-777651e752b1",
+      "frameId": 0,
+      "atMs": 3534.3000000715256
+    }
+  ],
+  "pageErrors": []
+}

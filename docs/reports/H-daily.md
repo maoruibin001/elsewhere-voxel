@@ -68,3 +68,7 @@
 - 普通文字门框改色 200/200，提交 p50 27.3 ms、p95 33.1 ms，回显代理 p95 30.6 ms。1280×720 空场景 60.0015 FPS，帧时 p95 16.7 ms、p99 16.8 ms。全表及采集时序见 [H 报告](H.md) · [性能原始样本](../../acceptance/infrastructure/316fb25/perf-report.json)。
 - 根页实际走动期间 720p RGB 与相机同帧 30 对，实际提交编号连续。同回执几何法线和引擎可见实体在 D3 隔离负载通过。实际关卡六条其余视频条件、生产十分钟导出和全游戏逐 tick 重放仍待完成。[1 秒视频](../../acceptance/infrastructure/316fb25/capture/preview.mp4) · [逐帧证据](../../acceptance/infrastructure/316fb25/capture/readback.json)
 - 配方式放置与旧档迁移、检查点恢复已通过普通入口。90 项中 12 项有体素局部或诊断记录，对等 0、部分对等 0、不对等 0、无法对比 0、待签收 90。正常真实模型路径仍明确缺配置，实际模型成功调用 0 次。D2 正补左右 Shift，E3 正补对话折叠待合流。[90 项索引](../../acceptance/report/index.html)
+- `0b97e6e` 联测代码已合 `integration`。D2 慢行双键和顶墙退开、E3 对话折叠、D3 隔离米制深度、C 长输入往返和 I 双在途读回已进入本轮证据。74 项 Node、1 项 Vitest、模块边界、9 项正式性能、有头 WebGPU、普通入口回归全部通过。[实测总表](H.md) · [性能原始样本](../../acceptance/infrastructure/0b97e6e/perf-report.json)
+- 240 个 720p 空场景帧间隔，60.0015 FPS，p95 16.7 ms、p99 16.8 ms。普通本地门框改色 200/200，提交 p50 26.3 ms、p95 29.8 ms，输入回显代理 p95 30.7 ms。首页实际 30 帧两通道旅程 p50 19.7 ms、p95 24.9 ms。D3 深度实测为独立 480×270 样本。[最新短片](../../acceptance/infrastructure/0b97e6e/capture/preview.mp4)
+- 13 项有体素侧局部或诊断记录，正式对等及其余判定均为 0，待签收 90。已经归档 9 份工作单报告。十分钟八通道导出、全游戏两次重放和原版截图配对待验。[暗色报告](../../acceptance/report/index.html)
+- 最后反查确认 UE 5.8.4 的安装目录及 Mac 可执行编辑器。原版锁定提交 `537c21c` 本地缺失，`elsewhere-assets` 未初始化且无本地素材。MIMI 会话与模型配置缺失、D-29 法务待确认。实际模型调用 0。本轮没有改原版仓、推送或合并到 `main`。

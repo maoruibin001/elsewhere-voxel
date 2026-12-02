@@ -133,8 +133,36 @@ Chrome 158.0.8127.89，Apple M2 Pro。所有计算使用原始记录，百分位
 
 Chrome 158、Apple M2 Pro。表中八个正式场景及其原始样本在 [正式性能归档](../../acceptance/infrastructure/316fb25/perf-report.json)，普通首页采集另存 [分阶段原始样本](../../acceptance/infrastructure/316fb25/capture/status.json)。
 
+## 左右慢行、对话和长输入基础
+
+H 对固定候选 `0b97e6ee9548ccff4b2e32cbb3befb903da3daa7` 执行安装、构建、74 项 Node、1 项 Vitest、边界检查、9 项真实 Chrome 性能和有头 WebGPU，全部通过。普通入口另复验了 9 步文字旅程、固定步走跳、旧档迁移、配方、对话和持续采集。通过后，同一提交进入 `integration`。[冻结身份](../../acceptance/infrastructure/0b97e6e/candidate-manifest.json) · [测试日志](../../acceptance/infrastructure/0b97e6e/test.log) · [性能原件](../../acceptance/infrastructure/0b97e6e/perf-report.json)
+
+- 普通首页从草稿中按 Escape 时收起对话并把焦点交给画布。世界指令、原选区和配置状态保留，展开仍能查询实际回执。实测双 Shift 与松左后仍按右键的速度分别为常速的约 24.02%。该比例由当前实现在水平移动上采用。真实实体墙前的玩家胶囊停在墙外约 0.24 m，继续向前只产生约 0.091 mm 舍入位移，反向退出约 0.612 m。单层台阶起跳以及原版特殊地面尚待签收。[逐步读回](../../acceptance/infrastructure/0b97e6e/interaction/readback.json) · [对话画面](../../acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png)
+- 前一候选 `ebbe477` 的普通 Chrome 回归显示，RAF 追赶导致两个目标固定步实际仅隔 11.0 ms。前一帧 GPU 回读耗时 16.3 ms，下一帧因此按旧单在途限制被拒。固定 SDK 的读回方式经 D3 实测可同时持有两个不同画面的真实回执和独立缓冲。最终采集仍保留最多两帧在途总量，允许两次 GPU 请求并行，经提交顺序校验再由 PNG Worker 编码。`0b97e6e` 普通行走复验获得 30 帧 720p30，tick 10–68，回执 4–33。首末提交相隔 962.2 ms。该次普通行走未出现同时在途，以 D3 的独立实测验证并行情形。[前次失败](../../acceptance/infrastructure/0b97e6e/capture-debug/ebbe477.json) · [本次片段](../../acceptance/infrastructure/0b97e6e/capture/preview.mp4) · [逐帧计时](../../acceptance/infrastructure/0b97e6e/capture/status.json)
+- D3 的单独候选 `6de98e2` 在真实 Chrome 用固定 SDK 从同一次提交读出 480×270 RGB 和线性米制深度。两个已知距离被读成 3.0 m 和 4.50000048 m，背景为无命中。H 重算 f32le 附件长度及 SHA-256，与读回一致。该深度尚未接入正式玩家录制。[读回](../../acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json) · [米制深度原件](../../acceptance/infrastructure/0b97e6e/depth-diagnostic/depth-metres-f32le.bin) · [深度预览](../../acceptance/infrastructure/0b97e6e/depth-diagnostic/depth-preview.png)
+- 本候选在正式 C 浏览器场景验证 36,000 个合成固定步输入写入 IndexedDB，重开后逐个读取，截断档拒绝，输入投影摘要往返一致。D2 的独立真实 Rapier 测试对同一输入路径比较 174 个 tick，位置逐项一致。全局游戏状态、用户实际十分钟操作、事务时钟和在线与离线像素仍待完整重放串接。[输入、存档与性能原件](../../acceptance/infrastructure/0b97e6e/perf-report.json) · [分段接线说明](C.md)
+
+| Chrome 范围 | 样本数 | p50 ms | p95 ms | 其他读数 |
+|---|---:|---:|---:|---|
+| B 空场景帧间隔 | 240 | 16.7 | 16.7 | 60.0015 FPS，p99 16.8 ms |
+| C IndexedDB 提交 | 30 | 1.0 | 2.0 | 隔离持久层 |
+| C 内核调度 | 300 | 0 | 0.1 | 最大 0.1 ms |
+| D1 配方版本复制 | 30 | 0.4 | 0.7 | 隔离持久层 |
+| D2 固定步输入处理 | 240 | 0.1 | 0.2 | 含左右 Shift 和墙碰撞场景，最大 1.4 ms |
+| D3 RGB 与可见面双附件 | 8 | 9.7 | 10.8 | 480×270 WebGPU |
+| E3 折叠与展开回显代理 | 24 | 33.3 | 33.5 | 两次动画回调 |
+| H 普通本地文字门框改色 | 200 | 26.3 | 29.8 | 200/200 正确 |
+| H 同批输入回显代理 | 200 | 30.0 | 30.7 | 两次动画回调 |
+| I 隔离 720p RGB 与相机 | 60 | 16.0 | 21.5 | 固定 SDK 3D 场景 |
+| H 首页实际 720p GPU 回读 | 30 | 10.1 | 13.5 | 玩家行走 |
+| H 首页实际 720p RGB 与相机编码完成 | 30 | 19.7 | 24.9 | 最大 25.3 ms |
+
+Chrome 158、Apple M2 Pro。表中九个正式场景的逐样本数据见 [性能原件](../../acceptance/infrastructure/0b97e6e/perf-report.json)，普通首页短片另有 [逐帧时间线](../../acceptance/infrastructure/0b97e6e/capture/status.json)。
+
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 12 项体素侧局部实现或诊断记录，正式判定仍为 0。原版配对由 owner 配合进行，成对截图尚缺。B、C、D1、D2、D3、E2、I、H 已有报告。[覆盖与证据索引](../../acceptance/report/index.html)
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
 
-D-30 的原版基线前置仍为固定素材的读权限、可运行的 UE 5.8 和 MIMI Codex 登录。Owner 已启动 UE 下载，按其安排在独立工作做完后核对安装和启动。D-29 的模型服务条款法务状态为待确认。
+- 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
+- 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
+- 游戏正常模型路线仍以 `MODEL_PLAN_NOT_CONFIGURED` 结束，世界无改变。运行环境的 MIMI 工作目录与模型字段均未设置，实际成功模型调用 0。需要 owner 提供获授权的会话和模型配置。D-29 法务待确认，相关数据限内部试用。[本轮模型路线读回](../../acceptance/infrastructure/0b97e6e/model-unconfigured/readback.json)

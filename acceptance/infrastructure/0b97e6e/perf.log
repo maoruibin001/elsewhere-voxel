@@ -1,0 +1,14 @@
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-gVqmgv --out test-results/H/0b97e6e/perf-report.json
+
+B-empty: passed
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D3-observation: passed
+E3-chat-panel: passed
+H-local-edit: passed
+I-rgb-capture: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/0b97e6e/perf-report.json

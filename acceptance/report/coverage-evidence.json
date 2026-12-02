@@ -1,16 +1,25 @@
 {
   "PL-01": {
-    "summary": "普通入口实测固定步上的步行、转向、起跳和落地，另有进门、登楼和出屋。慢行、单层台阶起跳与撞墙待测。",
+    "summary": "普通入口实测步行、左右 Shift 慢行、转向、起跳落地、过门登楼及顶墙退开。单层台阶起跳分支待测。",
     "files": [
-      "acceptance/infrastructure/f1104a9/fixed/readback.json",
-      "acceptance/infrastructure/f1104a9/fixed/airborne.png",
-      "acceptance/infrastructure/f1104a9/text/journey.json"
+      "acceptance/infrastructure/0b97e6e/fixed/readback.json",
+      "acceptance/infrastructure/0b97e6e/fixed/airborne.png",
+      "acceptance/infrastructure/0b97e6e/interaction/readback.json",
+      "acceptance/infrastructure/0b97e6e/text/journey.json"
     ]
   },
   "AI-04": {
     "summary": "普通文字入口真实模型路线已接线，未配置时服务明确拒绝。成功模型回合依赖获授权的 MIMI 会话。",
     "files": [
-      "acceptance/infrastructure/110120d/model-unavailable/readback.json"
+      "acceptance/infrastructure/0b97e6e/model-unconfigured/readback.json"
+    ]
+  },
+  "AI-05": {
+    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。",
+    "files": [
+      "acceptance/infrastructure/0b97e6e/interaction/readback.json",
+      "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
+      "docs/reports/E3.md"
     ]
   },
   "BL-01": {
@@ -33,11 +42,12 @@
     ]
   },
   "QS-06": {
-    "summary": "隔离场景同回执读回真实颜色、可见面实体和几何法线；游戏根页另有 30 对颜色与相机。评审面板、机位 A/B 和性能报告待测。",
+    "summary": "隔离场景读回真实可见面实体、几何法线和米制深度，游戏根页另有 30 对同帧颜色与相机。评审面板、机位 A/B 和性能报告待测。",
     "files": [
-      "acceptance/infrastructure/316fb25/perf-report.json",
-      "acceptance/infrastructure/316fb25/capture/readback.json",
-      "acceptance/infrastructure/316fb25/capture/preview.mp4",
+      "acceptance/infrastructure/0b97e6e/perf-report.json",
+      "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
+      "acceptance/infrastructure/0b97e6e/capture/readback.json",
+      "acceptance/infrastructure/0b97e6e/capture/preview.mp4",
       "docs/reports/D3.md"
     ]
   },
@@ -74,8 +84,8 @@
   "TX-05": {
     "summary": "普通入口通过小屋配方另存、指定版本复制、发布新版、独立放置和改色、占地失败、撤销及续档。原版动态部件与绑定待对比。",
     "files": [
-      "acceptance/infrastructure/316fb25/recipes/readback.json",
-      "acceptance/infrastructure/316fb25/recipes/02-versioned-placement.png"
+      "acceptance/infrastructure/0b97e6e/recipes/readback.json",
+      "acceptance/infrastructure/0b97e6e/recipes/02-versioned-placement.png"
     ]
   },
   "PH-01": {
