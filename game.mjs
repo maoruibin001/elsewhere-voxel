@@ -1,6 +1,6 @@
 import { createPrairieScene } from './scene.mjs';
 import { startVoiceCapture } from './voice.mjs';
-import { initialWorldState, planWorldCommand } from './world-state.mjs';
+import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';
 import { openWorldStore } from './world-store.mjs';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +9,10 @@ const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
+const checkpointPanel = $('checkpoint-panel');
+const checkpointName = $('checkpoint-name');
+const checkpointTarget = $('checkpoint-target');
+const checkpointStatus = $('checkpoint-status');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -24,6 +28,8 @@ let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
 let moduleRuntime;
+let playerInput;
+let lastFrameTime;
 let running = true;
 
 function interpret(text) {
@@ -65,7 +71,10 @@ function refresh() {
     engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
     modelingGitlink: '77f74892193cbf5fc4f57b839b5450b6a0fb60bb',
     revision: state.revision, house, count: state.houses.length, floor, player: scene.position(),
-    receipt: lastReceipt, frame: latestFrame, ...scene.observe(),
+    receipt: lastReceipt, frame: latestFrame,
+    runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
+    inputTick: moduleRuntime?.simTick ?? null,
+    ...scene.observe(),
   });
 }
 
@@ -74,6 +83,9 @@ function controls() {
   send.disabled = !store || changing;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
+  checkpointPanel.hidden = !store?.saveCheckpoint;
+  $('checkpoint-save').disabled = !store || changing;
+  $('checkpoint-restore').disabled = !store || changing || !checkpointTarget.value;
 }
 
 function outcome(command, state, receipt) {
@@ -85,17 +97,14 @@ function outcome(command, state, receipt) {
 }
 
 async function planningService() {
-  const [{ startGameModules }, { PlannerService }] = await Promise.all([
-    import('./game.js'),
-    import('./src/contracts/services/planner.js'),
-  ]);
-  moduleRuntime ??= startGameModules();
-  return (await moduleRuntime).read(PlannerService);
+  const { PlannerService } = await import('./src/contracts/services/planner.js');
+  return moduleRuntime.read(PlannerService);
 }
 
 function setChanging(value) {
   changing = value;
   if (value) keys.clear();
+  playerInput?.setPaused(value);
   scene?.setPending(value);
   controls();
 }
@@ -143,30 +152,46 @@ async function submit(text, origin) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
     return;
   }
-  const before = store.state;
-  const plan = planWorldCommand(before, command, {
-    anchor: scene.buildAnchor(), player: scene.position(), houseGeometry: geometry,
-  });
-  if (!plan.ok) {
-    message('error', plan.message);
-    return;
-  }
   setChanging(true);
   try {
-    requestId ??= crypto.randomUUID();
-    const fingerprint = JSON.stringify({ command, revision: before.revision });
+    const before = store.state;
+    const checkpointUndo = command.type === 'undo'
+      ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
+    if (!running) return;
+    const plan = checkpointUndo ?? planWorldCommand(before, command, {
+      anchor: scene.buildAnchor(), player: scene.position(), houseGeometry: geometry,
+    });
+    if (!plan.ok) {
+      message('error', plan.message);
+      return;
+    }
+    const committed = await commitWorldPlan(before, plan, {
+      requestId: requestId ?? crypto.randomUUID(), origin, modelRoute,
+      fingerprint: JSON.stringify({ command, revision: before.revision }),
+    });
+    if (committed) {
+      message('mimi', checkpointUndo ? '已撤销检查点恢复。' : outcome(command, committed.state, committed.receipt));
+      field.value = '';
+      canvas.focus();
+    }
+  } finally {
+    if (running) setChanging(false);
+  }
+}
+
+async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, modelRoute }) {
+  try {
     await scene.apply(before, plan.nextState);
     const committed = await store.commit({
-      requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState, receipt: plan.receipt,
+      requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
+      receipt: plan.receipt, admittedTick: scene.observe().tick,
     });
     if (!committed.ok) throw new Error(committed.message);
     lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
     if (modelRoute) lastReceipt.modelRoute = modelRoute;
     latestFrame = await scene.renderCommitted();
-    message('mimi', outcome(command, committed.state, committed.receipt));
-    field.value = '';
     refresh();
-    canvas.focus();
+    return committed;
   } catch (error) {
     const authoritative = store.state;
     try {
@@ -183,10 +208,58 @@ async function submit(text, origin) {
       store = null;
       message('error', '世界暂时无法恢复。请刷新以打开最近的存档。');
     }
+    return null;
+  }
+}
+
+async function refreshCheckpoints(selected = checkpointTarget.value) {
+  const values = await store.listCheckpoints();
+  checkpointTarget.replaceChildren(...values.map(({ name }) => new Option(name, name, false, name === selected)));
+}
+
+$('checkpoint-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (changing || !store?.saveCheckpoint) return;
+  setChanging(true);
+  try {
+    const saved = await store.saveCheckpoint(checkpointName.value);
+    if (saved.ok) {
+      await refreshCheckpoints(saved.checkpoint.name);
+      checkpointStatus.textContent = '已保存检查点「' + saved.checkpoint.name + '」。';
+      checkpointName.value = '';
+    } else {
+      checkpointStatus.textContent = saved.message;
+    }
+  } catch (error) {
+    checkpointStatus.textContent = error.message;
   } finally {
     if (running) setChanging(false);
   }
-}
+});
+
+$('checkpoint-restore').addEventListener('click', async () => {
+  if (changing || !store?.planCheckpointRestore || !checkpointTarget.value) return;
+  const name = checkpointTarget.value;
+  setChanging(true);
+  try {
+    const before = store.state;
+    const plan = await store.planCheckpointRestore(name, scene.position());
+    if (!running) return;
+    if (!plan.ok) {
+      checkpointStatus.textContent = plan.message;
+      return;
+    }
+    const committed = await commitWorldPlan(before, plan, {
+      requestId: crypto.randomUUID(), origin: 'checkpoint',
+      fingerprint: JSON.stringify({ type: 'restore-checkpoint', name, revision: before.revision }),
+    });
+    checkpointStatus.textContent = committed ? '已恢复检查点「' + name + '」。' : '恢复未完成。';
+  } catch (error) {
+    checkpointStatus.textContent = error.message;
+  } finally {
+    if (running) setChanging(false);
+  }
+});
 
 commandRoute.addEventListener('change', async () => {
   const version = ++modelStatusVersion;
@@ -248,11 +321,24 @@ window.addEventListener('keydown', event => {
   if (event.target !== canvas && event.target !== document.body) return;
   if (movement.has(event.code)) {
     event.preventDefault();
-    keys.add(event.code);
+    if (playerInput) playerInput.setKey(event.code, true);
+    else keys.add(event.code);
   }
 });
-window.addEventListener('keyup', event => keys.delete(event.code));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', event => {
+  if (playerInput) playerInput.setKey(event.code, false);
+  else keys.delete(event.code);
+});
+
+function resetInput() {
+  keys.clear();
+  playerInput?.clearLiveInput();
+  drag = undefined;
+  lastFrameTime = undefined;
+}
+
+window.addEventListener('blur', resetInput);
+document.addEventListener('visibilitychange', resetInput);
 let drag;
 canvas.addEventListener('pointerdown', event => {
   canvas.focus();
@@ -261,15 +347,27 @@ canvas.addEventListener('pointerdown', event => {
 });
 canvas.addEventListener('pointermove', event => {
   if (!drag || !scene || changing) return;
-  scene.turn(event.clientX - drag[0], event.clientY - drag[1]);
+  const dx = event.clientX - drag[0];
+  const dy = event.clientY - drag[1];
   drag = [event.clientX, event.clientY];
-  scene.presentMotion();
+  if (playerInput) playerInput.addLookDelta(dx, dy);
+  else {
+    scene.turn(dx, dy);
+    scene.presentMotion();
+  }
 });
 for (const event of ['pointerup', 'lostpointercapture']) canvas.addEventListener(event, () => { drag = undefined; });
 
-function animate() {
+function animate(timestamp) {
   if (!running) return;
-  if (scene && !changing && scene.move(keys)) {
+  if (playerInput) {
+    if (lastFrameTime !== undefined) moduleRuntime.advanceFrame(timestamp - lastFrameTime);
+    lastFrameTime = timestamp;
+    if (playerInput.consumeMotionChange() && !changing) {
+      scene.presentMotion();
+      refresh();
+    }
+  } else if (scene && !changing && scene.move(keys)) {
     scene.presentMotion();
     refresh();
   }
@@ -278,8 +376,8 @@ function animate() {
 
 window.addEventListener('pagehide', () => {
   running = false;
-  keys.clear();
-  void moduleRuntime?.then(runtime => runtime.dispose()).catch(() => {});
+  resetInput();
+  moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
 });
@@ -288,10 +386,30 @@ window.addEventListener('pageshow', event => {
 });
 
 try {
-  store = await openWorldStore({ slot: 'prairie', initialState: initialWorldState() });
+  const options = { slot: 'prairie', initialState: initialWorldState(), validateState: validateWorldState };
+  const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
+  if (manifest.status === 404) {
+    store = await openWorldStore(options);
+  } else {
+    if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
+    const [{ startGameModules }, { StoreService }, { PlayerInputService }] = await Promise.all([
+      import('./game.js'),
+      import('./src/contracts/services/world.js'),
+      import('./src/contracts/services/player-input.js'),
+    ]);
+    moduleRuntime = await startGameModules();
+    store = await moduleRuntime.read(StoreService).openWorld(options);
+    playerInput = moduleRuntime.read(PlayerInputService);
+    playerInput.bindMotion({
+      move: pressed => scene?.move(pressed) ?? false,
+      turn: (dx, dy) => scene?.turn(dx, dy),
+    });
+    window.elsewhereInputLog = () => playerInput.readInputLog();
+  }
   scene = await createPrairieScene(canvas);
   await scene.apply(initialWorldState(), store.state);
   latestFrame = await scene.renderCommitted();
+  if (store.listCheckpoints) await refreshCheckpoints();
   refresh();
   controls();
   message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'

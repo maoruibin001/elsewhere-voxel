@@ -1,0 +1,57 @@
+{
+  "PL-01": {
+    "summary": "普通入口步行、进门、登楼子集。跳跃、鼠标转向和慢行待测。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "AI-04": {
+    "summary": "普通文字入口真实模型路线已接线，未配置时服务明确拒绝。成功模型回合依赖获授权的 MIMI 会话。",
+    "files": [
+      "acceptance/infrastructure/110120d/model-unavailable/readback.json"
+    ]
+  },
+  "BL-01": {
+    "summary": "普通文字入口创建了可进入的小屋。粗盒和其他建造分支待测。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "BL-06": {
+    "summary": "同一原件加层，进入二层后回到安全地面撤销。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "BL-09": {
+    "summary": "已有小屋门框改色子集。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json",
+      "acceptance/infrastructure/719fe62/text-latency/readback.json"
+    ]
+  },
+  "QS-06": {
+    "summary": "诊断读回两帧真实 WebGPU 颜色和相机。评审面板及其他用户流程待测。",
+    "files": [
+      "acceptance/infrastructure/eacd066/gpu-readback/readback.json"
+    ]
+  },
+  "TX-02": {
+    "summary": "普通入口危险位置撤销被拒绝，回安全地后成功撤销。连续差分与其余分支待测。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "TX-04": {
+    "summary": "正常退出后用同一存档续改。旧档迁移、坏档和异常退出需独立证据。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  },
+  "PH-01": {
+    "summary": "普通入口走入有实际开口的小屋。墙阻挡和活动门扇需补证。",
+    "files": [
+      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+    ]
+  }
+}

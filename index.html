@@ -45,6 +45,20 @@
           <button id="send" type="submit" disabled>发送</button>
         </form>
       </div>
+      <details id="checkpoint-panel" hidden>
+        <summary>世界检查点</summary>
+        <form id="checkpoint-form">
+          <label for="checkpoint-name">检查点名称</label>
+          <input id="checkpoint-name" required maxlength="40" autocomplete="off">
+          <button id="checkpoint-save" type="submit">保存检查点</button>
+        </form>
+        <div class="checkpoint-restore">
+          <label for="checkpoint-target">恢复目标</label>
+          <select id="checkpoint-target"></select>
+          <button id="checkpoint-restore" type="button">恢复检查点</button>
+        </div>
+        <output id="checkpoint-status" aria-live="polite"></output>
+      </details>
       <button class="voice" id="microphone" type="button" disabled>开始说话</button>
       <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
     </aside>
