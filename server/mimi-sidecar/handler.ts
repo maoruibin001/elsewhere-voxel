@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isRecord, structureCapability, type ModelPlanResponse, type ModelPlanStatus } from '../../src/command/planner/protocol.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
 import { runCodexPlan } from './codex.ts';
-import { PlanningError } from './errors.ts';
+import { planCancelled, PlanningError } from './errors.ts';
 
 const MAX_REQUEST_BYTES = 4_096;
 
@@ -17,11 +17,39 @@ interface Reply {
   body: ModelPlanResponse;
 }
 
+interface SharedPlan {
+  readonly plan: PlanRequest;
+  readonly controller: AbortController;
+  readonly reply: Promise<Reply>;
+  readers: number;
+  settled: boolean;
+}
+
 function send(res: ServerResponse, status: number, body: ModelPlanStatus | ModelPlanResponse): void {
+  if (res.destroyed) return;
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
   }).end(JSON.stringify(body));
+}
+
+async function deliverPlan(res: ServerResponse, call: SharedPlan): Promise<void> {
+  call.readers++;
+  let attached = true;
+  function detach() {
+    if (!attached) return;
+    attached = false;
+    call.readers--;
+    if (call.readers === 0 && !call.settled) call.controller.abort();
+  }
+  res.once('close', detach);
+  try {
+    const { status, body } = await call.reply;
+    send(res, status, body);
+  } finally {
+    res.off('close', detach);
+    detach();
+  }
 }
 
 function replyError(error: unknown, requestId?: string): Reply {
@@ -71,7 +99,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
 
   let launched = 0;
   let active = false;
-  const calls = new Map<string, { plan: PlanRequest; reply: Promise<Reply> }>();
+  const calls = new Map<string, SharedPlan>();
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const pathname = (req.url ?? '').split('?', 1)[0];
@@ -87,6 +115,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 405, '该规划地址不支持此方法。');
       }
       const plan = await readPlanRequest(req);
+      if (res.destroyed || req.socket.destroyed) return true;
       requestId = plan.requestId;
       if (!config) throw configError;
 
@@ -102,18 +131,25 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const id = plan.requestId;
         active = true;
         launched++;
-        const reply = runCodexPlan(config, id, plan.input, env, plan.acceptsStructure)
-          .then(({ route, result, rawOutput }): Reply => ({
-            status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
-          }))
-          .catch((error: unknown): Reply => replyError(error, id))
-          .finally(() => { active = false; });
-        call = { plan, reply };
+        const controller = new AbortController();
+        const started: SharedPlan = {
+          plan, controller, readers: 0, settled: false,
+          reply: runCodexPlan(config, id, plan.input, env, plan.acceptsStructure, controller.signal)
+            .then(({ route, result, rawOutput }): Reply => ({
+              status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
+            }))
+            .catch((error: unknown): Reply => replyError(error, id))
+            .then(reply => {
+              started.settled = true;
+              active = false;
+              return controller.signal.aborted ? replyError(planCancelled(), id) : reply;
+            }),
+        };
+        call = started;
         calls.set(id, call);
       }
 
-      const { status, body } = await call.reply;
-      send(res, status, body);
+      await deliverPlan(res, call);
     } catch (error) {
       const { status, body } = replyError(error, requestId);
       req.resume();

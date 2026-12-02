@@ -27,6 +27,30 @@ const structure = {
 const structureRaw = '\t' + JSON.stringify({ action: 'structure', color: null, message: null, structure }, null, 2) + '\n';
 const structureSuccess = { ...success, result: { kind: 'structure', ...structure }, rawOutput: structureRaw };
 
+test('an already cancelled planner call returns its original ID without sending an HTTP request', async t => {
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
+  const cancel = new AbortController();
+  cancel.abort();
+  assert.deepEqual(await requestModelPlan(requestId, input, { signal: cancel.signal }), {
+    ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。',
+  });
+  assert.equal(fetchStub.mock.callCount(), 0);
+});
+
+test('caller cancellation aborts HTTP and a late response cannot supply an executable proposal', async t => {
+  const cancel = new AbortController();
+  t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+    assert.equal(options.signal?.aborted, false);
+    assert.deepEqual(JSON.parse(String(options.body)), { requestId, input, accepts: 'structure-v1' });
+    cancel.abort();
+    assert.equal(options.signal?.aborted, true);
+    return Response.json(structureSuccess);
+  });
+  assert.deepEqual(await requestModelPlan(requestId, input, { accepts: 'structure-v1', signal: cancel.signal }), {
+    ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。',
+  });
+});
+
 test('fixture wire retains raw output without normalizing whitespace and still accepts legacy responses', async t => {
   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...success, rawOutput }));
   assert.deepEqual(await requestModelPlan(requestId, input), { ...success, rawOutput });

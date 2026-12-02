@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { EventEmitter, once } from 'node:events';
+import { chmod, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test, { type TestContext } from 'node:test';
+import { setTimeout as wait } from 'node:timers/promises';
 import { runCodexPlan } from './codex.ts';
 import { readCodexConfig } from './config.ts';
 import { createModelPlanHandler } from './handler.ts';
@@ -24,7 +26,10 @@ async function fakeCodex(t: TestContext, variant: string) {
   t.after(() => rm(identityDirectory, { recursive: true, force: true }));
   const binary = join(identityDirectory, 'codex-fixture.mjs');
   await writeFile(binary, '#!' + process.execPath + '\n' + `
+    import { existsSync, writeFileSync } from 'node:fs';
+    import { join } from 'node:path';
     import { createInterface } from 'node:readline';
+    import { setTimeout } from 'node:timers/promises';
     import assert from 'node:assert/strict';
     const variant = ${JSON.stringify(variant)};
     const identity = ${JSON.stringify(identityDirectory)};
@@ -67,6 +72,11 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.deepEqual(params.outputSchema.required, optedIn ? ['action','color','message','structure'] : ['action','color','message']);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
+        if (variant === 'controlled') {
+          respond({turn:{id:ref.turnId}});
+          writeFileSync(join(identity, 'turn-started.json'), JSON.stringify({pid:process.pid,cwd:process.cwd()}));
+          while (!existsSync(join(identity, 'allow-result'))) await setTimeout(10);
+        }
         if (variant === 'rerouted') {
           send({method:'model/rerouted',params:{...ref, fromModel:params.model, toModel:'expensive-model'}});
           send({method:'warning',params:{tail:'x'.repeat(250_000)}});
@@ -85,7 +95,7 @@ async function fakeCodex(t: TestContext, variant: string) {
           type:'agentMessage',phase:'final_answer',text:'wrong-turn-placeholder',
         }}});
         send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
-        respond({turn:{id:ref.turnId}});
+        if (variant !== 'controlled') respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
       }
     }`, 'utf8');
@@ -101,7 +111,21 @@ async function fakeCodex(t: TestContext, variant: string) {
 
 async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   const handler = createModelPlanHandler(config);
+  const activity = new EventEmitter();
+  let receivedPosts = 0;
+  let disconnected = 0;
   const server = createServer(async (req, res) => {
+    if (req.method === 'POST') {
+      req.once('end', () => setImmediate(() => {
+        receivedPosts++;
+        activity.emit('post');
+      }));
+      res.once('close', () => {
+        if (res.writableFinished) return;
+        disconnected++;
+        activity.emit('disconnect');
+      });
+    }
     if (!await handler(req, res)) res.writeHead(404).end();
   });
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -112,12 +136,33 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   return {
     origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string, accepts?: string) => fetch(origin + '/api/model-plan', {
+    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({requestId,input,accepts}),
+      signal,
     }),
+    async waitForPosts(count: number) {
+      const signal = AbortSignal.timeout(3_000);
+      while (receivedPosts < count) await once(activity, 'post', { signal });
+    },
+    async waitForDisconnected(count: number) {
+      const signal = AbortSignal.timeout(3_000);
+      while (disconnected < count) await once(activity, 'disconnect', { signal });
+    },
   };
+}
+
+async function readStartedTurn(identity: string): Promise<{ pid: number; cwd: string }> {
+  const signal = AbortSignal.timeout(3_000);
+  for (;;) {
+    try {
+      return JSON.parse(await readFile(join(identity, 'turn-started.json'), 'utf8'));
+    } catch (error) {
+      if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await wait(10, undefined, { signal });
+    }
+  }
 }
 
 test('disabled configuration is diagnosed and never falls back to local intent handling', async t => {
@@ -151,6 +196,45 @@ test('one routed turn serves duplicate request IDs and uses the existing palette
   assert.deepEqual(second, first);
   assert.equal((await site.post('case-2', '撤销')).status, 409);
   assert.equal((await site.post('case-3', '撤销')).status, 429);
+});
+
+test('a disconnected duplicate leaves the other reader on the same private turn', async t => {
+  const env = await fakeCodex(t, 'controlled');
+  const site = await startHandler(t, env);
+  const cancel = new AbortController();
+  const interrupted = assert.rejects(site.post('shared-turn', '把门换成黄色', undefined, cancel.signal), { name: 'AbortError' });
+  await readStartedTurn(env.EW_MIMI_CODEX_HOME);
+  const remaining = site.post('shared-turn', '把门换成黄色');
+  await site.waitForPosts(2);
+  cancel.abort();
+  await interrupted;
+  await site.waitForDisconnected(1);
+  await writeFile(join(env.EW_MIMI_CODEX_HOME, 'allow-result'), '');
+  const response = await remaining;
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.deepEqual(result.result, { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } });
+  assert.deepEqual(await (await site.post('shared-turn', '把门换成黄色')).json(), result);
+});
+
+test('the last disconnected reader cancels the process and retains a terminal receipt for reconnect', async t => {
+  const env = await fakeCodex(t, 'controlled');
+  const site = await startHandler(t, env);
+  const cancel = new AbortController();
+  const lost = assert.rejects(site.post('cancelled-turn', '把门换成黄色', undefined, cancel.signal), { name: 'AbortError' });
+  const { pid, cwd } = await readStartedTurn(env.EW_MIMI_CODEX_HOME);
+  cancel.abort();
+  await lost;
+  await site.waitForDisconnected(1);
+  const response = await site.post('cancelled-turn', '把门换成黄色');
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    ok: false, requestId: 'cancelled-turn', code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。',
+  });
+  assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  await assert.rejects(stat(cwd), { code: 'ENOENT' });
+  assert.equal((await (await site.post('cancelled-turn', '撤销')).json()).code, 'MODEL_PLAN_REQUEST_CONFLICT');
+  assert.equal((await (await site.post('different-turn', '撤销')).json()).code, 'MODEL_PLAN_BUDGET_EXHAUSTED');
 });
 
 for (const [variant, code, status] of [
