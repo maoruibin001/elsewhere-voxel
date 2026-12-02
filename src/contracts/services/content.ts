@@ -55,8 +55,21 @@ export interface LggCompileContext {
   readonly allowedMaterials: ReadonlySet<MaterialId>;
 }
 
+export interface LggCompiledModuleRange {
+  readonly moduleId: string;
+  /** Index of the first op emitted by this module. */
+  readonly firstOp: number;
+  /** Positive number of consecutive ops emitted by this module. */
+  readonly opCount: number;
+}
+
 export type LggCompileResult =
-  | { readonly ok: true; readonly patch: WorldPatch }
+  | {
+      readonly ok: true;
+      readonly patch: WorldPatch;
+      /** Same-compile module ownership, in emission order, covering every op exactly once. */
+      readonly moduleRanges?: readonly LggCompiledModuleRange[];
+    }
   | { readonly ok: false; readonly code: Extract<ErrorCode, 'INVALID_INPUT' | 'RESOURCE_LIMIT'>;
     readonly path: string; readonly message: string };
 
