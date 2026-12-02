@@ -1,24 +1,12 @@
-import type { CameraMetadata, FrameMetadata } from '../../contracts/capture.ts';
-import type { CaptureChannelSource, EncodedCaptureChannel } from '../../contracts/services/capture.ts';
+import type { FrameMetadata } from '../../contracts/capture.ts';
+import type { EncodedCaptureChannel, SceneCaptureEncoder, SceneCaptureFrame, SceneCaptureSource } from '../../contracts/services/capture.ts';
 import type { WorkerPool } from '../../contracts/workers.ts';
 import { frameMismatch } from './frame-identity.ts';
 import type { ScenePngPixels } from './scene-png-worker.ts';
 
 const displayFormats = new Set(['rgba8unorm', 'bgra8unorm', 'rgba8unorm-srgb', 'bgra8unorm-srgb']);
 
-/** I-private input used by the render-capture fixture until C freezes I-01. */
-export interface SceneRaster {
-  readonly camera: CameraMetadata;
-  readonly rendererFrameId: number;
-  readonly deviceGeneration: number;
-  readonly graphGeneration: number;
-  readonly colorSpace: 'srgb';
-  readonly format: 'rgba8unorm' | 'bgra8unorm' | 'rgba8unorm-srgb' | 'bgra8unorm-srgb';
-  readonly bytesPerRow: number;
-  readonly bytes: Uint8Array<ArrayBuffer>;
-}
-
-function checkFrame(frame: FrameMetadata, sample: SceneRaster) {
+function checkFrame(frame: FrameMetadata, sample: SceneCaptureFrame) {
   const { camera, rendererFrameId, deviceGeneration, graphGeneration, format, colorSpace, bytesPerRow, bytes } = sample;
   const mismatch = frameMismatch(frame, camera);
   if (mismatch) throw new Error(`Scene camera mismatched ${mismatch}`);
@@ -46,10 +34,10 @@ function checkFrame(frame: FrameMetadata, sample: SceneRaster) {
   }
 }
 
-export function createSceneEncoder(workers: WorkerPool, workerScript: URL) {
+export function createSceneEncoder(workers: WorkerPool, workerScript: URL): SceneCaptureEncoder {
   const text = new TextEncoder();
 
-  function pair(source: { sample(frame: FrameMetadata): Promise<SceneRaster> }): Readonly<Record<'rgb' | 'camera', CaptureChannelSource>> {
+  function pair(source: SceneCaptureSource): ReturnType<SceneCaptureEncoder['pair']> {
     type Pair = Readonly<Record<'rgb' | 'camera', EncodedCaptureChannel>>;
     let current: { readonly frame: FrameMetadata; readonly result: Promise<Pair> } | undefined;
     let lastRendererFrame = 0;

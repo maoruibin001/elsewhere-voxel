@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FrameMetadata } from '../../contracts/capture.ts';
+import type { SceneCaptureFrame } from '../../contracts/services/capture.ts';
 import type { WorkerJob, WorkerPool } from '../../contracts/workers.ts';
-import { createSceneEncoder, type SceneRaster } from './scene-frames.ts';
+import { createSceneEncoder } from './scene-frames.ts';
 import type { ScenePngPixels } from './scene-png-worker.ts';
 
 const profile = { width: 1280, height: 720 };
@@ -11,7 +12,7 @@ const frame = (frameId: number, episodeId = 'episode'): FrameMetadata => ({
   candidateId: 'candidate', episodeId, frameId, simTick: frameId * 2, worldRevision: 0, ...profile,
 });
 
-function raster(frame: FrameMetadata): SceneRaster {
+function raster(frame: FrameMetadata): SceneCaptureFrame {
   const { width, height } = frame;
   return {
     camera: {
@@ -49,7 +50,7 @@ function mockWorker(): WorkerPool {
 
 test('shares one draw and one worker result across camera and RGB with one-frame backpressure', async () => {
   let submissions = 0;
-  let finish: ((sample: SceneRaster) => void) | undefined;
+  let finish: ((sample: SceneCaptureFrame) => void) | undefined;
   const { rgb, camera } = createSceneEncoder(mockWorker(), script).pair({
     sample() {
       submissions++;

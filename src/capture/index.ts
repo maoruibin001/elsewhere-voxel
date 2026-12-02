@@ -1,14 +1,22 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
-import { CaptureChannels, CaptureService } from '../contracts/services/capture.ts';
+import { CaptureChannels, CaptureService, SceneCaptureEncoder } from '../contracts/services/capture.ts';
 import { frameMismatch } from './internal/frame-identity.ts';
+import { createSceneEncoder } from './internal/scene-frames.ts';
 
 export const module: ModuleDef = {
   id: 'capture',
-  provides: [CaptureService],
+  provides: [CaptureService, SceneCaptureEncoder],
   deterministic: true,
 
   install(ctx) {
     const registry = ctx.registry(CaptureChannels);
+
+    ctx.provide(SceneCaptureEncoder, {
+      pair(source) {
+        const script = new URL('/src/capture/internal/scene-png-worker.js', location.href);
+        return createSceneEncoder(ctx.workers, script).pair(source);
+      },
+    });
 
     ctx.provide(CaptureService, {
       channels() { return registry.list().map(([channel]) => channel); },

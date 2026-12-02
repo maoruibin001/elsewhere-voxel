@@ -1,5 +1,5 @@
 import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.ts';
-import type { SceneRaster } from '../../src/capture/internal/scene-frames.ts';
+import type { SceneCaptureFrame } from '../../src/contracts/services/capture.ts';
 import type { PerfScenario } from '../runner/scenario.ts';
 
 export const scenario: PerfScenario = {
@@ -13,18 +13,15 @@ export const scenario: PerfScenario = {
       const readyPath = '/runtime/ready-render-frame.js';
       const servicesPath = '/src/contracts/services/capture.js';
       const capturePath = '/src/capture/index.js';
-      const encoderPath = '/src/capture/internal/scene-frames.js';
-      const workerPath = '/src/capture/internal/scene-png-worker.js';
       const renderPath = '@forgeax/engine/render';
       const scenePath = '@forgeax/engine/scene';
       const geometryPath = '@forgeax/engine/geometry';
       const mathPath = '@forgeax/engine/math';
       const { createBrowserRuntime } = await import(runtimePath) as typeof import('../../runtime/bootstrap.ts');
       const { drawReadyFrame } = await import(readyPath) as typeof import('../../runtime/ready-render-frame.ts');
-      const { CaptureChannels, CaptureService } =
+      const { CaptureChannels, CaptureService, SceneCaptureEncoder } =
         await import(servicesPath) as typeof import('../../src/contracts/services/capture.ts');
       const { module: captureModule } = await import(capturePath) as typeof import('../../src/capture/index.ts');
-      const { createSceneEncoder } = await import(encoderPath) as typeof import('../../src/capture/internal/scene-frames.ts');
       const { Camera, DirectionalLight, Materials, MeshFilter, MeshRenderer } =
         await import(renderPath) as typeof import('@forgeax/engine/render');
       const { Transform, propagateTransforms, readPresentationWorldMatrix } =
@@ -42,27 +39,34 @@ export const scenario: PerfScenario = {
       canvas.width = width;
       canvas.height = height;
       document.body.append(canvas);
-      let captureDraw = (frame: FrameMetadata): Promise<SceneRaster> => {
+      let captureDraw = (frame: FrameMetadata): Promise<SceneCaptureFrame> => {
         throw new Error('Capture draw is not ready at frame ' + frame.frameId);
       };
+      let stepCamera: (simTick: number) => void;
       const app = await createBrowserRuntime(canvas, [captureModule, {
         id: 'render-capture-fixture',
-        requires: [CaptureService],
+        requires: [SceneCaptureEncoder],
         install(ctx) {
-          const encoder = createSceneEncoder(ctx.workers, new URL(workerPath, location.href));
-          const { rgb, camera } = encoder.pair({ sample: frame => captureDraw(frame) });
+          const { rgb, camera } = ctx.use(SceneCaptureEncoder).pair({ sample: frame => captureDraw(frame) });
           ctx.extend(CaptureChannels, 'rgb', rgb);
           ctx.extend(CaptureChannels, 'camera', camera);
+          ctx.schedule({ id: 'fixture-camera-motion', phase: 'post', run({ simTick }) { stepCamera(simTick); } });
         },
       }]);
       try {
         const { renderer, world, assets } = app.engine;
         const { kernel } = app;
+        const cameraPosition: [number, number, number] = [-33 / 90, 0, 4];
+        const cameraPose = { pos: cameraPosition };
         const camera = world.spawn(
-          { component: Transform, data: { pos: [0, 0, 4] } },
+          { component: Transform, data: cameraPose },
           { component: Camera, data: { fov: Math.PI / 3, aspect: width / height,
             near: .1, far: 50, clearColor: [.12, .34, .61, 1] } },
         ).unwrap();
+        stepCamera = (tick) => {
+          cameraPosition[0] = (tick / 2 - 33) / 90;
+          world.set(camera, Transform, cameraPose).unwrap();
+        };
         const geometry = assets.create(createBoxGeometry(1.2, 1.2, 1.2).unwrap()).unwrap();
         const material = assets.create(Materials.standard({ baseColor: [.85, .19, .09, 1], roughness: .8 })).unwrap();
         world.spawn(
@@ -154,7 +158,6 @@ export const scenario: PerfScenario = {
         for (let frameId = 0; frameId < warmupFrames + measuredFrames; frameId++) {
           kernel.stepTo(frameId * 2);
           const cameraX = (frameId - 33) / 90;
-          world.set(camera, Transform, { pos: [cameraX, 0, 4] }).unwrap();
           propagateTransforms(world).unwrap();
           const frame: FrameMetadata = {
             candidateId: gameSha, episodeId: 'renderer-rgb-capture', frameId,
