@@ -1,7 +1,9 @@
 import type { Aabb, CellCoord, MaterialDef, PartDef, PartId, Vec3 } from '../../contracts/world.ts';
 
-const gridMin = -32_768;
-const axisWidth = 65_536;
+const axisBits = 16;
+const axisWidth = 2 ** axisBits;
+const axisMask = axisWidth - 1;
+const gridMin = -axisWidth / 2;
 const gridMax = gridMin + axisWidth - 1;
 const zStride = axisWidth * axisWidth;
 const maxAssemblyCells = 8_192;
@@ -46,11 +48,6 @@ function isProperRotation(orientation: Vec3): boolean {
   if (!Number.isInteger(a) || !Number.isInteger(b) || !Number.isInteger(c) ||
       a < 1 || b < 1 || c < 1 || a > 3 || b > 3 || c > 3 || a === b || b === c || a === c) return false;
   return (a - b) * (a - c) * (b - c) * x * y * z < 0;
-}
-
-function rotatedCellAxis(cell: CellCoord, signedAxis: number): number {
-  // Reflected intervals [i, i+1) occupy cell -i-1 on the opposite side of the grid vertex.
-  return signedAxis > 0 ? cell[signedAxis - 1] : -cell[-signedAxis - 1] - 1;
 }
 
 function cellKey(x: number, y: number, z: number): number {
@@ -125,15 +122,26 @@ export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters:
     const { definition, material, origin, orientation } = sorted[index];
     const { cells } = definition.occupancy!;
     const partId = definition.partId;
+    const [axisX, axisY, axisZ] = orientation;
+    const localX = Math.abs(axisX) - 1;
+    const localY = Math.abs(axisY) - 1;
+    const localZ = Math.abs(axisZ) - 1;
+    const signX = Math.sign(axisX);
+    const signY = Math.sign(axisY);
+    const signZ = Math.sign(axisZ);
+    // A negative axis sends the local interval at i to the interval at -i-1.
+    const baseX = origin[0] + (signX - 1) / 2;
+    const baseY = origin[1] + (signY - 1) / 2;
+    const baseZ = origin[2] + (signZ - 1) / 2;
     const sum = [0, 0, 0];
     let outsideGrid = false;
     let overlapKey = Infinity;
     let overlappingPart = index;
     for (const cell of cells) {
       if (!isGridCoordinate(cell)) return { ok: false, code: 'INVALID_OCCUPANCY', partId };
-      const x = origin[0] + rotatedCellAxis(cell, orientation[0]);
-      const y = origin[1] + rotatedCellAxis(cell, orientation[1]);
-      const z = origin[2] + rotatedCellAxis(cell, orientation[2]);
+      const x = baseX + signX * cell[localX];
+      const y = baseY + signY * cell[localY];
+      const z = baseZ + signZ * cell[localZ];
       if (!isGridAxis(x) || !isGridAxis(y) || !isGridAxis(z)) {
         outsideGrid = true;
         continue;
@@ -180,8 +188,9 @@ export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters:
     const key = keys[slot] - 1;
     if (key < 0) continue;
     const part = owners[slot] - 1;
-    if (key % axisWidth !== axisWidth - 1) connect(parents, part, owners[cellSlot(keys, key + 1)] - 1);
-    if (Math.floor(key / axisWidth) % axisWidth !== axisWidth - 1) {
+    const packedXY = key | 0;
+    if ((packedXY & axisMask) !== axisMask) connect(parents, part, owners[cellSlot(keys, key + 1)] - 1);
+    if ((packedXY >>> axisBits) !== axisMask) {
       connect(parents, part, owners[cellSlot(keys, key + axisWidth)] - 1);
     }
     if (key < zStride * (axisWidth - 1)) connect(parents, part, owners[cellSlot(keys, key + zStride)] - 1);
