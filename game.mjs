@@ -28,6 +28,7 @@ const fullCaptureDownload = $('full-capture-download');
 const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';
 const fullCaptureFrameCount = 8;
 const episodeStart = $('input-episode-start');
+const worldEpisodeStart = $('world-episode-start');
 const episodeCancel = $('input-episode-cancel');
 const episodeStatus = $('input-episode-status');
 const episodeDownload = $('input-episode-download');
@@ -63,6 +64,7 @@ let openRawEpisode;
 let completedRawEpisode;
 let storeService;
 let encodeInputEpisode;
+let createWorldEpisodeRecorder;
 let simulationSeed;
 let activeInputEpisode;
 let savingInputEpisode = false;
@@ -135,6 +137,8 @@ function controls() {
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
   fullCaptureStart.disabled = !scene?.fullCapture || changing || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
+  worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
+  worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
   episodeCancel.hidden = !activeInputEpisode;
 }
 
@@ -220,6 +224,7 @@ async function submit(text, origin) {
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, modelRoute,
+      planning: modelRoute ? { route: modelRoute, input } : undefined,
       fingerprint: JSON.stringify({ command, revision: before.revision }),
     });
     if (committed) {
@@ -232,7 +237,7 @@ async function submit(text, origin) {
   }
 }
 
-async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, modelRoute }) {
+async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, modelRoute, planning }) {
   try {
     await scene.apply(before, plan.nextState);
     const committed = await store.commit({
@@ -240,6 +245,9 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, m
       receipt: plan.receipt, admittedTick: scene.observe().tick,
     });
     if (!committed.ok) throw new Error(committed.message);
+    logWorldEpisodeAction((journal, admittedTick) => {
+      journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
+    });
     lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
     if (modelRoute) lastReceipt.modelRoute = modelRoute;
     latestFrame = await scene.renderCommitted();
@@ -277,6 +285,9 @@ $('checkpoint-form').addEventListener('submit', async event => {
   try {
     const saved = await store.saveCheckpoint(checkpointName.value);
     if (saved.ok) {
+      logWorldEpisodeAction((journal, admittedTick) => {
+        journal.recordCheckpoint({ admittedTick, requestId: crypto.randomUUID(), checkpoint: saved.checkpoint });
+      });
       await refreshCheckpoints(saved.checkpoint.name);
       checkpointStatus.textContent = '已保存检查点「' + saved.checkpoint.name + '」。';
       checkpointName.value = '';
@@ -536,39 +547,73 @@ function cancelInputEpisode(reason) {
   if (running) controls();
 }
 
+function logWorldEpisodeAction(record) {
+  const journal = activeInputEpisode?.journal;
+  if (!journal) return;
+  try {
+    record(journal, moduleRuntime.simTick + 1);
+  } catch (error) {
+    cancelInputEpisode('世界记录已停止。' + error.message);
+  }
+}
+
+function showActiveInputEpisode(timing, journal) {
+  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal };
+  resetEpisodeDownload();
+  episodeStatus.textContent = journal ? '正在记录 60 Hz 键鼠输入和已保存的世界编辑。' : '正在记录 60 Hz 键鼠输入。';
+  controls();
+  canvas.focus();
+}
+
 episodeStart.addEventListener('click', () => {
   if (!playerInput || !scene || changing || activeInputEpisode || savingInputEpisode) return;
   try {
-    const timing = playerInput.startEpisodeRecording();
-    activeInputEpisode = { ...timing, episodeId: crypto.randomUUID() };
-    resetEpisodeDownload();
-    episodeStatus.textContent = '正在记录 60 Hz 键鼠输入。';
-    controls();
-    canvas.focus();
+    showActiveInputEpisode(playerInput.startEpisodeRecording());
   } catch (error) {
     episodeStatus.textContent = error.message;
+  }
+});
+
+worldEpisodeStart.addEventListener('click', async () => {
+  if (worldEpisodeStart.disabled || !store?.readAuthoritativeReplayBase) return;
+  episodeStatus.textContent = '正在读取当前世界和已有检查点。';
+  setChanging(true);
+  let timing;
+  try {
+    const base = await store.readAuthoritativeReplayBase();
+    if (!running || document.hidden) return;
+    timing = playerInput.startEpisodeRecording();
+    const journal = createWorldEpisodeRecorder({ ...timing, candidateId: captureCandidate, seed: simulationSeed }, base);
+    showActiveInputEpisode(timing, journal);
+  } catch (error) {
+    if (timing) playerInput.cancelEpisodeRecording();
+    episodeStatus.textContent = error.message;
+  } finally {
+    if (running) setChanging(false);
   }
 });
 episodeCancel.addEventListener('click', () => cancelInputEpisode('输入记录已取消。'));
 
 async function saveCompletedInputEpisode() {
-  const { episodeId, firstTick, endTick, tickRateHz } = activeInputEpisode;
+  const { episodeId, firstTick, endTick, tickRateHz, journal } = activeInputEpisode;
   activeInputEpisode = undefined;
   savingInputEpisode = true;
-  episodeStatus.textContent = '正在保存键鼠输入日志。';
+  episodeStatus.textContent = journal ? '正在校验并保存世界和输入日志。' : '正在保存键鼠输入日志。';
   controls();
   try {
     const log = playerInput.finishEpisodeRecording();
-    const bytes = encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
+    const bytes = journal ? await journal.finish(log) :
+      encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
     await storeService.saveEpisode(worldSlot, episodeId, bytes);
     const stored = await storeService.loadEpisode(worldSlot, episodeId);
     if (!stored || stored.size !== bytes.size) throw new Error('输入日志存档读回不完整。');
     if (!running) return;
     episodeDownloadUrl = URL.createObjectURL(stored);
     episodeDownload.href = episodeDownloadUrl;
-    episodeDownload.download = 'input-' + episodeId + '.ewpi';
+    episodeDownload.download = journal ? 'world-' + episodeId + '.json' : 'input-' + episodeId + '.ewpi';
+    episodeDownload.textContent = journal ? '下载世界和输入日志' : '下载键鼠输入日志';
     episodeDownload.hidden = false;
-    episodeStatus.textContent = '已保存 36,000 个固定步输入。';
+    episodeStatus.textContent = journal ? '已保存 36,000 个固定步输入与世界编辑。' : '已保存 36,000 个固定步输入。';
   } catch (error) {
     playerInput.cancelEpisodeRecording();
     episodeStatus.textContent = error.message;
@@ -725,7 +770,7 @@ try {
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
-      createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, gameSeed },
+      createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
@@ -768,6 +813,7 @@ try {
       openRawEpisode = openBrowserRawEpisode;
     }
     encodeInputEpisode = encodePlayerInputEpisode;
+    createWorldEpisodeRecorder = createStoredWorldEpisodeRecorder;
     simulationSeed = gameSeed;
     canvas.width = 1280;
     canvas.height = 720;
