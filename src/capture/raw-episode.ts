@@ -1,6 +1,7 @@
 import type { FrameMetadata } from '../contracts/capture.ts';
+import type { RawStorageCommand, RawStorageReply } from './internal/raw-opfs-worker.ts';
 import {
-  expectedRawFrame, indexRawFrame, rawEpisodeCapacity, rawFrameFiles, rawFramePrefix, rawMetadataLimit, rawTarHeader,
+  expectedRawFrame, indexRawFrame, rawEpisodeCapacity, rawFrameFiles, rawFramePrefix, rawGpuCapacity, rawMetadataLimit, rawTarHeader,
   validateRawEpisodePlan, validateRawFrame,
   type RawEntityBinding, type RawEpisodeFrame, type RawEpisodeIdMap, type RawEpisodePlan,
 } from './raw-episode-format.ts';
@@ -49,12 +50,22 @@ export function describeStableSurfaceBindings(named: readonly NamedBinding[]) {
 
 interface RecordingOptions extends RawEpisodePlan {
   readonly idMap: RawEpisodeIdMap;
+  onProgress?(event: RawEpisodeProgress): void;
   /** Submit the gameplay draw synchronously at invocation, before returning the readback promise. */
   sample(frame: FrameMetadata): Promise<RawEpisodeFrame>;
 }
 
+export interface RawEpisodeProgress {
+  readonly stage: 'gpu-start' | 'gpu-settled' | 'write-start' | 'write-settled';
+  readonly simTick: number;
+  readonly gpuPending: number;
+  readonly pending: number;
+  readonly bytes?: number;
+}
+
 interface RawEpisodeSink {
   write(bytes: Uint8Array): Promise<void>;
+  writeBatch?(chunks: readonly Uint8Array[]): Promise<void>;
   close(): Promise<void>;
   abort(reason: Error): Promise<void>;
 }
@@ -73,6 +84,7 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
   const header = encode.encode(JSON.stringify({ schemaVersion: 1, tickRateHz: 60, fps: 30, ...plan,
     dataUse: { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' } }) + '\n');
   let pending = 0;
+  let gpuPending = 0;
   let scheduled = 0;
   let previousRendererFrame = 0;
   let device: number | undefined;
@@ -90,16 +102,29 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
     rejectResult(error);
   }
 
-  async function member(name: string, bytes: Uint8Array): Promise<void> {
-    if (stopped) return;
-    await sink.write(rawTarHeader(name, bytes.byteLength));
-    if (stopped) return;
-    if (bytes.byteLength) await sink.write(bytes);
+  function member(name: string, bytes: Uint8Array): Uint8Array[] {
+    const chunks: Uint8Array[] = [rawTarHeader(name, bytes.byteLength)];
+    if (bytes.byteLength) chunks.push(bytes);
     const padding = (512 - bytes.byteLength % 512) % 512;
-    if (!stopped && padding) await sink.write(zeroBlock.subarray(0, padding));
+    if (padding) chunks.push(zeroBlock.subarray(0, padding));
+    return chunks;
   }
 
-  let writer = member('episode.json', header).then(() => member('id-map.json', idMap)).catch(fail);
+  async function writeBatch(chunks: readonly Uint8Array[]): Promise<void> {
+    if (stopped) return;
+    if (sink.writeBatch) await sink.writeBatch(chunks);
+    else for (const chunk of chunks) {
+      if (stopped) return;
+      await sink.write(chunk);
+    }
+  }
+
+  function observe(stage: RawEpisodeProgress['stage'], simTick: number, bytes?: number): void {
+    try { options.onProgress?.({ stage, simTick, gpuPending, pending, bytes }); }
+    catch { /* Diagnostics must not change capture scheduling. */ }
+  }
+
+  let writer = writeBatch(member('episode.json', header).concat(member('id-map.json', idMap))).catch(fail);
 
   function advance(simTick: number, revision: number): boolean {
     if (stopped || scheduled === frameCount) return false;
@@ -108,16 +133,28 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
       return false;
     }
     if (simTick < nextTick) return false;
-    if (simTick !== nextTick || pending >= rawEpisodeCapacity) {
-      fail(new Error(simTick !== nextTick ? `Missed raw capture tick ${nextTick}` : `Raw capture queue full at tick ${nextTick}`));
+    if (simTick !== nextTick || gpuPending >= rawGpuCapacity || pending >= rawEpisodeCapacity) {
+      const problem = simTick !== nextTick ? 'Missed raw capture tick' : gpuPending >= rawGpuCapacity
+        ? 'Raw GPU capture queue full at tick' : 'Raw storage queue full at tick';
+      fail(new Error(problem + ' ' + nextTick));
       return false;
     }
     const frame = expectedRawFrame(plan, scheduled++);
     nextTick += 2;
     pending++;
+    gpuPending++;
+    observe('gpu-start', simTick);
     let readback: Promise<RawEpisodeFrame>;
-    try { readback = options.sample(frame); }
-    catch (error) { fail(error); return false; }
+    try {
+      readback = options.sample(frame).finally(() => {
+        gpuPending--;
+        observe('gpu-settled', simTick);
+      });
+    } catch (error) {
+      gpuPending--;
+      fail(error);
+      return false;
+    }
     void readback.catch(fail);
     writer = writer.then(async () => {
       const input = await readback;
@@ -135,8 +172,13 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
       const prefix = rawFramePrefix(frame.frameId);
       const metadata = encode.encode(JSON.stringify(index) + '\n');
       if (metadata.byteLength > rawMetadataLimit) throw new Error('Raw frame metadata exceeds its byte limit');
-      await member(prefix + 'frame.json', metadata);
-      for (const [channel, name] of rawFrameFiles.entries()) await member(prefix + name, payloads[channel]);
+      const chunks = member(prefix + 'frame.json', metadata);
+      for (const [channel, name] of rawFrameFiles.entries()) chunks.push(...member(prefix + name, payloads[channel]));
+      const size = payloads.reduce((sum, bytes) => sum + bytes.byteLength, 0);
+      observe('write-start', simTick, size);
+      await writeBatch(chunks);
+      pending--;
+      observe('write-settled', simTick, size);
       if (!stopped && frame.frameId === frameCount - 1) {
         await sink.write(zeroBlock);
         if (stopped) return;
@@ -146,7 +188,7 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
           resolveResult();
         }
       }
-    }).catch(fail).finally(() => { pending--; });
+    }).catch(fail);
     return true;
   }
 
@@ -161,32 +203,89 @@ export async function openBrowserRawEpisode(options: Omit<RecordingOptions, 'sta
   const directory = await root.getDirectoryHandle('elsewhere-raw-capture', { create: true });
   const name = 'capture-' + crypto.randomUUID() + '.tar';
   const handle = await directory.getFileHandle(name, { create: true });
-  const dispose = async () => {
+  const remove = async () => {
     try { await directory.removeEntry(name); }
     catch (error) { if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error; }
   };
+  let worker: Worker;
   try {
-    const stream = await handle.createWritable();
+    worker = new Worker(new URL('/src/capture/internal/raw-opfs-worker.js', location.href), { type: 'module' });
+  } catch (error) {
+    await remove();
+    throw error;
+  }
+  const pending = new Map<number, { resolve(): void; reject(error: Error): void }>();
+  let nextId = 0;
+  let workerFailure: Error | undefined;
+  let ending: Promise<void> | undefined;
+  function failWorker(error: Error) {
+    workerFailure = error;
+    worker.terminate();
+    for (const request of pending.values()) request.reject(error);
+    pending.clear();
+  }
+  worker.addEventListener('message', (event: MessageEvent<RawStorageReply>) => {
+    const request = pending.get(event.data?.id);
+    if (!request) return;
+    pending.delete(event.data.id);
+    if (event.data.error) request.reject(new Error(event.data.error));
+    else request.resolve();
+  });
+  worker.addEventListener('error', event => failWorker(new Error(event.message || 'Raw capture storage worker failed')));
+  worker.addEventListener('messageerror', () => failWorker(new Error('Raw capture storage reply could not be decoded')));
+
+  function send(command: RawStorageCommand, transfer: ArrayBuffer[] = []): Promise<void> {
+    if (workerFailure) return Promise.reject(workerFailure);
+    return new Promise<void>((resolve, reject) => {
+      const id = ++nextId;
+      pending.set(id, { resolve, reject });
+      try { worker.postMessage({ ...command, id }, transfer); }
+      catch (error) { pending.delete(id); reject(error); }
+    });
+  }
+
+  function finish(op: 'close' | 'abort'): Promise<void> {
+    ending ??= send({ op }).finally(() => { worker.terminate(); });
+    return ending;
+  }
+
+  function writeBatch(chunks: readonly Uint8Array[]): Promise<void> {
+    const transfer = new Set<ArrayBuffer>();
+    for (const chunk of chunks) {
+      if (chunk.byteLength >= 65536 && chunk.buffer instanceof ArrayBuffer &&
+          chunk.byteOffset === 0 && chunk.byteLength === chunk.buffer.byteLength) transfer.add(chunk.buffer);
+    }
+    return send({ op: 'write', chunks }, [...transfer]);
+  }
+
+  try {
+    await send({ op: 'open', file: handle });
     const sink = {
-      async write(bytes: Uint8Array) {
-        if (!(bytes.buffer instanceof ArrayBuffer)) throw new Error('Raw capture requires an owned byte buffer');
-        await stream.write(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-      },
-      close: () => stream.close(),
-      async abort(reason: Error) {
-        try { await stream.abort(reason); }
-        finally { await dispose(); }
+      write: (bytes: Uint8Array) => writeBatch([bytes]),
+      writeBatch,
+      close: () => finish('close'),
+      async abort() {
+        try { await finish('abort'); }
+        finally { await remove(); }
       },
     };
-    let session: ReturnType<typeof createRawEpisodeSession>;
-    try {
-      const startTick = typeof options.startTick === 'function' ? options.startTick() : options.startTick;
-      session = createRawEpisodeSession({ ...options, startTick }, sink);
-    }
-    catch (error) { await stream.abort(error); throw error; }
-    return { ...session, result: session.result.then(() => handle.getFile()), dispose };
+    const startTick = typeof options.startTick === 'function' ? options.startTick() : options.startTick;
+    const session = createRawEpisodeSession({ ...options, startTick }, sink);
+    let disposed = false;
+    const result = session.result.then(() => {
+      if (disposed) throw new Error('Raw capture file was disposed');
+      return handle.getFile();
+    });
+    const dispose = async () => {
+      disposed = true;
+      session.cancel('Raw capture file was disposed');
+      await finish('abort').catch(() => {});
+      await remove();
+    };
+    return { ...session, result, dispose };
   } catch (error) {
-    await dispose();
+    await finish('abort').catch(() => {});
+    await remove();
     throw error;
   }
 }
