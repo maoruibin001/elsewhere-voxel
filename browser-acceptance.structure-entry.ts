@@ -214,6 +214,13 @@ try {
     const built = await waitRevision(page, 1);
     assert.deepEqual(built.structures, ['structure-1']);
     await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.getElementById('save-status')?.textContent !== '正在打开存档');
+    const status = await page.locator('#save-status').textContent();
+    if (status !== '已保存 · 版本 1') {
+      const failure = { candidate: identity.gameSha, status, log: await log.innerText(), moved, built, relativeSpawn, pageErrors };
+      await writeFile(join(out, 'spawn-failure.json'), JSON.stringify(failure, null, 2) + '\n');
+      throw new Error('Could not reopen from the occupied fixed spawn: ' + JSON.stringify(failure));
+    }
     const first = await waitRevision(page, 1);
     assert.equal(first.player.x, blank.player.x);
     assert.equal(first.player.z, blank.player.z);
