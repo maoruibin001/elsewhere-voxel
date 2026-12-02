@@ -1,0 +1,13 @@
+{
+  "candidate": "69f598494aa5efe8e991aaef52d3a495560e7cbd",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "frameCount": 8,
+  "worldRevision": 1,
+  "file": "channels.tar",
+  "byteLength": 236012032,
+  "sha256": "31e358add9268d504d4820d9a0ade3ff31557080ca18c23b35c89f865a077273"
+}

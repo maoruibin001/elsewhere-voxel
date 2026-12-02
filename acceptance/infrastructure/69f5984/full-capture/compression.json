@@ -1,0 +1,49 @@
+{
+  "scope": "eight actual moving 720p frames, bytes over all eight channels, no TAR overhead",
+  "openExr": "exrmaketiled (OpenEXR) 3.4.4 https://openexr.com\nCopyright (c) Contributors to the OpenEXR Project\nLicense BSD-3-Clause",
+  "nativeReconstructionBytesEqual": true,
+  "averageUncompressedBytes": 3870208.75,
+  "averageZipBytes": 382047,
+  "rows": [
+    {
+      "frame": "00000000",
+      "plainBytes": 3865672,
+      "zipBytes": 372329
+    },
+    {
+      "frame": "00000001",
+      "plainBytes": 3866553,
+      "zipBytes": 375635
+    },
+    {
+      "frame": "00000002",
+      "plainBytes": 3867910,
+      "zipBytes": 377301
+    },
+    {
+      "frame": "00000003",
+      "plainBytes": 3869593,
+      "zipBytes": 380105
+    },
+    {
+      "frame": "00000004",
+      "plainBytes": 3871049,
+      "zipBytes": 384008
+    },
+    {
+      "frame": "00000005",
+      "plainBytes": 3872910,
+      "zipBytes": 387170
+    },
+    {
+      "frame": "00000006",
+      "plainBytes": 3873911,
+      "zipBytes": 389398
+    },
+    {
+      "frame": "00000007",
+      "plainBytes": 3874072,
+      "zipBytes": 390430
+    }
+  ]
+}

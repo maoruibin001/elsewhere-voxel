@@ -213,6 +213,22 @@ Chrome 158、Apple M2 Pro。表中九个正式场景的逐样本数据见 [性�
 
 `54a3371` 构建、93 项 Node、1 项 Vitest、模块边界、有头 WebGPU、九项 Chrome 性能和普通 RGB 与相机回归通过。240 个 720p 空场景帧间隔记录 60.0030 FPS，p95 16.7 ms，p99 16.8 ms。200 次本地改色全部成功，提交 p50 26.2 ms、p95 29.6 ms，回显代理 p95 30.8 ms。`44bfff6` 构建、94 项 Node、1 项 Vitest 和边界通过。两批均为 H 的候选诊断。[性能原始样本](../../acceptance/infrastructure/54a3371/perf-report.json)
 
+### 普通游戏八通道短录通过
+
+`69f598494aa5efe8e991aaef52d3a495560e7cbd` 从普通首页进入采集档，建造小屋并按 W 移动。Chrome 158.0.8127.108 在同一 720p30 样本记录 8 帧，固定 tick 为 28、30、32、34、36、38、40、42，WebGPU 回执连续为 9–16。正常下载得到 236,012,032 B 的原始 TAR，离线编码交付 64 个八通道帧文件。八帧的相机姿态和 RGB 摘要均有变化。该短片中的建造使用本地夹具指令。[画面预览](../../acceptance/infrastructure/69f5984/full-capture/preview.mp4) · [下载校验](../../acceptance/infrastructure/69f5984/full-capture/download.json) · [逐帧清单](../../acceptance/infrastructure/69f5984/full-capture/manifest.json)
+
+H 独立核对每帧的 GPU 回执和八通道文件摘要，实读八帧部件 ID 图，确认小屋门框墙体和过梁分别映射。H 另逐像素核对首尾帧的 RGB、深度与可见面掩码，以及运动有效性。八帧平均媒体体积经 OpenEXR ZIP 从 3,870,209 B 降为 382,047 B。原生 OpenEXR 重读后，无压缩重建的八张运动图逐字节相同。短片主要用于同帧通道验收，实际 10 分钟分片需单独验证。[独立复核](../../acceptance/infrastructure/69f5984/full-capture/h-check.json) · [压缩和原生重读](../../acceptance/infrastructure/69f5984/full-capture/compression.json)
+
+| `69f5984` Chrome 场景 | 样本数 | p50 ms | p95 ms |
+|---|---:|---:|---:|
+| 四附件 GPU 读回 | 8 | 24.0 | 41.8 |
+| OPFS Worker 发出到确认 | 8 | 116.7 | 165.6 |
+| 1280×720 空场景帧间隔 | 240 | 16.7 | 16.7 |
+| 普通本地门框改色提交 | 200 | 26.5 | 30.4 |
+| 同批输入回显代理 | 200 | 29.8 | 30.4 |
+
+采集最多积压 7 帧，待写字节峰值 206,506,496 B，在 256 MiB 短录限额内。空场景 60.0015 FPS，p99 16.8 ms。本地改色 200/200。固定 SDK 校验、构建、97 项 Node、1 项 Vitest、边界、有头 WebGPU、九项 Chrome 性能、普通入口双通道和交互回归全部通过，代码候选已合入 `integration`。正式八通道在线与离线逐帧重放、持续写盘及完整世界哈希待验。[原始写入和读回时序](../../acceptance/infrastructure/69f5984/full-capture/status.json) · [性能原件](../../acceptance/infrastructure/69f5984/perf-report.json) · [候选身份](../../acceptance/infrastructure/69f5984/candidate-manifest.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
