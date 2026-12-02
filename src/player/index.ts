@@ -12,6 +12,7 @@ export const module: ModuleDef = {
     ctx.schedule({ id: 'player-input-sample', phase: 'input', run: input.sample });
     ctx.schedule({ id: 'player-input-motion', phase: 'physics', run: input.applyMotion });
     ctx.schedule({ id: 'player-input-record', phase: 'record', run: input.record });
+    ctx.onFrame({ id: 'player-input-loss', stage: 'pre-render', run: input.observeFrame });
     ctx.provide(PlayerInputService, input.service);
     return input.dispose;
   },

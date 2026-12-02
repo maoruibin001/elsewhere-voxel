@@ -1,4 +1,5 @@
 import type { FixedStep } from '../../contracts/app.ts';
+import type { FrameInfo } from '../../contracts/kernel.ts';
 import type { PlayerInputLog, PlayerInputSample, PlayerInputService } from '../../contracts/services/player-input.ts';
 
 const keys = new Map<string, number>([
@@ -6,20 +7,33 @@ const keys = new Map<string, number>([
   ['ShiftLeft', 32], ['ShiftRight', 64],
 ]);
 const tickCapacity = 4096;
+const episodeTickRate = 60;
+const episodeTicks = episodeTickRate * 60 * 10;
 const lookValuesPerTick = 128;
 const buttonMask = 127;
+const pausedFlag = 128;
 
 type Motion = Parameters<PlayerInputService['bindMotion']>[0];
+
+interface EpisodeRecording {
+  readonly firstTick: number;
+  readonly endTick: number;
+  readonly buffer: ReturnType<typeof createInputBuffer>;
+  size: number;
+  failure: string | undefined;
+}
 
 export function createPlayerInput() {
   let motion: Motion | undefined;
   let liveButtons = 0;
   let livePaused = false;
   let queuedValues = 0;
+  let queuedLookOverflow = false;
   let queuedLook = new Float64Array(lookValuesPerTick);
   let sampledLook = new Float64Array(lookValuesPerTick);
   let replay: readonly PlayerInputSample[] | undefined;
   let replayCursor = 0;
+  let recording: EpisodeRecording | undefined;
 
   let tick = 0;
   let tickButtons = 0;
@@ -29,11 +43,7 @@ export function createPlayerInput() {
   let changed = false;
   const pressedKeys = { has: (key: string) => (tickButtons & (keys.get(key) ?? 0)) !== 0 };
 
-  const recordedTicks = new Float64Array(tickCapacity);
-  const recordedButtons = new Uint8Array(tickCapacity);
-  const recordedPaused = new Uint8Array(tickCapacity);
-  const recordedLookLengths = new Uint8Array(tickCapacity);
-  const recordedLook = new Float64Array(tickCapacity * lookValuesPerTick);
+  const history = createInputBuffer(tickCapacity);
   let cursor = 0;
   let size = 0;
   let discardedTicks = 0;
@@ -42,6 +52,7 @@ export function createPlayerInput() {
   function clearLiveInput(): void {
     liveButtons = 0;
     queuedValues = 0;
+    queuedLookOverflow = false;
   }
 
   /** @hot */
@@ -65,6 +76,7 @@ export function createPlayerInput() {
     tickButtons = livePaused ? 0 : liveButtons;
     tickLookValues = livePaused ? 0 : queuedValues;
     queuedValues = 0;
+    queuedLookOverflow = false;
   }
 
   /** @hot */
@@ -77,43 +89,59 @@ export function createPlayerInput() {
   }
 
   /** @hot */
-  function record(): void {
-    recordedTicks[cursor] = tick;
-    recordedButtons[cursor] = tickButtons;
-    recordedPaused[cursor] = Number(tickPaused);
-    recordedLookLengths[cursor] = tickLookValues;
-    const start = cursor * lookValuesPerTick;
-    for (let index = 0; index < tickLookValues; index++) {
-      recordedLook[start + index] = tickLook[index]!;
-    }
+  function record(step: FixedStep): void {
+    const flags = tickButtons | (tickPaused ? pausedFlag : 0);
+    history.write(cursor, tick, flags, tickLook, tickLookValues);
     cursor = (cursor + 1) % tickCapacity;
     if (size < tickCapacity) size++;
     else discardedTicks++;
+
+    if (!recording || recording.failure || recording.size === episodeTicks) return;
+    if (tick !== recording.firstTick + recording.size) {
+      recording.failure = 'nonconsecutive fixed ticks';
+      return;
+    }
+    if (step.deltaSeconds !== 1 / episodeTickRate) {
+      recording.failure = 'fixed tick rate other than 60 Hz';
+      return;
+    }
+    recording.buffer.write(recording.size, tick, flags, tickLook, tickLookValues);
+    recording.size++;
   }
 
-  const service: PlayerInputService = {
-    bindMotion(port) {
+  /** @hot */
+  function observeFrame(frame: FrameInfo): void {
+    // The kernel reports discarded wall-clock steps after running this frame's fixed steps.
+    if (!recording || !frame.droppedSteps || frame.simTick < recording.firstTick ||
+        frame.simTick - frame.steps >= recording.endTick) return;
+    recording.failure ??= 'discarded fixed steps';
+  }
+
+  const service = {
+    bindMotion(port: Motion) {
       if (motion) throw new Error('Player motion is already bound');
       motion = port;
       return () => { if (motion === port) motion = undefined; };
     },
-    setKey(code, pressed) {
+    setKey(code: string, pressed: boolean) {
       const mask = keys.get(code);
       if (!mask) return false;
       if (!replay && !livePaused) liveButtons = pressed ? liveButtons | mask : liveButtons & ~mask;
       return true;
     },
-    addLookDelta(dx, dy) {
+    addLookDelta(dx: number, dy: number) {
       if (replay || livePaused || !Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) return;
       if (queuedValues === lookValuesPerTick) {
         discardedLookEvents++;
+        queuedLookOverflow = true;
+        if (recording && tick < recording.endTick) recording.failure ??= 'discarded look events';
         return;
       }
       queuedLook[queuedValues++] = dx;
       queuedLook[queuedValues++] = dy;
     },
     clearLiveInput,
-    setPaused(next) {
+    setPaused(next: boolean) {
       livePaused = next;
       if (next) clearLiveInput();
     },
@@ -122,22 +150,42 @@ export function createPlayerInput() {
       changed = false;
       return result;
     },
-    readInputLog() {
-      const samples: PlayerInputSample[] = [];
-      const first = cursor + tickCapacity - size;
-      for (let index = 0; index < size; index++) {
-        const slot = (first + index) % tickCapacity;
-        const start = slot * lookValuesPerTick;
-        samples.push({
-          simTick: recordedTicks[slot]!,
-          buttons: recordedButtons[slot]!,
-          look: Array.from(recordedLook.subarray(start, start + recordedLookLengths[slot]!)),
-          paused: recordedPaused[slot] === 1,
-        });
-      }
+    readInputLog(): PlayerInputLog {
+      const samples = history.read(cursor + tickCapacity - size, size);
       return { schemaVersion: 1, discardedTicks, discardedLookEvents, samples };
     },
-    startReplay(log) {
+    startEpisodeRecording() {
+      if (recording) throw new Error('A player input episode is already recording');
+      if (replay) throw new Error('Cannot record a player input episode during replay');
+      const firstTick = tick + 1;
+      const endTick = tick + episodeTicks;
+      if (!Number.isSafeInteger(endTick)) throw new RangeError('Player input episode exceeds the fixed tick range');
+      recording = {
+        firstTick, endTick, size: 0, buffer: createInputBuffer(episodeTicks),
+        failure: queuedLookOverflow ? 'discarded look events' : undefined,
+      };
+      return { firstTick, endTick, tickRateHz: episodeTickRate } as const;
+    },
+    finishEpisodeRecording(): PlayerInputLog {
+      if (!recording) throw new Error('No player input episode is recording');
+      if (recording.failure) {
+        const failure = recording.failure;
+        recording = undefined;
+        throw new Error('Player input episode cannot be published: ' + failure);
+      }
+      if (recording.size !== episodeTicks) throw new Error('Player input episode is incomplete');
+      const completed = recording;
+      recording = undefined;
+      return {
+        schemaVersion: 1, discardedTicks: 0, discardedLookEvents: 0,
+        samples: completed.buffer.read(0, episodeTicks),
+      };
+    },
+    cancelEpisodeRecording() {
+      recording = undefined;
+    },
+    startReplay(log: PlayerInputLog) {
+      if (recording) throw new Error('Cannot replay while recording a player input episode');
       const next = copyReplay(log, tick + 1);
       clearLiveInput();
       replay = next;
@@ -153,16 +201,51 @@ export function createPlayerInput() {
   function dispose(): void {
     motion = undefined;
     changed = false;
+    service.cancelEpisodeRecording();
     service.stopReplay();
   }
 
-  return { service, sample, applyMotion, record, dispose };
+  return { service, sample, applyMotion, record, observeFrame, dispose };
+}
+
+function createInputBuffer(capacity: number) {
+  const ticks = new Float64Array(capacity);
+  const flagsByTick = new Uint8Array(capacity);
+  const lookLengths = new Uint8Array(capacity);
+  const looks = new Float64Array(capacity * lookValuesPerTick);
+
+  /** @hot */
+  function write(slot: number, tick: number, flags: number, look: ArrayLike<number>, length: number): void {
+    ticks[slot] = tick;
+    flagsByTick[slot] = flags;
+    lookLengths[slot] = length;
+    const start = slot * lookValuesPerTick;
+    for (let index = 0; index < length; index++) looks[start + index] = look[index]!;
+  }
+
+  function read(first: number, size: number): PlayerInputSample[] {
+    const samples: PlayerInputSample[] = [];
+    for (let index = 0; index < size; index++) {
+      const slot = (first + index) % capacity;
+      const flags = flagsByTick[slot]!;
+      const start = slot * lookValuesPerTick;
+      samples.push({
+        simTick: ticks[slot]!,
+        buttons: flags & buttonMask,
+        look: Array.from(looks.subarray(start, start + lookLengths[slot]!)),
+        paused: (flags & pausedFlag) !== 0,
+      });
+    }
+    return samples;
+  }
+
+  return { write, read };
 }
 
 function copyReplay(log: PlayerInputLog, firstTick: number): PlayerInputSample[] {
   if (log.schemaVersion !== 1 || !Number.isSafeInteger(log.discardedTicks) || log.discardedTicks < 0 ||
       !Number.isSafeInteger(log.discardedLookEvents) || log.discardedLookEvents < 0 ||
-      !Array.isArray(log.samples) || log.samples.length === 0 || log.samples.length > tickCapacity) {
+      !Array.isArray(log.samples) || log.samples.length === 0 || log.samples.length > episodeTicks) {
     throw new Error('Invalid player input log');
   }
   const copy: PlayerInputSample[] = [];
