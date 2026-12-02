@@ -185,13 +185,59 @@ test('ring and ten-minute recording preserve an already panned and zoomed starti
     assert.equal(ring.samples.length, 4096);
 
     replay.kernel.stepTo(timing.firstTick - 1);
+    const actorBefore = { ...replay.actor };
     replay.input.startReplay(recorded);
-    assert.equal(replay.camera.mode(), 'player');
+    assert.equal(replay.kernel.simTick, timing.firstTick - 1);
+    assert.equal(replay.camera.mode(), 'overview');
+    assert.deepEqual(replay.view(), viewOnRecord);
+    assert.deepEqual(replay.actor, actorBefore);
+    assert.deepEqual(replay.acts, []);
     replay.kernel.stepTo(timing.firstTick);
     assert.deepEqual(replay.view(), viewOnRecord);
   } finally {
     live.kernel.dispose();
     replay.kernel.dispose();
+  }
+});
+
+test('replay initialization validates before changing the camera and consumes each overview control once', async () => {
+  const { kernel, input, camera, actor, acts, view } = await cameraFixture();
+  const baseline = { mode: 'overview', horizontalFovDegrees: 82, positionMeters: [20, 24, 18], yawRadians: 0 } as const;
+  const log: PlayerInputLog = { schemaVersion: 1, discardedTicks: 0, discardedLookEvents: 0, initialCamera: baseline,
+    samples: [
+      { simTick: 1, buttons: 1, look: [], paused: false, overviewWheel: 1 },
+      { simTick: 2, buttons: 1, look: [], paused: false, overviewWheel: 1 },
+    ] };
+  try {
+    assert.throws(() => input.startReplay({ ...log, samples: [{ ...log.samples[0]!, simTick: 2 }] }), /Invalid or nonconsecutive/);
+    assert.equal(view(), undefined);
+    assert.equal(kernel.simTick, 0);
+
+    const originalActor = { ...actor };
+    input.startReplay(log);
+    assert.equal(kernel.simTick, 0);
+    assert.equal(view()!.z, 18);
+    near(view()!.horizontalFovRadians, 82 * degree);
+    kernel.stepTo(1);
+    near(view()!.z, 18 - 40 / 60);
+    near(view()!.horizontalFovRadians, 78 * degree);
+    kernel.stepTo(2);
+    near(view()!.z, 18 - 2 * 40 / 60);
+    near(view()!.horizontalFovRadians, 74 * degree);
+    assert.deepEqual(actor, originalActor);
+    assert.deepEqual(acts, []);
+
+    const legacy: PlayerInputLog = { schemaVersion: 1, discardedTicks: 0, discardedLookEvents: 0,
+      samples: [{ simTick: 3, buttons: 1, look: [], paused: false }] };
+    input.startReplay(legacy);
+    assert.equal(camera.mode(), 'player');
+    assert.equal(kernel.simTick, 2);
+    assert.deepEqual(actor, originalActor);
+    kernel.stepTo(3);
+    assert.equal(actor.z, originalActor.z - 1);
+    assert.deepEqual(acts, ['move']);
+  } finally {
+    kernel.dispose();
   }
 });
 
