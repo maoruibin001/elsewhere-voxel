@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createWorldContext, World } from '@forgeax/engine/ecs';
-import { Atmosphere, Camera, DirectionalLight, Fog } from '@forgeax/engine/render';
+import { Atmosphere, Camera, DirectionalLight, Fog, TONEMAP_ACES_FILMIC, TONEMAP_LINEAR, TONEMAP_NONE } from '@forgeax/engine/render';
 import { scenePlugin, Transform } from '@forgeax/engine/scene';
 import { EnvironmentRenderService } from '../contracts/services/environment.ts';
 import type { EnvironmentState } from '../contracts/world.ts';
@@ -12,12 +12,12 @@ const baseline: EnvironmentState = {
   preset: 'custom', sunAzimuth: 0, sunElevation: Math.PI / 2, fog: { density: 0, height: 0 }, exposure: 0, sky: 'clear',
 };
 
-async function fixture() {
+async function fixture(tonemap: number = TONEMAP_NONE) {
   const world = new World();
   await createWorldContext(world, [scenePlugin()]);
   const sun = world.spawn({ component: DirectionalLight, data: { direction: [-1, 0, 0], intensity: 3, castShadow: true } }).unwrap();
   const camera = world.spawn({ component: Transform, data: { pos: [0, 1, 4] } },
-    { component: Camera, data: { fov: 1.25, near: 0.1, far: 100, exposure: 2 } }).unwrap();
+    { component: Camera, data: { fov: 1.25, near: 0.1, far: 100, exposure: 2, tonemap } }).unwrap();
   const runtime = await bootstrap([module]);
   const service = runtime.read(EnvironmentRenderService);
   const session = service.bind({ world, sun, camera }, baseline);
@@ -41,17 +41,20 @@ test('native Fog, Atmosphere, sun and camera columns reflect a preview and exact
     assert.equal(lit.castShadow, true);
     const lens = app.world.get(app.camera, Camera).unwrap();
     assert.equal(lens.exposure, 4);
+    assert.equal(lens.tonemap, TONEMAP_LINEAR);
     assert.equal(lens.fov, 1.25);
 
     assert.ok(app.session.cancel().ok);
     assert.deepEqual(app.session.read(), initial);
     assert.equal([...app.world.query({ read: [Atmosphere] }).unwrap()].length, 0);
     assert.equal(app.world.get(app.camera, Camera).unwrap().exposure, 1);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().tonemap, TONEMAP_NONE);
     assert.equal(app.world.get(app.sun, DirectionalLight).unwrap().intensity, 3);
   } finally {
     app.close();
     assert.equal([...app.world.query({ read: [Fog] }).unwrap()].length, 0);
     assert.equal(app.world.get(app.camera, Camera).unwrap().exposure, 2);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().tonemap, TONEMAP_NONE);
   }
 });
 
@@ -98,5 +101,20 @@ test('previewing a complete saved setting replaces optional fields and cancel re
     assert.equal([...app.world.query({ read: [Atmosphere] }).unwrap()].length, 1);
   } finally {
     app.close();
+  }
+});
+
+test('manual exposure preserves an existing tone map and zero EV preserves the original camera graph', async () => {
+  const app = await fixture(TONEMAP_ACES_FILMIC);
+  try {
+    assert.ok(app.session.preview({ exposure: 10 }).ok);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().exposure, 1024);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().tonemap, TONEMAP_ACES_FILMIC);
+    assert.ok(app.session.preview({ exposure: 0 }).ok);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().exposure, 1);
+    assert.equal(app.world.get(app.camera, Camera).unwrap().tonemap, TONEMAP_ACES_FILMIC);
+  } finally {
+    app.close();
+    assert.equal(app.world.get(app.camera, Camera).unwrap().tonemap, TONEMAP_ACES_FILMIC);
   }
 });

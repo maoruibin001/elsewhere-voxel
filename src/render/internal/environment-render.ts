@@ -1,5 +1,7 @@
 import type { EntityHandle } from '@forgeax/engine/ecs';
-import { Atmosphere, CAMERA_EXPOSURE_MODE_MANUAL, Camera, DirectionalLight, Fog, FogModeValue } from '@forgeax/engine/render';
+import {
+  Atmosphere, CAMERA_EXPOSURE_MODE_MANUAL, Camera, DirectionalLight, Fog, FogModeValue, TONEMAP_LINEAR, TONEMAP_NONE,
+} from '@forgeax/engine/render';
 import { Transform } from '@forgeax/engine/scene';
 import type {
   EnvironmentRenderHost, EnvironmentRenderService, EnvironmentRenderSnapshot,
@@ -38,7 +40,7 @@ function nativeEnvironment({ world, sun, camera }: EnvironmentRenderHost) {
 
   function exposureFields() {
     const current = world.get(camera, Camera).unwrap();
-    return { exposure: current.exposure, exposureMode: current.exposureMode };
+    return { exposure: current.exposure, exposureMode: current.exposureMode, tonemap: current.tonemap };
   }
 
   const originalLight = lightFields();
@@ -77,7 +79,9 @@ function nativeEnvironment({ world, sun, camera }: EnvironmentRenderHost) {
         }).unwrap();
         world.set(fog, Fog, { mode: FogModeValue.exp, color: [...(environment.fog.color ?? [0.5, 0.6, 0.7])],
           density: environmentFogDensityAtZero(environment.fog), heightFalloff: environmentFogFalloff(environment.fog), maxOpacity: 1 }).unwrap();
-        world.set(camera, Camera, { exposure: 2 ** environment.exposure, exposureMode: CAMERA_EXPOSURE_MODE_MANUAL }).unwrap();
+        // The fixed renderer applies the exposure multiplier only when a tone map is active.
+        const tonemap = originalExposure.tonemap === TONEMAP_NONE && environment.exposure !== 0 ? TONEMAP_LINEAR : originalExposure.tonemap;
+        world.set(camera, Camera, { exposure: 2 ** environment.exposure, exposureMode: CAMERA_EXPOSURE_MODE_MANUAL, tonemap }).unwrap();
         if (environment.sky === 'clear' && atmosphere !== undefined) {
           world.despawn(atmosphere).unwrap();
           atmosphere = undefined;
