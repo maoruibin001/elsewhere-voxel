@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.7 · 2026-12-03
+
+- `player-input@1` 追加 D2-03 的 `startEpisodeRecording`、`finishEpisodeRecording` 和 `cancelEpisodeRecording`。一次从下一 tick 开始，按 60 Hz 实录包含首尾的 36,000 tick。成功推进完末帧后方可取出，末帧追帧丢弃也会使实录失败。旧按键位、日志 schema v1 和 4,096 tick 的常规历史继续适用。
+
 ## v1.6 · 2026-12-03
 
 - `player-input@1` 登记 D2-02 慢行输入。第 0–4 位仍依次对应 W、A、S、D、Space。第 5 位（32）记录 `ShiftLeft`，第 6 位（64）记录 `ShiftRight`，任一按住即慢行。日志仍为 schema v1，旧轨迹的两个新增位均为 0。含 Shift 的轨迹需要更新后的回放读取器。

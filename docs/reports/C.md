@@ -88,6 +88,6 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 
 ### H 与 D2 接线
 
-1. 新 episode 记录开始 tick、候选 ID、seed、tick rate 和最初的权威世界快照，同时记下输入丢弃计数基线。当前 `readInputLog()` 只保留 4,096 tick，60 Hz 下约 68 秒。H 在固定 `record` 阶段完成后定期抽取，例如每 1,024 tick，按 `nextExpectedTick` 去除重叠，并检查覆盖和新增丢弃的鼠标事件。读取到的第一条若晚于预期 tick，报告缺口。已归档的旧 tick 从 D2 窗口淘汰时仍保有持久副本。
-2. 通过现有 `saveEpisode` 分段持久化，用 episode ID 与 tick 范围命名各段。每段只交给编码器已验证连续的数据，完整结束后核对首末 tick 和所有已存区间，再发布该 episode 的索引。把 `readInputLog()` 的滚动窗口直接交给编码器无法得到十分钟记录。
-3. 当前 D2 `startReplay` 每次最多接收 4,096 tick。离线宿主须在每段首 tick 的前一步装入该连续段，或由 D2 另加流式读取。玩家移动之外的已接纳操作仍须跟随权威命令日志，包括真实模型已产生并已提交的事务和它们的接纳 tick。完整世界重放须从同一初态独立运行两次，比较每 tick 的 `hashWorldState`。输入投影的相同哈希只证明这次 Blob 数据往返相同。
+1. [D2-03](../contract-requests/D2-03-player-input-episode.md) 通过 `startEpisodeRecording()` 开启独立实录，从下一 tick 开始包含首尾共 36,000 tick。H 在推进函数之外调用，保留返回的区间、候选 ID、seed 和开始前的权威世界快照。`readInputLog()` 继续提供最近 4,096 tick 的常规历史。
+2. 含末 tick 的推进成功返回后调用 `finishEpisodeRecording()`。未录满可继续。出现鼠标事件或固定步丢弃、频率偏离 60 Hz、tick 不连续时拒绝发布并释放。取消可显式释放实录。录满后新增 tick 继续进入普通历史，成功的实录日志与候选元数据可用 EWPI 编码和 `saveEpisode` 持久化。
+3. D2 `startReplay()` 单次仍最多接收 4,096 tick。离线宿主可在每段首 tick 的前一步装入该连续段。完整世界重放还需同一权威初态和命令日志中已接纳事务与 tick，包括真实模型产生并提交的事务。世界哈希须另跑两次全程比较，既有 Blob 证据只覆盖输入投影往返。
