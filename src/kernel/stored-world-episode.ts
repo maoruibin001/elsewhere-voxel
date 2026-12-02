@@ -1,4 +1,4 @@
-import { isStoredStructureSnapshot } from './stored-structure-data.ts';
+import { isStoredStructureSnapshot, sameStoredLevelBase } from './stored-structure-data.ts';
 import type {
   JsonValue, PlayerInputEpisodeMetadata, StoredWorldCheckpointEvent, StoredWorldCommitEvent, StoredWorldCommitPayload,
   StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot, TickHash, WorldEditEpisodeMetadata, WorldEditProjection,
@@ -35,7 +35,7 @@ function orderCheckpoints(world: BrowserWorldState, checkpoints: readonly Stored
   for (const checkpoint of checkpoints) {
     validateWorld(checkpoint.state);
     if (typeof checkpoint.name !== 'string' || !checkpoint.name.trim() ||
-        names.has(checkpoint.name) || checkpoint.state.revision > world.revision) {
+        names.has(checkpoint.name) || checkpoint.state.revision > world.revision || !sameStoredLevelBase(world, checkpoint.state)) {
       throw new RangeError('Invalid or duplicate checkpoint in the world snapshot');
     }
     names.add(checkpoint.name);
@@ -53,11 +53,12 @@ function saveCheckpoint(snapshot: StoredWorldEpisodeSnapshot, checkpoint: Checkp
   return { world: snapshot.world, checkpoints };
 }
 
-function validateCommit(payload: StoredWorldCommitPayload) {
+function validateCommit(payload: StoredWorldCommitPayload, before: BrowserWorldState) {
   validateWorld(payload?.state);
   if (typeof payload.origin !== 'string' || !payload.origin.trim() || payload.receipt?.revision !== payload.state.revision) {
     throw new RangeError('Durable commit receipt and world revision do not match, or origin is missing');
   }
+  if (!sameStoredLevelBase(before, payload.state)) throw new RangeError('Durable commit changed the immutable level base');
 }
 
 function project(snapshot: StoredWorldEpisodeSnapshot): WorldEditProjection {
@@ -107,7 +108,7 @@ export function createStoredWorldEpisodeRecorder(
       if (typeof result?.duplicate !== 'boolean') throw new TypeError('A durable commit confirmation is required');
       if (result.duplicate || !shouldRecord(admittedTick)) return false;
       const payload = { origin, state: structuredClone(result.state), receipt: result.receipt };
-      validateCommit(payload);
+      validateCommit(payload, snapshot.world);
       return publish({
         kind: 'commit', admittedTick, requestId, baseRevision: snapshot.world.revision,
         worldRevision: payload.state.revision, payload, ...(planning === undefined ? {} : { planning }),
@@ -143,7 +144,7 @@ export async function replayStoredWorldEpisode(blob: Blob): Promise<TickHash[]> 
       worldRevision: () => snapshot.world.revision,
       applyTransaction({ kind, payload, worldRevision }) {
         if (kind === 'commit' && payload && 'state' in payload) {
-          validateCommit(payload);
+          validateCommit(payload, snapshot.world);
           if (payload.state.revision !== worldRevision) throw new RangeError('Replay commit carries the wrong world revision');
           snapshot = { world: payload.state, checkpoints: snapshot.checkpoints };
         } else if (kind === 'checkpoint' && payload && 'checkpoint' in payload) {
