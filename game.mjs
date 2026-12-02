@@ -4,12 +4,16 @@ import { initialWorldState, planWorldCommand, validateWorldState } from './world
 import { openWorldStore } from './world-store.mjs';
 
 const $ = id => document.getElementById(id);
-const canvas = $('world');
+let canvas = $('world');
 const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const levelControls = $('level-controls');
+const levelChoice = $('level-choice');
+const levelStatus = $('level-status');
+const levelTitle = $('level-title');
 const constructionControls = $('construction-controls');
 const constructionStatus = $('construction-status');
 const constructionSkip = $('construction-skip');
@@ -61,6 +65,8 @@ let localCommandRouter;
 let createPrairieStructureHost;
 let restorePrairiePlayerSpawn;
 let bindPrairiePlayerCamera;
+let playerCamera;
+let levelHost;
 let storedStructures;
 let lggCompiler;
 let presenter;
@@ -93,7 +99,7 @@ let playerEpisodeDownloadUrl;
 let constructionEpisodeDownloadUrl;
 let lastFrameTime;
 let running = true;
-const worldSlot = 'prairie';
+let worldSlot = 'prairie';
 
 function interpret(text) {
   const phrase = text.normalize('NFKC').replace(/[\s，。！？、,.!?]/gu, '');
@@ -127,10 +133,11 @@ function refresh() {
   const floor = house ? scene.inside(house) : 0;
   const observation = scene.observe();
   const structures = state.structureState?.structures ?? [];
+  const sceneName = levelHost?.session.active()?.level.title ?? '草原';
   $('property').textContent = house
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
-    : structures.length ? '草原中的结构：' + structures.length : '草原里还没有小屋';
-  $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在草原';
+    : structures.length ? sceneName + '中的结构：' + structures.length : sceneName + '里还没有小屋';
+  $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在' + sceneName;
   if (observation.viewMode === 'overview') $('location').textContent = '全景视图';
   $('save-status').textContent = state.revision ? '已保存 · 版本 ' + state.revision : '本地新档';
   window.elsewhereObservation = Object.freeze({
@@ -138,6 +145,7 @@ function refresh() {
     modelingGitlink: '77f74892193cbf5fc4f57b839b5450b6a0fb60bb',
     revision: state.revision, house, houses: state.houses, count: state.houses.length,
     structures: structures.map(({ id }) => id), floor, player: scene.position(),
+    level: levelHost?.session.active() ?? undefined,
     receipt: lastReceipt, frame: latestFrame,
     runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
     inputTick: moduleRuntime?.simTick ?? null,
@@ -160,6 +168,8 @@ function controls() {
   $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || changing;
   $('recipe-place').disabled = !recipe || !store || changing;
   capturePanel.hidden = !captureService;
+  levelControls.hidden = !levelHost;
+  levelChoice.disabled = !scene || changing || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
   captureStart.disabled = !scene?.capture || changing || Boolean(capturePreparation || activeCapture);
   fullCaptureStart.disabled = !scene?.fullCapture || changing || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
@@ -181,19 +191,87 @@ async function planningService() {
   return moduleRuntime.read(PlannerService);
 }
 
-async function openPrairieScene() {
+async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
   const structureHost = createPrairieStructureHost
-    ? await createPrairieStructureHost(moduleRuntime, { live: () => lastFrameTime !== undefined && !document.hidden })
+    ? await createPrairieStructureHost(moduleRuntime, { live: () => renderCanvas === canvas && lastFrameTime !== undefined && !document.hidden })
     : undefined;
   try {
-    const opened = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer);
-    bindPrairiePlayerCamera?.(moduleRuntime, opened);
+    const opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer, state?.levelBase);
+    if (renderCanvas === canvas) playerCamera = bindPrairiePlayerCamera?.(moduleRuntime, opened);
     return opened;
   } catch (error) {
     structureHost?.close();
     throw error;
   }
 }
+
+async function releaseLevelResources(oldScene, oldStore) {
+  try { oldScene?.close(); }
+  catch (error) { console.error('释放关卡场景失败', error); }
+  try { await oldStore?.close(); }
+  catch (error) { console.error('释放关卡存档失败', error); }
+}
+
+async function enterSelectedLevel() {
+  if (!levelHost || levelChoice.disabled) return;
+  const option = levelHost.choices.find(choice => choice.key === levelChoice.value);
+  if (!option) return;
+  const previous = levelHost.session.active();
+  const previousKey = `${previous.level.id}@${previous.level.revision}/${previous.slotId}`;
+  if (option.key === previousKey) return;
+  const oldScene = scene, oldStore = store;
+  let prepared, nextScene;
+  let published = false;
+  levelStatus.textContent = '正在打开' + option.label;
+  setChanging(true);
+  try {
+    prepared = await levelHost.prepare(option.selection);
+    if (!running) return;
+    const nextCanvas = canvas.cloneNode(false);
+    nextScene = await openPrairieScene(nextCanvas, prepared.state);
+    nextScene.setPending(true);
+    await nextScene.apply(initialWorldState(), prepared.state);
+    restorePrairiePlayerSpawn(moduleRuntime, nextScene, prepared.state);
+    const preparedFrame = await nextScene.renderCommitted();
+    const receipt = await levelHost.session.queue(prepared.candidate, prepared.head, () => {
+      if (!running || !canvas.isConnected) return false;
+      bindCanvasInput(nextCanvas);
+      playerCamera.resetForScene();
+      bindPrairiePlayerCamera(moduleRuntime, nextScene);
+      canvas.replaceWith(nextCanvas);
+      canvas = nextCanvas;
+      scene = nextScene;
+      store = prepared.store;
+      worldSlot = prepared.candidate.target.storageSlot;
+      latestFrame = preparedFrame;
+      lastReceipt = null;
+      drag = undefined;
+      return true;
+    });
+    if (!receipt.ok) throw new Error(receipt.message);
+    published = true;
+    levelTitle.textContent = receipt.active.level.title;
+    levelStatus.textContent = '已进入' + option.label;
+    checkpointStatus.textContent = '';
+    refresh();
+    await refreshCheckpoints();
+    canvas.focus();
+  } catch (error) {
+    if (running) {
+      levelStatus.textContent = error.message;
+      if (!published) levelChoice.value = previousKey;
+    }
+  } finally {
+    if (published) await releaseLevelResources(oldScene, oldStore);
+    else if (prepared) {
+      levelHost.session.cancel(prepared.candidate);
+      await releaseLevelResources(nextScene, prepared.store);
+    }
+    if (running) setChanging(false);
+  }
+}
+
+levelChoice.addEventListener('change', () => { void enterSelectedLevel(); });
 
 function cancelModelPlanning() {
   if (!activePlanning || activePlanning.signal.aborted) return;
@@ -481,7 +559,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       scene = await openPrairieScene();
       scene.setPending(changing);
       await scene.apply(initialWorldState(), authoritative);
-      restorePrairiePlayerSpawn?.(moduleRuntime, scene);
+      restorePrairiePlayerSpawn?.(moduleRuntime, scene, authoritative);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
         ? '操作未保存，已恢复上次提交。' + error.message
@@ -982,6 +1060,7 @@ window.addEventListener('keydown', event => {
   }
   if (movement.has(event.code)) {
     event.preventDefault();
+    if (event.repeat) return;
     if (playerInput) playerInput.setKey(event.code, true);
     else keys.add(event.code);
   }
@@ -1003,26 +1082,29 @@ function resetInput() {
 window.addEventListener('blur', resetInput);
 document.addEventListener('visibilitychange', resetInput);
 let drag;
-canvas.addEventListener('wheel', event => {
-  if (playerInput?.addWheelSteps?.(-Math.sign(event.deltaY))) event.preventDefault();
-}, { passive: false });
-canvas.addEventListener('pointerdown', event => {
-  canvas.focus();
-  drag = [event.clientX, event.clientY];
-  canvas.setPointerCapture(event.pointerId);
-});
-canvas.addEventListener('pointermove', event => {
-  if (!drag || !scene || changing) return;
-  const dx = event.clientX - drag[0];
-  const dy = event.clientY - drag[1];
-  drag = [event.clientX, event.clientY];
-  if (playerInput) playerInput.addLookDelta(dx, dy);
-  else {
-    scene.turn(dx, dy);
-    scene.presentMotion();
-  }
-});
-for (const event of ['pointerup', 'lostpointercapture']) canvas.addEventListener(event, () => { drag = undefined; });
+function bindCanvasInput(target) {
+  target.addEventListener('wheel', event => {
+    if (playerInput?.addWheelSteps?.(-Math.sign(event.deltaY))) event.preventDefault();
+  }, { passive: false });
+  target.addEventListener('pointerdown', event => {
+    target.focus();
+    drag = [event.clientX, event.clientY];
+    target.setPointerCapture(event.pointerId);
+  });
+  target.addEventListener('pointermove', event => {
+    if (!drag || !scene || changing) return;
+    const dx = event.clientX - drag[0];
+    const dy = event.clientY - drag[1];
+    drag = [event.clientX, event.clientY];
+    if (playerInput) playerInput.addLookDelta(dx, dy);
+    else {
+      scene.turn(dx, dy);
+      scene.presentMotion();
+    }
+  });
+  for (const event of ['pointerup', 'lostpointercapture']) target.addEventListener(event, () => { drag = undefined; });
+}
+bindCanvasInput(canvas);
 
 function animate(timestamp) {
   if (!running) return;
@@ -1060,6 +1142,7 @@ window.addEventListener('pagehide', () => {
   void releaseRawEpisode().catch(() => {});
   cancelModelPlanning();
   closeConstruction(activeConstruction);
+  levelHost?.session.close();
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -1070,6 +1153,7 @@ window.addEventListener('pageshow', event => {
 
 try {
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
+  let createLevelHost, levelService, chunkPatchServiceId;
   const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
   if (manifest.status === 404) {
     commandRoute.value = 'local';
@@ -1082,9 +1166,10 @@ try {
       bindPrairiePlayerCamera: bindPlayerCamera,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
-      createPrairieConstructionEpisode, gameSeed },
+      createPrairieConstructionEpisode, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
-      { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }] = await Promise.all([
+      { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
+      { ChunkPatchService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1094,6 +1179,8 @@ try {
       import('./src/contracts/services/stored-structures.js'),
       import('./src/contracts/services/presenter.js'),
       import('./src/contracts/services/render.js'),
+      import('./src/contracts/services/levels.js'),
+      import('./src/contracts/services/chunk-patch.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1135,6 +1222,10 @@ try {
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
+    levelService = moduleRuntime.read(LevelService);
+    moduleRuntime.read(ChunkPatchService);
+    chunkPatchServiceId = ChunkPatchService.id;
+    createLevelHost = createPrairieLevelHost;
     store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
@@ -1167,8 +1258,16 @@ try {
   }
   scene = await openPrairieScene();
   await scene.apply(initialWorldState(), store.state);
-  restorePrairiePlayerSpawn?.(moduleRuntime, scene);
+  restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   latestFrame = await scene.renderCommitted();
+  if (createLevelHost && playerCamera?.resetForScene) {
+    const head = await storeService.head(worldSlot);
+    levelHost = createLevelHost(levelService, storeService, storedStructures, options, head, chunkPatchServiceId);
+    if (levelHost) {
+      levelChoice.replaceChildren(...levelHost.choices.map(({ key, label }) => new Option(label, key)));
+      levelChoice.value = 'prairie@1/default';
+    }
+  }
   if (store.listCheckpoints) await refreshCheckpoints();
   refresh();
   controls();

@@ -13,15 +13,18 @@ import { module as webLevelsModule } from './src/levels/web/index.ts';
 import { module as presentationModule } from './src/presentation/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
+import { Levels } from './src/contracts/services/levels.ts';
 import { PlayerCameraService } from './src/contracts/services/player-camera.ts';
 import { PlayerSpawnService } from './src/contracts/services/player-spawn.ts';
 import { ConstructionCaptureGeometryService, type ConstructionCaptureGeometryRenderer } from './src/contracts/services/render.ts';
+import type { BrowserWorldState, StoredLevelBase } from './src/contracts/services/world.ts';
 import { bootstrap } from './src/kernel/index.ts';
 import { createPrairieConstructionClock } from './game-construction-host.ts';
 import { createPrairieAdmissionClock } from './game-structure-host.ts';
 
 export { createPrairieStructureHost, describeStructureSurfaces } from './game-structure-host.ts';
 export { createPrairieConstructionEpisode } from './game-construction-episode.ts';
+export { createPrairieLevelHost } from './game-level-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';
@@ -31,9 +34,20 @@ export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
 
 export const gameSeed = 0;
 
+const prairieCatalog: ModuleDef = {
+  id: 'prairie-catalog',
+  install(ctx) {
+    ctx.extend(Levels, 'prairie@1', {
+      schemaVersion: 1, id: 'prairie', revision: 1, title: '草原', requires: [], rules: [], panels: [],
+      spawn: { origin: [0.125, 0, 6.5], yawQuarter: 0 }, setup: [],
+    });
+  },
+};
+
 export function restorePrairiePlayerSpawn(runtime: Pick<Awaited<ReturnType<typeof bootstrap>>, 'read'>,
-  scene: { prepareInitialPlayer(service: PlayerSpawnService): void }) {
-  scene.prepareInitialPlayer(runtime.read(PlayerSpawnService));
+  scene: { prepareInitialPlayer(service: PlayerSpawnService, spawn?: StoredLevelBase['spawn']): void },
+  state?: BrowserWorldState) {
+  scene.prepareInitialPlayer(runtime.read(PlayerSpawnService), state?.levelBase?.spawn);
 }
 
 export function bindPrairiePlayerCamera(runtime: Pick<Awaited<ReturnType<typeof bootstrap>>, 'read'>,
@@ -67,7 +81,7 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
   const runtime = await bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
     worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, presentationModule,
-    sceneCapture, structureAdmissionClock.module, constructionClock.module,
+    prairieCatalog, sceneCapture, structureAdmissionClock.module, constructionClock.module,
   ], { seed: gameSeed });
   return Object.assign(runtime, { structureAdmissionClock, constructionClock });
 }

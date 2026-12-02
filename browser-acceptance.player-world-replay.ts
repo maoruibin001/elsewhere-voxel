@@ -62,12 +62,13 @@ async function replay(browser: Browser, origin: string) {
         (simTick: number) => { append?.(simTick); });
       let scene: Awaited<ReturnType<typeof createPrairieScene>> | undefined;
       try {
-        const hasStructures = Boolean(episode.initialState.world.structureState) || episode.transactions.some(transaction =>
-          'state' in transaction.payload && Boolean(transaction.payload.state.structureState));
+        const hasStructures = Boolean(episode.initialState.world.levelBase || episode.initialState.world.structureState) ||
+          episode.transactions.some(transaction => 'state' in transaction.payload &&
+            Boolean(transaction.payload.state.levelBase || transaction.payload.state.structureState));
         if (hasStructures && !createPrairieStructureHost) throw new Error('Stage cannot restore the recorded structures');
         const structureHost = hasStructures ? await createPrairieStructureHost(runtime) : undefined;
         try {
-          scene = await createPrairieScene(canvas, undefined, undefined, structureHost);
+          scene = await createPrairieScene(canvas, undefined, undefined, structureHost, undefined, episode.initialState.world.levelBase);
         } catch (error) {
           structureHost?.close();
           throw error;
@@ -75,7 +76,7 @@ async function replay(browser: Browser, origin: string) {
         const activeScene = scene;
         let world = episode.initialState.world;
         await activeScene.apply(initialWorldState(), world);
-        restorePrairiePlayerSpawn?.(runtime, activeScene);
+        restorePrairiePlayerSpawn?.(runtime, activeScene, world);
         bindPrairiePlayerCamera?.(runtime, activeScene);
         await activeScene.renderCommitted();
         const player = runtime.read(inputToken) as PlayerInputService;

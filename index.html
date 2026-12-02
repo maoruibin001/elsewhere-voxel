@@ -11,7 +11,7 @@
   <header class="topbar">
     <div>
       <p class="series">ELSEWHERE</p>
-      <h1>草原</h1>
+      <h1 id="level-title">草原</h1>
     </div>
     <div class="save" id="save-status" role="status">正在打开存档</div>
   </header>
@@ -29,6 +29,11 @@
         <h2 id="console-title">说一句，改世界</h2>
       </div>
       <div class="property" id="property">草原里还没有小屋</div>
+      <div id="level-controls" hidden>
+        <label for="level-choice">场景与存档槽</label>
+        <select id="level-choice" disabled></select>
+        <output id="level-status" aria-live="polite"></output>
+      </div>
       <div class="dialogue">
         <details data-chat-panel open>
           <summary>对话</summary>

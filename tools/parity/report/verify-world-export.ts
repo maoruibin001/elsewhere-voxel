@@ -249,7 +249,7 @@ function verifyManifest() {
     assert.ok(Array.isArray(initial));
     let previous = 0;
     for (const auxiliary of initial) {
-      assert.ok(journey.initialState.world.structureState);
+      assert.ok(journey.initialState.world.levelBase || journey.initialState.world.structureState);
       assert.equal(auxiliary.requestId, null);
       assert.equal(auxiliary.admittedTick, initialTick);
       assert.equal(auxiliary.transitionRevision, journey.metadata.initialRevision);

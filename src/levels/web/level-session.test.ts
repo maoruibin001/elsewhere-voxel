@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ModuleDef } from '../../contracts/kernel.ts';
-import { LevelService, Levels, type LevelDef } from '../../contracts/services/levels.ts';
+import { LevelService, Levels, type LevelDef, type LevelSession } from '../../contracts/services/levels.ts';
 import { bootstrap } from '../../kernel/index.ts';
-import type { createLevelSessions } from './internal/level-session.ts';
 import { module } from './index.ts';
 
 const context = {
@@ -24,12 +23,12 @@ const prairie: ModuleDef = {
 };
 
 type Runtime = Awaited<ReturnType<typeof bootstrap>>;
-type Session = ReturnType<ReturnType<typeof createLevelSessions>['createSession']>;
+type Session = LevelSession;
 
 function sessions(runtime: Runtime) {
   const levels = runtime.read(LevelService);
   assert.ok('createSession' in levels && typeof levels.createSession === 'function');
-  return levels as typeof levels & Pick<ReturnType<typeof createLevelSessions>, 'createSession'>;
+  return { createSession: levels.createSession };
 }
 
 function prepare(session: Session, slotId: string) {

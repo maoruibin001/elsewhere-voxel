@@ -70,7 +70,14 @@ function cameraRotation(angle, yaw) {
   return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
 }
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService) {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase) {
+  const response = await fetch('/doorway.meshbin');
+  if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+  if (digest !== '61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774')
+    throw new Error('Modeling 门框版本不匹配');
+  const doorwayGeometry = unpackMeshBin(bytes, 'mesh/doorway').unwrap();
   const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
   const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
     shaderManifestUrl: '/shaders/manifest.json',
@@ -127,21 +134,24 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return entity;
   }
   const fixedBody = { component: RigidBody, data: { type: RigidBodyTypeValue.static } };
-  spawnVisual(box(128, 0.25, 128), [dirt], [0, -0.125, 0], [
+  const groundTop = levelBase ? -0.75 : 0;
+  spawnVisual(box(128, 0.25, 128), [dirt], [0, groundTop - 0.125, 0], [
     fixedBody,
     { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [64, 0.125, 64] } },
   ], 'prairie/ground', 'prairie/ground/surface', 'terrain/soil');
-  const turf = box(44, 0.02, 58);
-  spawnVisual(turf, [grass], [-23, 0.001, -17], [], 'prairie/west-lawn', 'prairie/west-lawn/surface', 'terrain/grass');
-  spawnVisual(turf, [grass], [23, 0.001, -17], [], 'prairie/east-lawn', 'prairie/east-lawn/surface', 'terrain/grass');
-  spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1], [], 'prairie/trail', 'prairie/trail/surface', 'terrain/path');
-  const woodShape = box(0.35, 1.6, 0.35);
-  const leavesShape = box(1.34, 1.12, 1.34);
-  for (const [x, z, height] of [[-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35]]) {
-    const tree = `prairie/tree/${x},${z}`;
-    spawnVisual(woodShape, [trunk], [x, 0.79, z], [], tree, `${tree}/trunk`, 'vegetation/trunk');
-    spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z], [], tree, `${tree}/crown`, 'vegetation/leaves');
-    spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2], [], tree, `${tree}/branch`, 'vegetation/leaves');
+  if (!levelBase) {
+    const turf = box(44, 0.02, 58);
+    spawnVisual(turf, [grass], [-23, 0.001, -17], [], 'prairie/west-lawn', 'prairie/west-lawn/surface', 'terrain/grass');
+    spawnVisual(turf, [grass], [23, 0.001, -17], [], 'prairie/east-lawn', 'prairie/east-lawn/surface', 'terrain/grass');
+    spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1], [], 'prairie/trail', 'prairie/trail/surface', 'terrain/path');
+    const woodShape = box(0.35, 1.6, 0.35);
+    const leavesShape = box(1.34, 1.12, 1.34);
+    for (const [x, z, height] of [[-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35]]) {
+      const tree = `prairie/tree/${x},${z}`;
+      spawnVisual(woodShape, [trunk], [x, 0.79, z], [], tree, `${tree}/trunk`, 'vegetation/trunk');
+      spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z], [], tree, `${tree}/crown`, 'vegetation/leaves');
+      spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2], [], tree, `${tree}/branch`, 'vegetation/leaves');
+    }
   }
   const player = spawnVisual(box(0.38, 0.88, 0.32), [clothes], start, [
     { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
@@ -158,13 +168,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
   world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
 
-  const response = await fetch('/doorway.meshbin');
-  if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
-  if (digest !== '61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774')
-    throw new Error('Modeling 门框版本不匹配');
-  const doorway = shape({ kind: 'mesh', ...unpackMeshBin(bytes, 'mesh/doorway').unwrap() });
+  const doorway = shape({ kind: 'mesh', ...doorwayGeometry });
   const hidden = shape(surfaceMesh(placeholder));
   const source = renderer.attach(world).unwrap();
   const handles = new Map();
@@ -216,9 +220,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return { x, y, z };
   }
 
-  function prepareInitialPlayer(service) {
+  function prepareInitialPlayer(service, spawn) {
     const excludeEntities = [player];
-    const result = service.choose({ originMeters: start, capsule: playerCapsule }, {
+    const originMeters = spawn ? [spawn.origin[0], spawn.origin[1] + start[1], spawn.origin[2]] : start;
+    const result = service.choose({ originMeters, capsule: playerCapsule }, {
       sweepCapsule({ centerMeters, motionMeters, capsule }) {
         const query = physics.sweepShape({ origin: centerMeters, motion: motionMeters, maxHits: 16,
           shape: { kind: 'capsule', radius: capsule.radiusMeters, halfHeight: capsule.halfSegmentMeters },
@@ -235,7 +240,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       },
     });
     if (!result.ok) throw new Error(result.code === 'SPAWN_NO_SAFE_POSITION' ? '找不到可站立的出生点。' : '无法确认出生点的碰撞。');
-    if (result.relocated) physics.synchronizeCharacter(player, { position: vec3.create(...result.centerMeters), grounded: true });
+    if (spawn) lookingYaw = spawn.yawQuarter * Math.PI / 2;
+    if (result.relocated || spawn) {
+      physics.synchronizeCharacter(player, { position: vec3.create(...result.centerMeters), grounded: true });
+    }
   }
 
   function readPlayerKinematics(target) {
@@ -308,7 +316,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
   async function apply(before, after, onNativeReady) {
     let finalizeStructures;
-    if (before.structureState || after.structureState) {
+    if (before.levelBase || after.levelBase || before.structureState || after.structureState) {
       if (!structures) throw new Error('此入口无法打开带结构的存档。请使用正式游戏构建。');
       finalizeStructures = await structures.stage(before, after);
     }

@@ -75,7 +75,7 @@ function surfaceBinding(key: ChunkKey, entityKey: number) {
 }
 
 export function describeStructureSurfaces(runtime: Pick<Kernel, 'read'>, state: BrowserWorldState) {
-  if (!state.structureState) return describeStableSurfaceBindings([]);
+  if (!state.levelBase && !state.structureState) return describeStableSurfaceBindings([]);
   const layer = runtime.read(StoredStructureService).prepareLayer(state);
   if (!layer.ok) throw new Error(layer.message);
   const keys = layer.snapshot?.chunkKeys() ?? [];
@@ -145,8 +145,8 @@ export async function createPrairieStructureHost(runtime: PrairieRuntime, option
       });
       return {
         async stage(before: BrowserWorldState, after: BrowserWorldState) {
-          if (!before.structureState && !after.structureState) return undefined;
-          const prepared = world.prepareLayer(after, before);
+          if (!before.levelBase && !after.levelBase && !before.structureState && !after.structureState) return undefined;
+          const prepared = after.levelBase && !before.levelBase ? world.prepareLayer(after) : world.prepareLayer(after, before);
           if (!prepared.ok) throw new Error(prepared.message);
           if (!prepared.snapshot || !prepared.surfaceKeys.length) return undefined;
           transitionRevision = after.revision;
