@@ -6,9 +6,6 @@ import {
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
 const maxHttpReplyBytes = 2 * maxModelProtocolBytes;
 
-// Keep the private adapter compatible until C adds the optional signal to planner@1.
-type RequestOptions = Partial<ModelPlanOptions> & { readonly signal?: AbortSignal };
-
 async function readPlanResponse(response: Response): Promise<unknown> {
   if (!response.body) return undefined;
   const reader = response.body.getReader();
@@ -48,7 +45,7 @@ export async function getModelPlanStatus(): Promise<ModelPlanStatus> {
   }
 }
 
-export async function requestModelPlan(requestId: string, input: string, options?: RequestOptions): Promise<ModelPlanResponse> {
+export async function requestModelPlan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse> {
   const failure = { ok: false, requestId, code: 'MODEL_PLAN_UNAVAILABLE', message: '未能取得真实模型规划。' } as const;
   const cancelled = { ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。' } as const;
   const cancellation = options?.signal;

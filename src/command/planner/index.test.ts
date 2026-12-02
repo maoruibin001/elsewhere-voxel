@@ -26,3 +26,24 @@ test('planner service registers before any HTTP request and validates the eventu
   assert.deepEqual(await service.status(), { configured: true, provider: 'openai', model: 'fixture' });
   assert.deepEqual(await service.plan('plan-1', '造个小屋'), expected);
 });
+
+test('planner service passes its public optional cancellation signal to a legacy-result request', async t => {
+  const controller = new AbortController();
+  let transportSignal: AbortSignal | null | undefined;
+  const fetchStub = t.mock.method(globalThis, 'fetch', async (resource: string, init: RequestInit) => {
+    assert.equal(resource, '/api/model-plan');
+    assert.deepEqual(JSON.parse(String(init.body)), { requestId: 'cancel-1', input: '造个小屋' });
+    transportSignal = init.signal;
+    assert.equal(transportSignal?.aborted, false);
+    controller.abort();
+    transportSignal?.throwIfAborted();
+    return Response.json({});
+  });
+  const app = await bootstrap([module]);
+  t.after(() => app.dispose());
+  assert.deepEqual(await app.read(PlannerService).plan('cancel-1', '造个小屋', { signal: controller.signal }), {
+    ok: false, requestId: 'cancel-1', code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。',
+  });
+  assert.equal(transportSignal?.aborted, true);
+  assert.equal(fetchStub.mock.callCount(), 1);
+});
