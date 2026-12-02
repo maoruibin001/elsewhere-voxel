@@ -184,6 +184,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let hasPresented = false;
   let stone;
   const constructionPreview = previewService?.create({ world, assets });
+  let constructionCapture;
   const structures = structureHost?.attach({
     world, renderer, assets, step,
     hasBody: entity => physics.hasBody(entity),
@@ -455,6 +456,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   return {
     apply,
     constructionPreview,
+    createConstructionCapture(service) {
+      if (!fullCapture) throw new Error('The prairie scene has no native capture attachments');
+      constructionCapture ??= service.create({ world, assets });
+      return constructionCapture;
+    },
     capture,
     fullCapture,
     surfaceBindings: fullCapture ? () => {
@@ -497,7 +503,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         viewMode: overview ? 'overview' : 'player', overview };
     },
     close() {
-      try { constructionPreview?.dispose(); }
+      try {
+        try { constructionCapture?.dispose(); }
+        finally { constructionPreview?.dispose(); }
+      }
       finally {
         try { structures?.close(); }
         finally {

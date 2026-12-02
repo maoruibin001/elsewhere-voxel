@@ -15,6 +15,7 @@ import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { PlayerCameraService } from './src/contracts/services/player-camera.ts';
 import { PlayerSpawnService } from './src/contracts/services/player-spawn.ts';
+import { ConstructionCaptureGeometryService, type ConstructionCaptureGeometryRenderer } from './src/contracts/services/render.ts';
 import { bootstrap } from './src/kernel/index.ts';
 import { createPrairieConstructionClock } from './game-construction-host.ts';
 import { createPrairieAdmissionClock } from './game-structure-host.ts';
@@ -40,6 +41,11 @@ export function bindPrairiePlayerCamera(runtime: Pick<Awaited<ReturnType<typeof 
   const camera = runtime.read(PlayerCameraService);
   scene.bindCamera(camera);
   return camera;
+}
+
+export function openPrairieConstructionCapture(runtime: Pick<Awaited<ReturnType<typeof bootstrap>>, 'read'>,
+  scene: { createConstructionCapture(service: ConstructionCaptureGeometryService): ConstructionCaptureGeometryRenderer }) {
+  return scene.createConstructionCapture(runtime.read(ConstructionCaptureGeometryService));
 }
 
 export async function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {
