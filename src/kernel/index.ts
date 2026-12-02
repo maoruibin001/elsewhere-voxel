@@ -20,3 +20,4 @@ export {
 } from './stored-structure-data.ts';
 export { resolveStoredStructurePose, samePivot, sameStructureGeometry, transformStoredStructure } from './structure-pose.ts';
 export { normalizeStructureScale, scaleStoredStructure } from './structure-scale.ts';
+export { environmentFogDensityAtZero, environmentFogFalloff, normalizeEnvironmentState } from './environment-state.ts';
