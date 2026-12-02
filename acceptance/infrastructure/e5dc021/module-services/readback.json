@@ -1,0 +1,277 @@
+{
+  "candidate": "e5dc0215d875fccae232b7b504b0fa8883fa27b8",
+  "chrome": "158.0.8127.108",
+  "scope": "real Chrome Worker and IndexedDB against staged module services, GPU disabled",
+  "result": {
+    "compiled": {
+      "ok": true,
+      "patch": {
+        "ops": [
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                1,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          },
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                3,
+                0,
+                0
+              ],
+              "max": [
+                4,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          },
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                1,
+                2,
+                0
+              ],
+              "max": [
+                3,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          }
+        ],
+        "touchedChunks": [
+          "0,0,0"
+        ],
+        "touchedEntities": [],
+        "dependencies": {
+          "worldRevision": 7
+        }
+      }
+    },
+    "rejected": {
+      "ok": false,
+      "code": "INVALID_INPUT",
+      "path": "modules[0].description.materialId",
+      "message": "Expected a material from the active catalog"
+    },
+    "recipeRead": null,
+    "conflict": "EPISODE_PART_EXISTS",
+    "rolledBack": null,
+    "chunkPublication": {
+      "revisionBefore": 7,
+      "oldChunkCountAfter": 0,
+      "revisionAfter": 8,
+      "diffCount": 1,
+      "filledCells": 16,
+      "materials": [
+        "copper"
+      ],
+      "duplicate": "PUBLISH_REJECTED"
+    },
+    "simulation": {
+      "initialRevision": 0,
+      "requests": [
+        {
+          "ruleId": "pulse-a",
+          "simTick": 1
+        },
+        {
+          "ruleId": "pulse-b",
+          "simTick": 1
+        }
+      ],
+      "worldEdited": false,
+      "found": true,
+      "sample": {
+        "simTick": 1,
+        "worldRevision": 7,
+        "depthUnits": 2,
+        "depthMeters": 0.25,
+        "wet": true
+      },
+      "beforeMissing": {
+        "simTick": 1,
+        "worldRevision": 7,
+        "depthUnits": 2,
+        "depthMeters": 0.25,
+        "wet": true
+      },
+      "missing": false,
+      "accounting": {
+        "simTick": 1,
+        "totalUnits": 8,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 2,
+        "edgesProcessed": 1,
+        "pendingEdges": 1,
+        "worldRevision": 7
+      }
+    },
+    "chunkArtifacts": {
+      "currentRevision": 7,
+      "cancelled": true,
+      "artifacts": [
+        {
+          "key": "1,0,0",
+          "worldRevision": 8,
+          "hasMesh": false,
+          "materials": [],
+          "boxes": 0
+        },
+        {
+          "key": "0,0,0",
+          "worldRevision": 8,
+          "hasMesh": true,
+          "materials": [
+            "copper"
+          ],
+          "boxes": 3
+        }
+      ]
+    },
+    "catalog": {
+      "listed": [
+        {
+          "id": "gravel-court",
+          "revision": 1
+        }
+      ],
+      "prepared": {
+        "worldRevision": 13,
+        "patch": {
+          "ops": [
+            {
+              "type": "fillBox",
+              "aabb": {
+                "min": [
+                  -24,
+                  -2,
+                  -16
+                ],
+                "max": [
+                  24,
+                  0,
+                  20
+                ]
+              },
+              "materialId": "stone"
+            },
+            {
+              "type": "fillBox",
+              "aabb": {
+                "min": [
+                  5,
+                  0,
+                  -12
+                ],
+                "max": [
+                  20,
+                  1,
+                  -4
+                ]
+              },
+              "materialId": "stone"
+            },
+            {
+              "type": "fillBox",
+              "aabb": {
+                "min": [
+                  10,
+                  1,
+                  -12
+                ],
+                "max": [
+                  20,
+                  2,
+                  -7
+                ]
+              },
+              "materialId": "stone"
+            },
+            {
+              "type": "fillBox",
+              "aabb": {
+                "min": [
+                  -22,
+                  0,
+                  -16
+                ],
+                "max": [
+                  0,
+                  4,
+                  -14
+                ]
+              },
+              "materialId": "stone"
+            },
+            {
+              "type": "fillBox",
+              "aabb": {
+                "min": [
+                  -22,
+                  0,
+                  -14
+                ],
+                "max": [
+                  -20,
+                  4,
+                  4
+                ]
+              },
+              "materialId": "stone"
+            }
+          ],
+          "touchedChunks": [
+            "-1,-1,-1",
+            "-1,-1,0",
+            "-1,0,-1",
+            "-1,0,0",
+            "0,-1,-1",
+            "0,-1,0",
+            "0,0,-1"
+          ],
+          "touchedEntities": [],
+          "dependencies": {
+            "worldRevision": 13
+          }
+        }
+      },
+      "absentVersion": {
+        "ok": false,
+        "code": "NOT_FOUND",
+        "path": "catalog",
+        "message": "catalog: Scene 'gravel-court@2' is unavailable"
+      },
+      "dependencyError": {
+        "ok": false,
+        "code": "MISSING_DEPENDENCY",
+        "path": "requires",
+        "message": "requires: Scene 'gravel-court' requires 'chunk-patch@1'"
+      }
+    },
+    "worldPart": "world-proof",
+    "motionPart": "motion-proof",
+    "simTick": 1
+  },
+  "errors": []
+}

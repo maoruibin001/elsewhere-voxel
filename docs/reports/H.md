@@ -334,3 +334,7 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 两份源文件已无损压缩，可回取原始字节。该次证明覆盖当前草原、小屋和玩家原生运动，来自与先前完整 WebDataset 不同的一次实际游玩。[世界日志原件](../../acceptance/infrastructure/47fde26/player-world/world-episode.json.gz) · [玩家轨迹原件](../../acceptance/infrastructure/47fde26/player-world/player-state.ewps.gz)
 
 I 的 `d02e100` 在相同 `47fde26` 固定候选试导 30 帧，实际 Chrome 耗时 12.375 秒。H 从首片解包，核对完整 EWPS 和原生双重放报告原件，字节均与下载和 H 签收报告相同。清单绑定候选、SDK、完整世界日志摘要及 36,001 行玩家运动证明。全物理和在线十分钟像素保持待验。[含真实运动证据的分片清单](../../acceptance/infrastructure/47fde26/wds-with-player-30/manifest.json) · [独立原件复核](../../acceptance/infrastructure/47fde26/wds-with-player-30/readback.json)
+
+### 关卡公共名册与版本准备
+
+`e5dc021` 的游戏清单装配 W `level@1`。真实 Chrome 读出原创碎石庭院 `gravel-court@1`，按宿主版本 13 准备五个压缩盒。缺少版本返回 `NOT_FOUND`，缺运行依赖返回 `MISSING_DEPENDENCY`，整个过程只读。160 个真实 Chrome 最大容量样本经公共注册服务准备 p50 0.8 ms、p95 1.1 ms。233 Node、1 Vitest、边界、固定 SDK、有头 WebGPU、17 个性能场景、玩家交互和 30 帧双通道通过。普通关卡切换和原版 WB 验收仍待完成。[游戏服务读回](../../acceptance/infrastructure/e5dc021/module-services/readback.json) · [正式性能原样](../../acceptance/infrastructure/e5dc021/perf-report.json)
