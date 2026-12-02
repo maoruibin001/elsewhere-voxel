@@ -3,6 +3,7 @@ import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../world.ts';
 import type { ChunkPatchSnapshot } from './chunk-patch.ts';
 import type { LggCompiler } from './content.ts';
+import type { LevelCatalogEntry } from './levels.ts';
 import type { ModelStructureResult } from './planner.ts';
 import type { BrowserWorldState, CheckpointPlan, WorldStoreFailure } from './world.ts';
 
@@ -59,6 +60,9 @@ export type PreparedStructureLayer =
   | WorldStoreFailure;
 
 export interface StoredStructureService {
+  /** Prepares terrain and spawn for a fresh empty revision-zero snapshot. The legacy default slot may omit this base. */
+  prepareLevelInitialState(initial: BrowserWorldState, level: LevelCatalogEntry, patch: WorldPatch | null):
+    { readonly ok: true; readonly state: BrowserWorldState } | WorldStoreFailure;
   /**
    * Prepares a version-locked durable placement from compiled solid world-cell boxes.
    * The caller submits the returned state through the existing authoritative store.
@@ -67,7 +71,7 @@ export interface StoredStructureService {
   /** Null delegates undo to the legacy house planner. Undo of a checkpoint restore has priority. */
   planUndo(state: BrowserWorldState): CheckpointPlan | null;
   /**
-   * Rebuilds this snapshot's entire structure layer against an empty chunk publisher
+   * Rebuilds this snapshot's level terrain followed by player structures against an empty chunk publisher
    * at baseRevision. The host stages renderer/collider changes and removals separately.
    * Returns null for an empty layer.
    */

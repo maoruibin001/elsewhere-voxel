@@ -3,8 +3,8 @@ import type {
   ChunkPatchCancellation, ChunkPatchFailure, ChunkPatchInitialState, ChunkPatchInspection, ChunkPatchPreparation,
   ChunkPatchPublication, ChunkPatchPublisher, ChunkPatchSnapshot, PreparedChunkPatch,
 } from '../../contracts/services/chunk-patch.ts';
-import type { ChunkKey, ChunkRecord } from '../../contracts/world.ts';
-import { fillChunk } from './chunk-fill.ts';
+import type { ChunkKey, ChunkRecord, MaterialId } from '../../contracts/world.ts';
+import { fillChunk, fillInitialChunk } from './chunk-fill.ts';
 import { chunkVolume, parseChunkAddress, type ChunkAddress } from './chunk-grid.ts';
 import { chunkKeys, lookupChunk, updateChunks, type ChunkChange, type ChunkIndex } from './chunk-index.ts';
 import { ChunkPatchRejected, isMaterialId, isRevision, planChunkFills } from './chunk-preflight.ts';
@@ -84,6 +84,23 @@ function publishedState(worldRevision: number, index: ChunkIndex): PublishedStat
       },
     }),
   };
+}
+
+/** Creates an isolated initial snapshot from the same bounded raster path as a world edit. */
+export function prepareInitialChunkSnapshot(patch: WorldPatch, allowedMaterials: ReadonlySet<MaterialId>):
+  { readonly ok: true; readonly snapshot: ChunkPatchSnapshot } | ChunkPatchFailure {
+  try {
+    const plans = planChunkFills(patch, 0, allowedMaterials);
+    const changes: ChunkChange[] = [];
+    for (const { address, fills } of plans) {
+      const edit = fillInitialChunk(address, fills);
+      if (edit) changes.push(edit);
+    }
+    return { ok: true, snapshot: publishedState(0, updateChunks(new Map(), changes)).snapshot };
+  } catch (error) {
+    if (!(error instanceof ChunkPatchRejected)) throw error;
+    return failure(error.code, error.message);
+  }
 }
 
 export function createChunkPatchPublisher(initial: ChunkPatchInitialState): ChunkPatchPublisher {

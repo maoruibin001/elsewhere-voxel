@@ -123,3 +123,9 @@ export function fillChunk(address: ChunkChange['address'], previous: ChunkRecord
     : Object.freeze({ ...base, revision, encoding: 'cells', palette, cells: boxed });
   return { address, next, diff };
 }
+
+export function fillInitialChunk(address: ChunkChange['address'], fills: readonly ChunkLocalFill[]): ChunkChange | undefined {
+  const { cells, palette } = writeFills(undefined, fills);
+  if (!cells.some(index => index !== 0)) return undefined;
+  return { address, next: Object.freeze({ key: address.key, revision: 0, palette: Object.freeze(palette), cells }) };
+}

@@ -28,6 +28,11 @@ export interface PlayerCameraService {
   mode(): PlayerCameraSnapshot['mode'];
   /** Reads into caller-owned storage without a fixed step. Returns false in player view. */
   readOverview(out: PlayerOverviewPose): boolean;
+  /**
+   * Required for hosts that switch scenes. Call at a successful fixed `admit` boundary.
+   * Restores follow mode and default overview zoom, clears live controls and preserves pause, tick and input history.
+   */
+  resetForScene?(): void;
 }
 
 export const PlayerCameraService = defineService<PlayerCameraService>('player-camera@1');

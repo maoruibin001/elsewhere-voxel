@@ -1,6 +1,6 @@
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
-import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
+import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
 
 export interface WorldService {
   read(): WorldRead;
@@ -31,11 +31,24 @@ export interface BrowserWorldState {
   readonly houses: readonly StoredHouse[];
   readonly lastHouseId: string | null;
   readonly undo: readonly unknown[];
+  /** Immutable revision-zero terrain and exact content identity of a level slot. Absent from legacy saves. */
+  readonly levelBase?: StoredLevelBase;
   /** Absent in legacy states and when the structure layer is empty. */
   readonly structureState?: StoredStructureState;
 }
 
-export type StoredStructureFill = Extract<WorldOp, { type: 'fillBox' }> & { readonly materialId: string };
+export type StoredCellFill = Extract<WorldOp, { type: 'fillBox' }>;
+export type StoredStructureFill = StoredCellFill & { readonly materialId: string };
+
+export interface StoredLevelBase {
+  readonly schemaVersion: 1;
+  readonly id: string;
+  /** Content revision of this exact level, independent of the world revision. */
+  readonly revision: number;
+  readonly spawn: Pose;
+  /** Authored order. A null material carves air before any player structure is applied. */
+  readonly ops: readonly StoredCellFill[];
+}
 
 export interface StoredStructure {
   /** Stable identity derived from the creation world revision. */
@@ -131,6 +144,7 @@ export interface BrowserWorldStore {
 
 export interface OpenWorldOptions {
   readonly slot?: string;
+  /** If this includes levelBase, an existing world must have the same immutable base. */
   readonly initialState: BrowserWorldState;
   readonly validateState: (state: unknown) => { readonly ok: true } | WorldStoreFailure;
   readonly seed?: number;

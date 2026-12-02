@@ -137,3 +137,28 @@ export interface ConstructionPreviewRenderService {
 
 export const ConstructionPreviewRenderService =
   defineService<ConstructionPreviewRenderService>('construction-preview-render@1');
+
+export interface ConstructionCaptureBinding {
+  readonly visualEntity: number;
+  readonly moduleId: string;
+  /** Index in the original same-compile module box sequence. */
+  readonly boxIndex: number;
+}
+
+export interface ConstructionCaptureGeometryLease extends ConstructionPreviewLease {
+  /** Current visible boxes in module declaration order, then in original box order. */
+  bindings(): readonly ConstructionCaptureBinding[];
+}
+
+export interface ConstructionCaptureGeometryRenderer {
+  /** Opens a render-only, native geometry lease. Each module supplies its boxes once. */
+  open(...args: Parameters<ConstructionPreviewRenderer['open']>): ConstructionCaptureGeometryLease;
+  dispose(): void;
+}
+
+export interface ConstructionCaptureGeometryService {
+  create(host: ConstructionPreviewHost): ConstructionCaptureGeometryRenderer;
+}
+
+export const ConstructionCaptureGeometryService =
+  defineService<ConstructionCaptureGeometryService>('construction-capture-geometry@1');

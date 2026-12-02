@@ -1,7 +1,7 @@
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
-import { isStoredStructureSnapshot, validStoredStructureTransition } from '../../kernel/index.ts';
+import { isStoredStructureSnapshot, sameStoredLevelBase, validStoredStructureTransition } from '../../kernel/index.ts';
 import {
   CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
 } from './database.ts';
@@ -24,6 +24,9 @@ function restorePlan(
   state: BrowserWorldState, snapshot: BrowserWorldState, type: string,
   player: PlayerPosition, name?: string,
 ): CheckpointPlan {
+  if (!sameStoredLevelBase(state, snapshot)) {
+    return fail('CORRUPT_CHECKPOINT', '检查点的关卡底图与当前存档不同。原档已保留。');
+  }
   if (state.revision === Number.MAX_SAFE_INTEGER) {
     return fail('REVISION_EXHAUSTED', '该世界无法再生成新的编辑版本。');
   }
@@ -67,6 +70,13 @@ async function claimWorld(
     const oldHead = rawHead === undefined ? null : checkHead(rawHead, slot);
     if (oldHead && (oldHead.writerEpoch !== prior.writerEpoch || oldHead.worldRevision !== prior.state.revision)) {
       throw storageError('CORRUPT_SAVE', '存档头与世界版本不一致。原档已保留。');
+    }
+    if (state.levelBase !== undefined && !sameStoredLevelBase(state, prior.state)) {
+      throw storageError('LEVEL_BASE_MISMATCH', '目标存档的关卡底图与请求的关卡不同。原档已保留。');
+    }
+    if (!exists && state.levelBase !== undefined &&
+        (state.revision !== 0 || state.houses.length || state.undo.length || state.structureState)) {
+      throw storageError('INVALID_STATE', '新关卡存档需要空的版本 0 世界。');
     }
     if (prior.writerEpoch === Number.MAX_SAFE_INTEGER) {
       throw storageError('REVISION_EXHAUSTED', '该存档无法再获得新的写入会话。');
@@ -119,7 +129,8 @@ function createWorldStore(
         return { ok: true as const, duplicate: true, state: world.state, receipt: existing.receipt };
       }
       if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
-      if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) || nextState.revision !== world.state.revision + 1) {
+      if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) ||
+          nextState.revision !== world.state.revision + 1 || !sameStoredLevelBase(world.state, nextState)) {
         return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
       }
 
@@ -177,8 +188,8 @@ function createWorldStore(
             throw storageError('CORRUPT_CHECKPOINT', '检查点索引已损坏。原档已保留。');
           }
           const checkpoint = await readCheckpoint(transaction, slot, key[1], validate);
-          if (checkpoint.state.revision > head.worldRevision) {
-            throw storageError('CORRUPT_CHECKPOINT', '检查点版本高于存档头。原档已保留。');
+          if (checkpoint.state.revision > head.worldRevision || !sameStoredLevelBase(world.state, checkpoint.state)) {
+            throw storageError('CORRUPT_CHECKPOINT', '检查点版本或关卡底图与存档头不一致。原档已保留。');
           }
           checkpoints.push(checkpoint);
         }

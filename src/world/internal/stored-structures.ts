@@ -1,8 +1,9 @@
 import type { WorldPatch } from '../../contracts/command.ts';
 import type { StoredStructureService } from '../../contracts/services/stored-structures.ts';
 import type { BrowserWorldState, CheckpointPlan, StoredStructure, WorldStoreFailure } from '../../contracts/services/world.ts';
+import type { ChunkKey } from '../../contracts/world.ts';
 import {
-  inspectStoredStructureLayer, isStructureRevision, measureStructureBoxes, StructureDataError,
+  inspectStoredLevelBase, inspectStoredStructureLayer, isStructureRevision, measureStructureBoxes, StructureDataError,
 } from '../../kernel/index.ts';
 import { compileModelStructure } from './model-structure-placement.ts';
 import { prepareStructureLayer } from './prepare-structure-layer.ts';
@@ -28,23 +29,53 @@ function validateBase(state: BrowserWorldState) {
   return inspectStoredStructureLayer(state);
 }
 
+function hasPatchScope(patch: WorldPatch): boolean {
+  return !!patch?.dependencies && isStructureRevision(patch.dependencies.worldRevision) &&
+    Reflect.ownKeys(patch.dependencies).length === 1 && Object.hasOwn(patch.dependencies, 'worldRevision') &&
+    Array.isArray(patch.touchedChunks) && Array.isArray(patch.touchedEntities) && patch.touchedEntities.length === 0;
+}
+
+function matchesRoster(patch: WorldPatch, expected: readonly ChunkKey[]): boolean {
+  if (patch.touchedChunks.length !== expected.length) return false;
+  const roster = new Set(patch.touchedChunks);
+  return roster.size === expected.length && expected.every(key => roster.has(key));
+}
+
 export const storedStructures: StoredStructureService = {
+  prepareLevelInitialState(initial, level, patch) {
+    try {
+      validateBase(initial);
+      if (initial.revision !== 0 || initial.houses.length || initial.undo.length || initial.lastHouseId !== null ||
+          Object.hasOwn(initial, 'levelBase') || Object.hasOwn(initial, 'structureState') || level?.schemaVersion !== 1) {
+        return failure('INVALID_INPUT', '关卡底图需要空的版本 0 世界和有效关卡。');
+      }
+      if (patch !== null && (!hasPatchScope(patch) || patch.dependencies.worldRevision !== 0 || !patch.ops?.length)) {
+        return failure('INVALID_INPUT', '关卡底图需要版本 0 的纯区块 patch，空地形请提供 null。');
+      }
+      const { base, touchedChunks } = inspectStoredLevelBase({
+        schemaVersion: 1, id: level.id, revision: level.revision, spawn: level.spawn, ops: patch?.ops ?? [],
+      });
+      if (patch && !matchesRoster(patch, touchedChunks)) {
+        return failure('INVALID_INPUT', '关卡底图 patch 的区块范围与格点盒不一致。');
+      }
+      return { ok: true, state: {
+        schemaVersion: 1, revision: 0, houses: [], lastHouseId: null, undo: [], levelBase: structuredClone(base),
+      } };
+    } catch (error) { return failed(error); }
+  },
+
   planAdd(state, patch) {
     try {
       validateBase(state);
       if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
-      if (!patch?.dependencies || !isStructureRevision(patch.dependencies.worldRevision) ||
-          Reflect.ownKeys(patch.dependencies).length !== 1 || !Object.hasOwn(patch.dependencies, 'worldRevision') ||
-          !Array.isArray(patch.touchedChunks) || !Array.isArray(patch.touchedEntities) || patch.touchedEntities.length !== 0) {
+      if (!hasPatchScope(patch)) {
         return failure('INVALID_INPUT', '结构 patch 需要世界版本和区块范围。');
       }
       if (patch.dependencies.worldRevision !== state.revision) {
         return failure('CONFLICT', '世界已有新修改，请重新确认结构。');
       }
       const { ops, touchedChunks } = measureStructureBoxes(patch.ops);
-      if (patch.touchedChunks.length !== touchedChunks.length ||
-          new Set(patch.touchedChunks).size !== touchedChunks.length ||
-          !touchedChunks.every(key => patch.touchedChunks.includes(key))) {
+      if (!matchesRoster(patch, touchedChunks)) {
         return failure('INVALID_INPUT', '结构 patch 的区块范围与格点盒不一致。');
       }
 

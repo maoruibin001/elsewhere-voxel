@@ -336,6 +336,50 @@ export const scenario: PerfScenario = {
           await mixed.close();
         }
 
+        const level = {
+          schemaVersion: 1 as const, id: 'store-lab', revision: 1, title: 'Store Lab',
+          spawn: { origin: [0, 2, 0] as const, yawQuarter: 1 as const }, requires: [], rules: [], panels: [],
+        };
+        const terrain = structures.prepareLevelInitialState(initialState, level, structurePatch(initialState, 'a'));
+        assert(terrain.ok && terrain.state.levelBase, 'could not prepare level storage fixture');
+        const terrainOptions = { ...options, slot: 'level:store-lab@1:a', initialState: terrain.state };
+        let branch = await store.openWorld(terrainOptions);
+        let spare: BrowserWorldStore | undefined;
+        try {
+          const baseline = await branch.readAuthoritativeReplayBase();
+          assert(baseline.head.worldRevision === 0 && baseline.head.logTail === 0 && baseline.state.undo.length === 0,
+            'level terrain created an ordinary edit');
+          assert((await branch.saveCheckpoint('initial terrain')).ok, 'could not save the level baseline');
+          spare = await store.openWorld({ ...terrainOptions, slot: 'level:store-lab@1:b' });
+          const overlap = structures.planAdd(branch.state, structurePatch(branch.state, 'b'));
+          assert((await edit(branch, overlap, 'level-overlay')).ok, 'overlapping player edit failed');
+          assert(spare.state.revision === 0 && (await spare.listCheckpoints()).length === 0, 'level slots shared an edit');
+          const restore = await edit(branch, await branch.planCheckpointRestore('initial terrain'), 'level-restore');
+          assert(restore.ok && !restore.state.structureState && restore.state.levelBase?.id === level.id,
+            'checkpoint restore lost revision-zero terrain');
+          await branch.close();
+          const foreign = structures.prepareLevelInitialState(initialState, { ...level, id: 'foreign-lab' }, null);
+          assert(foreign.ok && foreign.state.levelBase, 'foreign terrain fixture is invalid');
+          await expectError(store.openWorld({ ...terrainOptions, initialState: foreign.state }), 'LEVEL_BASE_MISMATCH');
+          branch = await store.openWorld(terrainOptions);
+          const recovered = await branch.readAuthoritativeReplayBase();
+          assert(recovered.head.worldRevision === 2 && recovered.head.writerEpoch === baseline.head.writerEpoch + 1 &&
+            JSON.stringify(recovered.state.levelBase) === JSON.stringify(terrain.state.levelBase) &&
+            JSON.stringify(recovered.checkpoints[0]?.state.levelBase) === JSON.stringify(terrain.state.levelBase),
+          'reopen did not retain the same level base and checkpoint after the mismatched open');
+          const undo = await branch.planUndoCheckpointRestore();
+          assert(undo, 'reopened level restore is missing its undo');
+          const undone = await edit(branch, undo, 'level-undo-restore');
+          assert(undone.ok && undone.state.structureState?.structures.length === 1 && undone.state.levelBase?.id === level.id,
+            'reopened restore undo did not retain both terrain and player edit');
+          const tampered = { ...undone.state, revision: 4, levelBase: foreign.state.levelBase };
+          expectFailure(await branch.commit({ requestId: 'change-terrain', fingerprint: 'change-terrain',
+            expectedRevision: 3, nextState: tampered }), 'INVALID_STATE');
+          checks.push('revision-zero level terrain, independent save slots, checkpoint restore, reopen and immutable base');
+        } finally {
+          await Promise.all([branch.close(), spare?.close()]);
+        }
+
         await store.saveEpisode(slot, 'C-fixture', new Blob(['episode fixture']));
         assert(await (await store.loadEpisode(slot, 'C-fixture'))?.text() === 'episode fixture' &&
           await store.loadEpisode(slot, 'missing') === null, 'episode readback did not match');

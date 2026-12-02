@@ -49,7 +49,7 @@ export function validateState(value: unknown, validate: OpenWorldOptions['valida
   const validity = validate(value);
   if (!validity.ok) throw storageError(validity.reason, validity.message);
   if (!isStoredStructureSnapshot(value)) {
-    throw storageError('CORRUPT_SAVE', '存档里的结构数据或撤销顺序损坏。原档已保留。');
+    throw storageError('CORRUPT_SAVE', '存档里的结构数据、关卡底图或撤销顺序损坏。原档已保留。');
   }
   return value as BrowserWorldState;
 }
