@@ -14,8 +14,10 @@ const [stageArg, outArg, chunkArg] = process.argv.slice(2);
 const catalogProbe = chunkArg === '--with-level-registry';
 const surfaceProbe = chunkArg === '--with-chunk-artifacts' || catalogProbe;
 const simulationProbe = chunkArg === '--with-world-services' || surfaceProbe;
-assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher' || simulationProbe),
-  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services | --with-chunk-artifacts | --with-level-registry]');
+const presentationProbe = chunkArg === '--with-presenter';
+const chunkProbe = chunkArg === '--with-chunk-publisher' || simulationProbe;
+assert.ok(stageArg && outArg && (!chunkArg || chunkProbe || presentationProbe),
+  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher | --with-world-services | --with-chunk-artifacts | --with-level-registry | --with-presenter]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -34,7 +36,7 @@ try {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + Number(port) + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async ({ checkChunks, checkSimulation, checkSurfaces, checkLevels }) => {
+  const result = await page.evaluate(async ({ checkChunks, checkSimulation, checkSurfaces, checkLevels, checkPresenter }) => {
     const gameEntry = '/game.js';
     const worldTokens = '/src/contracts/services/world.js';
     const contentTokens = '/src/contracts/services/content.js';
@@ -58,6 +60,7 @@ try {
       let simulation;
       let chunkArtifacts;
       let catalog;
+      let presentation;
       if (checkChunks) {
         if (!compiled.ok) throw new Error('The real D1 Worker did not produce a patch');
         const worldEntry = '/src/world/index.js';
@@ -162,6 +165,28 @@ try {
         };
       }
 
+      if (checkPresenter) {
+        const token = '/src/contracts/services/presenter.js';
+        const { PresenterService } = await import(token) as typeof import('./src/contracts/services/presenter.ts');
+        const presenter: import('./src/contracts/services/presenter.ts').PresenterService = runtime.read(PresenterService);
+        const planBounds = { min: [0, 0, 0], max: [4, 5, 2] } as const;
+        const handle = presenter.open({ planId: 'construction-probe', bounds: planBounds, modules: [
+          { moduleId: 'base', bounds: { min: [0, 0, 0], max: [4, 3, 2] }, dependsOn: [] },
+          { moduleId: 'top', bounds: { min: [0, 3, 0], max: [4, 5, 2] }, dependsOn: ['base'] },
+        ] }, { firstTick: 1, previewTicks: 1, moduleTicks: 2, mode: 'staged' });
+        handle.markReady('base');
+        handle.markReady('top');
+        const ticks = [];
+        for (let tick = 1; tick <= 4; tick++) {
+          runtime.stepTo(tick);
+          ticks.push({ tick: handle.tick, phase: handle.phase, progress: handle.modules.map(module => module.progress) });
+        }
+        const cancelQueued = handle.requestCancel();
+        runtime.stepTo(5);
+        presentation = { ticks, cancelQueued, finalPhase: handle.phase, admissionStarted: handle.admissionStarted,
+          closed: presenter.close(handle) };
+      }
+
       const slot = 'module-service-probe';
       await store.saveEpisodeParts(slot, [
         { id: 'journey', blob: new Blob(['world-proof']) },
@@ -179,12 +204,13 @@ try {
       const [storedWorld, storedMotion, rolledBack] = await Promise.all([
         store.loadEpisode(slot, 'journey'), store.loadEpisode(slot, 'journey.ewps'), store.loadEpisode(slot, 'partial'),
       ]);
-      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation, chunkArtifacts, catalog,
+      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication, simulation, chunkArtifacts, catalog, presentation,
         worldPart: await storedWorld?.text(), motionPart: await storedMotion?.text(), simTick: runtime.simTick };
     } finally {
       runtime.dispose();
     }
-  }, { checkChunks: Boolean(chunkArg), checkSimulation: simulationProbe, checkSurfaces: surfaceProbe, checkLevels: catalogProbe });
+  }, { checkChunks: chunkProbe, checkSimulation: simulationProbe, checkSurfaces: surfaceProbe, checkLevels: catalogProbe,
+    checkPresenter: presentationProbe });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, chrome: browser.version(),
     scope: 'real Chrome Worker and IndexedDB against staged module services, GPU disabled', result, errors }, null, 2) + '\n');
   assert.deepEqual(errors, []);
@@ -197,8 +223,8 @@ try {
   assert.equal(result.rolledBack, null);
   assert.equal(result.worldPart, 'world-proof');
   assert.equal(result.motionPart, 'motion-proof');
-  assert.equal(result.simTick, simulationProbe ? 1 : 0);
-  if (chunkArg) {
+  assert.equal(result.simTick, presentationProbe ? 5 : Number(simulationProbe));
+  if (chunkProbe) {
     assert.deepEqual(result.chunkPublication, { revisionBefore: 7, oldChunkCountAfter: 0,
       revisionAfter: 8, diffCount: 1, filledCells: 16, materials: ['copper'], duplicate: 'PUBLISH_REJECTED' });
   }
@@ -234,6 +260,17 @@ try {
     assert.equal(prepared.patch.ops.length, 5);
     assert.equal(result.catalog.absentVersion.ok ? null : result.catalog.absentVersion.code, 'NOT_FOUND');
     assert.equal(result.catalog.dependencyError.ok ? null : result.catalog.dependencyError.code, 'MISSING_DEPENDENCY');
+  }
+  if (presentationProbe) {
+    assert.deepEqual(result.presentation, {
+      ticks: [
+        { tick: 1, phase: 'preview', progress: [0, 0] },
+        { tick: 2, phase: 'building', progress: [0, 0] },
+        { tick: 3, phase: 'building', progress: [0.5, 0] },
+        { tick: 4, phase: 'building', progress: [1, 0] },
+      ],
+      cancelQueued: true, finalPhase: 'cancelled', admissionStarted: false, closed: true,
+    });
   }
 } finally {
   await browser?.close();

@@ -10,6 +10,7 @@ import { module as renderModule } from './src/render/index.ts';
 import { module as rulesModule } from './src/rules/index.ts';
 import { module as fieldModule } from './src/sim/index.ts';
 import { module as webLevelsModule } from './src/levels/web/index.ts';
+import { module as presentationModule } from './src/presentation/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { bootstrap } from './src/kernel/index.ts';
@@ -42,7 +43,8 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
   const structureAdmissionClock = createPrairieAdmissionClock();
   const runtime = await bootstrap([
     plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule,
-    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, sceneCapture, structureAdmissionClock.module,
+    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, presentationModule,
+    sceneCapture, structureAdmissionClock.module,
   ], { seed: gameSeed });
   return Object.assign(runtime, { structureAdmissionClock });
 }
