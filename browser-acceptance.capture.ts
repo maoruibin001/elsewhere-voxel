@@ -10,7 +10,11 @@ import type { CameraMetadata } from './src/contracts/capture.ts';
 import type { EncodedCaptureChannel } from './src/contracts/services/capture.ts';
 
 type Pair = { rgb: EncodedCaptureChannel; camera: EncodedCaptureChannel };
-type TestWindow = { elsewhereObservation?: { revision: number }; elsewhereReadCapture(): readonly Pair[] | undefined };
+type TestWindow = {
+  elsewhereObservation?: { revision: number };
+  elsewhereReadCapture(): readonly Pair[] | undefined;
+  elsewhereCaptureTiming(): readonly { event: string }[];
+};
 type CameraRow = CameraMetadata & { renderer: { frameId: number; deviceGeneration: number; graphGeneration: number } };
 
 const [stageArg, outArg] = process.argv.slice(2);
@@ -50,7 +54,12 @@ try {
   }
   const feedback = await page.locator('#capture-status').textContent();
   await page.screenshot({ path: join(out, 'result.png') });
-  await writeFile(join(out, 'status.json'), JSON.stringify({ candidate: candidate.gameSha, feedback, pageErrors }, null, 2) + '\n');
+  const traceComplete = await page.waitForFunction(() => {
+    const entries = (window as unknown as TestWindow).elsewhereCaptureTiming();
+    return entries.filter(entry => entry.event === 'request').length === entries.filter(entry => entry.event === 'settled').length;
+  }, undefined, { timeout: 1_500 }).then(() => true, () => false);
+  const timings = await page.evaluate(() => (window as unknown as TestWindow).elsewhereCaptureTiming());
+  await writeFile(join(out, 'status.json'), JSON.stringify({ candidate: candidate.gameSha, feedback, traceComplete, timings, pageErrors }, null, 2) + '\n');
   assert.match(feedback ?? '', /已采集 30 帧/, 'Normal root capture did not finish');
 
   const rows = await page.evaluate(() => {

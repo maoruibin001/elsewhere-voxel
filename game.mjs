@@ -45,6 +45,7 @@ let captureCandidate;
 let activeCapture;
 let capturePreparation;
 let completedCapture;
+let captureTrace;
 let lastFrameTime;
 let running = true;
 
@@ -374,22 +375,34 @@ function stopCapture(reason) {
 captureStart.addEventListener('click', async () => {
   if (changing || !scene?.capture || capturePreparation || activeCapture) return;
   const preparation = { cancelled: false };
+  const trace = [];
+  captureTrace = trace;
   capturePreparation = preparation;
   completedCapture = undefined;
   captureStatus.textContent = '正在准备 WebGPU 读回与编码。';
   controls();
   canvas.focus();
+  const measured = {
+    channels: () => captureService.channels(),
+    capture(channel, frame) {
+      const { simTick, episodeId, frameId } = frame;
+      trace.push({ event: 'request', channel, simTick, episodeId, frameId, atMs: performance.now() });
+      return captureService.capture(channel, frame).finally(() => {
+        trace.push({ event: 'settled', channel, simTick, episodeId, frameId, atMs: performance.now() });
+      });
+    },
+  };
   try {
     const size = { width: canvas.width, height: canvas.height };
     const warmFrame = {
       candidateId: captureCandidate, episodeId: crypto.randomUUID(), frameId: 0,
       simTick: moduleRuntime.simTick, worldRevision: window.elsewhereObservation.revision, ...size,
     };
-    const warmed = await Promise.all([captureService.capture('rgb', warmFrame), captureService.capture('camera', warmFrame)]);
+    const warmed = await Promise.all([measured.capture('rgb', warmFrame), measured.capture('camera', warmFrame)]);
     if (preparation.cancelled || !running) return;
     if (warmed.some(channel => !channel)) throw new Error('无法准备 RGB 与相机读回。');
     const session = createCaptureSession({
-      capture: captureService, candidateId: captureCandidate, episodeId: crypto.randomUUID(),
+      capture: measured, candidateId: captureCandidate, episodeId: crypto.randomUUID(),
       ...size, startTick: moduleRuntime.simTick, frameCount: 30,
     });
     capturePreparation = undefined;
@@ -508,9 +521,13 @@ for (const event of ['pointerup', 'lostpointercapture']) canvas.addEventListener
 function animate(timestamp) {
   if (!running) return;
   if (playerInput) {
-    if (lastFrameTime !== undefined) moduleRuntime.advanceFrame(timestamp - lastFrameTime);
+    const frame = lastFrameTime === undefined ? undefined : moduleRuntime.advanceFrame(timestamp - lastFrameTime);
     lastFrameTime = timestamp;
-    activeCapture?.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
+    if (activeCapture) {
+      captureTrace.push({ event: 'raf', simTick: moduleRuntime.simTick, timestamp, atMs: performance.now(),
+        steps: frame?.steps ?? 0, droppedSteps: frame?.droppedSteps ?? 0 });
+      activeCapture.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
+    }
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();
       refresh();
@@ -555,7 +572,11 @@ try {
           window.elsewhereObservation.revision !== frame.worldRevision) {
         throw new Error('正式绘制与请求的模拟步或世界版本不一致。');
       }
-      return scene.capture.sample(frame);
+      const { simTick, episodeId, frameId } = frame;
+      const trace = captureTrace;
+      return scene.capture.sample(frame).finally(() => {
+        trace.push({ event: 'gpu-settled', simTick, episodeId, frameId, atMs: performance.now() });
+      });
     } });
     store = await moduleRuntime.read(StoreService).openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
@@ -567,6 +588,7 @@ try {
     canvas.height = 720;
     canvas.classList.add('capture-frame-size');
     window.elsewhereReadCapture = () => completedCapture;
+    window.elsewhereCaptureTiming = () => captureTrace;
     playerInput.bindMotion({
       move: pressed => scene?.move(pressed) ?? false,
       turn: (dx, dy) => scene?.turn(dx, dy),
