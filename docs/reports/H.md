@@ -1,6 +1,6 @@
 # H · 合流与独立签收
 
-2026-12-02。最终实测代码候选 `719fe62821e50e7b47de82656b9d23ca469456bc`。其后的 H 提交仅保存报告和验收原始记录。
+2026-12-02。首轮签收代码候选 `719fe62821e50e7b47de82656b9d23ca469456bc`。运行身份、后续诊断候选及各自门禁见下文。
 
 ## 合流
 
@@ -46,6 +46,18 @@ Chrome 158.0.8127.89，Apple M2 Pro，macOS 27.2。空场景为 1280×720，预�
 
 - H 另用 seed 762、60 Hz、180 条输入的离线夹具，从同一个初态独立重放两次。每次推进 36,000 tick，36,001 个哈希逐项相同。完整游戏世界、物理和渲染重放待验。[夹具读回](../../acceptance/infrastructure/replay-fixture.json)
 - I 的 5 项归档测试在合流候选通过。独立 `tar` 读回完整的 720p30 双帧合成样本，重复导出的归档字节一致，改动一个 RGB 像素时报告对应帧和通道。缺通道、漏帧、回读中断、哈希分叉均拒绝发布。清单含 D-29 `internal-evaluation-only` 标记。真实渲染全通道采样 0 帧，真实模型请求 0 次。10 分钟全通道 episode 和在线、离线逐帧像素对齐均待验。[I 报告](I.md)
+
+## 真实 WebGPU 颜色与相机诊断
+
+I 单脚本提交为 `b5773ac`。H 在合流历史候选 `eacd066` 上重新运行 `npm ci`、构建、15 项 Node 测试、1 项 Vitest、Chrome 空场景和本诊断，均退出 0。空场景 240 帧，119.78 FPS，p95 9.2 ms、p99 9.3 ms。[空场景读回](../../acceptance/infrastructure/eacd066/webgpu/readback.json)
+
+从普通根页用鼠标拖动触发实际绘制。Chrome 调试器在绘制点挂接只读相机与帧观察，WebGPU SDK 的 `final-display` 接口返回绑定实际回执的原始 BGRA。帧 3、4 均为 1104×654，sRGB、`bgra8unorm`，行跨度 4608。每帧原始数据 3,013,632 字节。H 重算 BGRA 和移除 alpha、行填充后的 RGB 摘要，二者都与记录相符。同一模拟 tick 与世界版本上，两帧相机矩阵和 RGB 摘要各自有变化，说明当前普通相机输入尚无足以从 tick 单独复现的记录。[候选](../../acceptance/infrastructure/eacd066/gpu-readback/candidate.json) · [相机与帧读回](../../acceptance/infrastructure/eacd066/gpu-readback/readback.json) · [帧 3](../../acceptance/infrastructure/eacd066/gpu-readback/frame-3.png) · [帧 4](../../acceptance/infrastructure/eacd066/gpu-readback/frame-4.png)
+
+两帧跨的是相机输入，诊断不据此评价几何重投影或离线重渲。深度、法线、三类 ID、运动矢量和 720p30 连续采集均待正式接线和验收。RGB 原始读回以无损 gzip 保存。[帧 3 字节](../../acceptance/infrastructure/eacd066/gpu-readback/frame-3.bgra.gz) · [帧 4 字节](../../acceptance/infrastructure/eacd066/gpu-readback/frame-4.bgra.gz)
+
+## v0.5 合流门禁
+
+`d349e41` 合入 v0.5 架构规范。I 的诊断合流只通过现有 npm 与 Chrome 门禁，发布时未具备新边界检查和 `npm run perf`，由 H 在 `28b9a5f` 撤回。测试证据及 `b5773ac` 诊断提交仍可追溯。当前模块化迁移必须以 v0.5 §11 作为合流门禁。[架构规范](../dispatch/ARCHITECTURE.md)
 
 ## M5 与 Owner 待办
 

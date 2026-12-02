@@ -1,0 +1,136 @@
+{
+  "scope": "SDK final-display diagnostics attached to normal root-page mouse drag draws",
+  "drawingSize": [
+    1104,
+    654
+  ],
+  "samples": [
+    {
+      "status": "ready",
+      "receipt": {
+        "frameId": 3,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "simTick": 1,
+      "worldRevision": 0,
+      "metadata": {
+        "frameId": 3,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "bgra8unorm",
+        "graphGeneration": 2,
+        "textureIdentity": 1,
+        "readbackIdentity": 2,
+        "width": 1104,
+        "height": 654,
+        "bytesPerRow": 4608,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      },
+      "colorSpace": "srgb",
+      "camera": {
+        "cameraToWorld": [
+          0.998200535774231,
+          -4.211120896435716e-10,
+          -0.059964004904031754,
+          0,
+          -0.01599428616464138,
+          0.963770866394043,
+          -0.26625147461891174,
+          0,
+          0.057791564613580704,
+          0.2667314410209656,
+          0.9620366096496582,
+          0,
+          0.3198830187320709,
+          2,
+          9.744152069091797,
+          1
+        ],
+        "fovRadians": 0.9973310232162476,
+        "aspect": 1.6880733966827393,
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "projection": 0,
+        "antialias": 0
+      },
+      "readbackMs": 12.799999952316284,
+      "intrinsics": {
+        "fx": 600.4726764647255,
+        "fy": 600.4726772427898,
+        "cx": 552,
+        "cy": 327
+      },
+      "sha256": "62d481a8a1fe63bad252d2c2d708f3a46efd2391398cd72f19611fed52edd11a",
+      "tightRgbSha256": "a2f0791e8e1953b80b692bc04a034d0493f249063a657964d11e27fbd35f3da2",
+      "byteLength": 3013632
+    },
+    {
+      "status": "ready",
+      "receipt": {
+        "frameId": 4,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "simTick": 1,
+      "worldRevision": 0,
+      "metadata": {
+        "frameId": 4,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "bgra8unorm",
+        "graphGeneration": 2,
+        "textureIdentity": 3,
+        "readbackIdentity": 4,
+        "width": 1104,
+        "height": 654,
+        "bytesPerRow": 4608,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      },
+      "colorSpace": "srgb",
+      "camera": {
+        "cameraToWorld": [
+          0.9967212677001953,
+          1.0086670387821073e-10,
+          0.08091145753860474,
+          0,
+          0.021581627428531647,
+          0.9637709259986877,
+          -0.26585689187049866,
+          0,
+          -0.07798010855913162,
+          0.2667314112186432,
+          0.9606109857559204,
+          0,
+          -0.1379622370004654,
+          2,
+          9.739344596862793,
+          1
+        ],
+        "fovRadians": 0.9973310232162476,
+        "aspect": 1.6880733966827393,
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "projection": 0,
+        "antialias": 0
+      },
+      "readbackMs": 7.299999952316284,
+      "intrinsics": {
+        "fx": 600.4726764647255,
+        "fy": 600.4726772427898,
+        "cx": 552,
+        "cy": 327
+      },
+      "sha256": "d685d9c978d0f1329457fb37c4e653c5daa92fad13a3469338a8fd2f0e3776f9",
+      "tightRgbSha256": "d2ea7364f5be236d69fc8dede44e8150c9b313a462a8d6fad9506b96a7a013fb",
+      "byteLength": 3013632
+    }
+  ],
+  "pageErrors": []
+}

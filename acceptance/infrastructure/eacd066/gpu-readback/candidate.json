@@ -1,0 +1,131 @@
+{
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+  "cliIdentity": "362c873ad3f287e29c18a2f58d4f14e656fbea6e7b95ea38262e61ce28cd59c8",
+  "wasmDigests": {
+    "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier.wasm": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/pkg/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/dist/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/wasm/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-wgpu-wasm/pkg/wgpu_wasm_bg.wasm": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8"
+  },
+  "sdkJsDigests": {
+    "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier-simd.mjs": "6831f5e4b55a1e682b3f395b1f1308e607ada69d4da62006681eb7260f3eeec9"
+  },
+  "gameSha": "eacd066c6c591d8597be498b7e6df90e570dc39f",
+  "trackedClean": true,
+  "nodeVersion": "v24.14.1",
+  "browserBackend": "unverified",
+  "shaderProducer": "buildEngineShaderTemplateManifest({ hdrpSsao: true })",
+  "shaderDigest": "ee178c7ad8bc95d44ef23bc6af054906c45781090f77ed532468c910b6329242",
+  "importMapDigest": "9399ebaba45228ad3723b5bbc5ca83481cc1c9d03290a3a6b018fe4d031a3195",
+  "packDigests": {
+    "/doorway.meshbin": "61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774"
+  },
+  "jsDigests": {
+    "/chunks/chunk-EMEJN4YQ.js": "166e3ba2890d3c725b049faa3c78556d4b892373a3961720e898a25a8a38d4a6",
+    "/chunks/chunk-L3HCQ23M.js": "56f09d1eed8aa0cfa9b54cd225e2ef565829eb32a3f5f87422fac3cca1535138",
+    "/chunks/chunk-V23S7MOQ.js": "70e5bf5cb8e3e18d03c41bb35794b86b60c386e892043e28273eea41bb5fc0f1",
+    "/chunks/chunk-VVWLOBMZ.js": "1050fa19444aee820b064332348d73f26be580715538059fd22ba67ba51e98b8",
+    "/chunks/chunk-ZXPK7EKB.js": "a83179afc6af5bf4ca148e0f6444d41ca42d9209a3ed75619c90a52e5ac22432",
+    "/cordis.mjs": "2941c256d3c69e3f443973981b280ee15339b86224468579017df04ed02fc0f0",
+    "/game.mjs": "394bd4ad88d7899bba182f79301adcdb085ada334c1cf332c0d893fcd31d2fe9",
+    "/pako.mjs": "767bd9fb5edc7b964b6e0b0c01dced9e55fb19a194bad89638f7be9daaa327a9",
+    "/ready-render-frame.mjs": "ae85ef670720bbeb2d0cb4b8f36409f3ea63b67d197f4602f1f71c74218fdc8a",
+    "/runtime/bootstrap.js": "159e62d6b94265eb845096c0fb13e5c806deb5f31e1773ef5617c6c1c910622f",
+    "/runtime/doorway.pack.js": "41fef6429bc3c6797195a08643f2e756624a30e4402e44fd8d191c4d41d67140",
+    "/runtime/empty.js": "d5c469efcc6635d58662a4d14c8da6de4788607a3e2ef8ad2b642b619438ab9a",
+    "/runtime/ready-render-frame.js": "ae85ef670720bbeb2d0cb4b8f36409f3ea63b67d197f4602f1f71c74218fdc8a",
+    "/scene.mjs": "e6b3674895532a51bbf45c3d273af9b1ad65727b1712219315a23e55dcb4bd56",
+    "/serve.mjs": "a333b5b5b587405f334a8cef80dd3121d0a383aec47843047294483bbe68fba6",
+    "/src/capture/index.js": "87f4dfe5e3fee516cb3b6a7fef15929f00230ad6c9cfd7977e20a5f0077de953",
+    "/src/contracts/app.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/src/contracts/capture.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/src/contracts/command.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/src/contracts/index.js": "4f776117941141b5a39628d7074b90fd40bda82e7b20f8cbed4121224c8471f0",
+    "/src/contracts/world.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "/src/engine/fixed-loop.js": "77d2afb7a7873f8d609ce3fe15ad67e3e1ab69e8618780d69f1a771ddaf1ab92",
+    "/src/engine/index.js": "a1157b1b0eaa171c79c32eb9f7d5de7021b003074ac14d844f2d7920198665af",
+    "/src/engine/replay.js": "6ed6d7becc1e755fcb62b2ed28cc813ad6f6f737e04716352cf8b91bcdcfed44",
+    "/src/engine/seeded-random.js": "e66ac156441165e86f0aac020b044e328d5bde581149aac4671e55748abc465d",
+    "/voice-worklet.mjs": "a22bcdab9879b3e2455b3f128d2f8966b23cd3ed8ea74642b04f26792952a8eb",
+    "/voice.mjs": "8ca8dcaded4d9e2d08e0131ac9a08c2a8244b691dc7bc67599c78d6126e46806",
+    "/world-state.mjs": "602400b60ba4803fc82420b903b07673454c6e2b99d229361a77223b1b9a8946",
+    "/world-store.mjs": "43a4784a2906c0a84c3353563b7f85d5ee7c406a3200b852bb68f8458afd0219"
+  },
+  "actualSources": {
+    "/game.mjs": "394bd4ad88d7899bba182f79301adcdb085ada334c1cf332c0d893fcd31d2fe9",
+    "/scene.mjs": "e6b3674895532a51bbf45c3d273af9b1ad65727b1712219315a23e55dcb4bd56",
+    "/shaders/manifest.json": "ee178c7ad8bc95d44ef23bc6af054906c45781090f77ed532468c910b6329242"
+  },
+  "browser": "158.0.8127.89",
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 4203,
+        "deviceId": 0,
+        "vendorString": "Google Inc. (Apple)",
+        "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))",
+        "driverVendor": "Apple",
+        "driverVersion": "27.2"
+      }
+    ],
+    "auxAttributes": {
+      "amdSwitchable": false,
+      "canSupportThreadedTextureMailbox": false,
+      "directRenderingVersion": "",
+      "displayType": "ANGLE_METAL",
+      "glExtensions": "GL_AMD_performance_monitor GL_ANGLE_base_vertex_base_instance_shader_builtin GL_ANGLE_blob_cache GL_ANGLE_client_arrays GL_ANGLE_clip_cull_distance GL_ANGLE_compressed_texture_etc GL_ANGLE_depth_texture GL_ANGLE_framebuffer_blit GL_ANGLE_framebuffer_multisample GL_ANGLE_get_serialized_context_string GL_ANGLE_get_tex_level_parameter GL_ANGLE_instanced_arrays GL_ANGLE_memory_size GL_ANGLE_pack_reverse_row_order GL_ANGLE_polygon_mode GL_ANGLE_program_binary_readiness_query GL_ANGLE_program_cache_control GL_ANGLE_provoking_vertex GL_ANGLE_renderability_validation GL_ANGLE_request_extension GL_ANGLE_rgbx_internal_format GL_ANGLE_robust_client_memory GL_ANGLE_shader_pixel_local_storage GL_ANGLE_shader_pixel_local_storage_coherent GL_ANGLE_stencil_texturing GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_ANGLE_texture_multisample GL_ANGLE_translated_shader_source GL_ANGLE_trim_memory GL_APPLE_clip_distance GL_ARM_rgba8 GL_CHROMIUM_bind_generates_resource GL_CHROMIUM_bind_uniform_location GL_CHROMIUM_copy_texture GL_CHROMIUM_lose_context GL_EXT_base_instance GL_EXT_blend_func_extended GL_EXT_blend_minmax GL_EXT_clip_control GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_compressed_ETC1_RGB8_sub_texture GL_EXT_conservative_depth GL_EXT_debug_label GL_EXT_debug_marker GL_EXT_depth_clamp GL_EXT_discard_framebuffer GL_EXT_disjoint_timer_query GL_EXT_draw_buffers GL_EXT_draw_buffers_indexed GL_EXT_draw_elements_base_vertex GL_EXT_float_blend GL_EXT_frag_depth GL_EXT_instanced_arrays GL_EXT_map_buffer_range GL_EXT_multisampled_render_to_texture GL_EXT_occlusion_query_boolean GL_EXT_polygon_offset_clamp GL_EXT_pvrtc_sRGB GL_EXT_read_format_bgra GL_EXT_render_snorm GL_EXT_robustness GL_EXT_sRGB GL_EXT_shader_texture_lod GL_EXT_texture_compression_bptc GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_rgtc GL_EXT_texture_compression_s3tc_srgb GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_EXT_texture_rg GL_EXT_texture_sRGB_R8 GL_EXT_texture_sRGB_RG8 GL_EXT_texture_shadow_lod GL_EXT_texture_storage GL_IMG_texture_compression_pvrtc GL_KHR_debug GL_KHR_parallel_shader_compile GL_KHR_robustness GL_KHR_texture_compression_astc_hdr GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_sliced_3d GL_MESA_framebuffer_flip_y GL_NV_fence GL_NV_framebuffer_blit GL_NV_pixel_buffer_object GL_NV_shader_noperspective_interpolation GL_OES_EGL_image GL_OES_EGL_sync GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth24 GL_OES_depth32 GL_OES_depth_texture GL_OES_draw_buffers_indexed GL_OES_draw_elements_base_vertex GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_get_program_binary GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_required_internalformat GL_OES_rgb8_rgba8 GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_standard_derivatives GL_OES_surfaceless_context GL_OES_texture_3D GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_texture_stencil8 GL_OES_vertex_array_object GL_QCOM_render_shared_exponent ",
+      "glImplementationParts": "(gl=egl-angle,angle=metal)",
+      "glRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))",
+      "glResetNotificationStrategy": 33362,
+      "glVendor": "Google Inc. (Apple)",
+      "glVersion": "OpenGL ES 3.0 (ANGLE 2.1.29257 git hash: 1f6526a566c2)",
+      "glWsExtensions": "",
+      "glWsVendor": "",
+      "glWsVersion": "",
+      "inProcessGpu": false,
+      "initializationTime": 0.061057,
+      "isAsan": false,
+      "isClangCoverage": false,
+      "jpegDecodeAcceleratorSupported": false,
+      "maxMsaaSamples": "4",
+      "optimus": false,
+      "passthroughCmdDecoder": true,
+      "pixelShaderVersion": "3.00",
+      "processCrashCount": 0,
+      "sandboxed": false,
+      "skiaBackendType": "GraphiteDawnMetal",
+      "subpixelFontRendering": true,
+      "targetCpuBits": 64,
+      "vertexShaderVersion": "3.00",
+      "visibilityCallbackCallCount": 0
+    },
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    },
+    "driverBugWorkarounds": [
+      "enable_webgl_timer_query_extensions",
+      "disabled_extension_GL_KHR_blend_equation_advanced",
+      "disabled_extension_GL_KHR_blend_equation_advanced_coherent"
+    ],
+    "videoDecoding": [],
+    "videoEncoding": []
+  }
+}
