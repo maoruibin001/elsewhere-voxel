@@ -23,6 +23,15 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .messages p[data-kind="player"] { background: #374731; align-self: end; }
 .messages p[data-kind="error"] { color: #ffcdac; }
 .command-controls { display: grid; gap: 8px; min-width: 0; }
+.chat-images:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.chat-images output, .reference-image-list { flex-basis: 100%; color: #d4dec5; }
+.chat-images button { padding: 5px 7px; }
+.reference-image-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.reference-image-list:empty { display: none; }
+.reference-image-list span { display: flex; align-items: center; gap: 4px; }
+.reference-image-list img { display: block; object-fit: contain; }
+.reference-image-preview { max-width: calc(100vw - 24px); border: 1px solid #637861; background: #202a22; }
+.reference-image-preview img { display: block; margin-bottom: 7px; }
 .model-route { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; color: #d4dec5; font-size: 12px; }
 .model-route select { font: inherit; min-width: 0; color: #edf1e4; background: #19251d; border: 1px solid #637861; border-radius: 7px; padding: 5px 7px; }
 #model-status:not([hidden]) { display: block; margin-top: 8px; color: #d4dec5; font-size: 12px; overflow-wrap: anywhere; }
@@ -37,7 +46,11 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 #construction-status { flex-basis: 100%; color: #d4dec5; font-size: 12px; }
 #construction-controls button { padding: 5px 8px; font: inherit; font-size: 12px; }
-#checkpoint-panel, #recipe-panel, #capture-panel { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#structure-objects label, #structure-objects select { display: block; margin-top: 7px; }
+#structure-target { width: 100%; padding: 5px 6px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; }
+.structure-menu-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; gap: 6px; }
+.structure-menu-form :is(input, button) { width: 100%; padding: 5px 6px; }
 #checkpoint-panel summary, #recipe-panel summary, #capture-panel summary { cursor: pointer; }
 #checkpoint-form, .checkpoint-restore, .recipe-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 8px; margin-top: 8px; }
 #checkpoint-form label, .checkpoint-restore label, .recipe-controls label { grid-column: 1 / -1; }

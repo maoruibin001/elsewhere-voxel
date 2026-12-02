@@ -8,10 +8,14 @@ let canvas = $('world');
 const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
+const localRouteOption = commandRoute.querySelector('option[value="local"]');
+const imageControls = document.querySelector('[data-chat-images]');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
 const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
+const structureObjects = $('structure-objects');
+const structureTarget = $('structure-target');
 const levelControls = $('level-controls');
 const levelChoice = $('level-choice');
 const levelStatus = $('level-status');
@@ -73,6 +77,13 @@ let switchLevelConversation;
 let storedStructures;
 let structureEditService;
 let capturePrairieEditContext;
+let referenceImages;
+let unsubscribeReferenceImages;
+let structureMenu;
+let defaultStoredStructureName;
+let menuLastSlot;
+let menuLastRevision;
+let activeWriterEpoch;
 let lggCompiler;
 let presenter;
 let previewRenderer;
@@ -140,6 +151,7 @@ function refresh() {
   const floor = house ? scene.inside(house) : 0;
   const observation = scene.observe();
   const structures = state.structureState?.structures ?? [];
+  updateStructureMenu(state);
   const sceneName = levelHost?.session.active()?.level.title ?? '草原';
   $('property').textContent = house
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
@@ -162,7 +174,9 @@ function refresh() {
 
 function controls() {
   field.disabled = !store || changing;
-  send.disabled = !store || changing;
+  send.disabled = !store || changing || Boolean(referenceImages?.blocked);
+  if (imageControls) imageControls.inert = changing;
+  structureObjects.inert = changing || !store;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
   checkpointPanel.hidden = !store?.saveCheckpoint;
@@ -183,6 +197,67 @@ function controls() {
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
   episodeCancel.hidden = !activeInputEpisode;
+}
+
+function updateStructureMenu(state, selectionChanged = false) {
+  if (!structureMenu || (activeWriterEpoch === undefined)) return;
+  const sameSlot = menuLastSlot === worldSlot;
+  if (!selectionChanged && sameSlot && menuLastRevision === state.revision) return;
+  const entries = state.structureState?.structures ?? [];
+  const chosen = sameSlot ? structureTarget.value : '';
+  if (!selectionChanged) structureTarget.replaceChildren(...entries.map(({ id, name }) =>
+    new Option(name ?? defaultStoredStructureName(id), id)));
+  const selected = entries.find(({ id }) => id === chosen) ?? entries.at(-1);
+  if (selected) structureTarget.value = selected.id;
+  structureObjects.hidden = !selected;
+  menuLastSlot = worldSlot;
+  menuLastRevision = state.revision;
+  structureMenu.setTarget(selected ? { worldId: worldSlot, sessionEpoch: activeWriterEpoch, worldRevision: state.revision,
+    structureId: selected.id, name: selected.name ?? defaultStoredStructureName(selected.id) } : null);
+}
+
+structureTarget.addEventListener('change', () => { if (store) updateStructureMenu(store.state, true); });
+
+function sameStructureWorld(target, state) {
+  return target.worldId === worldSlot && target.sessionEpoch === activeWriterEpoch && target.worldRevision === state?.revision;
+}
+
+async function confirmMenuAction(action, signal) {
+  if (changing || !sameStructureWorld(action.target, store?.state)) return false;
+  if (action.kind === 'rename') return true;
+  setChanging(true);
+  try { return await confirmStructureDeletion(action.target.name, signal); }
+  finally { if (running) setChanging(false); }
+}
+
+async function applyMenuAction(action) {
+  const before = store?.state;
+  if (changing || !sameStructureWorld(action.target, before)) return { ok: false, message: '场景已变化，请重新选择结构。' };
+  setChanging(true);
+  try {
+    const { structureId, worldRevision: expectedRevision } = action.target;
+    const plan = action.kind === 'rename'
+      ? storedStructures.planRename(before, { expectedRevision, structureId, name: action.name })
+      : structureEditService.prepare(before, { expectedRevision, selection: { kind: 'exact', id: structureId }, kind: 'delete' });
+    if (!plan.ok) return { ok: false, message: plan.message };
+    const committed = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), origin: 'menu',
+      fingerprint: JSON.stringify(action) });
+    if (!committed) return { ok: false, message: '未完成结构编辑。' };
+    const feedback = action.kind === 'rename' ? '已改名为「' + action.name + '」。' : '已删除' + action.target.name + '。';
+    message('mimi', feedback);
+    return { ok: true, message: feedback };
+  } finally { if (running) setChanging(false); }
+}
+
+function updateReferenceImageControls() {
+  const attached = Boolean(referenceImages.read().length);
+  field.required = !attached;
+  localRouteOption.disabled = attached;
+  if (attached && commandRoute.value === 'local') {
+    commandRoute.value = 'codex';
+    commandRoute.dispatchEvent(new Event('change'));
+  }
+  controls();
 }
 
 function outcome(command, state, receipt) {
@@ -250,6 +325,7 @@ async function enterSelectedLevel() {
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
+      activeWriterEpoch = prepared.head.writerEpoch;
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
         : '你可以说“造一间小屋”，再沿小路走进去。');
@@ -289,12 +365,18 @@ function cancelModelPlanning() {
   activePlanning.abort();
 }
 
-function confirmStructureDeletion(label) {
+function confirmStructureDeletion(label, signal) {
+  if (signal?.aborted) return Promise.resolve(false);
   structureDeleteName.textContent = label;
   structureDelete.returnValue = 'cancel';
   structureDelete.showModal();
   return new Promise(resolve => {
-    structureDelete.addEventListener('close', () => resolve(structureDelete.returnValue === 'delete'), { once: true });
+    const cancel = () => { if (structureDelete.open) structureDelete.close('cancel'); };
+    signal?.addEventListener('abort', cancel, { once: true });
+    structureDelete.addEventListener('close', () => {
+      signal?.removeEventListener('abort', cancel);
+      resolve(!signal?.aborted && structureDelete.returnValue === 'delete');
+    }, { once: true });
   });
 }
 
@@ -427,11 +509,14 @@ function setChanging(value) {
 }
 
 async function submit(text, origin) {
-  if (changing || !store || !text.trim()) return;
+  if (changing || !store || (origin === 'text' && referenceImages?.blocked)) return;
   const input = text.trim();
-  message('player', input);
+  const references = origin === 'text' ? referenceImages?.read() : undefined;
+  const imageInput = references?.length ? { mode: referenceImages.modeFor?.(input) ?? 'analyze', references } : undefined;
+  if (!input && !imageInput) return;
+  message('player', input || '分析参考图');
   let command, structure, edit, editContext, requestId, planning;
-  if (origin === 'text' && commandRoute.value === 'codex') {
+  if (origin === 'text' && (commandRoute.value === 'codex' || imageInput)) {
     const cancellation = new AbortController();
     activePlanning = cancellation;
     requestId = crypto.randomUUID();
@@ -447,7 +532,7 @@ async function submit(text, origin) {
       if (!running) return;
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
-          : storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
+          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, signal: cancellation.signal,
       });
       if (!running || cancellation.signal.aborted) return;
       if (!plan.ok) {
@@ -456,6 +541,7 @@ async function submit(text, origin) {
         return;
       }
       modelStatus.textContent = 'Codex · ' + plan.route.model;
+      if (imageInput) referenceImages.markSubmitted();
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
         return;
@@ -1224,6 +1310,7 @@ function animate(timestamp) {
 
 window.addEventListener('pagehide', () => {
   running = false;
+  unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
   resetEpisodeDownload();
@@ -1252,6 +1339,7 @@ try {
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       capturePrairieEditContext: captureEditContext,
+      defaultStoredStructureName: nameStructure,
       bindPrairiePlayerCamera: bindPlayerCamera,
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
@@ -1259,7 +1347,7 @@ try {
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
-      { ChunkPatchService }] = await Promise.all([
+      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1271,6 +1359,8 @@ try {
       import('./src/contracts/services/render.js'),
       import('./src/contracts/services/levels.js'),
       import('./src/contracts/services/chunk-patch.js'),
+      import('./src/contracts/services/reference-images.js'),
+      import('./src/contracts/services/structure-menu.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1311,6 +1401,13 @@ try {
     storedStructures = moduleRuntime.read(StoredStructureService);
     structureEditService = moduleRuntime.read(StructureEditService);
     capturePrairieEditContext = captureEditContext;
+    defaultStoredStructureName = nameStructure;
+    structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {
+      confirm: confirmMenuAction, apply: applyMenuAction,
+    });
+    referenceImages = moduleRuntime.read(ReferenceImagesService);
+    unsubscribeReferenceImages = referenceImages.subscribe(updateReferenceImageControls);
+    updateReferenceImageControls();
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
@@ -1357,6 +1454,7 @@ try {
   latestFrame = await scene.renderCommitted();
   if (createLevelHost && playerCamera?.resetForScene) {
     const head = await storeService.head(worldSlot);
+    activeWriterEpoch = head.writerEpoch;
     levelHost = createLevelHost(levelService, storeService, storedStructures, options, head, chunkPatchServiceId);
     if (levelHost) {
       levelChoice.replaceChildren(...levelHost.choices.map(({ key, label }) => new Option(label, key)));
