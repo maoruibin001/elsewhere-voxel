@@ -308,3 +308,7 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 `111bdb0` 汇入 D3。H 在真实 Chrome 用原创双区块墙做一次固定步提交。D1 Worker 出压缩盒，C 提供隔离下一快照，D3 Worker 由相同版本生成两份网格和碰撞。原生 WebGPU 两个几何回执均为帧 2，Rapier 角色由 z=6.5 m 穿过开口到 z=1.609 m，沿墙横移到 x=1.963 m，再朝实墙走时停在 z=2.760 m。取消句柄无法读取或发布，旧快照仍空。首轮 12 个失效区块全部派发，Worker 合计 129.2 ms。改为仅派发有旧或新几何的两个区块后，同样路径为 23.4 ms，固定步接纳 0.2 ms。两轮都是单次实测，普通入口分位数待验。[首次原件](../../acceptance/infrastructure/111bdb0/chunk-admission/all-dirty.json) · [过滤后原件](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json)
 
 206 项 Node、1 项 Vitest、边界、有头 WebGPU、17 项正式 Chrome 性能与普通交互通过。仅变更探针画布尺寸的 1080p WebGPU 空场景复测 240 次，60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延与帧率总表](H-performance.md)
+
+### 结构建议协议与真实模型状态
+
+`250573b` 联合 C 第 1.21 版契约和 E2 的 MIMI 协议。现有正规侧车可在显式协商后同时传回结构粗计划、模块和同一回合原文。H 跑通 218 项 Node、1 项 Vitest、边界、固定 SDK、有头 WebGPU、17 项 Chrome 性能与普通入口 30 帧双通道。真实 Chrome 解析合成的 64 模块严格回执 100 次，p50/p95 为 0.2/0.3 ms。模型回合使用本地进程夹具验真，实际 Codex 成功样本为 0。普通入口默认使用现有协议，耐久结构与正式网格接入前不会打开新能力协商。[正式原样](../../acceptance/infrastructure/250573b/perf-report.json) · [E2 报告](E2.md)
