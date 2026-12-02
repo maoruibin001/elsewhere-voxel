@@ -15,7 +15,7 @@ const overview: ReplayCameraReader = { mode: () => 'overview', readOverview(out)
 test('legacy stages can omit the camera port, but logs with F6 need the real motion anchor', () => {
   assert.doesNotThrow(() => assertReplayCameraBaseline(input, undefined, false));
   assert.doesNotThrow(() => assertReplayCameraBaseline(input, player, false));
-  const toggling = { ...input, samples: input.samples.map(row => ({ ...row, overviewToggle: true })) };
+  const toggling = { ...input, samples: input.samples.map(row => ({ ...row, overviewToggle: true as const })) };
   assert.throws(() => assertReplayCameraBaseline(toggling, undefined, false), /cannot replay/);
   assert.throws(() => assertReplayCameraBaseline(toggling, player, false), /cannot replay/);
   assert.doesNotThrow(() => assertReplayCameraBaseline(toggling, player, true));

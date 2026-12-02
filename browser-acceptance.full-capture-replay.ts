@@ -57,7 +57,7 @@ async function replay(browser: Browser, origin: string, run: number) {
       const worldEntry = '/world-state.mjs';
       const playerContract = '/src/contracts/services/player-input.js';
       const [{ startGameModules, createForgeaxAttachmentCapture, describeStableSurfaceBindings,
-        openBrowserRawEpisode, gameSeed }, { createPrairieScene }, { initialWorldState }, { PlayerInputService }] = await Promise.all([
+        openBrowserRawEpisode, gameSeed, bindPrairiePlayerCamera }, { createPrairieScene }, { initialWorldState }, { PlayerInputService }] = await Promise.all([
         import(gameEntry), import(sceneEntry), import(worldEntry), import(playerContract),
       ]);
       if (metadata.seed !== gameSeed) throw new Error('Input seed does not match the staged gameplay seed');
@@ -72,9 +72,10 @@ async function replay(browser: Browser, origin: string, run: number) {
       const runtime = await startGameModules({ sample() { throw new Error('Unexpected dual-channel draw in all-channel replay'); } }, () => {});
       try {
         await scene.apply(initialWorldState(), online.snapshot);
+        bindPrairiePlayerCamera?.(runtime, scene);
         await scene.renderCommitted();
         const player = runtime.read(PlayerInputService);
-        player.bindMotion({ move: scene.move, turn: scene.turn });
+        player.bindMotion({ move: scene.move, turn: scene.turn, readCameraAnchor: scene.readCameraAnchor });
         runtime.stepTo(metadata.firstTick - 1);
         player.startReplay(log);
         runtime.stepTo(online.frame.simTick);
