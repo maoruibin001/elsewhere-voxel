@@ -1,0 +1,174 @@
+import type { Aabb, CellCoord, MaterialDef, PartDef, PartId, Vec3 } from '../../contracts/world.ts';
+
+const gridMin = -32_768;
+const axisWidth = 65_536;
+const gridMax = gridMin + axisWidth - 1;
+const zStride = axisWidth * axisWidth;
+const maxAssemblyCells = 8_192;
+
+export interface AssemblyPart {
+  readonly definition: Pick<PartDef, 'partId' | 'occupancy' | 'semanticClass'>;
+  /** A resolved, uniform material for the occupied cells of this part. */
+  readonly material: Pick<MaterialDef, 'id' | 'density' | 'semanticClass'>;
+  /** The local grid vertex placed at this assembly grid vertex. */
+  readonly origin: CellCoord;
+  /** Each output axis selects local ±X (1), ±Y (2), or ±Z (3). Only proper rotations are accepted. */
+  readonly orientation: Vec3;
+}
+
+type PartIssue = 'INVALID_PART' | 'DUPLICATE_PART' | 'INVALID_ORIGIN' | 'INVALID_ORIENTATION' |
+  'INVALID_OCCUPANCY' | 'INVALID_MATERIAL' | 'OUTSIDE_GRID' | 'MASS_OUT_OF_RANGE';
+
+export type AssemblyResult =
+  | { readonly ok: true; readonly partIds: readonly PartId[]; readonly occupiedCells: number;
+    readonly boundsInCells: Aabb; readonly cellSizeMeters: number;
+    readonly massKg: number; readonly centerOfMassMeters: Vec3 }
+  | { readonly ok: false; readonly code: 'EMPTY_ASSEMBLY' | 'CELL_LIMIT' | 'INVALID_GRID' }
+  | { readonly ok: false; readonly code: PartIssue; readonly partId: PartId }
+  | { readonly ok: false; readonly code: 'OVERLAP'; readonly cell: CellCoord;
+    readonly partId: PartId; readonly otherPartId: PartId }
+  | { readonly ok: false; readonly code: 'DISCONNECTED'; readonly unreachablePartIds: readonly PartId[] };
+
+function isGridAxis(value: number): boolean {
+  return Number.isInteger(value) && value >= gridMin && value <= gridMax;
+}
+
+function isGridCoordinate(value: Vec3 | undefined): value is Vec3 {
+  return value?.length === 3 && isGridAxis(value[0]) && isGridAxis(value[1]) && isGridAxis(value[2]);
+}
+
+function isProperRotation(orientation: Vec3): boolean {
+  if (orientation.length !== 3) return false;
+  const [x, y, z] = orientation;
+  const a = Math.abs(x);
+  const b = Math.abs(y);
+  const c = Math.abs(z);
+  if (!Number.isInteger(a) || !Number.isInteger(b) || !Number.isInteger(c) ||
+      a < 1 || b < 1 || c < 1 || a > 3 || b > 3 || c > 3 || a === b || b === c || a === c) return false;
+  return (a - b) * (a - c) * (b - c) * x * y * z < 0;
+}
+
+function rotatedCellAxis(cell: CellCoord, signedAxis: number): number {
+  // Reflected intervals [i, i+1) occupy cell -i-1 on the opposite side of the grid vertex.
+  return signedAxis > 0 ? cell[signedAxis - 1] : -cell[-signedAxis - 1] - 1;
+}
+
+function cellKey(x: number, y: number, z: number): number {
+  return (z - gridMin) * zStride + (y - gridMin) * axisWidth + x - gridMin;
+}
+
+function findRoot(parents: Int32Array, part: number): number {
+  while (parents[part] !== part) {
+    parents[part] = parents[parents[part]];
+    part = parents[part];
+  }
+  return part;
+}
+
+function connect(parents: Int32Array, part: number, other: number | undefined): void {
+  if (other === undefined || part === other) return;
+  const from = findRoot(parents, part);
+  const to = findRoot(parents, other);
+  if (from !== to) parents[Math.max(from, to)] = Math.min(from, to);
+}
+
+/** Read-only preflight for an edited assembly. Run on demand, outside fixed-step and render loops. */
+export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters: number): AssemblyResult {
+  if (parts.length === 0) return { ok: false, code: 'EMPTY_ASSEMBLY' };
+  if (parts.length > maxAssemblyCells) return { ok: false, code: 'CELL_LIMIT' };
+  const cellVolume = cellSizeMeters ** 3;
+  if (!Number.isFinite(cellVolume) || cellVolume <= 0) return { ok: false, code: 'INVALID_GRID' };
+
+  const sorted = [...parts].sort((left, right) => {
+    const a = left.definition.partId;
+    const b = right.definition.partId;
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
+  const partIds = sorted.map(({ definition }) => definition.partId);
+  let cellCount = 0;
+  for (let index = 0; index < sorted.length; index++) {
+    const { definition, material, origin, orientation } = sorted[index];
+    const partId = definition.partId;
+    if (partId === partIds[index + 1]) return { ok: false, code: 'DUPLICATE_PART', partId };
+    if (!partId.trim() || !definition.semanticClass.trim()) return { ok: false, code: 'INVALID_PART', partId };
+    if (!isGridCoordinate(origin)) return { ok: false, code: 'INVALID_ORIGIN', partId };
+    if (!isProperRotation(orientation)) return { ok: false, code: 'INVALID_ORIENTATION', partId };
+    if (!definition.occupancy || definition.occupancy.cellSizeMeters !== cellSizeMeters ||
+        definition.occupancy.cells.length === 0) return { ok: false, code: 'INVALID_OCCUPANCY', partId };
+    if (!material.id.trim() || !material.semanticClass.trim() || !Number.isFinite(material.density) ||
+        material.density <= 0) return { ok: false, code: 'INVALID_MATERIAL', partId };
+    cellCount += definition.occupancy.cells.length;
+    if (cellCount > maxAssemblyCells) return { ok: false, code: 'CELL_LIMIT' };
+  }
+
+  const owners = new Map<number, number>();
+  const min = [gridMax, gridMax, gridMax];
+  const max = [gridMin, gridMin, gridMin];
+  const center = [0, 0, 0];
+  let combinedMass = 0;
+  for (let index = 0; index < sorted.length; index++) {
+    const { definition, material, origin, orientation } = sorted[index];
+    const { cells } = definition.occupancy!;
+    const partId = definition.partId;
+    const sum = [0, 0, 0];
+    let outsideGrid = false;
+    let overlapKey = Infinity;
+    let overlappingPart = index;
+    for (const cell of cells) {
+      if (!isGridCoordinate(cell)) return { ok: false, code: 'INVALID_OCCUPANCY', partId };
+      const x = origin[0] + rotatedCellAxis(cell, orientation[0]);
+      const y = origin[1] + rotatedCellAxis(cell, orientation[1]);
+      const z = origin[2] + rotatedCellAxis(cell, orientation[2]);
+      if (!isGridAxis(x) || !isGridAxis(y) || !isGridAxis(z)) {
+        outsideGrid = true;
+        continue;
+      }
+      const key = cellKey(x, y, z);
+      const owner = owners.get(key);
+      if (owner === undefined) owners.set(key, index);
+      else if (key < overlapKey) {
+        overlapKey = key;
+        overlappingPart = owner;
+      }
+      min[0] = Math.min(min[0], x);
+      min[1] = Math.min(min[1], y);
+      min[2] = Math.min(min[2], z);
+      max[0] = Math.max(max[0], x);
+      max[1] = Math.max(max[1], y);
+      max[2] = Math.max(max[2], z);
+      sum[0] += 2 * x + 1;
+      sum[1] += 2 * y + 1;
+      sum[2] += 2 * z + 1;
+    }
+    if (outsideGrid) return { ok: false, code: 'OUTSIDE_GRID', partId };
+    if (overlapKey < Infinity) {
+      const cell: CellCoord = [gridMin + overlapKey % axisWidth,
+        gridMin + Math.floor(overlapKey / axisWidth) % axisWidth, gridMin + Math.floor(overlapKey / zStride)];
+      return { ok: false, code: 'OVERLAP', cell, partId, otherPartId: partIds[overlappingPart] };
+    }
+
+    const partMass = material.density * cellVolume * cells.length;
+    combinedMass += partMass;
+    if (partMass <= 0 || !Number.isFinite(combinedMass)) return { ok: false, code: 'MASS_OUT_OF_RANGE', partId };
+    // Exact integer moments within each part; merge their centers in stable part ID order.
+    const weight = partMass / combinedMass;
+    for (let axis = 0; axis < 3; axis++) center[axis] += (sum[axis] / (2 * cells.length) - center[axis]) * weight;
+  }
+
+  // Rigid parts are graph nodes. Visit shared faces once, guarding against key wrap at each axis edge.
+  const parents = new Int32Array(sorted.length);
+  for (let index = 0; index < parents.length; index++) parents[index] = index;
+  for (const [key, part] of owners) {
+    if (key % axisWidth !== axisWidth - 1) connect(parents, part, owners.get(key + 1));
+    if (Math.floor(key / axisWidth) % axisWidth !== axisWidth - 1) connect(parents, part, owners.get(key + axisWidth));
+    if (key < zStride * (axisWidth - 1)) connect(parents, part, owners.get(key + zStride));
+  }
+  const unreachablePartIds = partIds.filter((_, index) => findRoot(parents, index) !== 0);
+  if (unreachablePartIds.length > 0) return { ok: false, code: 'DISCONNECTED', unreachablePartIds };
+
+  return {
+    ok: true, partIds, occupiedCells: cellCount, cellSizeMeters, massKg: combinedMass,
+    boundsInCells: { min: [min[0], min[1], min[2]], max: [max[0] + 1, max[1] + 1, max[2] + 1] },
+    centerOfMassMeters: [center[0] * cellSizeMeters, center[1] * cellSizeMeters, center[2] * cellSizeMeters],
+  };
+}
