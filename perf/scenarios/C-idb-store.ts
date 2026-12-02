@@ -1,15 +1,7 @@
 import type { PerfScenario } from '../runner/scenario.ts';
 import type {
-  BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreFailure,
+  BrowserWorldState, BrowserWorldStore, CheckpointPlan, StoredWorldHead, WorldStoreFailure,
 } from '../../src/contracts/services/world.ts';
-
-type LegacyState = {
-  initialWorldState(): BrowserWorldState;
-  validateWorldState: OpenWorldOptions['validateState'];
-  planWorldCommand(state: BrowserWorldState, command: { type: string; color?: string }, context?: {
-    anchor?: { x: number; z: number };
-  }): CheckpointPlan;
-};
 
 export const scenario: PerfScenario = {
   id: 'C-idb-store',
@@ -26,7 +18,7 @@ export const scenario: PerfScenario = {
         import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
         import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
         import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
-        import(statePath) as Promise<LegacyState>,
+        import(statePath) as Promise<typeof import('../../world-state.mjs')>,
         import(legacyStorePath) as Promise<{ openWorldStore(): Promise<Pick<BrowserWorldStore, 'state' | 'commit' | 'close'>> }>,
       ]);
 
@@ -202,6 +194,24 @@ export const scenario: PerfScenario = {
           (await store.head(slot))?.logTail === legacyRevision && (await world.lookup('legacy-after-v2'))?.revision === legacyRevision,
           'modern store could not recover a legacy launcher write');
         checks.push('legacy launcher can write after v2 and modern store can resume');
+
+        const beforePlacement = world.state;
+        const recipePlan = stateApi.planWorldCommand(beforePlacement, {
+          type: 'build', appearance: { floors: 2, doorColor: '#22AA66' },
+        }, { anchor: { x: -8, z: 0 }, player: { x: 0, z: 0 } });
+        const placement = await edit(world, recipePlan, 'recipe-placement', 55);
+        assert(placement.ok && placement.state.revision === beforePlacement.revision + 1 &&
+          placement.state.undo.length === beforePlacement.undo.length + 1, 'recipe placement did not use one commit');
+        await world.close();
+        world = await store.openWorld(options);
+        const placedHouse = world.state.houses.find(house => house.id === placement.receipt.houseId);
+        assert(placedHouse?.doorColor === '#22aa66' && placedHouse.floors === 2 && placedHouse.x === -8 &&
+          placedHouse.id !== beforePlacement.lastHouseId, 'reopened recipe placement did not retain independent identity and appearance');
+        const undoRecipe = stateApi.planWorldCommand(world.state, { type: 'undo' }, { player: { x: 0, z: 0 } });
+        const undoPlacement = await edit(world, undoRecipe, 'undo-recipe-placement', 56);
+        assert(undoPlacement.ok && JSON.stringify(undoPlacement.state.houses) === JSON.stringify(beforePlacement.houses),
+          'undo did not restore the houses preceding recipe placement');
+        checks.push('recipe appearance, identity and undo persisted in the normal world store');
 
         await store.saveEpisode(slot, 'C-fixture', new Blob(['episode fixture']));
         assert(await (await store.loadEpisode(slot, 'C-fixture'))?.text() === 'episode fixture' &&

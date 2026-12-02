@@ -110,6 +110,22 @@ function insideFootprint(player, house, geometry) {
 }
 
 function planBuild(state, command, context, geometry) {
+  const appearance = command.appearance;
+  let floors = 1;
+  let doorColor = DEFAULT_DOOR_COLOR;
+  if (appearance !== undefined) {
+    const color = typeof appearance?.doorColor === 'string' ? appearance.doorColor.toLowerCase() : '';
+    if (!appearance || typeof appearance !== 'object' || Array.isArray(appearance)
+      || (appearance.floors !== 1 && appearance.floors !== 2)
+      || color.length !== 7 || !COLOR.test(color)) {
+      return rejection('INVALID_APPEARANCE', '配方需要有效的小屋层数和门色。');
+    }
+    if (!(appearance.floors <= geometry.maxFloors)) {
+      return rejection('FLOOR_LIMIT', `这间小屋最多可建 ${geometry.maxFloors} 层。`);
+    }
+    floors = appearance.floors;
+    doorColor = color;
+  }
   const { anchor, player } = context;
   if (!anchor || !Number.isFinite(anchor.x) || !Number.isFinite(anchor.z)) {
     return rejection('INVALID_ANCHOR', '请面向一处可建造的空地。');
@@ -124,8 +140,8 @@ function planBuild(state, command, context, geometry) {
     id: `house-${state.revision + 1}`,
     x: anchor.x,
     z: anchor.z,
-    floors: 1,
-    doorColor: DEFAULT_DOOR_COLOR,
+    floors,
+    doorColor,
   };
   return complete(state, command.type, house.id, [...state.houses, house], [
     ...state.undo,
