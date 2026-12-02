@@ -3,10 +3,11 @@ import type { PlayerInputLog, PlayerInputSample, PlayerInputService } from '../.
 
 const keys = new Map<string, number>([
   ['KeyW', 1], ['KeyA', 2], ['KeyS', 4], ['KeyD', 8], ['Space', 16],
+  ['ShiftLeft', 32], ['ShiftRight', 64],
 ]);
 const tickCapacity = 4096;
 const lookValuesPerTick = 128;
-const buttonMask = 31;
+const buttonMask = 127;
 
 type Motion = Parameters<PlayerInputService['bindMotion']>[0];
 
