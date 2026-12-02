@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## 2026-12-03 · D3-01 性能预算
+
+- `D3-observation.captureMs` 记录预热后的 480×270 同回执 RGB 与 visible-surface 读回，至少 8 个样本，p95 ≤ 20 ms。采用固定 SDK 的 Standard Deferred 参考设备，要求 `primitive-index`、至少 7 MRT 和 52 B/sample。共享采集接口版本仍为 v1.5。
+
 ## v1.5 · 2026-12-02
 
 - 新增 `recipe-registry@1`（D1-01）。小屋配方以名称和不可变版本引用，数据仅含楼层、门色及复制来源。配方写入用当前版本作前置条件。
