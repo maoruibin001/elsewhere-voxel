@@ -43,6 +43,17 @@ for (const raw of readFileSync(resolve(spec), 'utf8').split('\n')) {
 }
 assert.equal(phases.size, 91);
 
+const sceneMapFile = join(repo, 'docs/parity/scene-map.md');
+const history = new Map<string, { location: string; scene: string; level: string; gap: string }>();
+for (const raw of readFileSync(sceneMapFile, 'utf8').split('\n')) {
+  const [, label, location, scene, level, gap] = raw.split('|').map(column => column.trim());
+  const id = /^AC-([A-Z]{2}-\d{2})$/.exec(label ?? '')?.[1];
+  if (!id) continue;
+  assert.ok(assigned.has(id) && !history.has(id) && location && scene && level && gap, 'Invalid scene map entry: ' + id);
+  history.set(id, { location, scene, level, gap });
+}
+assert.equal(history.size, assigned.size);
+
 interface LocalEvidence {
   summary: string;
   files: string[];
@@ -92,7 +103,10 @@ const entries = [...assigned.entries()].map(([id, owner]) => {
   const originalFiles = new Set(artifacts(originalDir).map(file => file.name));
   const voxelFiles = new Set(artifacts(voxelDir).map(file => file.name));
   const pairedNames = [...new Set([...originalFiles, ...voxelFiles])].filter(mediaFile).sort();
-  const original = evidenceCell(originalDir, originalFiles, pairedNames);
+  const source = history.get(id)!;
+  const original = evidenceCell(originalDir, originalFiles, pairedNames) +
+    '<p class="original-context">原版复采依据 ' + esc(source.location + ' · ' + source.level) + '</p><p>' +
+    esc(source.scene) + '</p><p class="original-context">' + esc(source.gap) + '</p>';
   const voxel = evidenceCell(voxelDir, voxelFiles, pairedNames);
   const local = currentEvidence[id];
   const linked = local?.files.map(file => anchor(join(repo, file), file.split('/').pop()!)).join(' · ');
@@ -124,10 +138,12 @@ const html = '<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">' +
   '<style>:root{color-scheme:dark;color:#edf2f0;background:#18221e;font-family:system-ui,sans-serif}' +
   'body{margin:auto;max-width:1200px;padding:24px}a{color:#bde9ca}p{color:#c5d3ca}form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0}' +
   'select{font:inherit;padding:5px 8px}table{border-collapse:collapse;width:100%}th,td{border-block-end:1px solid #45554b;padding:9px 12px;text-align:left;vertical-align:top}' +
-  'th{white-space:nowrap}thead{background:#24372f}.wrapper{overflow:auto}td p{margin:0}' +
+  'th{white-space:nowrap}thead{background:#24372f}.wrapper{overflow:auto}td p{margin:0 0 5px}.original-context{font-size:.92em}' +
   'figure{margin:0 0 10px;min-height:210px}figure img,figure video{display:block;width:min(28vw,320px);min-width:160px;height:180px;object-fit:contain}</style>' +
   '<body><h1>Elsewhere 能力证据</h1><p>' + esc(summary) + '</p>' +
-  '<p>语音 AI-02 本次排除。局部实现和诊断只记录实际覆盖，正式对等由人工判定文件记载。</p><form>' +
+  '<p>语音 AI-02 本次排除。原版栏列出复采依据和历史覆盖范围。正式判定由成套证据与判定文件记载。</p><p>' +
+  anchor(sceneMapFile, '原版机位和证据等级') + ' · ' +
+  anchor(join(repo, 'docs/reports/H-performance.md'), '时延与帧率原始样本') + '</p><form>' +
   picker('group', '分组', order.map(key => option(key, groups.get(key)![0] + ' · ' + groups.get(key)![1]))) +
   picker('phase', '阶段', [...new Set(entries.map(item => item.phase))].sort().map(value => option(value))) +
   picker('state', '证据状态', ['有判定记录', '有体素证据', '有原版证据', '待取证'].map(value => option(value))) +
