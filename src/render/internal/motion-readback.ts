@@ -89,7 +89,7 @@ export function createMotionReadbackFeature(enabled: () => boolean = () => true)
 type TemporalObservation = Extract<FrameDomainObservation, { domain: 'feature-texture' }>;
 type TemporalReceipt = Pick<FrameReceipt, 'barrelDistortion' | 'frameId' | 'deviceGeneration' | 'graphGeneration' | 'backendId' | 'presentation'>;
 
-function decodeHalf(word: number) {
+export function decodeHalf(word: number) {
   const sign = word & 0x8000 ? -1 : 1;
   const exponent = (word >>> 10) & 31;
   const fraction = word & 1023;

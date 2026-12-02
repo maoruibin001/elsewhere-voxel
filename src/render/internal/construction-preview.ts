@@ -27,10 +27,10 @@ const axes = [0, 1, 2] as const;
 const border: EditorAssistanceColor = [.08, .82, .95, 1];
 const growing: EditorAssistanceColor = [.17, .72, .64, .7];
 // The C planning limits bound both the authored array and the SDK's overlay workload.
-const maxModules = 64;
-const maxBoxes = 256;
+export const maxModules = 64;
+export const maxBoxes = 256;
 
-function boundedCells(bounds: Aabb, container?: Aabb): void {
+export function boundedCells(bounds: Aabb, container?: Aabb): void {
   if (!bounds || bounds.min?.length !== 3 || bounds.max?.length !== 3 || !axes.every(axis => {
     const lo = bounds.min[axis];
     const hi = bounds.max[axis];
@@ -41,7 +41,7 @@ function boundedCells(bounds: Aabb, container?: Aabb): void {
   }
 }
 
-function snappedAnchor(anchor: Vec3): Vec3 {
+export function snappedAnchor(anchor: Vec3): Vec3 {
   if (anchor.length !== 3 || !anchor.every(Number.isFinite)) throw new RangeError('Invalid construction preview anchor');
   function snap(value: number) {
     const grid = Math.round(value / cellMeters) || 0;
@@ -51,7 +51,7 @@ function snappedAnchor(anchor: Vec3): Vec3 {
   return [snap(anchor[0]), snap(anchor[1]), snap(anchor[2])];
 }
 
-function metricBounds(bounds: Aabb, offset: Vec3): Aabb {
+export function metricBounds(bounds: Aabb, offset: Vec3): Aabb {
   const min = [bounds.min[0] + offset[0], bounds.min[1] + offset[1], bounds.min[2] + offset[2]] as const;
   const max = [bounds.max[0] + offset[0], bounds.max[1] + offset[1], bounds.max[2] + offset[2]] as const;
   boundedCells({ min, max });
