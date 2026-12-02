@@ -23,8 +23,10 @@ type CapturePreRoll = {
 type CaptureTraceEntry = CaptureProgress | CapturePreRoll;
 type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureTraceEntry[]; elsewhereInputLog?: () => PlayerInputLog };
 
-const [stageArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg, 'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT');
+const [stageArg, outArg, mode] = process.argv.slice(2);
+assert.ok(stageArg && outArg && (!mode || mode === '--with-overview'),
+  'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT [--with-overview]');
+const overview = mode === '--with-overview';
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -56,6 +58,14 @@ try {
   await page.getByLabel('世界指令', { exact: true }).fill('造一间小屋');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await page.getByText('已保存 · 版本 1', { exact: true }).waitFor({ timeout: 25_000 });
+  if (overview) {
+    const canvas = page.locator('#world');
+    await canvas.focus();
+    await page.keyboard.press('F6');
+    await page.getByText('全景视图', { exact: true }).waitFor();
+    await canvas.hover();
+    await page.mouse.wheel(0, -100);
+  }
   await start.click();
   await page.keyboard.down('KeyW');
   try {
@@ -90,6 +100,11 @@ try {
   }));
   assert.ok(preRoll);
   assert.ok(input);
+  if (overview) {
+    assert.ok(input.samples.some(sample => sample.overviewToggle));
+    assert.ok(input.samples.some(sample => sample.overviewWheel === 1));
+    assert.ok(preRoll.preRoll.camera.cameraToWorld[13] > 27);
+  }
   assert.equal(preRoll.snapshot.revision, 1);
   assert.equal(preRoll.snapshot.houses.length, 1);
   assert.equal(preRoll.preRoll.camera.simTick, preRoll.frame.simTick);
@@ -104,6 +119,7 @@ try {
   await writeFile(join(out, 'download.json'), JSON.stringify({
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(),
     width: 1280, height: 720, fps: 30, frameCount: 8, worldRevision: 1,
+    viewMode: overview ? 'overview' : 'player',
     file: 'channels.tar', byteLength: (await stat(rawPath)).size, sha256: sha256.digest('hex'),
   }, null, 2) + '\n');
 } finally {

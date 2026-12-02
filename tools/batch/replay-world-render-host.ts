@@ -5,6 +5,7 @@ import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episod
 import type { RawCaptureReceipt, RawEntityBinding, RawEpisodeFrame, RawEpisodeIdMap,
   RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { packReplayFrame } from './replay-frame-wire.ts';
+import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraReader } from './replay-player-camera.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
@@ -17,6 +18,7 @@ type Surfaces = { idMap: RawEpisodeIdMap; entries: readonly RawEntityBinding[] }
 type Runtime = Awaited<ReturnType<typeof import('../../game.ts')['startGameModules']>>;
 type StagedGame = typeof import('../../game.ts') & {
   restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene): void | Promise<void>;
+  bindPrairiePlayerCamera?(runtime: Runtime, scene: Scene): ReplayCameraReader | void | Promise<ReplayCameraReader | void>;
   createPrairieStructureHost?(runtime: Runtime, options: { onPreparationFrame(frame: StagedPreparationFrame): void }): Promise<unknown>;
   describeStructureSurfaces?(runtime: Runtime, state: BrowserWorldState): { idMap: RawEpisodeIdMap } | Promise<{ idMap: RawEpisodeIdMap }>;
 };
@@ -24,6 +26,8 @@ type Scene = {
   apply(before: BrowserWorldState, after: BrowserWorldState): Promise<void>;
   move(keys: ReadonlySet<string>): boolean | undefined;
   turn(dx: number, dy: number): void;
+  bindCamera?(service: ReplayCameraReader): void;
+  readCameraAnchor?(out: ReplayCameraAnchor): boolean;
   close(): void;
   renderCommitted(): Promise<unknown>;
   surfaceBindings(): Surfaces;
@@ -117,11 +121,15 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
       { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
     await applySceneSnapshot(worldModule.initialWorldState(), episode.initialState.world, initialTransition);
     await game.restorePrairiePlayerSpawn?.(runtime, scene);
+    const camera = await game.bindPrairiePlayerCamera?.(runtime, scene);
     await scene.renderCommitted();
     const player: PlayerInput = runtime.read(playerModule.PlayerInputService);
-    player.bindMotion({ move: scene.move, turn: scene.turn });
+    const motion = { move: scene.move, turn: scene.turn,
+      ...(scene.readCameraAnchor ? { readCameraAnchor: scene.readCameraAnchor.bind(scene) } : {}) };
+    player.bindMotion(motion);
     stepTo(firstTick - 1);
     player.startReplay(episode.playerInput);
+    assertReplayCameraBaseline(episode.playerInput, camera, Boolean(motion.readCameraAnchor));
     const base = { candidateId, episodeId: plan.episodeId, width: plan.width, height: plan.height };
     const boundaryFrame = { ...base, frameId: 0, simTick: firstTick - 1, worldRevision: initialRevision };
     const warm = await scene.fullCapture.warmup(boundaryFrame);

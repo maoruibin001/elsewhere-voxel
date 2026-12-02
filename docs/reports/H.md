@@ -375,3 +375,9 @@ I 的 `8482788` 从这次实录导出 60 个 720p30 帧。独立解包核对两�
 本次固定 SDK 安装、构建、273 Node、1 Vitest 和边界通过。实际有头 Chrome 的 18 项正式性能全部达标，720p 空场景 119.934 FPS，p95/p99 为 9.6/10.1 ms。本地门框快道 200/200，p50/p95 为 16.4/20.8 ms。普通角色互动、30 帧双通道、结构重开、检查点和 v1 至 v2 的正常存档迁移均通过。90 项中已有 16 项体素局部证据，正式对等 0 项，90 项待成对签收。[正式性能总表](H-performance.md) · [旧存档迁移](../../acceptance/infrastructure/2094372/storage/readback.json) · [暗色对照页](../../acceptance/report/index.html)
 
 本候选另一次普通游戏的 720p30 八帧在线短录，与两个独立离线渲染实例分别逐帧对照。七个像素通道及逐帧相机共 128 次对照全部相同。实际 TAR 保存在 `test-results/H/2094372/`，其摘要和前导回执已归档。范围为已有小屋和真实玩家移动，施工演出期间的瞬态条件仍在接入。[八通道原件摘要和双重放](../../acceptance/infrastructure/2094372/full-capture-replay/readback.json)
+
+### 全景与固定步相机档
+
+`369054a` 在真实 Chrome 普通入口按 F6 进入全景，前推镜头 4.667 米，滚轮将水平视场角从 90° 调至 86°，角色位置保持。退出后画布与进入前逐像素相同，重新进入保留视场角，退出后角色继续正常行走。实际 45 条输入包含四次 F6 和一次滚轮，EWPI v2 编解码逐值相等。普通走、跳、转向另外回读 74 条输入。C 的 v1 兼容验证复查历史十分钟档，36,000 条输入及 36,001 条世界摘要一致。[普通入口读回](../../acceptance/infrastructure/369054a/overview/readback.json) · [全景画布](../../acceptance/infrastructure/369054a/overview/03-panned-and-zoomed.png) · [C 兼容报告](C.md)
+
+在真实小屋场景启用 F6、滚轮缩放并移动全景镜头。普通采集入口生成 720p30 八帧在线八通道。两次独立离线实例复用游戏相机，前导高度一致，32–46 tick 内 128 次通道和相机比较全部相同。固定 SDK 构建、286 项 Node、1 项 Vitest、边界和有头 Chrome 19 个正式性能全过。全景控制每批 16 个固定步与相机读取，200 批 p95 0.100 ms。正式配对仍待 90 项，体素局部证据 17 项。[全景八通道双重放](../../acceptance/infrastructure/369054a/overview-capture-replay/readback.json) · [有头 Chrome 原样](../../acceptance/infrastructure/369054a/perf-headed.json)

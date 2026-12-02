@@ -12,6 +12,16 @@
       "acceptance/infrastructure/2094372/safe-spawn/readback.json"
     ]
   },
+  "PL-02": {
+    "summary": "真实 Chrome 从普通入口用 F6 进入全景、WASD 平移、滚轮缩放，再回角色视图。平移期间角色位置保持，退出帧与起始帧像素相同，重进保留缩放。原版成对对照待验。",
+    "files": [
+      "acceptance/infrastructure/369054a/overview/readback.json",
+      "acceptance/infrastructure/369054a/overview/02-overview.png",
+      "acceptance/infrastructure/369054a/overview/03-panned-and-zoomed.png",
+      "acceptance/infrastructure/369054a/overview/04-returned.png",
+      "acceptance/infrastructure/369054a/overview-capture-replay/readback.json"
+    ]
+  },
   "AI-04": {
     "summary": "普通文字入口默认走真实模型，在未配置环境实测结构协商请求返回 503 并保留世界版本。真实 Codex 成功回合与模型切换待验。",
     "files": [

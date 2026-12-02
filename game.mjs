@@ -58,6 +58,7 @@ let moduleRuntime;
 let localCommandRouter;
 let createPrairieStructureHost;
 let restorePrairiePlayerSpawn;
+let bindPrairiePlayerCamera;
 let storedStructures;
 let lggCompiler;
 let presenter;
@@ -120,11 +121,13 @@ function refresh() {
   const state = store.state;
   const house = state.houses.find(current => current.id === state.lastHouseId);
   const floor = house ? scene.inside(house) : 0;
+  const observation = scene.observe();
   const structures = state.structureState?.structures ?? [];
   $('property').textContent = house
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
     : structures.length ? '草原中的结构：' + structures.length : '草原里还没有小屋';
   $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在草原';
+  if (observation.viewMode === 'overview') $('location').textContent = '全景视图';
   $('save-status').textContent = state.revision ? '已保存 · 版本 ' + state.revision : '本地新档';
   window.elsewhereObservation = Object.freeze({
     engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
@@ -134,7 +137,7 @@ function refresh() {
     receipt: lastReceipt, frame: latestFrame,
     runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
     inputTick: moduleRuntime?.simTick ?? null,
-    ...scene.observe(),
+    ...observation,
   });
 }
 
@@ -179,7 +182,9 @@ async function openPrairieScene() {
     ? await createPrairieStructureHost(moduleRuntime, { live: () => lastFrameTime !== undefined && !document.hidden })
     : undefined;
   try {
-    return await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer);
+    const opened = await createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer);
+    bindPrairiePlayerCamera?.(moduleRuntime, opened);
+    return opened;
   } catch (error) {
     structureHost?.close();
     throw error;
@@ -922,6 +927,11 @@ mic.addEventListener('click', async () => {
 const movement = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
 window.addEventListener('keydown', event => {
   if (event.target !== canvas && event.target !== document.body) return;
+  if (event.code === 'F6' && playerInput?.setKey(event.code, true)) {
+    event.preventDefault();
+    drag = undefined;
+    return;
+  }
   if (movement.has(event.code)) {
     event.preventDefault();
     if (playerInput) playerInput.setKey(event.code, true);
@@ -945,6 +955,9 @@ function resetInput() {
 window.addEventListener('blur', resetInput);
 document.addEventListener('visibilitychange', resetInput);
 let drag;
+canvas.addEventListener('wheel', event => {
+  if (playerInput?.addWheelSteps?.(-Math.sign(event.deltaY))) event.preventDefault();
+}, { passive: false });
 canvas.addEventListener('pointerdown', event => {
   canvas.focus();
   drag = [event.clientX, event.clientY];
@@ -1018,6 +1031,7 @@ try {
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
+      bindPrairiePlayerCamera: bindPlayerCamera,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
@@ -1062,6 +1076,7 @@ try {
     localCommandRouter = moduleRuntime.read(RouterService);
     createPrairieStructureHost = createStructureHost;
     restorePrairiePlayerSpawn = restorePlayer;
+    bindPrairiePlayerCamera = bindPlayerCamera;
     storedStructures = moduleRuntime.read(StoredStructureService);
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
@@ -1091,6 +1106,7 @@ try {
     playerInput.bindMotion({
       move: pressed => scene?.move(pressed) ?? false,
       turn: (dx, dy) => scene?.turn(dx, dy),
+      readCameraAnchor: out => scene?.readCameraAnchor(out) ?? false,
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }

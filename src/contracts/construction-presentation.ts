@@ -1,0 +1,54 @@
+import type { ConstructionPhase } from './services/presenter.ts';
+import type { ModelStructurePreviewModule } from './services/stored-structures.ts';
+import type { Aabb, Vec3 } from './world.ts';
+
+export interface ConstructionPresentationRow {
+  /** Absolute tick from the fixed render-preparation slot. */
+  readonly simTick: number;
+  readonly phase: Exclude<ConstructionPhase, 'cancelled'>;
+  readonly skipped: boolean;
+  /** Module progress in declaration order. */
+  readonly progress: readonly number[];
+}
+
+export interface ConstructionPresentationRun {
+  readonly requestId: string;
+  readonly planId: string;
+  /** Snapped world anchor, in metres. All boxes use anchor-relative quarter-metre cells. */
+  readonly anchorMeters: Vec3;
+  readonly bounds: Aabb;
+  readonly modules: readonly { readonly moduleId: string; readonly bounds: Aabb }[];
+  /** The first active fixed render slot. */
+  readonly startTick: number;
+  /** The first slot with this presentation removed. */
+  readonly endTick: number;
+  readonly geometry?: {
+    /** The first fixed render slot able to use the detached, compiled solid boxes. */
+    readonly availableTick: number;
+    readonly modules: readonly ModelStructurePreviewModule[];
+  };
+  readonly rows: readonly ConstructionPresentationRow[];
+  /** A commit refers to the same request ID in the original world log. */
+  readonly outcome:
+    | { readonly kind: 'committed'; readonly admittedTick: number; readonly worldRevision: number }
+    | { readonly kind: 'cancelled' | 'failed'; readonly reason: string };
+}
+
+/** A companion to the durable world log. Its state is used for visual replay. */
+export interface ConstructionPresentationTrace {
+  readonly kind: 'construction-presentation-trace';
+  readonly schemaVersion: 1;
+  readonly candidateId: string;
+  /** SHA-256 of the exact world-log bytes that identify the authoritative episode. */
+  readonly sourceWorldSha256: string;
+  readonly tickRateHz: 60;
+  readonly initialTick: number;
+  readonly endTick: number;
+  readonly presentations: readonly ConstructionPresentationRun[];
+}
+
+export interface ConstructionPresentationReplay {
+  /** Applies the recorded visual state at a nondecreasing fixed render slot. */
+  renderAt(simTick: number): ConstructionPresentationRow | undefined;
+  close(): void;
+}

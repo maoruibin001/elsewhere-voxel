@@ -13,6 +13,7 @@ import { module as webLevelsModule } from './src/levels/web/index.ts';
 import { module as presentationModule } from './src/presentation/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
+import { PlayerCameraService } from './src/contracts/services/player-camera.ts';
 import { PlayerSpawnService } from './src/contracts/services/player-spawn.ts';
 import { bootstrap } from './src/kernel/index.ts';
 import { createPrairieConstructionClock } from './game-construction-host.ts';
@@ -31,6 +32,13 @@ export const gameSeed = 0;
 export function restorePrairiePlayerSpawn(runtime: Pick<Awaited<ReturnType<typeof bootstrap>>, 'read'>,
   scene: { prepareInitialPlayer(service: PlayerSpawnService): void }) {
   scene.prepareInitialPlayer(runtime.read(PlayerSpawnService));
+}
+
+export function bindPrairiePlayerCamera(runtime: Pick<Awaited<ReturnType<typeof bootstrap>>, 'read'>,
+  scene: { bindCamera(service: PlayerCameraService): void }) {
+  const camera = runtime.read(PlayerCameraService);
+  scene.bindCamera(camera);
+  return camera;
 }
 
 export async function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {

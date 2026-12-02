@@ -1,0 +1,77 @@
+{
+  "event": "raw-pre-roll",
+  "frame": {
+    "candidateId": "369054a56c30713ae387fc96a108fae89a653662",
+    "episodeId": "842bb6c8-3417-4b1b-93bf-6c2db461067d",
+    "worldRevision": 1,
+    "width": 1280,
+    "height": 720,
+    "frameId": 0,
+    "simTick": 28
+  },
+  "preRoll": {
+    "camera": {
+      "candidateId": "369054a56c30713ae387fc96a108fae89a653662",
+      "episodeId": "842bb6c8-3417-4b1b-93bf-6c2db461067d",
+      "worldRevision": 1,
+      "width": 1280,
+      "height": 720,
+      "frameId": 0,
+      "simTick": 28,
+      "intrinsics": {
+        "fx": 686.3159851861819,
+        "fy": 686.3159902996346,
+        "cx": 640,
+        "cy": 360
+      },
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.7917822599411011,
+        -0.610803484916687,
+        0,
+        0,
+        0.610803484916687,
+        0.7917822599411011,
+        0,
+        0.125,
+        27.540000915527344,
+        40.16666793823242,
+        1
+      ],
+      "nearMeters": 0.06499999761581421,
+      "farMeters": 140
+    },
+    "receipt": {
+      "frameId": 11,
+      "deviceGeneration": 0,
+      "graphGeneration": 2
+    },
+    "historyVersion": 1
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "revision": 1,
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "lastHouseId": "house-1",
+    "undo": [
+      {
+        "type": "build",
+        "houseId": "house-1",
+        "before": null,
+        "lastHouseId": null
+      }
+    ]
+  }
+}
