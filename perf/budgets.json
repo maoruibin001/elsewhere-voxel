@@ -31,6 +31,11 @@
         "captureMs": { "minSamples": 8, "p95Max": 20 }
       }
     },
+    "D3-chunk-surface": {
+      "metrics": {
+        "workerPrepareMs": { "minSamples": 80, "p95Max": 120 }
+      }
+    },
     "E2-grid-candidate": {
       "metrics": {
         "parseMs": { "minSamples": 60, "p95Max": 5 }
