@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { open, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import type { FrameMetadata } from '../../src/contracts/capture.ts';
+import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame } from '../../src/capture/raw-episode.ts';
+import { encodeRawEpisode } from './encode-raw-episode.ts';
+
+const plan = { candidateId: 'a'.repeat(40), episodeId: 'fixture', width: 4, height: 2, worldRevision: 7, startTick: 3, frameCount: 2 };
+const named = [{ entityKey: 21, instance: 'synthetic/house', part: 'synthetic/shell', semantic: 'structure/shell',
+  draws: [{ drawItemIndex: 2, part: 'synthetic/frame', semantic: 'structure/frame' }] }];
+const { idMap, entries } = describeStableSurfaceBindings(named);
+
+function rawFrame(frame: FrameMetadata): RawEpisodeFrame {
+  const { width, height } = frame;
+  const nearMeters = .1;
+  const farMeters = 50;
+  const z = nearMeters / (farMeters - nearMeters);
+  const inv = (farMeters * nearMeters) / (farMeters - nearMeters);
+  const receipt = { frameId: 20 + frame.frameId, deviceGeneration: 0, graphGeneration: 2 };
+  function attachment(format: RawEpisodeFrame['rgb']['metadata']['format'], pixelBytes: number, id: number) {
+    return { metadata: { ...receipt, width, height, bytesPerRow: width * pixelBytes, format, backendId: 'webgpu' as const,
+      readbackIdentity: id, textureIdentity: id, footprint: { resourceCount: 1, bindGroupCount: 0 } }, bytes: Buffer.alloc(width * height * pixelBytes) };
+  }
+  const rgb = attachment('bgra8unorm', 4, 1);
+  rgb.bytes.set([17, 25, 30, 255]);
+  const depth = attachment('r32float', 4, 2);
+  depth.bytes.writeFloatLE(inv / 3 - z);
+  const temporal = attachment('rgba16float', 8, 3);
+  temporal.bytes.writeUInt16LE(0x4000, 4);
+  for (let i = 1; i < width * height; i++) temporal.bytes.writeUInt16LE(0xbc00, i * 8 + 4);
+  const visible = attachment('rgba32uint', 16, 4);
+  visible.bytes.writeUInt32LE(1);
+  visible.bytes.writeUInt32LE(8390656, 8);
+  visible.bytes.writeUInt32LE(3, 12);
+  const records = Uint32Array.from([0, 0, 0, 21, 0, 0, 2, 2, 1, 0, 3, 0, 1, 0, 0, 0]);
+  return {
+    camera: { ...frame, intrinsics: { fx: width / 2, fy: height / 2, cx: width / 2, cy: height / 2 },
+      nearMeters, farMeters, cameraToWorld: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 4, 1] },
+    receipt, projectionMatrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, z, -1, 0, 0, inv, 0],
+    rgb: { ...rgb, colorSpace: 'srgb' }, depth, temporal, visible: { ...visible, records },
+    bindings: { frame, receipt: visible.metadata, entries },
+  };
+}
+
+async function temporary(run: (directory: string) => Promise<void>) {
+  const directory = await mkdtemp(join(tmpdir(), 'elsewhere-raw-episode-'));
+  try { await run(directory); }
+  finally { await rm(directory, { recursive: true, force: true }); }
+}
+
+test('named world-role IDs survive handle changes and rejects a known same-kind hash collision', () => {
+  const renamedHandle = describeStableSurfaceBindings([{ ...named[0], entityKey: 8 }]);
+  assert.deepEqual(renamedHandle.idMap, idMap);
+  assert.deepEqual(renamedHandle.entries[0].ids, entries[0].ids);
+  assert.deepEqual(renamedHandle.entries[0].draws, entries[0].draws);
+  assert.throws(() => describeStableSurfaceBindings([
+    { ...named[0], entityKey: 1, instance: 'test/15zlqau' }, { ...named[0], entityKey: 2, instance: 'test/75lsn0' },
+  ]), /instance ID collision/);
+});
+
+test('records two ordered frames even if readback settles in reverse and encodes all outputs', async () => {
+  await temporary(async (dir) => {
+    const rawPath = join(dir, 'capture.tar');
+    const file = await open(rawPath, 'wx');
+    const waiting: (() => void)[] = [];
+    const session = createRawEpisodeSession({ ...plan, idMap,
+      sample(frame) { return new Promise(resolve => waiting.push(() => resolve(rawFrame(frame)))); },
+    }, { write: bytes => file.writeFile(bytes), close: () => file.close(), abort: () => file.close() });
+    assert.equal(session.advance(3, 7), false);
+    assert.equal(session.advance(4, 7), true);
+    assert.equal(session.advance(6, 7), true);
+    assert.equal(waiting.length, 2);
+    waiting[1]();
+    waiting[0]();
+    await session.result;
+    const directory = join(dir, 'encoded');
+    const encoded = await encodeRawEpisode(rawPath, directory);
+    assert.deepEqual(encoded.frames.map(frame => [frame.simTick, frame.receipt.frameId, frame.covered]), [[4, 20, 1], [6, 21, 1]]);
+    assert.equal(encoded.replayVerification, 'pending');
+    for (const id of ['00000000', '00000001']) {
+      assert.deepEqual((await readdir(join(directory, 'frames', id))).sort(),
+        ['camera.jsonl', 'depth.png', 'frame.json', 'instanceId.png', 'motionVector.exr', 'normal.png', 'partId.png', 'rgb.png', 'semanticId.png']);
+    }
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'id-map.json'), 'utf8')), idMap);
+  });
+});
+
+test('backpressure stops without a third source submission or a committed archive', async () => {
+  let scheduled = 0;
+  let closed = false;
+  let aborted = false;
+  const session = createRawEpisodeSession({ ...plan, frameCount: 3, idMap,
+    sample() { scheduled++; return new Promise(() => {}); },
+  }, { async write() {}, async close() { closed = true; }, async abort() { aborted = true; } });
+  const failure = assert.rejects(session.result, /queue full/);
+  assert.equal(session.advance(4, 7), true);
+  assert.equal(session.advance(6, 7), true);
+  assert.equal(session.advance(8, 7), false);
+  await failure;
+  assert.equal(scheduled, 2);
+  assert.equal(closed, false);
+  assert.equal(aborted, true);
+});
+
+test('wrong attachment receipt aborts, and coverage or missing draw rejects offline publication', async () => {
+  let aborted = false;
+  const wrongReceipt = createRawEpisodeSession({ ...plan, frameCount: 1, idMap,
+    async sample(frame) {
+      const raw = rawFrame(frame);
+      return { ...raw, rgb: { ...raw.rgb, metadata: { ...raw.rgb.metadata, frameId: 91 } } };
+    },
+  }, { async write() {}, async close() { throw new Error('should not close'); }, async abort() { aborted = true; } });
+  assert.equal(wrongReceipt.advance(4, 7), true);
+  await assert.rejects(wrongReceipt.result, /rgb readback does not match/);
+  assert.equal(aborted, true);
+
+  for (const failure of ['coverage', 'draw'] as const) {
+    await temporary(async dir => {
+      const rawPath = join(dir, 'archive.tar');
+      const file = await open(rawPath, 'wx');
+      const session = createRawEpisodeSession({ ...plan, frameCount: 1, idMap,
+        async sample(frame) {
+          const raw = rawFrame(frame);
+          if (failure === 'coverage') raw.depth.bytes.fill(0);
+          else raw.visible.records[6] = 3;
+          return raw;
+        },
+      }, { write: bytes => file.writeFile(bytes), close: () => file.close(), abort: () => file.close() });
+      assert.equal(session.advance(4, 7), true);
+      await session.result;
+      await assert.rejects(encodeRawEpisode(rawPath, join(dir, 'output')),
+        failure === 'coverage' ? /coverage disagree/ : /Unmapped visible draw/);
+      assert.deepEqual(await readdir(dir), ['archive.tar']);
+    });
+  }
+});

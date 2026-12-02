@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, open, rename, rm, rmdir, writeFile, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { TickHash } from '../../src/contracts/index.ts';
+import type { RawEpisodeIdMap as IdMap } from '../../src/capture/raw-episode-format.ts';
 import {
   assertMatchingReplayHashes, pixelChannels, tickForFrame, validateEpisode, validateFrame,
   type CaptureEpisode, type CapturedFrame,
@@ -18,11 +19,7 @@ interface ReplayEvidence {
   readonly replayedHashes: readonly TickHash[];
 }
 
-export interface IdMap {
-  readonly instance: Readonly<Record<number, string>>;
-  readonly part: Readonly<Record<number, string>>;
-  readonly semantic: Readonly<Record<number, string>>;
-}
+export type { IdMap };
 
 interface ExportOptions {
   readonly destination: string;

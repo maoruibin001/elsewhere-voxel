@@ -29,13 +29,13 @@ function pngChunk(type: string, bytes: Buffer): Buffer {
   return chunk;
 }
 
-function encodeU16Png(
-  channel: 'depth' | 'normal' | 'instanceId' | 'partId' | 'semanticId', rows: Buffer, width: number, height: number,
+function encodeScanlinePng(
+  channel: 'rgb' | 'depth' | 'normal' | 'instanceId' | 'partId' | 'semanticId', rows: Buffer, width: number, height: number,
 ): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
-  header[8] = 16;
+  header[8] = channel === 'rgb' ? 8 : 16;
   header[9] = channel === 'depth' ? 0 : 2;
   const encoded = Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
@@ -72,7 +72,31 @@ export function encodeDepthPng(depth: Uint8Array, camera: DepthCamera): Buffer {
     }
   }
 
-  return encodeU16Png('depth', rows, width, height);
+  return encodeScanlinePng('depth', rows, width, height);
+}
+
+/** Encode the verified final-display RGB bytes with GPU padding and canvas alpha removed. */
+export function encodeDisplayRgbPng(bytes: Uint8Array,
+  { width, height, bytesPerRow, bgra }: TemporalLayout & { readonly bgra: boolean }): Buffer {
+  checkDimensions(width, height);
+  if (!Number.isSafeInteger(bytesPerRow) || bytesPerRow < width * 4 ||
+      bytes.byteLength < (height - 1) * bytesPerRow + width * 4 || bytes.byteLength > height * bytesPerRow) {
+    throw new Error('Invalid final-display RGBA byte layout');
+  }
+  const stride = width * 3 + 1;
+  const rows = Buffer.alloc(stride * height);
+  const red = bgra ? 2 : 0;
+  const blue = bgra ? 0 : 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = y * bytesPerRow + x * 4;
+      const to = y * stride + 1 + x * 3;
+      rows[to] = bytes[from + red];
+      rows[to + 1] = bytes[from + 1];
+      rows[to + 2] = bytes[from + blue];
+    }
+  }
+  return encodeScanlinePng('rgb', rows, width, height);
 }
 
 type VisibleSurfaceObservation = Extract<FrameDomainObservation, { readonly domain: 'visible-surface' }>;
@@ -160,7 +184,7 @@ export function encodeVisibleSurfaceNormalPng(input: VisibleSurfaceInput): Buffe
     rows.writeUInt16BE(Math.round(32767.5 + y * scale), offset + 2);
     rows.writeUInt16BE(Math.round(32767.5 + z * scale), offset + 4);
   });
-  return encodeU16Png('normal', rows, width, height);
+  return encodeScanlinePng('normal', rows, width, height);
 }
 
 const idCategories = ['instance', 'part', 'semantic'] as const;
@@ -203,9 +227,9 @@ export function encodeVisibleSurfaceIdPngs(input: VisibleSurfaceInput, bindings:
     semantic.writeUInt32BE(previousIds.semantic, offset);
   });
   return {
-    instanceId: encodeU16Png('instanceId', instance, width, height),
-    partId: encodeU16Png('partId', part, width, height),
-    semanticId: encodeU16Png('semanticId', semantic, width, height),
+    instanceId: encodeScanlinePng('instanceId', instance, width, height),
+    partId: encodeScanlinePng('partId', part, width, height),
+    semanticId: encodeScanlinePng('semanticId', semantic, width, height),
   };
 }
 
