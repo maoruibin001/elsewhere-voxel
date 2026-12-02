@@ -39,6 +39,12 @@ Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webda
 
 结构编译所需的实际 SDK 辅助准备帧记录回执、设备与图代际、事务 ID、持久版本和绝对 tick。初始准备记录出现在场景清单，采样间准备记录出现在对应 `frame.json` 的 `provenance.structurePreparationFrames`。它们必须逐号解释采样帧间的回执，漏记、重复、错事务或切换设备使归档失败。辅助准备不占媒体帧序，仍每两个模拟 tick 采一帧。结束边界如有未采样的结构准备，CLI 结果保留其回执。现有无结构旅程继续要求相邻采样的连续 SDK 回执。
 
+### 瞬态施工伴随原件
+
+`node tools/batch/verify-construction-replay.ts WORLD TRACE` 在 CPU 上重放同一次持久世界日志并读取可选施工伴随原件。伴随原件绑定实际世界文件摘要、候选、60 Hz 和绝对时间窗。连续活动槽记录实际呈现阶段及模块进度，编译盒和锚点只记一次。成功项必须对应同请求的持久结构事务，世界占用盒也逐项匹配。取消或失败项必须没有该请求的持久事务。`createConstructionPresentationReplay` 可用这些记录驱动既有 D3 视觉租约，在消失或消费异常时清理。正式 WebDataset 的世界日志和现有命令继续独立使用。
+
+验证命令可附 `--evidence ONLINE OFFLINE_FIRST OFFLINE_SECOND`，以比对同源同平台 720p30 中各自同一回执的干净八通道和独立施工合成 RGB。八通道统一使用相同编码的媒体摘要。相机摘要覆盖已规范化的实际校准与位姿，帧标识和 SDK 回执另核。报告记录真实出现的施工阶段。取消前后同一世界版本且相机摘要相同时校验清屏后的 RGB，未满足条件的记录注明缺少可比较样本。当前工具可校验记录，实际游戏采集生产者及 SDK 干净 RGB 与施工合成的双域连接见 [I-02 契约请求](contract-requests/I-02-construction-presentation-trace.md)。
+
 ### 深度和运动矢量的离线编码
 
 [离线通道编码器](../tools/batch/channel-encoders.ts) 接收已完成回执核验的原始读回，保留原始尺寸、像素顺序和左上原点。归档时仍须将通道关联到提供数据的实际帧及相机。
