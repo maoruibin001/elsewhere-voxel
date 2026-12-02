@@ -1,15 +1,18 @@
 import type { LggModule, LggPlan, WorldPatch } from '../../contracts/command.ts';
 import type { ModelStructureResult } from '../../contracts/services/planner.ts';
-import type { ModelStructureAnchor, ModelStructurePlacementContext } from '../../contracts/services/stored-structures.ts';
+import type { ModelStructureAnchor, ModelStructurePlacementContext, ModelStructurePreview } from '../../contracts/services/stored-structures.ts';
 import type { WorldStoreFailure } from '../../contracts/services/world.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { measureStructureBoxes, StructureDataError } from '../../kernel/index.ts';
 import { cellCoordinateLimit, cellSizeMeters } from './chunk-grid.ts';
+import { projectCompiledStructurePreview } from './compiled-structure-preview.ts';
 
 const axes = [0, 1, 2] as const;
 const maxModules = 64;
 
-type PlacementPatch = { readonly ok: true; readonly patch: WorldPatch } | WorldStoreFailure;
+type PlacementPatch =
+  | { readonly ok: true; readonly patch: WorldPatch; readonly preview?: ModelStructurePreview }
+  | WorldStoreFailure;
 
 function invalid(message: string): never {
   throw new StructureDataError('INVALID_INPUT', message);
@@ -75,7 +78,8 @@ function placement(result: ModelStructureResult, offset: Vec3): { plan: LggPlan;
 
 export async function compileModelStructure(worldRevision: number, result: ModelStructureResult,
   anchor: ModelStructureAnchor, context: ModelStructurePlacementContext): Promise<PlacementPatch> {
-  const { plan, modules } = placement(result, anchorOffset(anchor));
+  const offset = anchorOffset(anchor);
+  const { plan, modules } = placement(result, offset);
   if (!box(context?.playerBoundsMeters)) invalid('无法确认玩家的安全空间。');
   const player = structuredClone(context.playerBoundsMeters);
   const allowedMaterials = new Set(context.allowedMaterials);
@@ -93,5 +97,10 @@ export async function compileModelStructure(worldRevision: number, result: Model
     aabb.min[axis] * cellSizeMeters < player.max[axis] && aabb.max[axis] * cellSizeMeters > player.min[axis]))) {
     return { ok: false, reason: 'UNSAFE_PLAYER_POSITION', message: '请先离开将被占用的空间，再建造结构。' };
   }
-  return { ok: true, patch: compiled.patch };
+  if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch };
+  return {
+    ok: true,
+    patch: compiled.patch,
+    preview: projectCompiledStructurePreview(plan, ops, compiled.moduleRanges, offset),
+  };
 }

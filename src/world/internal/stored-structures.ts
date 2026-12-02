@@ -88,7 +88,9 @@ export const storedStructures: StoredStructureService = {
       if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
       const base = structuredClone(state);
       const compiled = await compileModelStructure(base.revision, result, anchor, context);
-      return compiled.ok ? storedStructures.planAdd(base, compiled.patch) : compiled;
+      if (!compiled.ok) return compiled;
+      const prepared = storedStructures.planAdd(base, compiled.patch);
+      return prepared.ok && compiled.preview ? { ...prepared, preview: compiled.preview } : prepared;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'DataCloneError') {
         return failure('INVALID_INPUT', '结构放置快照无法复制。');
