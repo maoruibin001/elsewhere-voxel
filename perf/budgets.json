@@ -31,6 +31,11 @@
         "captureMs": { "minSamples": 8, "p95Max": 20 }
       }
     },
+    "E3-chat-panel": {
+      "metrics": {
+        "feedbackMs": { "minSamples": 24, "p95Max": 100 }
+      }
+    },
     "H-local-edit": {
       "metrics": {
         "editMs": { "minSamples": 200, "p50Max": 150, "p95Max": 350 },
