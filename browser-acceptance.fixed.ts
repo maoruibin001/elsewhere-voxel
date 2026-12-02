@@ -76,8 +76,8 @@ try {
     return ((window as unknown as TestWindow).elsewhereObservation?.inputTick ?? 0) > tick;
   }, landed.inputTick, { timeout: 4_000 });
   const looked = await observe();
-  assert.equal(looked.player.x, landed.player.x);
-  assert.equal(looked.player.z, landed.player.z);
+  assert.ok(Math.hypot(looked.player.x - landed.player.x, looked.player.z - landed.player.z) < .0001,
+    'Dragging the camera should not translate the player beyond contact rounding');
   assert.ok(Math.abs(looked.player.y - landed.player.y) < .08);
   await page.screenshot({ path: join(out, 'after-look.png') });
   await page.keyboard.down('KeyW');
