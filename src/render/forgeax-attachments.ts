@@ -37,6 +37,12 @@ export interface ForgeaxAttachmentSample extends SceneCaptureFrame {
   readonly visible: OwnedAttachment & { readonly records: Uint32Array<ArrayBuffer> };
 }
 
+export interface ForgeaxAttachmentWarmupProof {
+  readonly camera: CameraMetadata;
+  readonly receipt: ForgeaxAttachmentSample['receipt'];
+  readonly historyVersion: number;
+}
+
 const domains = ['final-display', 'feature-texture', 'visible-surface'] as const;
 const maxInFlight = 2;
 
@@ -109,7 +115,7 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
     const renderCamera = { entityKey: camera };
     let inFlight = 0;
 
-    function submit(frame: FrameMetadata) {
+    function submit(frame: FrameMetadata, historyReset?: number) {
       scene.prepare(frame);
       if (frame.width !== width || frame.height !== height || canvas.width !== width || canvas.height !== height) {
         throw new Error('Scene drawing size differs from the attachment capture profile');
@@ -127,6 +133,10 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
         cameraToWorld: Array.from(matrix) as unknown as CameraMetadata['cameraToWorld'],
         nearMeters: settings.near, farMeters: settings.far,
       };
+      if (historyReset !== undefined) {
+        if (historyReset === settings.historyVersion) throw new Error('Attachment pre-roll requires a new camera history version');
+        world.set(camera, Camera, { historyVersion: historyReset }).unwrap();
+      }
       if (!renderer.requestObservation) throw new Error('SDK WebGPU observation is unavailable');
       const armed = renderer.requestObservation(domains);
       if (!armed.ok) throw armed.error;
@@ -134,7 +144,7 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
       try {
         const draw = renderer.draw({ source, camera: renderCamera, sampleTimeSeconds: frame.simTick / 60 });
         if (!draw.ok) throw draw.error;
-        return { receipt: draw.value, camera: cameraMetadata };
+        return { receipt: draw.value, camera: cameraMetadata, historyVersion: historyReset ?? settings.historyVersion };
       } finally {
         submitting = false;
       }
@@ -203,6 +213,11 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
       };
     }
 
+    async function confirmWarmup(submission: ReturnType<typeof submit>): Promise<ForgeaxAttachmentWarmupProof> {
+      const { camera, receipt } = await read(submission.receipt, submission.camera);
+      return { camera, receipt, historyVersion: submission.historyVersion };
+    }
+
     return {
       /** Prepare, arm and submit synchronously before its asynchronous readback. */
       async sample(frame: FrameMetadata) {
@@ -215,20 +230,28 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
           inFlight--;
         }
       },
-      /** Call before the episode starts. Warmup receipts never enter the recorded frame sequence. */
-      async warmup(frame: FrameMetadata, { timeoutMs = 16_000 }: { readonly timeoutMs?: number } = {}) {
+      /**
+       * Prepare the renderer before recording. With a new historyVersion, submit exactly one
+       * pre-roll at the given tick. Call this form only after normal renderer preparation.
+       */
+      async warmup(frame: FrameMetadata, { timeoutMs = 16_000, historyVersion }: {
+        readonly timeoutMs?: number;
+        readonly historyVersion?: number;
+      } = {}): Promise<ForgeaxAttachmentWarmupProof> {
         if (inFlight !== 0) throw new Error('Attachment capture cannot warm up during another readback');
+        if (historyVersion !== undefined &&
+            (!Number.isSafeInteger(historyVersion) || historyVersion < 0 || historyVersion > 0xffffffff)) {
+          throw new RangeError('Attachment pre-roll history version must be a uint32');
+        }
         const timeout = AbortSignal.timeout(timeoutMs);
         const timeoutError = new Error('Attachment capture warmup did not produce a ready frame');
         inFlight = maxInFlight;
         const prepareRenderer = async () => {
+          if (historyVersion !== undefined) return confirmWarmup(submit(frame, historyVersion));
           while (!timeout.aborted) {
             const submission = submit(frame);
             const receipt = submission.receipt;
-            if (receipt.presentation === 'ready') {
-              await read(receipt, submission.camera);
-              return;
-            }
+            if (receipt.presentation === 'ready') return confirmWarmup(submission);
             await drain(receipt);
             if (!timeout.aborted && receipt.preparationCompleted) {
               const prepared = await receipt.preparationCompleted;
@@ -237,7 +260,7 @@ export function createForgeaxAttachmentCapture({ width, height }: { readonly wid
           }
           throw timeoutError;
         };
-        return new Promise<void>((resolve, reject) => {
+        return new Promise<ForgeaxAttachmentWarmupProof>((resolve, reject) => {
           const onTimeout = () => reject(timeoutError);
           timeout.addEventListener('abort', onTimeout, { once: true });
           // Keep the slots reserved until the last SDK read settles, including after a caller timeout.
