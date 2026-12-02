@@ -81,12 +81,14 @@ try {
           const first = scope.result;
           if (!first?.ok) throw new Error(first?.message ?? 'No fixed-step publication');
           const record = first.snapshot.readChunk('0,0,0');
+          if (!record) throw new Error('The published solid has no chunk');
+          let filledCells = 0;
+          for (const cell of record.cells) filledCells += Number(cell !== 0);
           worldHost.stepTo(2);
           const duplicate = scope.result as ChunkPatchPublication | undefined;
           chunkPublication = { revisionBefore: before.worldRevision, oldChunkCountAfter: before.chunkKeys().length,
             revisionAfter: first.snapshot.worldRevision, diffCount: first.chunkDiffs.length,
-            filledCells: record?.cells.reduce((count, cell) => count + Number(cell !== 0), 0),
-            materials: record?.palette, duplicate: duplicate?.ok === false ? duplicate.code : null };
+            filledCells, materials: record.palette, duplicate: duplicate?.ok === false ? duplicate.code : null };
         } finally {
           worldHost.dispose();
         }
