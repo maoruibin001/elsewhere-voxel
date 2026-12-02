@@ -9,7 +9,7 @@ import type { FrameMetadata } from '../../src/contracts/capture.ts';
 import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame, type RawEpisodeProgress } from '../../src/capture/raw-episode.ts';
 import { encodeRawEpisode } from './encode-raw-episode.ts';
 import { encodeRawEpisodeFrames, writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
-import { packReplayFrame, unpackReplayFrame } from './replay-frame-wire.ts';
+import { packReplayFrame, unpackReplayFrame, type ReplayRawFrame } from './replay-frame-wire.ts';
 import { startReplayLoopback } from './replay-loopback.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 
@@ -310,17 +310,38 @@ test('writes synthetic raw frames directly into shards without prefetch and pres
     const compression = Buffer.from('compression\0compression\0');
     assert.equal(flow[flow.indexOf(compression) + compression.length + 4], 3);
 
-    const dropout = encodeRawEpisodeFrames({ episode, idMap, frames: (async function* () {
+    async function* framesWithGap(structurePreparationFrames?: ReplayRawFrame['structurePreparationFrames']) {
       yield fixture(0);
       const raw = fixture(1);
       const receipt = { ...raw.receipt, frameId: 22 };
       const visible = { ...raw.visible, metadata: { ...raw.visible.metadata, ...receipt } };
-      yield { ...raw, receipt, visible, bindings: { ...raw.bindings, receipt: visible.metadata },
+      yield { ...raw, receipt, visible, structurePreparationFrames, bindings: { ...raw.bindings, receipt: visible.metadata },
         rgb: { ...raw.rgb, metadata: { ...raw.rgb.metadata, ...receipt } },
         depth: { ...raw.depth, metadata: { ...raw.depth.metadata, ...receipt } },
         temporal: { ...raw.temporal, metadata: { ...raw.temporal.metadata, ...receipt } } };
-    })() });
+    }
+    const dropout = encodeRawEpisodeFrames({ episode, idMap, frames: framesWithGap() });
     assert.equal((await dropout.next()).done, false);
     await assert.rejects(dropout.next(), /not the next renderer receipt/);
+
+    const transition = { admittedTick: 29, requestId: 'fixture-structure', transitionRevision: 7 };
+    const preparations = [{ frameId: 21, graphGeneration: 2, deviceGeneration: 0, ...transition }];
+    const structureReplay = { preRoll: { frameId: 19, graphGeneration: 2, deviceGeneration: 0 }, initialTick: 26,
+      transitions: new Map([[transition.transitionRevision, transition]]) };
+    async function* wireFrames() {
+      for await (const sample of framesWithGap(preparations)) yield unpackReplayFrame(new Uint8Array(await packReplayFrame(sample).arrayBuffer()));
+    }
+    const unknownPreparation = encodeRawEpisodeFrames({ episode, idMap, frames: framesWithGap(preparations) });
+    await unknownPreparation.next();
+    await assert.rejects(unknownPreparation.next(), /not the next renderer receipt/);
+    const structured = join(dir, 'structured');
+    await assert.rejects(writeRawEpisodeWebDataset({ episode, idMap, replay, frames: wireFrames(),
+      structureReplay: { ...structureReplay, initialTick: 25 }, destination: structured }), /same authoritative replay window/);
+    await writeRawEpisodeWebDataset({ episode, idMap, replay, frames: wireFrames(), structureReplay, destination: structured });
+    const structureRecord = JSON.parse(execFileSync('tar', ['-xOf', join(structured, 'shard-000000.tar'),
+      'synthetic-direct-00000001.frame.json']).toString());
+    assert.equal(structureRecord.simTick, 30);
+    assert.equal(structureRecord.provenance.renderer.frameId, 22);
+    assert.deepEqual(structureRecord.provenance.structurePreparationFrames, preparations);
   });
 });

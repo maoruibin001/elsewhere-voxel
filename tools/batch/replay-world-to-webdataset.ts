@@ -11,11 +11,14 @@ import { chromium, type Browser, type Page } from 'playwright';
 import type { StoredWorldEpisode, StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../../src/contracts/stored-world-episode.ts';
 import { decodeWorldEditEpisode, encodePlayerInputEpisode, replayStoredWorldEpisode } from '../../src/kernel/index.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
-import { rawMetadataLimit, rawRecordsLimit, type RawEpisodeFrame } from '../../src/capture/raw-episode-format.ts';
+import { rawMetadataLimit, rawRecordsLimit, type RawCaptureReceipt, type RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
 import { startReplayLoopback } from './replay-loopback.ts';
 import type { RenderReplayHost, RenderReplayPlan } from './replay-world-render-host.ts';
 import { maxPlayerProofBytes, maxPlayerStateBytes, validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
+import type { ReplayRawFrame } from './replay-frame-wire.ts';
+import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
+import { structureReplayStates } from './replay-structure-surfaces.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -180,39 +183,51 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     await page.goto(transport.origin + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded', timeout: 20_000 });
     const plan: RenderReplayPlan = { frameCount, firstSampleTick, width, height, episodeId, uploadPath: transport.uploadPath };
     const { metadata, initialState, transactions, playerInput } = logged;
-    const { idMap, preRoll } = await bounded(page.evaluate(async ({ modulePath, plan, episode }) => {
+    const { idMap, preRoll, initialStructurePreparationFrames } = await bounded(page.evaluate(async ({ modulePath, plan, episode }) => {
       const { openRenderReplay } = await import(modulePath) as typeof import('./replay-world-render-host.ts');
       const host = await openRenderReplay(plan, episode);
       window.offlineWorldRender = host;
-      return { idMap: host.idMap, preRoll: host.preRoll };
+      return { idMap: host.idMap, preRoll: host.preRoll, initialStructurePreparationFrames: host.initialStructurePreparationFrames };
     }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput } }),
     60_000, 'preparing the real renderer');
     const chrome = browser.version();
     const preRollProof = { historyVersion: preRoll.historyVersion, receipt: { ...preRoll.receipt },
       camera: { ...preRoll.camera, intrinsics: { ...preRoll.camera.intrinsics } } };
+    const hasStructures = structureReplayStates(logged).length > 0;
+    if (hasStructures !== Array.isArray(initialStructurePreparationFrames)) throw new Error('Missing or unexpected structure replay boot proof');
+    const structureReplay = hasStructures ? { preRoll: preRoll.receipt, initialTick: metadata.firstTick - 1,
+      transitions: structureReplayTransitions(logged) } : undefined;
+    if (initialStructurePreparationFrames && structureReplay) {
+      checkInitialStructurePreparations(initialStructurePreparationFrames, preRoll.receipt, structureReplay.initialTick, metadata.initialRevision);
+    }
     const episode: CaptureEpisode = { episodeId, candidate: { candidateId, gameSha: manifest.gameSha,
       engineSha: manifest.engineSha, modelingGitlink: manifest.modelingGitlink, lockDigest: manifest.lockDigest,
       sdkDigest: manifest.sdkDigest, cliIdentity: manifest.cliIdentity, wasmDigests: manifest.wasmDigests,
       packDigests: manifest.packDigests, browserBackend: 'webgpu' },
       platformClass: `${process.platform}/${process.arch} Chrome ${chrome}`, source: 'game', kind: 'play', result: 'success',
       instructionCategory: 'recorded-world-edit', scene: { id: 'prairie', replaySourceSha256, renderScope: full ? 'full' : 'pilot',
-        replayStart: 'durable-world-snapshot', recordedPlayerPoses: playerKinematics ? 'EWPS v1' : 'unavailable', preRoll: preRollProof },
+        replayStart: 'durable-world-snapshot', recordedPlayerPoses: playerKinematics ? 'EWPS v1' : 'unavailable', preRoll: preRollProof,
+        ...(initialStructurePreparationFrames ? { structureSurfaceIdentity: 'chunk',
+          initialStructurePreparationFrames: initialStructurePreparationFrames.map(frame => ({ ...frame })) } : {}) },
       seed, profile: { width, height, fps: 30 }, tickRateHz: logged.metadata.tickRateHz, firstTick: firstSampleTick, frameCount, planning,
     };
     const activePage = page;
     const link = transport;
     const start = process.hrtime.bigint();
-    async function* frames(): AsyncGenerator<RawEpisodeFrame> {
+    let tailStructurePreparationFrames: readonly RawStructurePreparationReceipt[] = [];
+    async function* frames(): AsyncGenerator<ReplayRawFrame> {
+      let previousReceipt: RawCaptureReceipt = preRoll.receipt;
       for (let frameId = 0; frameId < frameCount; frameId++) {
         if (pageError) throw pageError;
         const tick = firstSampleTick + frameId * 2;
-        let raw: RawEpisodeFrame;
+        let raw: ReplayRawFrame;
         try {
           raw = await bounded(link.receive(frameId, () => activePage.evaluate(async id => {
             await window.offlineWorldRender!.renderNext(id);
           }, frameId)), 30_000, `reading frame ${frameId} tick ${tick}`);
         } catch (error) { throw new Error(`Offline frame ${frameId} tick ${tick}: ${(error as Error).message}`, { cause: error }); }
         if (pageError) throw pageError;
+        previousReceipt = raw.receipt;
         yield raw;
         if ((frameId + 1) % 120 === 0 || frameId + 1 === frameCount) {
           process.stderr.write(`Archived ${frameId + 1}/${frameCount} frames through tick ${tick}\n`);
@@ -230,10 +245,13 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
       if (final.simTick !== finalTick || final.worldRevision !== finalRevision || pageError) {
         throw pageError ?? new Error('Real renderer replay did not complete at the expected tick and durable revision');
       }
+      tailStructurePreparationFrames = final.structurePreparationFrames ?? [];
+      checkStructurePreparationGap(previousReceipt, lastSampleTick, undefined, finalTick, tailStructurePreparationFrames, structureReplay?.transitions);
     }
-    const index = await writeRawEpisodeWebDataset({ destination, episode, idMap, replay, frames: frames() });
+    const index = await writeRawEpisodeWebDataset({ destination, episode, idMap, replay, frames: frames(), structureReplay });
     return { destination, candidateId, replaySourceSha256, firstSampleTick, lastSampleTick, frameCount: index.frameCount,
       shardCount: index.shards.length, elapsedMs: Number(process.hrtime.bigint() - start) / 1e6, chrome, scope: replay.hashWindow.scope,
+      ...(hasStructures ? { tailStructurePreparationFrames } : {}),
       ...(playerKinematics ? { playerKinematics } : {}) };
   } finally {
     try { await browser?.close(); } finally {

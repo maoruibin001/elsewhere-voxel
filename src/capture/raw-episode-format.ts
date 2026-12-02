@@ -25,6 +25,13 @@ export interface RawCaptureReceipt {
   readonly graphGeneration: number;
 }
 
+export interface RawStructurePreparationReceipt extends RawCaptureReceipt {
+  readonly transitionRevision: number;
+  readonly admittedTick: number;
+  /** Null is reserved for restoring the initial snapshot before the first input tick. */
+  readonly requestId: string | null;
+}
+
 type AttachmentMetadata = FrameDomainObservation['metadata'];
 type RawAttachment = { readonly metadata: AttachmentMetadata; readonly bytes: Uint8Array };
 type Ids = Readonly<Record<keyof RawEpisodeIdMap, number>>;

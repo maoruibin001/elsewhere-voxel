@@ -35,6 +35,10 @@ Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webda
 
 正式重渲 CLI 可附带同一旅程的 `--player-state PLAYER.ewps --player-proof READBACK.json`，也可加 `--verify-only` 做 CPU 预检。原始 world JSON、EWPS 及两次实机离线轨迹的 SHA-256 必须相符，候选、固定 SDK、含初始边界的绝对 tick、逐 tick 行数及末态也须吻合。首片保存 EWPS 在 `replay.poses.bin`、实机报告原件在 `replay.poses-evidence.json`。`replayVerification.playerKinematics` 单独记录玩家运动验证方法、tick 范围与摘要。短渲染试验的 `renderScope` 仍为 `pilot`，同一源旅程的玩家运动证明可覆盖完整输入窗口。`physics` 和 `onlineOfflinePixels` 继续标为 `unverified`，D-29 内部试用限制继续适用。
 
+带 `structureState` 的旅程使用候选内的结构场景宿主和同一原生接纳流程。初始快照在预热前恢复。每笔提交按日志顺序在其 `admittedTick` 的玩家输入之前完成；同 tick 多次替换依次接纳，清空以该提交的实际快照为准。首片 `id-map.json` 冻结初始场景与所有持久结构快照的稳定区块字典，未出现或已被遮挡的预枚举区块也可以在字典中。结构实例以区块为单位，逐帧活动绑定必须来自同一字典。
+
+结构编译所需的实际 SDK 辅助准备帧记录回执、设备与图代际、事务 ID、持久版本和绝对 tick。初始准备记录出现在场景清单，采样间准备记录出现在对应 `frame.json` 的 `provenance.structurePreparationFrames`。它们必须逐号解释采样帧间的回执，漏记、重复、错事务或切换设备使归档失败。辅助准备不占媒体帧序，仍每两个模拟 tick 采一帧。结束边界如有未采样的结构准备，CLI 结果保留其回执。现有无结构旅程继续要求相邻采样的连续 SDK 回执。
+
 ### 深度和运动矢量的离线编码
 
 [离线通道编码器](../tools/batch/channel-encoders.ts) 接收已完成回执核验的原始读回，保留原始尺寸、像素顺序和左上原点。归档时仍须将通道关联到提供数据的实际帧及相机。
