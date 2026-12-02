@@ -151,6 +151,79 @@ test('negative half-open bounds, overlapping fills, compressed diffs, and old bu
   assert.equal(material(after, '-2,0,0', 31, 1, 0), 'stone');
 });
 
+test('cold inspection reads the next snapshot and the changed keys without exposing authority', () => {
+  const seed = new Uint8Array(chunkVolume);
+  seed[0] = 1;
+  const publisher = createChunkPatchPublisher({
+    worldRevision: 7, allowedMaterials,
+    chunks: [
+      { key: '0,0,0', revision: 6, palette: ['stone'], cells: seed },
+      { key: '1,0,0', revision: 6, palette: ['clay'], cells: seed },
+    ],
+  });
+  const initial = publisher.snapshot();
+  const handle = prepared(publisher, patch(7, ['1,0,0', '0,0,0', '-1,0,0'],
+    fill([32, 0, 0], [33, 1, 1], 'clay'),
+    fill([0, 0, 0], [1, 1, 1], null),
+    fill([-1, 0, 0], [0, 1, 1], 'stone'),
+  ));
+  const inspected = publisher.inspectPrepared(handle);
+  assert.ok(inspected.ok);
+  assert.equal(inspected.snapshot.worldRevision, 8);
+  assert.deepEqual(inspected.changedChunkKeys, ['-1,0,0', '0,0,0']);
+  assert.ok(Object.isFrozen(inspected.changedChunkKeys));
+  assert.deepEqual(inspected.snapshot.chunkKeys(), ['-1,0,0', '1,0,0']);
+  assert.equal(inspected.snapshot.readChunk('0,0,0'), undefined);
+  assert.equal(material(inspected.snapshot, '-1,0,0', 31, 0, 0), 'stone');
+  assert.equal(publisher.snapshot(), initial);
+  assert.equal(initial.readChunk('-1,0,0'), undefined);
+  assert.equal(material(initial, '0,0,0', 0, 0, 0), 'stone');
+
+  const visible = inspected.snapshot.readChunk('-1,0,0')!;
+  const clone = structuredClone(visible);
+  visible.cells[31] = 0;
+  clone.cells[31] = 0;
+  const transfer = inspected.snapshot.readChunk('1,0,0')!;
+  structuredClone(transfer, { transfer: [transfer.cells.buffer as ArrayBuffer] });
+  assert.equal(publisher.inspectPrepared(handle), inspected);
+  const published = publish(publisher, handle);
+  assert.equal(material(published.snapshot, '-1,0,0', 31, 0, 0), 'stone');
+  assert.equal(material(published.snapshot, '1,0,0', 0, 0, 0), 'clay');
+  assert.equal(material(initial, '1,0,0', 0, 0, 0), 'clay');
+  assert.deepEqual(published.chunkDiffs.map(diff => diff.key), inspected.changedChunkKeys);
+  rejects(publisher.inspectPrepared(handle), 'PUBLISH_REJECTED');
+  rejects(publisher.cancel(handle), 'PUBLISH_REJECTED');
+});
+
+test('foreign, cloned, cancelled and stale prepared handles fail closed', () => {
+  const initial = { worldRevision: 9, allowedMaterials };
+  const publisher = createChunkPatchPublisher(initial);
+  const other = createChunkPatchPublisher(initial);
+  const input = patch(9, ['0,0,0'], fill([0, 0, 0], [1, 1, 1], 'stone'));
+  const candidate = prepared(publisher, input);
+  const stale = prepared(publisher, input);
+  const active = prepared(publisher, input);
+  const original = publisher.snapshot();
+  const peek = publisher.inspectPrepared(candidate);
+  assert.ok(peek.ok);
+  rejects(other.inspectPrepared(candidate), 'PUBLISH_REJECTED');
+  rejects(other.cancel(candidate), 'PUBLISH_REJECTED');
+  rejects(publisher.inspectPrepared(structuredClone(candidate)), 'PUBLISH_REJECTED');
+  assert.equal(publisher.inspectPrepared(candidate), peek);
+  assert.deepEqual(publisher.cancel(candidate), { ok: true });
+  rejects(publisher.inspectPrepared(candidate), 'PUBLISH_REJECTED');
+  rejects(publisher.publish(candidate), 'PUBLISH_REJECTED');
+  rejects(publisher.cancel(candidate), 'PUBLISH_REJECTED');
+  assert.equal(publisher.snapshot(), original);
+  assert.equal(publisher.snapshot().readChunk('0,0,0'), undefined);
+
+  const committed = publish(publisher, active).snapshot;
+  rejects(publisher.inspectPrepared(stale), 'CONFLICT');
+  rejects(publisher.cancel(stale), 'CONFLICT');
+  rejects(publisher.publish(stale), 'CONFLICT');
+  assert.equal(publisher.snapshot(), committed);
+});
+
 test('rejects foreign, stale or spent handles and invalid or over-budget patches without partial writes', () => {
   const initial: ChunkRecord = { key: '0,0,0', revision: 2, palette: ['clay'], cells: new Uint8Array(chunkVolume).fill(1) };
   const publisher = createChunkPatchPublisher({ worldRevision: 5, allowedMaterials, chunks: [initial] });

@@ -1,7 +1,7 @@
 import type { ChunkDiff, WorldPatch } from '../../contracts/command.ts';
 import type {
-  ChunkPatchFailure, ChunkPatchInitialState, ChunkPatchPreparation, ChunkPatchPublication, ChunkPatchPublisher,
-  ChunkPatchSnapshot, PreparedChunkPatch,
+  ChunkPatchCancellation, ChunkPatchFailure, ChunkPatchInitialState, ChunkPatchInspection, ChunkPatchPreparation,
+  ChunkPatchPublication, ChunkPatchPublisher, ChunkPatchSnapshot, PreparedChunkPatch,
 } from '../../contracts/services/chunk-patch.ts';
 import type { ChunkKey, ChunkRecord } from '../../contracts/world.ts';
 import { fillChunk } from './chunk-fill.ts';
@@ -23,10 +23,17 @@ interface Candidate {
   readonly dependencies: readonly ChunkDependency[];
   readonly next: PublishedState;
   readonly receipt: Extract<ChunkPatchPublication, { ok: true }>;
+  readonly inspection: Extract<ChunkPatchInspection, { ok: true }>;
+}
+
+interface PreparedEntry {
+  candidate: Candidate | ChunkPatchFailure;
 }
 
 const wrongPublisher = failure('PUBLISH_REJECTED', 'Unknown prepared patch for this publisher');
 const usedHandle = failure('PUBLISH_REJECTED', 'Prepared patch has already been published');
+const cancelledHandle = failure('PUBLISH_REJECTED', 'Prepared patch has been cancelled');
+const cancelled = Object.freeze({ ok: true });
 const changedWorld = failure('CONFLICT', 'The prepared patch world revision is stale');
 const changedChunk = failure('CONFLICT', 'A touched chunk revision is stale');
 
@@ -82,7 +89,15 @@ function publishedState(worldRevision: number, index: ChunkIndex): PublishedStat
 export function createChunkPatchPublisher(initial: ChunkPatchInitialState): ChunkPatchPublisher {
   const allowedMaterials = new Set(initial.allowedMaterials);
   let current = publishedState(initial.worldRevision, initialIndex(initial));
-  const preparedEntries = new WeakMap<PreparedChunkPatch, { candidate: Candidate | null }>();
+  const preparedEntries = new WeakMap<PreparedChunkPatch, PreparedEntry>();
+
+  /** @hot */
+  function liveCandidate(prepared: PreparedChunkPatch, entry: PreparedEntry): Candidate | ChunkPatchFailure {
+    const candidate = entry.candidate;
+    if ('ok' in candidate) return candidate;
+    if (prepared.baseRevision !== current.snapshot.worldRevision) return changedWorld;
+    return candidate;
+  }
 
   return {
     /** @hot */
@@ -119,7 +134,12 @@ export function createChunkPatchPublisher(initial: ChunkPatchInitialState): Chun
         const next = publishedState(nextRevision, updateChunks(base.index, changes));
         const prepared = Object.freeze({ baseRevision, nextRevision }) as PreparedChunkPatch;
         const receipt = Object.freeze({ ok: true, snapshot: next.snapshot, chunkDiffs: Object.freeze(diffs) });
-        preparedEntries.set(prepared, { candidate: { dependencies, next, receipt } });
+        const inspection = Object.freeze({
+          ok: true,
+          snapshot: next.snapshot,
+          changedChunkKeys: Object.freeze(diffs.map(diff => diff.key)),
+        });
+        preparedEntries.set(prepared, { candidate: { dependencies, next, receipt, inspection } });
         return { ok: true, prepared };
       } catch (error) {
         if (!(error instanceof ChunkPatchRejected)) throw error;
@@ -127,13 +147,28 @@ export function createChunkPatchPublisher(initial: ChunkPatchInitialState): Chun
       }
     },
 
+    inspectPrepared(prepared: PreparedChunkPatch): ChunkPatchInspection {
+      const entry = preparedEntries.get(prepared);
+      if (!entry) return wrongPublisher;
+      const candidate = liveCandidate(prepared, entry);
+      return 'ok' in candidate ? candidate : candidate.inspection;
+    },
+
+    cancel(prepared: PreparedChunkPatch): ChunkPatchCancellation {
+      const entry = preparedEntries.get(prepared);
+      if (!entry) return wrongPublisher;
+      const candidate = liveCandidate(prepared, entry);
+      if ('ok' in candidate) return candidate;
+      entry.candidate = cancelledHandle;
+      return cancelled;
+    },
+
     /** @hot */
     publish(prepared: PreparedChunkPatch): ChunkPatchPublication {
       const entry = preparedEntries.get(prepared);
       if (!entry) return wrongPublisher;
-      const candidate = entry.candidate;
-      if (!candidate) return usedHandle;
-      if (prepared.baseRevision !== current.snapshot.worldRevision) return changedWorld;
+      const candidate = liveCandidate(prepared, entry);
+      if ('ok' in candidate) return candidate;
       for (let index = 0; index < candidate.dependencies.length; index++) {
         const dependency = candidate.dependencies[index]!;
         const revision = lookupChunk(current.index, dependency.address)?.revision ?? null;
@@ -141,7 +176,7 @@ export function createChunkPatchPublisher(initial: ChunkPatchInitialState): Chun
       }
 
       current = candidate.next;
-      entry.candidate = null;
+      entry.candidate = usedHandle;
       return candidate.receipt;
     },
   };
