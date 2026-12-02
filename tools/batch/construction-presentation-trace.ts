@@ -1,4 +1,5 @@
 import { digestPattern } from '../../src/capture/internal/episode.ts';
+import type { ConstructionPresentationRow, ConstructionPresentationRun, ConstructionPresentationTrace } from '../../src/contracts/construction-presentation.ts';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
 import type { Aabb, Vec3 } from '../../src/contracts/world.ts';
 import type { StoredStructure } from '../../src/contracts/services/world.ts';
@@ -8,42 +9,7 @@ const phaseOrder = ['preview', 'building', 'completed'] as const;
 const maxModules = 64;
 const maxBoxes = 256;
 export const maxConstructionTraceBytes = 64 * 1024 * 1024;
-
-export interface ConstructionPresentationRow {
-  readonly simTick: number;
-  readonly phase: (typeof phaseOrder)[number];
-  readonly skipped: boolean;
-  readonly progress: readonly number[];
-}
-
-export interface ConstructionPresentationRun {
-  readonly requestId: string;
-  readonly planId: string;
-  readonly anchorMeters: Vec3;
-  readonly bounds: Aabb;
-  readonly modules: readonly { readonly moduleId: string; readonly bounds: Aabb }[];
-  /** Inclusive first fixed render slot containing the preview, exclusive first slot without it. */
-  readonly startTick: number;
-  readonly endTick: number;
-  readonly geometry?: {
-    readonly availableTick: number;
-    readonly modules: readonly { readonly moduleId: string; readonly occupiedLocalCells: readonly Aabb[] }[];
-  };
-  readonly rows: readonly ConstructionPresentationRow[];
-  readonly outcome: { readonly kind: 'committed'; readonly admittedTick: number; readonly worldRevision: number } |
-    { readonly kind: 'cancelled' | 'failed'; readonly reason: string };
-}
-
-export interface ConstructionPresentationTrace {
-  readonly kind: 'construction-presentation-trace';
-  readonly schemaVersion: 1;
-  readonly candidateId: string;
-  readonly sourceWorldSha256: string;
-  readonly tickRateHz: 60;
-  readonly initialTick: number;
-  readonly endTick: number;
-  readonly presentations: readonly ConstructionPresentationRun[];
-}
+export type { ConstructionPresentationRow, ConstructionPresentationRun, ConstructionPresentationTrace };
 
 function identifier(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 256 && Boolean(value.trim()) && !value.includes('\0');
