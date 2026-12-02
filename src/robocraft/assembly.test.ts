@@ -82,6 +82,10 @@ test('checks coordinate boundaries without connecting packed keys across wrapped
   const edge = validateAssembly([part('edge', [32767, -32768, 32767])], gridSize);
   assert(edge.ok);
   assert.deepEqual(edge.boundsInCells, { min: [32767, -32768, 32767], max: [32768, -32767, 32768] });
+  for (const [a, b] of [[[-32768, -32768, -32768], [-32767, -32768, -32768]],
+    [[32767, 32767, 32767], [32766, 32767, 32767]]] as const) {
+    assert(validateAssembly([part('a', a), part('b', b)], gridSize).ok);
+  }
   assert.deepEqual(validateAssembly([part('extending', [32767, 0, 0], [[1, 0, 0]])], gridSize), {
     ok: false, code: 'OUTSIDE_GRID', partId: 'extending',
   });

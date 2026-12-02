@@ -57,6 +57,18 @@ function cellKey(x: number, y: number, z: number): number {
   return (z - gridMin) * zStride + (y - gridMin) * axisWidth + x - gridMin;
 }
 
+function cellSlot(keys: Float64Array, key: number): number {
+  const mask = keys.length - 1;
+  // Mix both halves of the exact 48-bit cell key before probing the fixed-capacity table.
+  let hash = (key | 0) ^ Math.imul(Math.floor(key / zStride), 0x9e3779b1);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  let slot = (hash ^ (hash >>> 16)) & mask;
+  const storedKey = key + 1;
+  while (keys[slot] !== 0 && keys[slot] !== storedKey) slot = (slot + 1) & mask;
+  return slot;
+}
+
 function findRoot(parents: Int32Array, part: number): number {
   while (parents[part] !== part) {
     parents[part] = parents[parents[part]];
@@ -65,8 +77,8 @@ function findRoot(parents: Int32Array, part: number): number {
   return part;
 }
 
-function connect(parents: Int32Array, part: number, other: number | undefined): void {
-  if (other === undefined || part === other) return;
+function connect(parents: Int32Array, part: number, other: number): void {
+  if (other < 0 || part === other) return;
   const from = findRoot(parents, part);
   const to = findRoot(parents, other);
   if (from !== to) parents[Math.max(from, to)] = Math.min(from, to);
@@ -101,7 +113,10 @@ export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters:
     if (cellCount > maxAssemblyCells) return { ok: false, code: 'CELL_LIMIT' };
   }
 
-  const owners = new Map<number, number>();
+  // At most half full. Zero denotes an empty slot in both arrays.
+  const capacity = 2 ** (Math.ceil(Math.log2(cellCount)) + 1);
+  const keys = new Float64Array(capacity);
+  const owners = new Uint16Array(capacity);
   const min = [gridMax, gridMax, gridMax];
   const max = [gridMin, gridMin, gridMin];
   const center = [0, 0, 0];
@@ -124,11 +139,14 @@ export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters:
         continue;
       }
       const key = cellKey(x, y, z);
-      const owner = owners.get(key);
-      if (owner === undefined) owners.set(key, index);
-      else if (key < overlapKey) {
+      const slot = cellSlot(keys, key);
+      const owner = owners[slot];
+      if (owner === 0) {
+        keys[slot] = key + 1;
+        owners[slot] = index + 1;
+      } else if (key < overlapKey) {
         overlapKey = key;
-        overlappingPart = owner;
+        overlappingPart = owner - 1;
       }
       min[0] = Math.min(min[0], x);
       min[1] = Math.min(min[1], y);
@@ -158,10 +176,15 @@ export function validateAssembly(parts: readonly AssemblyPart[], cellSizeMeters:
   // Rigid parts are graph nodes. Visit shared faces once, guarding against key wrap at each axis edge.
   const parents = new Int32Array(sorted.length);
   for (let index = 0; index < parents.length; index++) parents[index] = index;
-  for (const [key, part] of owners) {
-    if (key % axisWidth !== axisWidth - 1) connect(parents, part, owners.get(key + 1));
-    if (Math.floor(key / axisWidth) % axisWidth !== axisWidth - 1) connect(parents, part, owners.get(key + axisWidth));
-    if (key < zStride * (axisWidth - 1)) connect(parents, part, owners.get(key + zStride));
+  for (let slot = 0; slot < capacity; slot++) {
+    const key = keys[slot] - 1;
+    if (key < 0) continue;
+    const part = owners[slot] - 1;
+    if (key % axisWidth !== axisWidth - 1) connect(parents, part, owners[cellSlot(keys, key + 1)] - 1);
+    if (Math.floor(key / axisWidth) % axisWidth !== axisWidth - 1) {
+      connect(parents, part, owners[cellSlot(keys, key + axisWidth)] - 1);
+    }
+    if (key < zStride * (axisWidth - 1)) connect(parents, part, owners[cellSlot(keys, key + zStride)] - 1);
   }
   const unreachablePartIds = partIds.filter((_, index) => findRoot(parents, index) !== 0);
   if (unreachablePartIds.length > 0) return { ok: false, code: 'DISCONNECTED', unreachablePartIds };
