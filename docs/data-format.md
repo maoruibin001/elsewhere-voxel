@@ -8,6 +8,16 @@
 
 新的运行时通道可以通过独立提供者登记。下文归档 v1 仍按 §7 规定验核七个图像通道和相机记录。
 
+### 正式绘制的 RGB 与相机
+
+场景采集模块声明依赖 `SceneCaptureEncoder`，安装时用 `ctx.use(SceneCaptureEncoder).pair(source)` 取得 `rgb`、`camera` 两个提供者，再登记到 `CaptureChannels`。采集方用同一 `FrameMetadata` 请求两个通道，等待两者完成后推进到下一帧。60 Hz 模拟生成 30 fps 片段时，每帧间隔两个模拟 tick。
+
+宿主装配可使用 [ForgeaX 场景采集适配器](../src/capture/forgeax-source.ts)。宿主提供 renderer、world、显式选定的相机、render source 和画布，在同步 `prepare(frame)` 中确认实际模拟 tick 和世界版本，并准备该次相机。适配器调用 SDK `requestObservation(['final-display'])` 后提交一次 `draw`，按该 draw 的 ready receipt 读回显示像素，确认设备代际、图代际、帧号和尺寸，以及相机与同 receipt 的实际视图、投影相符。跨模块服务只接收适配器返回的 `SceneCaptureSource`。独立场景示例见 [I-rgb-capture](../perf/scenarios/I-rgb-capture.ts)。
+
+编码器以一帧为并发上限。同一请求共享一次提交及像素编码。场景交付独立的 sRGB BGRA/RGBA 缓冲区，编码器将它转移到 Worker，移除行填充并产生不透明 RGB PNG。相机 JSONL 加一个 `renderer` 字段保存 SDK 帧号和设备、图代际。错 tick、跳帧、回读失败、相机或字节不合格时拒绝该段继续写入。源应把失败记录为负样本，并用新的 episode ID 开始新的片段。
+
+宿主短程诊断可使用 [RGB 和相机采样会话](../src/capture/rgb-camera-session.ts)。从点击后的第一个偶数 tick 开始，每两 tick 请求一次，成功调度时由 `advance` 返回 `true` 表示这次绘制已交给采集源。漏 tick、仍在读上一帧或通道失败时，`result` 拒绝且释放部分样本。宿主可在事务开始或离开场景时调用 `cancel`。一次最多 60 帧、32 MiB 合计通道数据。
+
 ## 写入与验收
 
 1. 提交候选、平台类、场景参数、种子、试玩或程序化来源、命令类别和结果。完整记录可以保留澄清、拒绝和失败标签。规划记录含请求 ID、实际 Codex 模型与路由、提示和原始输出。清单按 D-29 标记 `internal-evaluation-only`，法务状态是 `pending`。
