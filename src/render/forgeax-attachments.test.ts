@@ -24,6 +24,7 @@ async function fixture(options: {
   editObservations?: (observations: FrameDomainObservation[]) => void;
   holdReads?: Promise<unknown>;
   holdReady?: Promise<unknown>;
+  pendingDraws?: number;
 } = {}) {
   const world = new World();
   await createWorldContext(world, [scenePlugin()]);
@@ -38,7 +39,9 @@ async function fixture(options: {
   const sceneSource = {} as Parameters<typeof profile.bind>[0]['source'];
   const context = { world, frameNumber: 0, views: [] };
   const events: string[] = [];
+  const submittedHistoryVersions: number[] = [];
   let lastFrame = 10;
+  let pendingDraws = options.pendingDraws ?? 0;
   const capturedBytes = new Map<number, Uint8Array[]>();
   const source = profile.bind({
     world, camera, source: sceneSource, canvas: { width, height },
@@ -56,6 +59,9 @@ async function fixture(options: {
         assert.equal(input.sampleTimeSeconds, .1);
         assert.ok(profile.rendererOptions.features.every(feature => feature.extract(context).unwrap() === true));
         events.push('draw');
+        submittedHistoryVersions.push(world.get(camera, Camera).unwrap().historyVersion);
+        const pending = pendingDraws > 0;
+        if (pending) pendingDraws--;
         const projectionMatrix = mat4.create();
         projectionMatrix[0] = 1 / (width / height * Math.tan(fov / 2));
         projectionMatrix[5] = 1 / Math.tan(fov / 2);
@@ -67,7 +73,7 @@ async function fixture(options: {
         viewMatrix[14] = -4;
         const receipt: FrameReceipt = {
           frameId: ++lastFrame, deviceGeneration: 3, graphGeneration: 4, backendId: 'webgpu',
-          presentation: 'ready', observationDomains: domains,
+          presentation: pending ? 'pending' : 'ready', observationDomains: pending ? [] : domains,
           barrelDistortion: {
             width, height, aspect: width / height, strength: 0, centerX: .5, centerY: .5, radiusSquared: 1,
             camera: { projection: 'perspective', viewMatrix, projectionMatrix, far: 50 },
@@ -104,7 +110,7 @@ async function fixture(options: {
       },
     },
   });
-  return { profile, source, events, capturedBytes };
+  return { profile, source, events, capturedBytes, submittedHistoryVersions };
 }
 
 test('host arms two copies only for its own single draw and returns untouched receipt-bound bytes', async () => {
@@ -164,4 +170,31 @@ test('host warmup timeout does not reopen occupied GPU slots until the pending r
   } finally {
     clearTimeout(keepAlive);
   }
+});
+
+test('normal warmup keeps camera history and explicit pre-roll declares one ready draw with a new version', async () => {
+  const { source, events, submittedHistoryVersions } = await fixture({ pendingDraws: 1 });
+  const warmup = await source.warmup(frame);
+  assert.deepEqual(submittedHistoryVersions, [0, 0]);
+  assert.equal(warmup.historyVersion, 0);
+  assert.equal(warmup.receipt.frameId, 12);
+  const preRoll = await source.warmup(frame, { historyVersion: 1 });
+  assert.deepEqual(submittedHistoryVersions, [0, 0, 1]);
+  assert.deepEqual(preRoll.receipt, { frameId: 13, deviceGeneration: 3, graphGeneration: 4 });
+  assert.equal(preRoll.historyVersion, 1);
+  assert.equal(preRoll.camera.simTick, frame.simTick);
+  assert.deepEqual(preRoll.camera.cameraToWorld, warmup.camera.cameraToWorld);
+  await assert.rejects(source.warmup(frame, { historyVersion: 1 }), /new camera history version/);
+  await assert.rejects(source.warmup(frame, { historyVersion: 2 ** 32 }), /must be a uint32/);
+  assert.equal(events.filter(event => event === 'draw').length, 3);
+  const firstFrame = await source.sample(frame);
+  assert.equal(firstFrame.receipt.frameId, preRoll.receipt.frameId + 1);
+  assert.deepEqual(submittedHistoryVersions, [0, 0, 1, 1]);
+});
+
+test('explicit pre-roll fails a pending render instead of resubmitting a different history frame', async () => {
+  const { source, events, submittedHistoryVersions } = await fixture({ pendingDraws: 1 });
+  await assert.rejects(source.warmup(frame, { historyVersion: 1 }), /not a ready WebGPU submission/);
+  assert.deepEqual(events, ['prepare', 'arm', 'draw']);
+  assert.deepEqual(submittedHistoryVersions, [1]);
 });
