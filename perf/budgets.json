@@ -41,6 +41,11 @@
         "feedbackMs": { "minSamples": 24, "p95Max": 100 }
       }
     },
+    "E1-local-parser": {
+      "metrics": {
+        "parseMs": { "minSamples": 200, "p95Max": 1 }
+      }
+    },
     "H-local-edit": {
       "metrics": {
         "editMs": { "minSamples": 200, "p50Max": 150, "p95Max": 350 },
