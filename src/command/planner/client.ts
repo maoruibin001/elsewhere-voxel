@@ -1,4 +1,6 @@
-import { isModelResult, isRecord, isRoute, type ModelPlanResponse, type ModelPlanStatus } from './protocol.ts';
+import {
+  isModelOutputFor, isModelResult, isRecord, isRoute, type ModelPlanResponse, type ModelPlanStatus,
+} from './protocol.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
 
@@ -37,7 +39,9 @@ export async function requestModelPlan(requestId: string, input: string): Promis
         !isRoute(data.route) || !isModelResult(data.result)) {
       return failure;
     }
-    return { ok: true, requestId, route: data.route, result: data.result };
+    const success = { ok: true as const, requestId, route: data.route, result: data.result };
+    if (!Object.hasOwn(data, 'rawOutput')) return success;
+    return isModelOutputFor(data.rawOutput, data.result) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return failure;
   }

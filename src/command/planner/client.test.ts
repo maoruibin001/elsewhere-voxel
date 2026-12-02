@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { requestModelPlan } from './client.ts';
+import { maxModelProtocolBytes } from './protocol.ts';
+
+const requestId = 'receipt-1';
+const input = '把门涂成黄色';
+const rawOutput = '\t  {\n  "message": null, "color":"#cb9129", "action": "paint-door"\n}\n';
+const success = {
+  ok: true,
+  requestId,
+  route: { kind: 'codex', provider: 'openai', model: 'fixture', threadId: 'thread-1', turnId: 'turn-1' },
+  result: { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } },
+};
+
+test('fixture wire retains raw output without normalizing whitespace and still accepts legacy responses', async t => {
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...success, rawOutput }));
+  assert.deepEqual(await requestModelPlan(requestId, input), { ...success, rawOutput });
+  fetchStub.mock.mockImplementation(async () => Response.json(success));
+  const legacy = await requestModelPlan(requestId, input);
+  assert.deepEqual(legacy, success);
+  assert.equal(Object.hasOwn(legacy, 'rawOutput'), false);
+});
+
+test('fixture wire keeps Unicode and preserves different display and raw clarification whitespace', async t => {
+  const rawOutput = '{"action":"clarify","color":null,"message":"  你指哪扇门？  "}\r\n';
+  const expected = { ...success, result: { kind: 'clarification', message: '你指哪扇门？' }, rawOutput };
+  t.mock.method(globalThis, 'fetch', async () => Response.json(expected));
+  assert.deepEqual(await requestModelPlan(requestId, input), expected);
+});
+
+test('fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling', async t => {
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
+  const cases = [
+    null,
+    48,
+    '',
+    'not planner JSON',
+    '{"action":"undo","color":null,"message":null}',
+    '{"action":"paint-door","color":"#995d39","message":null}',
+    '{"action":"paint-door","color":"#cb9129","message":null,"source":"unknown"}',
+    ' '.repeat(maxModelProtocolBytes) + rawOutput,
+  ];
+  for (const rawOutput of cases) {
+    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput }));
+    const receipt = await requestModelPlan(requestId, input);
+    assert.equal(receipt.ok, false);
+    assert.equal(Object.hasOwn(receipt, 'rawOutput'), false);
+  }
+});
+
+test('fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes', async t => {
+  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '路由无效', rawOutput,
+  }, { status: 502 }));
+  assert.deepEqual(await requestModelPlan(requestId, input), {
+    ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '路由无效',
+  });
+  for (const fields of [{ requestId: 'elsewhere' }, { route: { ...success.route, provider: 'unknown' } }]) {
+    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput, ...fields }));
+    const receipt = await requestModelPlan(requestId, input);
+    assert.equal(receipt.ok, false);
+    assert.equal(Object.hasOwn(receipt, 'rawOutput'), false);
+  }
+});
