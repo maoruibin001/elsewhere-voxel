@@ -1,0 +1,565 @@
+{
+  "candidate": "9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "historyVersion": 1,
+  "construction": {
+    "requestId": "791c359f-533f-4ea4-b77b-01e7f9ad6041",
+    "preRollTick": 70,
+    "visiblePartPixels": [
+      {
+        "simTick": 74,
+        "pixels": 7293
+      },
+      {
+        "simTick": 76,
+        "pixels": 7305
+      },
+      {
+        "simTick": 78,
+        "pixels": 7587
+      },
+      {
+        "simTick": 80,
+        "pixels": 7869
+      },
+      {
+        "simTick": 82,
+        "pixels": 8151
+      },
+      {
+        "simTick": 84,
+        "pixels": 8434
+      },
+      {
+        "simTick": 86,
+        "pixels": 8715
+      },
+      {
+        "simTick": 88,
+        "pixels": 8997
+      }
+    ],
+    "worldRevision": 0
+  },
+  "onlinePreRoll": {
+    "camera": {
+      "candidateId": "9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263",
+      "episodeId": "67f864a4-8f16-44a4-803e-f144179b97bd",
+      "worldRevision": 0,
+      "width": 1280,
+      "height": 720,
+      "frameId": 0,
+      "simTick": 70,
+      "intrinsics": {
+        "fx": 661.0708324061503,
+        "fy": 661.0708373315118,
+        "cx": 640,
+        "cy": 360
+      },
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "nearMeters": 0.06499999761581421,
+      "farMeters": 140
+    },
+    "receipt": {
+      "frameId": 36,
+      "deviceGeneration": 0,
+      "graphGeneration": 4
+    },
+    "historyVersion": 1
+  },
+  "onlineTarSha256": "10a9861559127aad4cfad0ad087d80d871e846ea5a6baee5d2d4a4c8f732c48a",
+  "replays": [
+    {
+      "proof": {
+        "camera": {
+          "candidateId": "9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263",
+          "episodeId": "67f864a4-8f16-44a4-803e-f144179b97bd",
+          "worldRevision": 0,
+          "width": 1280,
+          "height": 720,
+          "frameId": 0,
+          "simTick": 70,
+          "intrinsics": {
+            "fx": 661.0708324061503,
+            "fy": 661.0708373315118,
+            "cx": 640,
+            "cy": 360
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0.963770866394043,
+            -0.2667314410209656,
+            0,
+            0,
+            0.2667314410209656,
+            0.963770866394043,
+            0,
+            0.125,
+            2,
+            9.75,
+            1
+          ],
+          "nearMeters": 0.06499999761581421,
+          "farMeters": 140
+        },
+        "receipt": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        "historyVersion": 1
+      },
+      "receipts": [
+        {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 10,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 11,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 12,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 13,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 14,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 15,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 16,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        }
+      ],
+      "tarSha256": "b7204477857930ac9d1827ffbf60d4916d7fb681a9c83c4614cf3b5831da8d23"
+    },
+    {
+      "proof": {
+        "camera": {
+          "candidateId": "9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263",
+          "episodeId": "67f864a4-8f16-44a4-803e-f144179b97bd",
+          "worldRevision": 0,
+          "width": 1280,
+          "height": 720,
+          "frameId": 0,
+          "simTick": 70,
+          "intrinsics": {
+            "fx": 661.0708324061503,
+            "fy": 661.0708373315118,
+            "cx": 640,
+            "cy": 360
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0.963770866394043,
+            -0.2667314410209656,
+            0,
+            0,
+            0.2667314410209656,
+            0.963770866394043,
+            0,
+            0.125,
+            2,
+            9.75,
+            1
+          ],
+          "nearMeters": 0.06499999761581421,
+          "farMeters": 140
+        },
+        "receipt": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        "historyVersion": 1
+      },
+      "receipts": [
+        {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 10,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 11,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 12,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 13,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 14,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 15,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        {
+          "frameId": 16,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        }
+      ],
+      "tarSha256": "b7204477857930ac9d1827ffbf60d4916d7fb681a9c83c4614cf3b5831da8d23"
+    }
+  ],
+  "comparison": [
+    {
+      "simTick": 74,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 76,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 78,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 80,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 82,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 84,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 86,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    },
+    {
+      "simTick": 88,
+      "camera": [
+        true,
+        true
+      ],
+      "channels": {
+        "rgb.png": [
+          true,
+          true
+        ],
+        "depth.png": [
+          true,
+          true
+        ],
+        "normal.png": [
+          true,
+          true
+        ],
+        "instanceId.png": [
+          true,
+          true
+        ],
+        "partId.png": [
+          true,
+          true
+        ],
+        "semanticId.png": [
+          true,
+          true
+        ],
+        "motionVector.exr": [
+          true,
+          true
+        ]
+      }
+    }
+  ]
+}

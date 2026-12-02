@@ -57,3 +57,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 关卡切换候选
 
 `7a2f387cd6ab973b328af80cea64a15edf7ec4aa` 的 19 个有头 Chrome 正式场景全部达标。1280×720 空场景 240 样本，119.922 FPS、帧时 p95/p99 10.1/10.3 ms。本地门框改色 200/200，提交 p50/p95 16.0/19.8 ms，收令反馈代理 p95 14.7 ms。W 的独立和注册表准备各 160 样本，p95 均为 1.0 ms。四次实际庭院切换的耗时为 1842.0、1358.3、1294.0 和 1805.5 ms，覆盖真实资产、持久档、碰撞准备和可见首帧。[正式原始样本](../../acceptance/infrastructure/7a2f387/perf-headed.json) · [关卡切换原始样本](../../acceptance/infrastructure/7a2f387/levels/readback.json)
+
+## 施工在线采集候选
+
+`9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263` 的 19 个有头 Chrome 正式场景全部通过。1280×720 空场景 240 样本，105.918 FPS，p95/p99 16.9/24.9 ms。普通本地编辑 200/200，提交 p50/p95 15.9/20.5 ms，反馈代理 p95 15.1 ms。真实 WebGPU 原生施工八帧另有连续固定步和逐通道原样记录。[19 个场景原样](../../acceptance/infrastructure/9d2792e/perf-headed.json) · [八通道对照](../../acceptance/infrastructure/9d2792e/construction/replay-readback.json)
