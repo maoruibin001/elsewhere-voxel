@@ -84,7 +84,7 @@ function cameraRotation(angle, yaw) {
   return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
 }
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase) {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase, environmentService) {
   const response = await fetch('/doorway.meshbin');
   if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -179,8 +179,48 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     { component: Transform, data: { pos: [0.125, 2.55, 10.3], quat: pitch(-0.23) } },
     { component: Camera, data: cameraSettings },
   ).unwrap();
-  world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
+  const sun = world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
   world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
+  let environmentSession, storedEnvironment;
+  function readNativeEnvironment() {
+    const light = world.get(sun, DirectionalLight).unwrap();
+    const [x, y, z] = light.direction;
+    const exposure = world.get(camera, Camera).unwrap().exposure;
+    return { preset: 'default', sky: 'clear', sunAzimuth: Math.atan2(-z, -x), sunElevation: Math.asin(-y / Math.hypot(x, y, z)),
+      sunIntensity: light.intensity, sunColor: [...light.color], fog: { density: 0, height: 0 }, exposure: Math.log2(exposure || 1) };
+  }
+  const baselineEnvironment = environmentService ? readNativeEnvironment() : undefined;
+  function readEnvironment() {
+    return environmentSession?.read() ?? { committed: baselineEnvironment, visible: baselineEnvironment, previewRevision: null };
+  }
+  function previewEnvironment(change, full = false) {
+    if (!environmentService) throw new Error('此场景没有环境预览。');
+    const created = !environmentSession;
+    environmentSession ??= environmentService.bind({ world, sun, camera }, baselineEnvironment);
+    const result = full ? environmentSession.previewState(change) : environmentSession.preview(change);
+    if (created && !result.ok) {
+      environmentSession.dispose();
+      environmentSession = undefined;
+    }
+    return result;
+  }
+  function syncEnvironment(environment) {
+    if (!environmentService) return;
+    if (!environment) {
+      environmentSession?.dispose();
+      environmentSession = undefined;
+    } else if (!environmentSession) environmentSession = environmentService.bind({ world, sun, camera }, environment);
+    else {
+      const result = environmentSession.syncCommitted(environment);
+      if (!result.ok) throw new Error(result.message);
+    }
+    storedEnvironment = environment;
+  }
+  function cancelEnvironment() {
+    if (storedEnvironment) return environmentSession.cancel();
+    syncEnvironment(undefined);
+    return { ok: true, snapshot: readEnvironment() };
+  }
 
   const doorway = shape({ kind: 'mesh', ...doorwayGeometry });
   const hidden = shape(surfaceMesh(placeholder));
@@ -546,6 +586,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     reviewRaycast,
     sampleReview,
     describeWorldEntities,
+    readEnvironment,
+    previewEnvironment,
+    prepareEnvironment(revision) { return environmentSession?.prepareCommit(revision); },
+    syncEnvironment,
+    cancelEnvironment,
     setConstructionCapture(value) { captureConstruction = value; },
     surfaceBindings: fullCapture ? () => {
       surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);
@@ -595,9 +640,12 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       finally {
         try { structures?.close(); }
         finally {
-          releasePhysics();
-          renderer.dispose();
-          worldContext.dispose?.();
+          try { environmentSession?.dispose(); }
+          finally {
+            releasePhysics();
+            renderer.dispose();
+            worldContext.dispose?.();
+          }
         }
       }
     },

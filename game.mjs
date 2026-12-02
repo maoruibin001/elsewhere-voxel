@@ -36,6 +36,13 @@ const recipeName = $('recipe-name');
 const recipeStatus = $('recipe-status');
 const capturePanel = $('capture-panel');
 const reviewPanel = $('scene-review');
+const environmentPanel = $('environment-panel');
+const environmentPreset = $('environment-preset');
+const environmentFog = $('environment-fog');
+const environmentFogHeight = $('environment-fog-height');
+const environmentExposure = $('environment-exposure');
+const environmentName = $('environment-name');
+const environmentStatus = $('environment-status');
 const captureStart = $('capture-start');
 const captureStatus = $('capture-status');
 const captureProfileLink = $('capture-profile');
@@ -73,6 +80,10 @@ let companionService;
 let companionHost;
 let reviewService;
 let sceneReview;
+let environmentRenderer;
+let environmentStore;
+let environmentPaint;
+let environmentDrawQueued = false;
 let reviewCaptureBusy = false;
 const reviewFrameTimes = new Float64Array(240);
 let reviewFrameCount = 0;
@@ -208,7 +219,7 @@ function startSceneReview(mount, encodeFrame, encoder) {
       if (!scene || !store || activeWriterEpoch === undefined) {
         return { ok: false, reason: 'NOT_READY', message: '正在打开场景。' };
       }
-      if (changing || activeCapture || capturePreparation) {
+      if (changing || hasEnvironmentPreview() || activeCapture || capturePreparation) {
         return { ok: false, reason: 'BUSY', message: '场景正在编辑或采集。' };
       }
       return { ok: true, stamp: reviewStamp(), camera: scene.readReviewCamera() };
@@ -279,6 +290,7 @@ function controls() {
   send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked);
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
+  environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
   entityQuery.inert = awaitingEntityView || !store;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
@@ -294,13 +306,119 @@ function controls() {
   capturePanel.hidden = !captureService;
   levelControls.hidden = !levelHost;
   levelChoice.disabled = !scene || changing || reviewCaptureBusy || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
-  captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || Boolean(capturePreparation || activeCapture);
-  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || Boolean(capturePreparation || activeCapture);
+  captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
-  worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
+  worldEpisodeStart.disabled = episodeStart.disabled || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
   episodeCancel.hidden = !activeInputEpisode;
 }
+
+function hasEnvironmentPreview() {
+  return environmentRenderer && scene && scene.readEnvironment().previewRevision !== null;
+}
+
+function refreshEnvironmentControls() {
+  if (!environmentRenderer || !scene || !store) return;
+  const { visible, previewRevision } = scene.readEnvironment();
+  const presets = environmentRenderer.presets();
+  const stored = store.state.environmentState?.presets ?? [];
+  const chosen = environmentPreset.value;
+  const knownBuiltin = presets.find(preset => preset.id === visible.preset);
+  const selectedSaved = chosen.startsWith('saved:') && stored.some(entry => `saved:${entry.name}` === chosen &&
+    JSON.stringify(entry.environment) === JSON.stringify(visible));
+  environmentPreset.replaceChildren(new Option('当前环境', ''),
+    ...presets.map(({ id, name }) => new Option(name, `builtin:${id}`)),
+    ...stored.map(({ name }) => new Option(name, `saved:${name}`)));
+  environmentPreset.value = selectedSaved ? chosen : knownBuiltin ? `builtin:${knownBuiltin.id}` : '';
+  environmentFog.value = visible.fog.density;
+  environmentFogHeight.value = visible.fog.height;
+  environmentExposure.value = visible.exposure;
+  $('environment-cancel').disabled = $('environment-apply').disabled = previewRevision === null;
+  environmentPanel.hidden = false;
+  controls();
+}
+
+function drawEnvironment() {
+  if (environmentPaint) {
+    environmentDrawQueued = true;
+    return environmentPaint;
+  }
+  const current = scene;
+  environmentPaint = (async () => {
+    do {
+      environmentDrawQueued = false;
+      const frame = await current.renderCommitted();
+      if (!running || scene !== current) return;
+      latestFrame = frame;
+      refresh();
+    } while (environmentDrawQueued);
+  })().finally(() => { environmentPaint = undefined; });
+  return environmentPaint;
+}
+
+async function previewEnvironment(change, full) {
+  if (!environmentRenderer || !scene || environmentPanel.inert) return;
+  try {
+    const result = scene.previewEnvironment(change, full);
+    if (!result.ok) { environmentStatus.textContent = result.message; return; }
+    refreshEnvironmentControls();
+    environmentStatus.textContent = '正在预览环境。';
+    await drawEnvironment();
+    if (running && hasEnvironmentPreview()) environmentStatus.textContent = '环境预览已显示。';
+  } catch (error) { if (running) environmentStatus.textContent = error.message; }
+}
+
+environmentPreset.addEventListener('change', () => {
+  const value = environmentPreset.value;
+  if (value.startsWith('builtin:')) void previewEnvironment({ preset: value.slice(8) });
+  else if (value.startsWith('saved:')) {
+    const preset = store?.state.environmentState?.presets.find(({ name }) => name === value.slice(6));
+    if (preset) void previewEnvironment(preset.environment, true);
+  }
+});
+environmentFog.addEventListener('input', () => { void previewEnvironment({ fog: { density: environmentFog.valueAsNumber } }); });
+environmentFogHeight.addEventListener('change', () => { void previewEnvironment({ fog: { height: environmentFogHeight.valueAsNumber } }); });
+environmentExposure.addEventListener('input', () => { void previewEnvironment({ exposure: environmentExposure.valueAsNumber }); });
+$('environment-cancel').addEventListener('click', async () => {
+  if (!hasEnvironmentPreview()) return;
+  try {
+    const result = scene.cancelEnvironment();
+    if (!result.ok) { environmentStatus.textContent = result.message; return; }
+    refreshEnvironmentControls();
+    await drawEnvironment();
+    if (running) environmentStatus.textContent = '已取消环境预览。';
+  } catch (error) { if (running) environmentStatus.textContent = error.message; }
+});
+
+async function saveEnvironment(saveNamed) {
+  if (!environmentStore || !scene || environmentPanel.inert) return;
+  const before = store.state;
+  const { committed, previewRevision } = scene.readEnvironment();
+  const named = saveNamed ? environmentName.value.trim() : undefined;
+  if (previewRevision === null && !saveNamed) return;
+  const prepared = previewRevision === null ? { ok: true, environment: committed } : scene.prepareEnvironment(previewRevision);
+  if (!prepared?.ok) { environmentStatus.textContent = prepared?.message ?? '请重新预览环境。'; return; }
+  const request = previewRevision === null && before.environmentState
+    ? { expectedRevision: before.revision, kind: 'save', name: named }
+    : { expectedRevision: before.revision, kind: 'apply', environment: prepared.environment, ...(saveNamed && { saveAs: named }) };
+  const plan = environmentStore.planEdit(before, request);
+  if (!plan.ok) { environmentStatus.textContent = plan.message; return; }
+  setChanging(true);
+  try {
+    await environmentPaint;
+    if (!running) return;
+    const result = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), fingerprint: JSON.stringify(request), origin: 'environment' });
+    if (result) {
+      if (named) environmentName.value = '';
+      environmentStatus.textContent = named ? `已保存环境预设「${named}」。` : '已应用环境。';
+    } else environmentStatus.textContent = '环境未能保存。';
+  } catch (error) { if (running) environmentStatus.textContent = error.message; }
+  finally { if (running) { refreshEnvironmentControls(); setChanging(false); } }
+}
+
+$('environment-apply').addEventListener('click', () => { void saveEnvironment(false); });
+$('environment-save').addEventListener('click', () => { void saveEnvironment(true); });
 
 function updateEntityView() {
   if (!queryPanel || !store || !scene || activeWriterEpoch === undefined) return;
@@ -436,12 +554,15 @@ async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
   const structureHost = createPrairieStructureHost
     ? await createPrairieStructureHost(moduleRuntime, { live: () => renderCanvas === canvas && lastFrameTime !== undefined && !document.hidden })
     : undefined;
+  let opened;
   try {
-    const opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer, state?.levelBase);
+    opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer, state?.levelBase, environmentRenderer);
+    if (state?.environmentState) opened.syncEnvironment(state.environmentState.current);
     if (renderCanvas === canvas) playerCamera = bindPrairiePlayerCamera?.(moduleRuntime, opened);
     return opened;
   } catch (error) {
-    structureHost?.close();
+    if (opened) opened.close();
+    else structureHost?.close();
     throw error;
   }
 }
@@ -501,6 +622,8 @@ async function enterSelectedLevel() {
     sceneReview?.reset();
     reviewFrameCount = 0;
     updateEntityView();
+    environmentStatus.textContent = '';
+    refreshEnvironmentControls();
     companionHost?.publish();
     checkpointStatus.textContent = '';
     refresh();
@@ -772,7 +895,8 @@ async function submit(text, origin, companionRequest) {
     const player = scene.position();
     const anchor = scene.buildAnchor();
     const playerBoundsMeters = playerBounds(player);
-    const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
+    const structureUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (edit && !selectedEdit) {
       const failure = '无法在发令时的场景找到对象或位置。请重新选择。';
@@ -789,7 +913,7 @@ async function submit(text, origin, companionRequest) {
     if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
-    else plan = checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    else plan = checkpointUndo ?? environmentUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -846,7 +970,7 @@ async function submit(text, origin, companionRequest) {
     });
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
-        : structureUndo ? '已撤销刚才的结构。'
+        : environmentUndo ? '已撤销刚才的环境修改。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : outcome(command, committed.state, committed.receipt);
@@ -890,6 +1014,10 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
         receipt: plan.receipt, admittedTick: scene.observe().tick,
       });
       if (!committed.ok) throw new Error(committed.message);
+      const priorEnvironment = before.environmentState?.current;
+      const newEnvironment = committed.state.environmentState?.current;
+      const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore'].includes(committed.receipt.type);
+      if (resetPreview || JSON.stringify(priorEnvironment) !== JSON.stringify(newEnvironment)) scene.syncEnvironment(newEnvironment);
       const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
       });
@@ -899,6 +1027,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     });
     latestFrame = await scene.renderCommitted();
     refresh();
+    refreshEnvironmentControls();
     updateEntityView();
     companionHost?.publish();
     return committed;
@@ -916,6 +1045,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
         ? '操作未保存，已恢复上次提交。' + error.message
         : '操作已保存，画面已重新同步。');
       refresh();
+      refreshEnvironmentControls();
       updateEntityView();
     } catch {
       await store.close();
@@ -1557,7 +1687,7 @@ try {
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
-      { EntityQueryService }] = await Promise.all([
+      { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1574,6 +1704,7 @@ try {
       import('./src/contracts/services/companion.js'),
       import('./src/contracts/services/scene-review.js'),
       import('./src/contracts/services/entity-query.js'),
+      import('./src/contracts/services/environment.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1615,6 +1746,8 @@ try {
     structureEditService = moduleRuntime.read(StructureEditService);
     companionService = moduleRuntime.read(CompanionService);
     reviewService = moduleRuntime.read(SceneReviewService);
+    environmentRenderer = moduleRuntime.read(EnvironmentRenderService);
+    environmentStore = moduleRuntime.read(StoredEnvironmentService);
     sceneEncoder = moduleRuntime.read(SceneCaptureEncoder);
     mountReview = mountPrairieReview;
     encodeReviewFrame = encodePrairieReviewFrame;
@@ -1688,6 +1821,7 @@ try {
     entityQuery.hidden = false;
     updateEntityView();
   }
+  refreshEnvironmentControls();
   refresh();
   controls();
   message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'

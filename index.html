@@ -135,6 +135,21 @@
         <a id="review-download-data" download="review.json" hidden>下载评审读回</a>
         <button id="review-timing" type="button">下载最近帧时</button>
       </details>
+      <details id="environment-panel" hidden>
+        <summary>环境</summary>
+        <label for="environment-preset">预设</label>
+        <select id="environment-preset"></select>
+        <label>雾浓度<input id="environment-fog" type="range" min="0" max="0.1" step="0.001"></label>
+        <label>雾参考高度（m）<input id="environment-fog-height" type="number" step="any"></label>
+        <label>曝光（EV）<input id="environment-exposure" type="range" min="-10" max="10" step="0.05"></label>
+        <div class="environment-actions">
+          <button id="environment-cancel" type="button">取消预览</button>
+          <button id="environment-apply" type="button">应用环境</button>
+        </div>
+        <label>预设名称<input id="environment-name" maxlength="40"></label>
+        <button id="environment-save" type="button">保存为预设</button>
+        <output id="environment-status" aria-live="polite"></output>
+      </details>
       <details id="capture-panel" hidden>
         <summary>RGB 与相机试采集</summary>
         <button id="capture-start" type="button">录制 1 秒</button>
