@@ -32,9 +32,17 @@ export interface PlayerInputService {
   clearLiveInput(): void;
   setPaused(paused: boolean): void;
   consumeMotionChange(): boolean;
+  /** Returns the recent 4,096-tick history. */
   readInputLog(): PlayerInputLog;
   startReplay(log: PlayerInputLog): void;
   stopReplay(): void;
+
+  /** Begins a single 36,000-tick recording at the next tick, with inclusive endpoints. Recording and replay are exclusive. */
+  startEpisodeRecording(): { readonly firstTick: number; readonly endTick: number; readonly tickRateHz: 60 };
+  /** Call after the last engine advance returns successfully. An incomplete recording can continue; a lossy one is released. */
+  finishEpisodeRecording(): PlayerInputLog;
+  /** Releases the active recording and keeps the recent input history. */
+  cancelEpisodeRecording(): void;
 }
 
 export const PlayerInputService = defineService<PlayerInputService>('player-input@1');
