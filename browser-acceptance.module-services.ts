@@ -5,9 +5,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium, type Browser } from 'playwright';
+import type { ModuleContext } from './src/contracts/kernel.ts';
+import type {
+  ChunkPatchPublication, ChunkPatchPublisher, ChunkPatchService as ChunkPatchContract, PreparedChunkPatch,
+} from './src/contracts/services/chunk-patch.ts';
 
-const [stageArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg, 'Use: node browser-acceptance.module-services.ts STAGE OUTPUT');
+const [stageArg, outArg, chunkArg] = process.argv.slice(2);
+assert.ok(stageArg && outArg && (!chunkArg || chunkArg === '--with-chunk-publisher'),
+  'Use: node browser-acceptance.module-services.ts STAGE OUTPUT [--with-chunk-publisher]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -26,7 +31,7 @@ try {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + Number(port) + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async (checkChunks) => {
     const gameEntry = '/game.js';
     const worldTokens = '/src/contracts/services/world.js';
     const contentTokens = '/src/contracts/services/content.js';
@@ -46,6 +51,47 @@ try {
       const rejected = await compiler.compile(plan, modules, { worldRevision: 7, allowedMaterials: new Set() });
       const recipeRead = await recipes.read({ name: '', revision: 1 });
 
+      let chunkPublication;
+      if (checkChunks) {
+        if (!compiled.ok) throw new Error('The real D1 Worker did not produce a patch');
+        const worldEntry = '/src/world/index.js';
+        const kernelEntry = '/src/kernel/index.js';
+        const patchTokens = '/src/contracts/services/chunk-patch.js';
+        const [{ module: world }, { bootstrap }, { ChunkPatchService }] = await Promise.all([
+          import(worldEntry), import(kernelEntry), import(patchTokens),
+        ]);
+        const scope: { publisher?: ChunkPatchPublisher; next?: PreparedChunkPatch; result?: ChunkPatchPublication } = {};
+        const consumer = { id: 'chunk-publication-probe', requires: [ChunkPatchService], install(ctx: ModuleContext) {
+          const service = ctx.use<ChunkPatchContract>(ChunkPatchService);
+          const active = service.create({ worldRevision: 7, allowedMaterials: new Set(['copper']) });
+          scope.publisher = active;
+          ctx.schedule({ id: 'chunk-publication-probe.admit', phase: 'admit', run() {
+            if (scope.next) scope.result = active.publish(scope.next);
+          } });
+        } };
+        const worldHost = await bootstrap([world, consumer], { seed: 0 });
+        try {
+          const { publisher } = scope;
+          if (!publisher) throw new Error('Missing public chunk publisher from the staged world module');
+          const before = publisher.snapshot();
+          const prepared = publisher.prepare(compiled.patch);
+          if (!prepared.ok) throw new Error(prepared.message);
+          scope.next = prepared.prepared;
+          worldHost.stepTo(1);
+          const first = scope.result;
+          if (!first?.ok) throw new Error(first?.message ?? 'No fixed-step publication');
+          const record = first.snapshot.readChunk('0,0,0');
+          worldHost.stepTo(2);
+          const duplicate = scope.result as ChunkPatchPublication | undefined;
+          chunkPublication = { revisionBefore: before.worldRevision, oldChunkCountAfter: before.chunkKeys().length,
+            revisionAfter: first.snapshot.worldRevision, diffCount: first.chunkDiffs.length,
+            filledCells: record?.cells.reduce((count, cell) => count + Number(cell !== 0), 0),
+            materials: record?.palette, duplicate: duplicate?.ok === false ? duplicate.code : null };
+        } finally {
+          worldHost.dispose();
+        }
+      }
+
       const slot = 'module-service-probe';
       await store.saveEpisodeParts(slot, [
         { id: 'journey', blob: new Blob(['world-proof']) },
@@ -63,12 +109,12 @@ try {
       const [storedWorld, storedMotion, rolledBack] = await Promise.all([
         store.loadEpisode(slot, 'journey'), store.loadEpisode(slot, 'journey.ewps'), store.loadEpisode(slot, 'partial'),
       ]);
-      return { compiled, rejected, recipeRead, conflict, rolledBack,
+      return { compiled, rejected, recipeRead, conflict, rolledBack, chunkPublication,
         worldPart: await storedWorld?.text(), motionPart: await storedMotion?.text(), simTick: runtime.simTick };
     } finally {
       runtime.dispose();
     }
-  });
+  }, Boolean(chunkArg));
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, chrome: browser.version(),
     scope: 'real Chrome Worker and IndexedDB against staged module services, GPU disabled', result, errors }, null, 2) + '\n');
   assert.deepEqual(errors, []);
@@ -82,6 +128,10 @@ try {
   assert.equal(result.worldPart, 'world-proof');
   assert.equal(result.motionPart, 'motion-proof');
   assert.equal(result.simTick, 0);
+  if (chunkArg) {
+    assert.deepEqual(result.chunkPublication, { revisionBefore: 7, oldChunkCountAfter: 0,
+      revisionAfter: 8, diffCount: 1, filledCells: 16, materials: ['copper'], duplicate: 'PUBLISH_REJECTED' });
+  }
 } finally {
   await browser?.close();
   lines.close();
