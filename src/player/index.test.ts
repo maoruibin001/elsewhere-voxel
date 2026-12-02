@@ -19,8 +19,9 @@ async function fixture() {
       pitch = Math.min(2, Math.max(-2, pitch - dy));
     },
     move(keys) {
-      x += Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
-      z += Number(keys.has('KeyS')) - Number(keys.has('KeyW'));
+      const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 0.24 : 1;
+      x += (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) * speed;
+      z += (Number(keys.has('KeyS')) - Number(keys.has('KeyW'))) * speed;
       jump += Number(keys.has('Space'));
       trace.push([x, z, jump, yaw, pitch]);
       return keys.has('KeyD') || keys.has('KeyA') || keys.has('KeyS') || keys.has('KeyW') || keys.has('Space');
@@ -104,6 +105,66 @@ test('normal input is identical across display cadences and replays at the same 
   }
 });
 
+test('samples both Shift keys independently and replays each held state', async () => {
+  const live = await fixture();
+  const replay = await fixture();
+  try {
+    const { input, kernel } = live;
+    input.setKey('KeyW', true);
+    kernel.stepTo(1);
+    assert.equal(input.setKey('ShiftLeft', true), true);
+    kernel.stepTo(2);
+    assert.equal(input.setKey('ShiftRight', true), true);
+    kernel.stepTo(3);
+    input.setKey('ShiftLeft', false);
+    kernel.stepTo(4);
+    input.setKey('ShiftRight', false);
+    kernel.stepTo(5);
+    const log = input.readInputLog();
+
+    assert.deepEqual(log.samples.map(sample => sample.buttons), [1, 33, 97, 65, 1]);
+    let priorZ = 0;
+    const steps = live.trace.map(([, z]) => {
+      const distance = priorZ - z!;
+      priorZ = z!;
+      return distance;
+    });
+    const expected = [1, 0.24, 0.24, 0.24, 1];
+    for (const [index, step] of steps.entries()) assert.ok(Math.abs(step - expected[index]!) < 1e-12);
+
+    replay.input.startReplay(log);
+    replay.kernel.stepTo(5);
+    assert.deepEqual(replay.trace, live.trace);
+    assert.deepEqual(replay.input.readInputLog(), log);
+  } finally {
+    live.kernel.dispose();
+    replay.kernel.dispose();
+  }
+});
+
+test('replays a version 1 trace recorded before the Shift bits existed', async () => {
+  const { kernel, input, trace } = await fixture();
+  const log: PlayerInputLog = {
+    schemaVersion: 1,
+    discardedTicks: 0,
+    discardedLookEvents: 0,
+    samples: [
+      { simTick: 1, buttons: 1, look: [], paused: false },
+      { simTick: 2, buttons: 20, look: [2, -1], paused: false },
+      { simTick: 3, buttons: 0, look: [], paused: true },
+    ],
+  };
+
+  try {
+    input.startReplay(log);
+    kernel.stepTo(3);
+    assert.deepEqual(trace, [[0, -1, 0, 0, 0], [0, 0, 1, -2, 1]]);
+    assert.deepEqual(input.readInputLog(), log);
+  } finally {
+    kernel.dispose();
+  }
+});
+
 test('clears pending controls during busy steps and retains the kernel catch-up cap', async () => {
   const { kernel, input, trace } = await fixture();
   try {
@@ -161,7 +222,7 @@ test('rejects gaps and malformed samples before switching to replay', async () =
     { ...header, samples: [{ ...valid, simTick: 2 }] },
     { ...header, samples: [{ ...valid, look: [NaN, 0] }] },
     { ...header, samples: [{ ...valid, look: [undefined, 0] as unknown as number[] }] },
-    { ...header, samples: [{ ...valid, buttons: 32 }] },
+    { ...header, samples: [{ ...valid, buttons: 128 }] },
     { ...header, samples: [{ ...valid, paused: true, buttons: 1 }] },
     { ...header, samples: new Array(1) },
   ];
