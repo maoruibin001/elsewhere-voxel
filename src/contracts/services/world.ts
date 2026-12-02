@@ -33,7 +33,7 @@ export interface BrowserWorldState {
   readonly undo: readonly unknown[];
   /** Immutable revision-zero terrain and exact content identity of a level slot. Absent from legacy saves. */
   readonly levelBase?: StoredLevelBase;
-  /** Absent in legacy states and when the structure layer is empty. */
+  /** Absent in legacy states and when the structure layer and its edit history are both empty. */
   readonly structureState?: StoredStructureState;
 }
 
@@ -56,12 +56,33 @@ export interface StoredStructure {
   /** Positions the structure among legacy house edits without changing their undo format. */
   readonly houseUndoDepth: number;
   readonly ops: readonly StoredStructureFill[];
+  /** Optional durable display name. The creation ID is independent of this label. */
+  readonly name?: string;
+  /** Present for new model placements and after the first accepted pose edit of an older record. */
+  readonly pose?: StoredStructurePose;
+}
+
+export interface StoredStructurePose {
+  /** World-space pivot on quarter-metre integer boundaries. */
+  readonly pivotCells: Vec3;
+  /** Accumulated positive rotations about +Y, modulo four. */
+  readonly yawQuarter: Pose['yawQuarter'];
+}
+
+export interface StoredStructureEditUndo {
+  readonly kind: 'pose' | 'delete' | 'rename';
+  readonly revision: number;
+  readonly houseUndoDepth: number;
+  /** Exact previous record. The creation revision in its ID determines its insertion order. */
+  readonly before: StoredStructure;
 }
 
 export interface StoredStructureState {
   readonly schemaVersion: 1;
   /** In creation order. Later boxes take precedence when they overlap. */
   readonly structures: readonly StoredStructure[];
+  /** In edit order, including deleted records until undone. Absent before the first such edit. */
+  readonly edits?: readonly StoredStructureEditUndo[];
 }
 
 export interface StoredHouse {

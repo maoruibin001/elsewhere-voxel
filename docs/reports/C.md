@@ -195,3 +195,39 @@ EWPI v2 保留八字节前缀和身份 JSON。紧随身份头的相机块先写�
 - 当前 IndexedDB v2 单槽事务保存整个快照。显式传入底图时，认领已有槽会核对同一份底图。失配时保留原头，普通更新与检查点都保持底图不变。录制和离线重放校验同一底图下的检查点集合及事务。旧世界默认省略 `levelBase`，不改变摘要。
 - 25 项定向 Node 测试和模块边界通过。回归包含负坐标、空气切口、初代区块版本、覆盖与撤销、超预算、候选快照隔离、不同关卡/出生位姿/地形改变摘要、两遍权威重放，以及旧真实档 `b2190b3` 的 36,001 条逐 tick 摘要。 [新增 Node 回归](../../src/world/level-base.test.ts)
 - [浏览器存档诊断](../../perf/scenarios/C-idb-store.ts) 已编入 A/B 独立锁、版本 0 无日志、检查点恢复与撤销、底图失配保留头的实机断言，等待 H 在固定候选执行。普通关卡切换、Rapier 出生与八通道采集仍由 H 联合验证。本轮未启动 Chrome 或调用模型，因此没有新增浏览器时延或帧率样本。
+
+### E1-03 结构移动、旋转、删除和撤销
+
+`stored-structures@1` 的 `readPose` 返回持久格点 pivot 及累计朝向。旧结构用完整盒的最小 XYZ 作为编辑基准，只有首个成功位姿编辑才留存该位姿。新的模型建造从同一次编译保存对齐的锚点。`planEdit` 核对世界版本、完整旧结构和稳定 pivot，在保留实心半开盒原顺序及材质的条件下自行复算移动与九十度旋转。存档在原有事务内再次核对变换、回执及逆项。删除保留逆项，撤销按原创建版号排序恢复相同 ID。普通房屋撤销和结构撤销遵循操作顺序，最近一次检查点恢复须优先撤销。 [公开服务](../../src/contracts/services/stored-structures.ts)
+
+快照保留有界逆项，最多 64 笔移动、旋转或删除，及合计 4,096 个逆项盒。超限保持原世界与记录。删除最后一件时，当前玩家结构为空，地形及回放摘要保留。位置冲突、几何被替换、目标消失及容量耗尽返回独立失败。宿主继续负责活体净空、支撑、选择有效期和删除确认，在伴随接纳中刷新网格和碰撞。
+
+39 项定向 Node 检查覆盖原建造锚点、组合编辑、带空洞结构、材质和覆盖顺序、撤销、伪造候选、预算及重放摘要。新增 Chrome IndexedDB 断言覆盖编辑和删除重开、检查点及逆项读取，目前尚待 H 合流执行。本轮未使用 GPU 或模型。`structure-edit-v1` 的真实规划、菜单与普通入口交互需由 E2/H 单独验收，缩放和改名仍无交付证据。 [Node 回归](../../src/world/structure-edit.test.ts) · [浏览器存档诊断](../../perf/scenarios/C-idb-store.ts)
+
+### AI-03 参考图与只读分析
+
+`reference-images@1` 提供当前图片组的可提交状态、独立发送快照和提交标记。`planner@1` 允许宿主明确请求分析或创作，分析请求的回执范围是文本分析或澄清。图片编解码、临时文件交接和写权限分支由 E2/E3/H 核验。严格定向 TypeScript、4 项契约检查及模块边界通过。本轮未调用模型。 [规划契约](../../src/contracts/services/planner.ts) · [图片组契约](../../src/contracts/services/reference-images.ts)
+
+### QS-02 当前世界的只读实体视图
+
+`world-entities@1` 将当前存档中的房屋与玩家结构提供给只读消费者。H 以同一份已确认的储存状态、世界版本及场景观测调用 `world-entity-publisher@1.prepare`，在固定 `admit` 阶段验证场景已就绪后一次发布。失败或陈旧句柄保留旧视图。稳定 `Ref` 独立于名称，视图版号可供 E3 据此判定分页是否失效。W 更换存档槽时使用目标槽作为世界标识，结束旧会话时清除旧视图和候选。 [公开契约](../../src/contracts/services/world-entities.ts)
+
+结构范围来自实际存储的有序格点盒，表示该结构本身的空间范围。房屋位置来自耐久档；部件、房屋精确边界、区域和关系需要宿主提供同一世界版本的真实来源。没有房屋边界的条目仍列出，并记入 `rootsWithUnknownBounds`。施工暂存箱体不进入视图。稳定名称更新已有只读入口，持久改名仍需要单独的编辑事务。
+
+41 项 Node 测试覆盖仓内同代回归，新增测试使用实际固定内核核对接纳前后的可见性、世界切换、陈旧和跨发布器句柄、有效部件与关系、无效位置及名称变化时稳定标识。未启动 Chrome 或 GPU。E3 仍需实现查询、分页与通常玩家入口，H 仍需绑定真实部件和相关区域。当前证据覆盖只读世界源。 [Node 回归](../../src/world/world-entity-view.test.ts)
+
+冻结候选 `bba67dd3a07c02696ca5af3f81f9ad0e652978c8` 的 Node 诊断装载正式 world 模块和固定接纳回调，使用可重建的 12 房屋、8 玩家结构、24 观测部件夹具。20 次预热后采 240 个样本。计时范围是冷准备、每次固定接纳内的指针发布及一次读取，尚无浏览器场景耗时。 [原始样本](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/C/test-results/C-world-entity-view/readback.json)
+
+| 操作 | p50 | p95 |
+| --- | ---: | ---: |
+| 冷准备 44 行 | 0.060375 ms | 0.301417 ms |
+| 固定步发布 | 0.000584 ms | 0.002459 ms |
+| 读取同一只读视图 | 0.000083 ms | 0.000333 ms |
+
+H 从已确认的活动存档读取一次 `state`，并在同一版本取得 `observations`。冷路径调用 `publisher.prepare({worldId: slot, sessionEpoch: head.writerEpoch, worldRevision: state.revision, simTick: moduleRuntime.simTick, state, observations})`。固定 `admit` 确认准备状态仍属于要发布的槽和耐久版本后，调用 `publisher.publish(prepared, simTick)`。E3 读取 `reader.read()`，以 `worldId`、`sessionEpoch`、`worldRevision` 和 `viewRevision` 分辨新快照。这里的逻辑 tick 来自模块运行时。
+
+### BL-08 结构显示名
+
+`StoredStructureService.planRename(state, {expectedRevision, structureId, name})` 返回现有耐久计划，由宿主固定接纳并提交一次 `rename-structure`。显示名使用可选字段保存，旧结构保持同样的序列化形状。改名使用原结构 ID 和逆项历史，只改变显示名；撤销可精确恢复原来无名称或已有名称的版本。移动、转向与删除仍保留持久名称。只读视图优先使用存档中的显示名，同一结构的引用保持稳定。 [服务契约](../../src/contracts/services/stored-structures.ts) · [定向回归](../../src/world/structure-edit.test.ts)
+
+43 项定向 Node 测试、严格 TypeScript 和模块边界通过。旧 `b2190b3` 原 JSON 字节 SHA-256 保持 `6884907d50e78eb65edd3495b05f4bfb2526a54db36e11e38d63b8add473046a`，全部 36,001 条权威摘要匹配。新增真实 IndexedDB 诊断覆盖改名及检查点、安全重开、原回执查询与原结构撤销，仍待 H 在合流候选执行；本轮未启动浏览器和模型。 [持久场景](../../perf/scenarios/C-idb-store.ts)

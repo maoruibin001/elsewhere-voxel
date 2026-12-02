@@ -5,7 +5,7 @@ import type { ChunkPatchSnapshot } from './chunk-patch.ts';
 import type { LggCompiler } from './content.ts';
 import type { LevelCatalogEntry } from './levels.ts';
 import type { ModelStructureResult } from './planner.ts';
-import type { BrowserWorldState, CheckpointPlan, WorldStoreFailure } from './world.ts';
+import type { BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructurePose, WorldStoreFailure } from './world.ts';
 
 export type StructureLayerPreparation =
   | { readonly ok: true; readonly patch: WorldPatch | null }
@@ -47,6 +47,60 @@ export type ModelStructurePlacementPlan =
     })
   | WorldStoreFailure;
 
+export type StoredStructureEditCandidate = {
+  readonly ok: true;
+  readonly expectedRevision: number;
+  readonly before: StoredStructure;
+} & (
+  | { readonly kind: 'delete'; readonly after: null }
+  | {
+      readonly kind: 'pose';
+      readonly after: StoredStructure;
+      readonly quarterTurns: -1 | 0 | 1;
+      readonly pivotBeforeCells: Vec3;
+      readonly pivotAfterCells: Vec3;
+    }
+);
+
+export interface StoredStructureRename {
+  readonly expectedRevision: number;
+  readonly structureId: StoredStructure['id'];
+  /** A trimmed display name, 1–80 Unicode code points. */
+  readonly name: string;
+}
+
+export type StructureEditSelection = { readonly kind: 'exact'; readonly id: string }
+  | { readonly kind: 'matches'; readonly ids: readonly string[] };
+
+export type StructureEditDestination = { readonly kind: 'absolute'; readonly positionMeters: Vec3 } | {
+  readonly kind: 'view-side';
+  readonly anchorMeters: Vec3;
+  readonly side: 'left' | 'right';
+  readonly distanceMeters: number;
+  /** Captured horizontal camera-right vector, in X/Z order. */
+  readonly viewRightXZ: readonly [number, number];
+};
+
+export type StructureEditRequest = {
+  readonly expectedRevision: number;
+  readonly selection: StructureEditSelection;
+} & ({ readonly kind: 'delete' } | {
+  readonly kind: 'pose';
+  readonly quarterTurns: -1 | 0 | 1;
+  readonly destination?: StructureEditDestination;
+  readonly playerBoundsMeters: Aabb;
+});
+
+export type StructureEditPreparation = Extract<CheckpointPlan, { ok: true }> |
+  (WorldStoreFailure & { readonly candidates?: readonly StoredStructure['id'][] });
+
+export interface StructureEditService {
+  /** Binds a trusted selection, prepares a durable plan and leaves confirmation and fixed admission to the host. */
+  prepare(state: BrowserWorldState, request: StructureEditRequest): StructureEditPreparation;
+}
+
+export const StructureEditService = defineService<StructureEditService>('structure-edit@1');
+
 export type PreparedStructureLayer =
   | {
       readonly ok: true;
@@ -68,6 +122,12 @@ export interface StoredStructureService {
    * The caller submits the returned state through the existing authoritative store.
    */
   planAdd(state: BrowserWorldState, patch: WorldPatch): CheckpointPlan;
+  /** Reads the stored pose, or a deterministic fallback for an older record. */
+  readPose?(state: BrowserWorldState, structureId: StoredStructure['id']): StoredStructurePose | null;
+  /** Validates a version-bound candidate from a trusted selection. The host verifies live clearance before committing. */
+  planEdit?(state: BrowserWorldState, candidate: StoredStructureEditCandidate): CheckpointPlan;
+  /** Prepares a metadata-only, version-bound rename of a trusted structure ID. */
+  planRename?(state: BrowserWorldState, request: StoredStructureRename): CheckpointPlan;
   /** Null delegates undo to the legacy house planner. Undo of a checkpoint restore has priority. */
   planUndo(state: BrowserWorldState): CheckpointPlan | null;
   /**

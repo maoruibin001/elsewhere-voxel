@@ -1,9 +1,14 @@
 import type { WorldPatch } from '../../contracts/command.ts';
 import type { StoredStructureService } from '../../contracts/services/stored-structures.ts';
-import type { BrowserWorldState, CheckpointPlan, StoredStructure, WorldStoreFailure } from '../../contracts/services/world.ts';
+import type {
+  BrowserWorldState, CheckpointPlan, StoredStructure, StoredStructureEditUndo, WorldStoreFailure,
+} from '../../contracts/services/world.ts';
 import type { ChunkKey } from '../../contracts/world.ts';
 import {
-  inspectStoredLevelBase, inspectStoredStructureLayer, isStructureRevision, measureStructureBoxes, StructureDataError,
+  defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
+  isStructurePivot, isStructureRevision,
+  measureStructureBoxes, resolveStoredStructurePose, samePivot, sameStoredStructure, sameStructureGeometry, StructureDataError,
+  transformStoredStructure, undoStoredStructure, withStoredStructureLayer,
 } from '../../kernel/index.ts';
 import { compileModelStructure } from './model-structure-placement.ts';
 import { prepareStructureLayer } from './prepare-structure-layer.ts';
@@ -39,6 +44,26 @@ function matchesRoster(patch: WorldPatch, expected: readonly ChunkKey[]): boolea
   if (patch.touchedChunks.length !== expected.length) return false;
   const roster = new Set(patch.touchedChunks);
   return roster.size === expected.length && expected.every(key => roster.has(key));
+}
+
+function planStructureMutation(state: BrowserWorldState, index: number, kind: StoredStructureEditUndo['kind'],
+  after: StoredStructure | null): CheckpointPlan {
+  const layer = state.structureState!;
+  const structures = [...layer.structures];
+  const before = structures[index]!;
+  if (after) structures[index] = after;
+  else structures.splice(index, 1);
+  const revision = state.revision + 1;
+  const inverse: StoredStructureEditUndo = { kind, revision, houseUndoDepth: state.undo.length, before };
+  const nextState = withStoredStructureLayer(state, revision, structures, [...(layer.edits ?? []), inverse]);
+  inspectStoredStructureLayer(nextState);
+  const types = { pose: 'edit-structure-pose', delete: 'delete-structure', rename: 'rename-structure' } as const;
+  return { ok: true, nextState: structuredClone(nextState), receipt: { type: types[kind], revision, structureId: before.id } };
+}
+
+/** Older geometry clients can omit a display label. The durable record retains it across the geometry edit. */
+function withAuthoritativeName(record: StoredStructure, before: StoredStructure): StoredStructure {
+  return record.name === undefined && before.name !== undefined ? { ...record, name: before.name } : record;
 }
 
 export const storedStructures: StoredStructureService = {
@@ -83,33 +108,92 @@ export const storedStructures: StoredStructureService = {
       const entry: StoredStructure = {
         id: `structure-${revision}`, houseUndoDepth: state.undo.length, ops: structuredClone(ops),
       };
-      const nextState: BrowserWorldState = {
-        ...state, revision,
-        structureState: {
-          schemaVersion: 1, structures: [...(state.structureState?.structures ?? []), entry],
-        },
-      };
+      const nextState = withStoredStructureLayer(state, revision, [...(state.structureState?.structures ?? []), entry],
+        state.structureState?.edits ?? []);
       inspectStoredStructureLayer(nextState);
       return { ok: true, nextState, receipt: { type: 'build-structure', revision, structureId: entry.id } };
     } catch (error) { return failed(error); }
   },
 
-  planUndo(state): CheckpointPlan | null {
+  readPose(state, id) {
     try {
       validateBase(state);
-      const structures = state.structureState?.structures;
-      if (!structures) return null;
-      const newest = structures.at(-1);
-      if (!newest || newest.houseUndoDepth !== state.undo.length) return null;
-      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const structure = state.structureState?.structures.find(entry => entry.id === id);
+      return structure ? structuredClone(resolveStoredStructurePose(structure)) : null;
+    } catch (error) {
+      if (!(error instanceof StructureDataError)) throw error;
+      return null;
+    }
+  },
 
-      const revision = state.revision + 1;
-      const remaining = structures.slice(0, -1);
-      const { structureState: _removed, ...legacy } = state;
-      const nextState: BrowserWorldState = remaining.length
-        ? { ...state, revision, structureState: { schemaVersion: 1, structures: remaining } }
-        : { ...legacy, revision };
-      return { ok: true, nextState, receipt: { type: 'undo-structure', revision, structureId: newest.id } };
+  planEdit(state, candidate) {
+    try {
+      validateBase(state);
+      if (candidate?.ok !== true || !isStructureRevision(candidate.expectedRevision) ||
+          (candidate.kind !== 'pose' && candidate.kind !== 'delete')) {
+        return failure('INVALID_INPUT', '缺少有效的结构编辑候选。');
+      }
+      if (candidate.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const previous = inspectStoredStructure(candidate.before, state.revision, state.undo.length);
+      const structures = state.structureState?.structures ?? [];
+      const index = structures.findIndex(entry => entry.id === previous.id);
+      const before = structures[index];
+      if (!before) return failure('TARGET_GONE', '该结构已经不存在，请重新选择。');
+      if (!sameStoredStructure(before, withAuthoritativeName(previous, before))) {
+        return failure('CONFLICT', '结构已变化，请重新选择。');
+      }
+      if (candidate.kind === 'delete') {
+        if (candidate.after !== null) return failure('INVALID_INPUT', '删除候选不应携带替换结构。');
+        return planStructureMutation(state, index, 'delete', null);
+      }
+      const { pivotBeforeCells, pivotAfterCells, quarterTurns } = candidate;
+      if (!isStructurePivot(pivotBeforeCells) || !isStructurePivot(pivotAfterCells) ||
+          (quarterTurns !== -1 && quarterTurns !== 0 && quarterTurns !== 1) ||
+          (quarterTurns === 0 && samePivot(pivotBeforeCells, pivotAfterCells))) {
+        return failure('INVALID_INPUT', '结构需要有效的新格点位置或九十度旋转。');
+      }
+      if (!samePivot(resolveStoredStructurePose(before).pivotCells, pivotBeforeCells)) {
+        return failure('CONFLICT', '结构的编辑基准已变化，请重新选择。');
+      }
+      const after = withAuthoritativeName(inspectStoredStructure(candidate.after, state.revision, state.undo.length), before);
+      const proposed = transformStoredStructure(before, pivotAfterCells, quarterTurns);
+      if (after.name !== before.name || (after.pose ? !sameStoredStructure(proposed, after) : !sameStructureGeometry(proposed, after))) {
+        return failure('INVALID_INPUT', '编辑候选与原结构的旋转和移动结果不一致。');
+      }
+      return planStructureMutation(state, index, 'pose', proposed);
+    } catch (error) { return failed(error); }
+  },
+
+  planRename(state, request) {
+    try {
+      validateBase(state);
+      if (!request || !isStructureRevision(request.expectedRevision) ||
+          typeof request.structureId !== 'string' || !/^structure-[1-9][0-9]*$/.test(request.structureId) ||
+          !isStoredStructureName(request.name)) return failure('INVALID_INPUT', '请选择结构并输入 1 到 80 个字符的名称。');
+      if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const structures = state.structureState?.structures ?? [];
+      const index = structures.findIndex(entry => entry.id === request.structureId);
+      const before = structures[index];
+      if (!before) return failure('TARGET_GONE', '该结构已经不存在，请重新选择。');
+      const fallback = defaultStoredStructureName(before.id);
+      if (request.name === (before.name ?? fallback)) return failure('NO_CHANGE', '结构当前已使用这个名称。');
+      const { name: _removed, ...record } = before;
+      const after = request.name === fallback ? record : { ...record, name: request.name };
+      return planStructureMutation(state, index, 'rename', after);
+    } catch (error) { return failed(error); }
+  },
+
+  planUndo(state) {
+    try {
+      validateBase(state);
+      const undo = undoStoredStructure(state);
+      if (!undo) return null;
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const { nextState, receipt } = undo;
+      inspectStoredStructureLayer(nextState);
+      return { ok: true, nextState: structuredClone(nextState), receipt };
     } catch (error) { return failed(error); }
   },
 
@@ -121,7 +205,13 @@ export const storedStructures: StoredStructureService = {
       const compiled = await compileModelStructure(base.revision, result, anchor, context);
       if (!compiled.ok) return compiled;
       const prepared = storedStructures.planAdd(base, compiled.patch);
-      return prepared.ok && compiled.preview ? { ...prepared, preview: compiled.preview } : prepared;
+      if (!prepared.ok) return prepared;
+      const { structureState } = prepared.nextState;
+      const newest = structureState!.structures.at(-1)!;
+      const record: StoredStructure = { ...newest, pose: { pivotCells: compiled.pivotCells, yawQuarter: 0 } };
+      const nextState = withStoredStructureLayer(prepared.nextState, prepared.nextState.revision,
+        [...structureState!.structures.slice(0, -1), record], structureState!.edits ?? []);
+      return { ...prepared, nextState, ...(compiled.preview ? { preview: compiled.preview } : {}) };
     } catch (error) {
       if (error instanceof DOMException && error.name === 'DataCloneError') {
         return failure('INVALID_INPUT', '结构放置快照无法复制。');

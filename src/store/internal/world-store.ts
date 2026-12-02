@@ -152,6 +152,9 @@ function createWorldStore(
         if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');
         targetState = previous.state;
         checkpointId = previous.checkpointId;
+      } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit') &&
+          await readLatestRestore(transaction, slot, world.state.revision, validate)) {
+        return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
       }
       if (targetState && (JSON.stringify(nextState) !== JSON.stringify({ ...targetState, revision: nextState.revision }) ||
           accepted.houseId !== targetState.lastHouseId || accepted.structureId !== undefined)) {
