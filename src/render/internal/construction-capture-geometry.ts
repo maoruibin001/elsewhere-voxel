@@ -3,18 +3,13 @@ import { createBoxGeometry } from '@forgeax/engine/geometry';
 import { Materials, MeshFilter, MeshRenderer, Visibility, VisibilityStateValue } from '@forgeax/engine/render';
 import { Transform } from '@forgeax/engine/scene';
 import type { AssetHandle } from '@forgeax/engine/types';
-import type { ConstructionPreviewHost, ConstructionPreviewRenderer } from '../../contracts/services/render.ts';
+import type {
+  ConstructionCaptureBinding, ConstructionCaptureGeometryLease, ConstructionCaptureGeometryRenderer, ConstructionPreviewHost,
+} from '../../contracts/services/render.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { boundedCells, maxBoxes, maxModules, metricBounds, snappedAnchor } from './construction-preview.ts';
 
-type View = Parameters<ConstructionPreviewRenderer['open']>[0];
-
-/** Join the live SDK entity to episode-stable IDs allocated by the host. */
-export interface ConstructionCaptureBinding {
-  readonly visualEntity: number;
-  readonly moduleId: string;
-  readonly boxIndex: number;
-}
+type View = Parameters<ConstructionCaptureGeometryRenderer['open']>[0];
 
 interface Part {
   readonly entity: EntityHandle;
@@ -33,7 +28,7 @@ interface Module {
 }
 
 /** Capture-world-only geometry. Uses the standard opaque pass, with no physics or editor contribution. */
-export function createConstructionCaptureGeometry({ world, assets }: ConstructionPreviewHost) {
+export function createConstructionCaptureGeometry({ world, assets }: ConstructionPreviewHost): ConstructionCaptureGeometryRenderer {
   let mesh: AssetHandle<'mesh'> | undefined;
   let material: AssetHandle<'material'> | undefined;
   let active: { close(): void } | undefined;
@@ -57,7 +52,7 @@ export function createConstructionCaptureGeometry({ world, assets }: Constructio
     let boxCount = 0;
     let closed = false;
     let dirty = false;
-    const lease = {
+    const lease: ConstructionCaptureGeometryLease = {
       setModuleBoxes(moduleId: string, occupiedLocalCells: readonly Aabb[]) {
         if (closed) throw new Error('Construction capture geometry is closed');
         const module = modules.get(moduleId);

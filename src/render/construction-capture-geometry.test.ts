@@ -6,8 +6,10 @@ import { RigidBody, PhysicsWorldResource } from '@forgeax/engine/physics';
 import { MeshRenderer, Visibility, VisibilityStateValue, readEditorAssistance } from '@forgeax/engine/render';
 import { Transform } from '@forgeax/engine/scene';
 import type { ConstructionPhase } from '../contracts/services/presenter.ts';
+import { ConstructionCaptureGeometryService } from '../contracts/services/render.ts';
 import type { Aabb } from '../contracts/world.ts';
-import { createConstructionCaptureGeometry } from './internal/construction-capture-geometry.ts';
+import { bootstrap } from '../kernel/index.ts';
+import { module as renderModule } from './index.ts';
 
 const bounds: Aabb = { min: [-7, 0, 0], max: [7, 12, 2] };
 const solids: readonly Aabb[] = [
@@ -16,11 +18,12 @@ const solids: readonly Aabb[] = [
   { min: [-7, 9, 0], max: [7, 12, 2] },
 ];
 
-test('capture-only boxes retain IDs through growth, omit editor/physics, and clear on cancel', () => {
+test('registered capture-only boxes retain IDs through growth, omit editor/physics, and clear on cancel', async () => {
   const world = new World();
   const assets = new AssetRegistry();
   world.bindAssets(assets).unwrap();
-  const geometry = createConstructionCaptureGeometry({ world, assets });
+  const runtime = await bootstrap([renderModule]);
+  const geometry = runtime.read(ConstructionCaptureGeometryService).create({ world, assets });
   try {
     const module = { moduleId: 'frame', bounds, progress: 0, startTick: null, finishTick: null };
     const view = { planId: 'fixture', phase: 'preview' as ConstructionPhase, tick: 0, bounds, modules: [module] };
@@ -62,6 +65,7 @@ test('capture-only boxes retain IDs through growth, omit editor/physics, and cle
     assert.equal(complete.length, 3);
   } finally {
     geometry.dispose();
+    runtime.dispose();
     assets.dispose();
   }
 });

@@ -6,9 +6,10 @@ import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engin
 import { propagateTransforms, scenePlugin, Transform } from '@forgeax/engine/scene';
 import type { FrameMetadata } from '../../contracts/capture.ts';
 import type { ConstructionPhase } from '../../contracts/services/presenter.ts';
+import type { ConstructionCaptureBinding } from '../../contracts/services/render.ts';
 import type { Aabb } from '../../contracts/world.ts';
 import { createForgeaxAttachmentCapture, type ForgeaxAttachmentSample } from '../forgeax-attachments.ts';
-import { createConstructionCaptureGeometry, type ConstructionCaptureBinding } from './construction-capture-geometry.ts';
+import { createConstructionCaptureGeometry } from './construction-capture-geometry.ts';
 import { decodeHalf } from './motion-readback.ts';
 
 function check(condition: unknown, reason: string): asserts condition {
