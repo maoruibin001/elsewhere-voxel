@@ -1,0 +1,5 @@
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-JSjef3
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/B-empty","gameSha":"2240c9ddc4647863f980e4577f25ca3e70630656","backend":"webgpu","fps":120.02400480096017,"p50Ms":8.300000000000182,"p95Ms":9.899999999999636,"p99Ms":10.300000000000182}

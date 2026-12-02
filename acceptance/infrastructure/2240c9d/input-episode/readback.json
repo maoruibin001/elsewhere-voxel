@@ -1,0 +1,22 @@
+{
+  "scope": "normal browser gameplay input capture and download; 36,000 real fixed steps",
+  "candidate": "2240c9ddc4647863f980e4577f25ca3e70630656",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.89",
+  "wallMs": 600709.283292,
+  "metadata": {
+    "candidateId": "2240c9ddc4647863f980e4577f25ca3e70630656",
+    "seed": 0,
+    "tickRateHz": 60,
+    "firstTick": 10,
+    "endTick": 36009
+  },
+  "motion": {
+    "forwardTicks": 42,
+    "shiftTicks": 18,
+    "lookTicks": 4
+  },
+  "archiveBytes": 360186,
+  "archiveSha256": "c0b234d99514dbdecd1a01089c9ea4de8f98ecbad4a151402f8ea0df3c53ad72",
+  "pageErrors": []
+}

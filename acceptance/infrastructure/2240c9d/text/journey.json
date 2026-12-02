@@ -1,0 +1,446 @@
+{
+  "scope": "Real Chrome, actual page UI, ForgeaX/Rapier KCC and browser restart",
+  "audioRoute": null,
+  "browser": "Chrome/158.0.8127.89",
+  "audioSha256": null,
+  "timingsMs": {
+    "submitTextToSavedFrame": 116
+  },
+  "steps": [
+    {
+      "step": "新档进入草原",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "tick": 1,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在草原",
+      "visibleProperty": "草原里还没有小屋",
+      "save": "本地新档"
+    },
+    {
+      "step": "文字造出可进小屋",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-1",
+        "revision": 1,
+        "requestId": "41c81f1c-7cf2-4694-a3af-ff6d69eb35d3",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 4,
+        "geometry": [
+          4
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 9,
+      "tick": 4,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在草原",
+      "visibleProperty": "小屋 1 · 1 层 · 棕色门框",
+      "save": "已保存 · 版本 1",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "isFallbackAdapter": false
+      }
+    },
+    {
+      "step": "从门洞进入一层",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 1,
+      "player": {
+        "x": 0.12688913941383362,
+        "y": 0.49999967217445374,
+        "z": 1.8123176097869873
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-1",
+        "revision": 1,
+        "requestId": "41c81f1c-7cf2-4694-a3af-ff6d69eb35d3",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 4,
+        "geometry": [
+          4
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 104,
+      "tick": 96,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在小屋一层",
+      "visibleProperty": "小屋 1 · 1 层 · 棕色门框",
+      "save": "已保存 · 版本 1"
+    },
+    {
+      "step": "对同一小屋加层",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 1,
+      "player": {
+        "x": 0.12688913941383362,
+        "y": 0.49999967217445374,
+        "z": 1.8123176097869873
+      },
+      "receipt": {
+        "type": "add-floor",
+        "houseId": "house-1",
+        "revision": 2,
+        "requestId": "1fbb2fe7-7a46-431e-ba84-1aab1f8a5288",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 80,
+        "geometry": [
+          80
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 115,
+      "tick": 98,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在小屋一层",
+      "visibleProperty": "小屋 1 · 2 层 · 棕色门框",
+      "save": "已保存 · 版本 2"
+    },
+    {
+      "step": "沿楼梯走上二层",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 2,
+      "player": {
+        "x": 1.5520203113555908,
+        "y": 2.739123582839966,
+        "z": -1.8619000911712646
+      },
+      "receipt": {
+        "type": "add-floor",
+        "houseId": "house-1",
+        "revision": 2,
+        "requestId": "1fbb2fe7-7a46-431e-ba84-1aab1f8a5288",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 80,
+        "geometry": [
+          80
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 225,
+      "tick": 200,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在小屋二层",
+      "visibleProperty": "小屋 1 · 2 层 · 棕色门框",
+      "save": "已保存 · 版本 2"
+    },
+    {
+      "step": "人在二层时拒绝拆层",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 2,
+      "player": {
+        "x": 1.5520203113555908,
+        "y": 2.739123582839966,
+        "z": -1.8619000911712646
+      },
+      "receipt": {
+        "type": "add-floor",
+        "houseId": "house-1",
+        "revision": 2,
+        "requestId": "1fbb2fe7-7a46-431e-ba84-1aab1f8a5288",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 80,
+        "geometry": [
+          80
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 225,
+      "tick": 200,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在小屋二层",
+      "visibleProperty": "小屋 1 · 2 层 · 棕色门框",
+      "save": "已保存 · 版本 2"
+    },
+    {
+      "step": "回到安全地面后撤销加层",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.3295065760612488,
+        "y": 0.49709972739219666,
+        "z": 3.1889734268188477
+      },
+      "receipt": {
+        "type": "undo",
+        "houseId": "house-1",
+        "revision": 3,
+        "requestId": "c43d0b20-c1ba-4ee2-8ed7-5b03ab7ea6cf",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 288,
+        "geometry": [
+          288
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 380,
+      "tick": 325,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在草原",
+      "visibleProperty": "小屋 1 · 1 层 · 棕色门框",
+      "save": "已保存 · 版本 3"
+    },
+    {
+      "step": "关闭 Chrome 后以同一用户目录重开",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": [
+          2
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "tick": 4,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在草原",
+      "visibleProperty": "小屋 1 · 1 层 · 棕色门框",
+      "save": "已保存 · 版本 3"
+    },
+    {
+      "step": "重开后修改同一原件的门框",
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 4,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "paint-door",
+        "houseId": "house-1",
+        "revision": 4,
+        "requestId": "2d548998-f294-44f9-923c-fdc1992d306e",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 3,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 7,
+      "tick": 5,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "visibleLocation": "在草原",
+      "visibleProperty": "小屋 1 · 1 层 · 蓝色门框",
+      "save": "已保存 · 版本 4"
+    }
+  ],
+  "pageErrors": [],
+  "requestedOrigins": [
+    "http://127.0.0.1:61652"
+  ]
+}

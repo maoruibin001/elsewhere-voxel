@@ -1,0 +1,106 @@
+
+> elsewhere-voxel@0.4.0 test
+> node tools/build/test.ts && vitest run --config tools/build/vitest.config.ts && npm run check:boundaries
+
+✔ rejects absent and erroneous budgets instead of creating a no-op run (0.62025ms)
+✔ evaluates nearest-rank frame quantiles and measured cadence against exact thresholds (0.613208ms)
+✔ zero samples, non-finite values and undersampling each fail (0.134833ms)
+✔ disabled configuration is diagnosed and never falls back to local intent handling (39.079625ms)
+✔ one routed turn serves duplicate request IDs and uses the existing palette (422.143792ms)
+✔ rejects not-logged-in without a command result (291.001ms)
+✔ rejects different-model without a command result (281.270209ms)
+✔ rejects rerouted without a command result (281.873583ms)
+✔ rejects invalid without a command result (285.233042ms)
+✔ ambiguous language yields a structured clarification without a command (292.202542ms)
+✔ deadline aborts an app-server that is stuck before login (109.535708ms)
+✔ capture service finds extensions and rejects incomplete or misaligned output (1.664334ms)
+✔ shares one draw and one worker result across camera and RGB (7.448958ms)
+✔ allows the next GPU readback while an earlier PNG is pending, then encodes in FIFO order (8.778542ms)
+✔ submits both target ticks before either GPU result and validates and encodes in submission order (0.85175ms)
+✔ rejects a third GPU submission and drains the failed episode before admitting a new one (0.336875ms)
+✔ a later GPU failure rejects immediately and prevents the older pending sample from encoding (0.419292ms)
+✔ limits the total to two unfinished frames and stops on a PNG failure (2.421417ms)
+✔ rejects stale metadata, poisoned episodes, reused receipts, and malformed readbacks (0.558292ms)
+✔ captures after the start tick and reserves exactly one draw every two fixed ticks (11.353541ms)
+✔ fails a missed tick or a full queue without filling the gap (0.380208ms)
+✔ holds a complete result until both pending frames settle and returns tick order (2.372458ms)
+✔ reports unavailable channels, explicit cancellation and invalid episode bounds (0.276042ms)
+✔ planner service registers before any HTTP request and validates the eventual route (26.176667ms)
+✔ recipe names have a canonical spelling, preserve case and allow Chinese names (0.64825ms)
+✔ recipe appearance takes only validated portable fields and freezes the snapshot (0.496083ms)
+✔ revision reads never coerce to a different version (0.125125ms)
+✔ a missing record is distinct from a corrupt or newer stored recipe (0.790042ms)
+✔ boot ordering considers declared services, then module id, and registry keys are stable (1.624584ms)
+✔ invalid wiring fails clearly and rejected installation disposes earlier modules (0.447291ms)
+✔ fixed phases deliver events in registration order without synchronous event reentry (0.839958ms)
+✔ same input log hashes match under reordered modules and unrelated RNG draws (7.0365ms)
+✔ headless steps and frame clock share phases, cap catch-up and report timings (1.291583ms)
+✔ asynchronous steps fail closed instead of continuing across fixed ticks (0.310167ms)
+✔ preserves episode metadata and exact ordered v1 key, mouse and pause data (4.094167ms)
+✔ refuses missing, reordered, repeated or lossy input and invalid metadata (0.39475ms)
+✔ rejects unsupported input bits, active controls while paused and invalid pointer values (0.268167ms)
+✔ rejects changed versions, truncated data, extra rows and altered tick numbers on decode (0.418209ms)
+✔ fixed loop delivers integer ticks with one constant step across different groupings (1.151709ms)
+✔ fixed loop refuses to rerun a callback after failure or recursive entry (0.108666ms)
+✔ seeded random accepts seed 0 and preserves the exact uint32 stream (0.143791ms)
+✔ two isolated replays produce 601 equal SHA-256 samples from the same log (245.352459ms)
+✔ replay detects a changed seed and changed same-tick input order (281.031792ms)
+✔ invalid input ticks are rejected before any simulation is created (0.238416ms)
+✔ state hashing normalizes object keys, preserves order and fails on invalid values (0.953042ms)
+✔ fixed-step player input stops at a Rapier wall, retreats and replays an identical path (171.297125ms)
+✔ records 36,000 live fixed steps, encodes an episode and replays every sample (207.3725ms)
+✔ episodes fail closed on mouse overflow before or during the recorded range (23.524375ms)
+✔ episodes reject dropped fixed steps including the frame that reaches the end (21.823541ms)
+✔ only 60 Hz episodes can be recorded, and replay cannot replace an active recording (14.180708ms)
+✔ samples once per fixed tick and preserves the order of saturating look events (2.282ms)
+✔ normal input is identical across display cadences and replays at the same ticks (0.967042ms)
+✔ samples both Shift keys independently and replays each held state (0.417208ms)
+✔ replays a version 1 trace recorded before the Shift bits existed (0.201542ms)
+✔ clears pending controls during busy steps and retains the kernel catch-up cap (0.244292ms)
+✔ reports input history eviction and excess look events (5.066584ms)
+✔ rejects gaps and malformed samples before switching to replay (3.59675ms)
+✔ inverts a padded reversed-depth attachment in metres, with zero reserved for background (0.762125ms)
+✔ rejects stale identity, insufficient bytes and invalid pixel values before confirming a depth frame (0.245583ms)
+✔ reads signed UV from padded half-float rows and separates static surfaces, invalid motion and background (0.849042ms)
+✔ refuses another receipt, truncated rows, unsupported view mapping and nonfinite packed values (0.285958ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (365.234292ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (10.35725ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (32.1395ms)
+✔ another writer cannot replace an already published episode (44.906709ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (76.032541ms)
+✔ accepts contracts, public kernel access and same-module source in nested layer folders (86.63875ms)
+✔ rejects re-export, alias, import type expression and private kernel crossing (62.146209ms)
+✔ rejects incomplete manifests and unknown IDs even when no other file imports the module (37.368375ms)
+✔ checks flagged module and hot paths by AST, with reasoned comment exceptions (17.083667ms)
+✔ scaffolds only new files and refuses duplicate or traversal input (20.445458ms)
+✔ an unbundled model transport fails closed while the normal root and browser assets still load (66.114375ms)
+✔ only the exact same-origin browser POST and local status reach a shared transport (79.473417ms)
+✔ static requests cannot read the server entry or private bundle, even through a stage symlink (34.460708ms)
+✔ transport errors yield a bounded structured failure without exposing exception text (55.476834ms)
+✔ a recipe appearance is validated before any change to the world (1.184625ms)
+✔ placing a recipe creates one independent house and one undo entry (0.232125ms)
+✔ the same house keeps its identity and door color when adding and undoing a floor (1.449ms)
+✔ undo restores the previous target and never reuses a removed identity (0.173584ms)
+✔ invalid target, occupied footprint and damaged history fail without a new revision (0.097375ms)
+ℹ tests 80
+ℹ suites 0
+ℹ pass 80
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2212.634875
+
+ RUN  v4.1.12 /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  00:42:12
+   Duration  176ms (transform 20ms, setup 0ms, import 31ms, tests 4ms, environment 0ms)
+
+
+> elsewhere-voxel@0.4.0 check:boundaries
+> node tools/build/check-boundaries.ts
+
+TypeScript module boundaries, manifests, and annotated paths passed

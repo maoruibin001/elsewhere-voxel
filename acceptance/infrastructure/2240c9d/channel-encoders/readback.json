@@ -1,0 +1,153 @@
+{
+  "scope": "offline encoders on separate D3 fixed-SDK GPU diagnostics; the two source images are independent",
+  "encoderCandidate": "4f53c253ec837372c575da22823f19698628f564",
+  "depth": {
+    "candidate": "6de98e2cc46227b6a0ac2684502c9e88eb443373",
+    "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/D3/test-results/D3/6de98e2/depth-metres-f32le.bin",
+    "sourceSha256": "413e0e5592b3b0e0286ab582cc72bf56af1811a767d3d1371a4282f69c9aa1b6",
+    "simReceipt": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "r32float",
+      "graphGeneration": 3,
+      "textureIdentity": 4,
+      "readbackIdentity": 5,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 2048,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "camera": {
+      "width": 480,
+      "height": 270,
+      "nearMeters": 0.1,
+      "farMeters": 50
+    },
+    "configuredCameraSource": "D3 6de98e2 src/render/internal/depth-probe.ts",
+    "output": "depth.png",
+    "bytes": 621,
+    "sha256": "9cd574aec7d4a0817c0bd93921bff2177066d82bdb911ff18ca911d6ecd5ea21",
+    "elapsedMs": 5.431583000000003
+  },
+  "motion": {
+    "candidate": "5bdee4c6541306421fb52006208cdf0346dad51d",
+    "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/D3/test-results/D3/5bdee4c/temporal-v1-rgba16f.bin",
+    "sourceSha256": "7b1cadf0a3d68824c0a9ee29e87845c5da046a12ff3dda0b821536dadaa40e5b",
+    "simReceipt": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "rgba16float",
+      "graphGeneration": 2,
+      "textureIdentity": 1,
+      "readbackIdentity": 11,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 3840,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "output": "motion.exr",
+    "bytes": 523015,
+    "sha256": "5ef5a4de0f6e3a0e921ebfb276de973857bdec89817b4bc5268984db67354032",
+    "elapsedMs": 16.565333999999993
+  },
+  "independentDecoders": {
+    "depth": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "motion": "exrmetrics (OpenEXR) 3.4.4 https://openexr.com"
+  },
+  "depthVerification": {
+    "decoded": "depth-decoded-u16le.bin",
+    "sha256": "53aa294c46c62bcc749d0e895e06756f08ed8078b83644eae829da82d1cf8933",
+    "pixelCount": 129600,
+    "depthHits": 7148,
+    "depthMisses": 122452,
+    "depthMaxErrorMeters": 0.00034285639444675553,
+    "theoreticalHalfStepMeters": 0.000380718405713065,
+    "samples": [
+      {
+        "x": 181,
+        "y": 135,
+        "nativeMetres": 3,
+        "code": 3810,
+        "decodedMetres": 3.000312814722129
+      },
+      {
+        "x": 284,
+        "y": 135,
+        "nativeMetres": 4.500000476837158,
+        "code": 5780,
+        "decodedMetres": 4.500343333231605
+      },
+      {
+        "x": 8,
+        "y": 8,
+        "nativeMetres": 0,
+        "code": 0,
+        "decodedMetres": null
+      }
+    ]
+  },
+  "motionVerification": {
+    "decoded": "motion-openexr-roundtrip.exr",
+    "sha256": "43062acfba4ac74920607fe1438b85e1309446c4f90edf30835cafc457fb6132",
+    "pixelCount": 129600,
+    "valid": 7156,
+    "validStatic": 2198,
+    "background": 122444,
+    "flaggedInvalid": 0,
+    "halfFloatMismatch": 0,
+    "maxXAbsoluteErrorPixels": 0.0029296875,
+    "maxYAbsoluteErrorPixels": 0.00201416015625,
+    "samples": {
+      "background": {
+        "x": 8,
+        "y": 8,
+        "rawPixels": null,
+        "decodedPixels": null,
+        "halfHex": [
+          "7e00",
+          "7e00"
+        ]
+      },
+      "moving": {
+        "x": 202,
+        "y": 123,
+        "rawPixels": [
+          18.7060546875,
+          -12.46673583984375
+        ],
+        "decodedPixels": [
+          18.703125,
+          -12.46875
+        ],
+        "halfHex": [
+          "4cad",
+          "ca3c"
+        ]
+      },
+      "stationary": {
+        "x": 284,
+        "y": 135,
+        "rawPixels": [
+          0,
+          0
+        ],
+        "decodedPixels": [
+          0,
+          0
+        ],
+        "halfHex": [
+          "0",
+          "0"
+        ]
+      }
+    }
+  }
+}

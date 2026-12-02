@@ -159,10 +159,34 @@ H 对固定候选 `0b97e6ee9548ccff4b2e32cbb3befb903da3daa7` 执行安装、构�
 
 Chrome 158、Apple M2 Pro。表中九个正式场景的逐样本数据见 [性能原件](../../acceptance/infrastructure/0b97e6e/perf-report.json)，普通首页短片另有 [逐帧时间线](../../acceptance/infrastructure/0b97e6e/capture/status.json)。
 
+## 十分钟实录与原生 Rapier 回放
+
+`2240c9ddc4647863f980e4577f25ca3e70630656` 已作为固定实测候选快进进 `integration`。安装、构建、80 项 Node、1 项 Vitest、模块边界、9 项真实 Chrome 性能、有头 WebGPU 与普通入口回归通过。普通页面仍通过旧档迁移、配方、对话、左右 Shift、顶墙、正常文字旅程及 30 帧 RGB 与相机采样。[候选身份](../../acceptance/infrastructure/2240c9d/candidate-manifest.json) · [测试日志](../../acceptance/infrastructure/2240c9d/test.log)
+
+- 从普通游戏首页打开「记录 10 分钟输入」，实际操作前进、慢行和拖动。连续记录 tick 10–36,009，通过真实 IndexedDB 保存和应用内下载，耗时 600.709 秒。密封原件为 360,186 B，包含 42 个前进 tick、其中 18 个 Shift tick、4 个转向 tick。未丢步，未丢鼠标事件，页面错误为零。[键鼠输入原件](../../acceptance/infrastructure/2240c9d/input-episode/player-input.ewpi) · [逐项核对](../../acceptance/infrastructure/2240c9d/input-episode/readback.json)
+- 以该真实 `.ewpi` 在两个隔离 Chrome 游戏渲染实例按原种子重放，真实 Rapier 两条 36,000 tick 玩家位置流一致，864,000 B 的二进制保留每 tick 的三维位置。在 tick 10、70、36,009 三次正式 WebGPU 绘制，两次离线生成的 RGB 摘要和相机参数逐帧一致。首帧与后两帧的 RGB 摘要有变化。场景是没有施工编辑的草原，测试投影为玩家位置；仍需含已接纳命令的权威全世界哈希和同一次在线采集逐帧比对。[回放读回](../../acceptance/infrastructure/2240c9d/native-replay/readback.json) · [36,000 tick 哈希](../../acceptance/infrastructure/2240c9d/native-replay/rapier-pose-hashes.jsonl.gz) · [真实位置字节](../../acceptance/infrastructure/2240c9d/native-replay/rapier-poses-f64le.bin)
+- D3 在固定 SDK 的 480×270 Deferred/TAA 诊断确认 RGB 与运动附件同帧。前景测得向右 18.7061 px、向上 12.4667 px，静止与无命中各自正确。只开启无 AA 的 GTAO 也能产生附件，但已知运动像素被标为无效，负例留存。I 对不同回执上的 D3 真实深度与运动样本分别离线编码并独立解码，深度 PNG 最大误差 0.343 mm，EXR 保留位移方向、静止与无效语义。[运动原件](../../acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json) · [无 AA 负例](../../acceptance/infrastructure/2240c9d/motion-diagnostic/aa0-gtao-without-visible-surface.json) · [编码核验](../../acceptance/infrastructure/2240c9d/channel-encoders/readback.json)
+
+| 最新候选 Chrome 测量 | 样本数 | p50 ms | p95 ms |
+|---|---:|---:|---:|
+| 1280×720 空场景帧时 | 240 | 16.7 | 16.8 |
+| 隔离 IndexedDB 提交 | 30 | 0.6 | 0.8 |
+| 内核调度 | 300 | 0 | 0.1 |
+| 配方版本复制 | 30 | 0.6 | 1.0 |
+| 固定输入处理 | 240 | 0.1 | 0.2 |
+| 480×270 RGB 与可见面双附件 | 8 | 9.8 | 11.8 |
+| 对话回显代理 | 24 | 33.3 | 35.2 |
+| 普通本地文字门框改色 | 200 | 26.0 | 29.8 |
+| 同批可见输入回显代理 | 200 | 29.6 | 30.6 |
+| 隔离 720p RGB 与相机 | 60 | 15.7 | 20.9 |
+| 普通首页 720p RGB 与相机 | 30 | 20.1 | 23.6 |
+
+空场景 60.0030 FPS，帧时 p99 16.8 ms。本地改色 200/200。普通首页同帧样本最大 23.7 ms。[正式性能原件](../../acceptance/infrastructure/2240c9d/perf-report.json) · [1 秒视频](../../acceptance/infrastructure/2240c9d/capture/preview.mp4) · [首页逐帧计时](../../acceptance/infrastructure/2240c9d/capture/status.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
-- 游戏正常模型路线仍以 `MODEL_PLAN_NOT_CONFIGURED` 结束，世界无改变。运行环境的 MIMI 工作目录与模型字段均未设置，实际成功模型调用 0。需要 owner 提供获授权的会话和模型配置。D-29 法务待确认，相关数据限内部试用。[本轮模型路线读回](../../acceptance/infrastructure/0b97e6e/model-unconfigured/readback.json)
+- 游戏正常模型路线仍以 `MODEL_PLAN_NOT_CONFIGURED` 结束，世界无改变。运行环境的 MIMI 工作目录与模型字段均未设置，实际成功模型调用 0。需要 owner 提供获授权的会话和模型配置。D-29 法务待确认，相关数据限内部试用。[本轮模型路线读回](../../acceptance/infrastructure/2240c9d/model-unconfigured/readback.json)

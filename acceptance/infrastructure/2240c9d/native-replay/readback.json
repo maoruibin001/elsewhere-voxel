@@ -1,0 +1,147 @@
+{
+  "scope": "two offline native Rapier replays of normal-root input in an empty world; player position per tick and three offline RGB/camera draws",
+  "candidate": "2240c9ddc4647863f980e4577f25ca3e70630656",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "inputSha256": "c0b234d99514dbdecd1a01089c9ea4de8f98ecbad4a151402f8ea0df3c53ad72",
+  "ticks": 36000,
+  "poseBytes": 864000,
+  "poseStreamSha256": "664903fb9958158bd1e63f2fa5492bc03797712436d0f7bb9daad09e39103144",
+  "frames": [
+    {
+      "simTick": 10,
+      "rgbSha256": "234b2bf3f1fbd26b0399ae5e98ba8257d583a20c53a6253121f97a16120c3299",
+      "camera": {
+        "candidateId": "2240c9ddc4647863f980e4577f25ca3e70630656",
+        "episodeId": "isolated-prairie-episode-replay",
+        "frameId": 0,
+        "simTick": 10,
+        "worldRevision": 0,
+        "width": 1280,
+        "height": 720,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          1.9599997997283936,
+          9.698999404907227,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 3,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      },
+      "name": "rgb-tick-10.png"
+    },
+    {
+      "simTick": 70,
+      "rgbSha256": "18df91bd187fb4bd3851f6150435fa5c8dcc30d848835dc9428f5f2cfc818fef",
+      "camera": {
+        "candidateId": "2240c9ddc4647863f980e4577f25ca3e70630656",
+        "episodeId": "isolated-prairie-episode-replay",
+        "frameId": 1,
+        "simTick": 70,
+        "worldRevision": 0,
+        "width": 1280,
+        "height": 720,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          0.963770866394043,
+          2.3185413589033033e-9,
+          0.2667314410209656,
+          0,
+          0.08035201579332352,
+          0.9535461664199829,
+          -0.29033297300338745,
+          0,
+          -0.2543407678604126,
+          0.30124688148498535,
+          0.9190000295639038,
+          0,
+          -0.7419148683547974,
+          1.960099458694458,
+          8.187973022460938,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 4,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      },
+      "name": "rgb-tick-70.png"
+    },
+    {
+      "simTick": 36009,
+      "rgbSha256": "18df91bd187fb4bd3851f6150435fa5c8dcc30d848835dc9428f5f2cfc818fef",
+      "camera": {
+        "candidateId": "2240c9ddc4647863f980e4577f25ca3e70630656",
+        "episodeId": "isolated-prairie-episode-replay",
+        "frameId": 2,
+        "simTick": 36009,
+        "worldRevision": 0,
+        "width": 1280,
+        "height": 720,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          0.963770866394043,
+          2.3185413589033033e-9,
+          0.2667314410209656,
+          0,
+          0.08035201579332352,
+          0.9535461664199829,
+          -0.29033297300338745,
+          0,
+          -0.2543407678604126,
+          0.30124688148498535,
+          0.9190000295639038,
+          0,
+          -0.7419148683547974,
+          1.960099458694458,
+          8.187973022460938,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140,
+        "renderer": {
+          "frameId": 5,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        }
+      },
+      "name": "rgb-tick-36009.png"
+    }
+  ]
+}

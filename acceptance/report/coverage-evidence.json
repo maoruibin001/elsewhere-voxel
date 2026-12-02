@@ -5,7 +5,9 @@
       "acceptance/infrastructure/0b97e6e/fixed/readback.json",
       "acceptance/infrastructure/0b97e6e/fixed/airborne.png",
       "acceptance/infrastructure/0b97e6e/interaction/readback.json",
-      "acceptance/infrastructure/0b97e6e/text/journey.json"
+      "acceptance/infrastructure/0b97e6e/text/journey.json",
+      "acceptance/infrastructure/2240c9d/input-episode/readback.json",
+      "acceptance/infrastructure/2240c9d/native-replay/readback.json"
     ]
   },
   "AI-04": {
@@ -42,12 +44,13 @@
     ]
   },
   "QS-06": {
-    "summary": "隔离场景读回真实可见面实体、几何法线和米制深度，游戏根页另有 30 对同帧颜色与相机。评审面板、机位 A/B 和性能报告待测。",
+    "summary": "隔离场景读回真实可见面实体、几何法线、米制深度和运动矢量，游戏根页有 30 对颜色与相机。评审面板、机位 A/B 和性能报告待测。",
     "files": [
       "acceptance/infrastructure/0b97e6e/perf-report.json",
       "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
       "acceptance/infrastructure/0b97e6e/capture/readback.json",
-      "acceptance/infrastructure/0b97e6e/capture/preview.mp4",
+      "acceptance/infrastructure/2240c9d/capture/preview.mp4",
+      "acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json",
       "docs/reports/D3.md"
     ]
   },
