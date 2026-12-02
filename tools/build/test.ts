@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 
-const roots = ['src', 'runtime', 'tools', 'server', 'test', 'tests'];
+const roots = ['src', 'runtime', 'tools', 'server', 'test', 'tests', 'perf'];
 const files = readdirSync('.', { withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => entry.name);

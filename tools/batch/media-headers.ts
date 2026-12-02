@@ -1,4 +1,4 @@
-import type { PixelChannel } from '../../src/capture/index.ts';
+import type { PixelChannel } from '../../src/capture/internal/episode.ts';
 
 function checkPng(bytes: Uint8Array, width: number, height: number, channel: PixelChannel): void {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];

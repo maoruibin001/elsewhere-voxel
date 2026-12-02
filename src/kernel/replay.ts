@@ -1,4 +1,4 @@
-import type { FixedStep, JsonObject, JsonValue } from '../contracts/index.ts';
+import type { FixedStep, JsonObject, JsonValue, TickHash } from '../contracts/index.ts';
 import { createFixedLoop } from './fixed-loop.ts';
 import { createSeededRandom, type SeededRandom } from './seeded-random.ts';
 
@@ -18,10 +18,6 @@ export interface ReplaySimulation<Input> {
   projectState(): JsonValue;
 }
 
-export interface TickHash {
-  readonly simTick: number;
-  readonly sha256: string;
-}
 
 function canonicalJson(value: JsonValue): string {
   if (value === null) return 'null';

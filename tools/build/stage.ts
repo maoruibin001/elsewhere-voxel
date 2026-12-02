@@ -26,6 +26,7 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
     const files = [
       'index.html', 'game.css', 'game.mjs', 'scene.mjs', 'voice.mjs',
       'voice-worklet.mjs', 'world-state.mjs', 'world-store.mjs', 'runtime/empty.html',
+      'perf/runner/browser.html',
     ];
     for (const file of files) {
       if (!existsSync(join(project, file))) continue;

@@ -96,6 +96,7 @@ try {
   assert.equal(readback.backend, 'webgpu');
   assert.deepEqual(readback.resolution, [1280, 720]);
   assert.equal(readback.measuredFrameCount, 240);
+  assert.deepEqual(readback.kernelModuleIds, ['empty-probe', 'forgeax-runtime']);
   assert.deepEqual(readback.fixedTicks, Array.from({ length: 300 }, (_, index) => index + 1));
   assert.ok(readback.p95Ms <= 20, `p95 frame time: ${readback.p95Ms} ms`);
   assert.ok(readback.p99Ms <= 33, `p99 frame time: ${readback.p99Ms} ms`);

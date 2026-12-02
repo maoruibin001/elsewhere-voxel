@@ -1,22 +1,33 @@
 import { loadModelingKernel } from '@forgeax/engine/modeling';
 import { Camera } from '@forgeax/engine/render';
 import { propagateTransforms, Transform } from '@forgeax/engine/scene';
-import { createAppContext } from './bootstrap.js';
+import { createBrowserRuntime } from './bootstrap.js';
 import { drawReadyFrame } from './ready-render-frame.js';
 
 const canvas = document.querySelector('canvas')!;
 const status = document.querySelector<HTMLOutputElement>('#probe-status')!;
-const samples: number[] = [];
-const fixedTicks: number[] = [];
 const totalSamples = 240;
 const warmupFrames = 60;
+const samples: number[] = [];
+const fixedTicks = new Uint32Array(totalSamples + warmupFrames);
+let tickCount = 0;
 
 async function run() {
   const started = performance.now();
   const modeling = await loadModelingKernel();
-  const app = await createAppContext(canvas);
+  const app = await createBrowserRuntime(canvas, [{
+    id: 'empty-probe',
+    deterministic: true,
+    install(context) {
+      context.schedule({
+        id: 'empty-probe-tick',
+        phase: 'record',
+        run({ simTick }) { fixedTicks[tickCount++] = simTick; },
+      });
+    },
+  }]);
   const { world, renderer } = app.engine;
-  app.onFixedUpdate(({ simTick }) => fixedTicks.push(simTick));
+  const { kernel } = app;
   world.spawn(
     { component: Transform, data: { pos: [0, 0, 4] } },
     { component: Camera, data: {
@@ -38,7 +49,7 @@ async function run() {
   let lastFrameId = first.frameId;
   while (samples.length < totalSamples) {
     const time = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    app.stepFixed();
+    kernel.stepTo(kernel.simTick + 1);
     const submitted = renderer.draw(request);
     if (!submitted.ok) throw submitted.error;
     const frame = submitted.value;
@@ -70,7 +81,8 @@ async function run() {
     p99Ms: quantile(0.99),
     modelingExportCount: Object.keys(modeling).length,
     samplesMs: samples,
-    fixedTicks,
+    fixedTicks: Array.from(fixedTicks),
+    kernelModuleIds: kernel.moduleIds,
   };
   status.value = `WebGPU · ${fps.toFixed(1)} FPS · p95 ${result.p95Ms.toFixed(2)} ms`;
   status.dataset.state = 'ready';
