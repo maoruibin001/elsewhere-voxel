@@ -59,6 +59,21 @@ I 单脚本提交为 `b5773ac`。H 在合流历史候选 `eacd066` 上重新运�
 
 `d349e41` 合入 v0.5 架构规范。I 的诊断合流只通过现有 npm 与 Chrome 门禁，发布时未具备新边界检查和 `npm run perf`，由 H 在 `28b9a5f` 撤回。测试证据及 `b5773ac` 诊断提交仍可追溯。当前模块化迁移必须以 v0.5 §11 作为合流门禁。[架构规范](../dispatch/ARCHITECTURE.md)
 
+### v0.5 门禁签收
+
+H 将 B `2f9be73`、C `dc450fa`、I `5a66ca0` 和 H 的本地性能场景组装为候选 `97eeb59`。实际运行固定 SDK 安装、严格 TypeScript 构建、30 项 Node、1 项 Vitest、模块边界检查、全量 `npm run perf`、Chrome WebGPU 空场景和现有普通入口 9 步文字旅程，均通过。通过后将同一个提交快进到 `integration`。[全量测试](../../acceptance/infrastructure/97eeb59/test.log) · [候选身份](../../acceptance/infrastructure/97eeb59/empty-webgpu/candidate.json) · [原有旅程轨迹](../../acceptance/infrastructure/97eeb59/legacy-text/journey.json)
+
+| Chrome 门禁场景 | 样本 | H 实测 |
+|---|---:|---|
+| B · 1280×720 空场景 | 240 帧 | 60.0015 FPS，帧时 p95 16.7 ms、p99 16.8 ms |
+| C · 44 个阶段系统 | 300 步 | 单步最大 0.1 ms，浏览器 Worker 可转移消息核对通过 |
+| H · 普通文本门框改色 | 200 次 | 200/200，收令回显代理 p95 30.6 ms，已保存且帧回执后的回复 p50 25.2 ms、p95 30.2 ms |
+| I · 720p 单 RGB WebGPU→Worker PNG 场景 | 60 帧 | p50 9.7 ms、p95 18.8 ms，两帧的解码像素和帧标识通过 |
+
+Chrome 158.0.8127.89。上表为 runner 的正式无头门禁，原始 JSON 记录 `scope: all`、固定 SDK 和候选全 SHA。另测有头的 1280×720 空场景 240 帧，120.006 FPS，p95 9.3 ms、p99 9.3 ms。[全量性能与原始样本](../../acceptance/infrastructure/97eeb59/perf-report.json) · [有头空场景帧时](../../acceptance/infrastructure/97eeb59/empty-webgpu/readback.json)
+
+本批签收内核、工具和采集模块的交付范围。同一输入日志在不同模块装配顺序及无关 RNG 消耗下逐 tick 哈希一致。现有根页继续运行既有装配，常规入口的实时固定步、采集与规划尚需产品接线。游戏内八通道、十分钟 episode、原版与体素版 AC 签收仍待验证。
+
 ## 心想事成真实模型验收
 
 用户确认心想事成能力需保留既有用户行为，并从正常玩家入口逐项证明真实模型调用和游戏结果。每次实测保留输入、实际 provider、模型与路由、请求关联标识、游戏回执及可观察结果。样本须绑定当前候选，规划内容按 D-29 处理。

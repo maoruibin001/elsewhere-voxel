@@ -1,0 +1,59 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test
+> node tools/build/test.ts && vitest run --config tools/build/vitest.config.ts && npm run check:boundaries
+
+✔ rejects absent and erroneous budgets instead of creating a no-op run (2.269791ms)
+✔ evaluates nearest-rank frame quantiles and measured cadence against exact thresholds (1.320667ms)
+✔ zero samples, non-finite values and undersampling each fail (0.171583ms)
+✔ capture service finds extensions and rejects incomplete or misaligned output (2.854041ms)
+✔ boot ordering considers declared services, then module id, and registry keys are stable (1.969791ms)
+✔ invalid wiring fails clearly and rejected installation disposes earlier modules (1.865667ms)
+✔ fixed phases deliver events in registration order without synchronous event reentry (2.111375ms)
+✔ same input log hashes match under reordered modules and unrelated RNG draws (11.84725ms)
+✔ headless steps and frame clock share phases, cap catch-up and report timings (1.4265ms)
+✔ asynchronous steps fail closed instead of continuing across fixed ticks (1.68325ms)
+✔ fixed loop delivers integer ticks with one constant step across different groupings (1.117333ms)
+✔ fixed loop refuses to rerun a callback after failure or recursive entry (0.103333ms)
+✔ seeded random accepts seed 0 and preserves the exact uint32 stream (0.135083ms)
+✔ two isolated replays produce 601 equal SHA-256 samples from the same log (223.011291ms)
+✔ replay detects a changed seed and changed same-tick input order (182.057875ms)
+✔ invalid input ticks are rejected before any simulation is created (0.455416ms)
+✔ state hashing normalizes object keys, preserves order and fails on invalid values (1.15075ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (367.304542ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (8.42425ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (40.505792ms)
+✔ another writer cannot replace an already published episode (92.068791ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (110.020416ms)
+✔ accepts contracts, public kernel access and same-module source in nested layer folders (148.093375ms)
+✔ rejects re-export, alias, import type expression and private kernel crossing (80.237917ms)
+✔ rejects incomplete manifests and unknown IDs even when no other file imports the module (17.305083ms)
+✔ checks flagged module and hot paths by AST, with reasoned comment exceptions (17.06ms)
+✔ scaffolds only new files and refuses duplicate or traversal input (19.198167ms)
+✔ the same house keeps its identity and door color when adding and undoing a floor (8.316ms)
+✔ undo restores the previous target and never reuses a removed identity (0.194667ms)
+✔ invalid target, occupied footprint and damaged history fail without a new revision (0.464458ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 846.326917
+
+ RUN  v4.1.12 /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  22:33:31
+   Duration  142ms (transform 18ms, setup 0ms, import 28ms, tests 4ms, environment 0ms)
+
+npm warn Unknown env config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 check:boundaries
+> node tools/build/check-boundaries.ts
+
+TypeScript module boundaries, manifests, and annotated paths passed
