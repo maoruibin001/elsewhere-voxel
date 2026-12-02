@@ -1,0 +1,43 @@
+{
+  "camera": {
+    "candidateId": "b2190b3d3f9f890c99d7b322290b833bf00491ff",
+    "episodeId": "07490bb0-6daa-4d39-bbed-e9660916e0c6",
+    "worldRevision": 1,
+    "width": 1280,
+    "height": 720,
+    "frameId": 0,
+    "simTick": 40,
+    "intrinsics": {
+      "fx": 661.0708324061503,
+      "fy": 661.0708373315118,
+      "cx": 640,
+      "cy": 360
+    },
+    "cameraToWorld": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0.963770866394043,
+      -0.2667314410209656,
+      0,
+      0,
+      0.2667314410209656,
+      0.963770866394043,
+      0,
+      0.125,
+      1.9600998163223267,
+      9.64799976348877,
+      1
+    ],
+    "nearMeters": 0.06499999761581421,
+    "farMeters": 140
+  },
+  "receipt": {
+    "frameId": 7,
+    "deviceGeneration": 0,
+    "graphGeneration": 2
+  },
+  "historyVersion": 1
+}

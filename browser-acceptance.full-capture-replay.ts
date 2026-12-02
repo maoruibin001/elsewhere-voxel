@@ -121,7 +121,7 @@ async function replay(browser: Browser, origin: string, run: number) {
     }, { online, metadata, log, manifest });
     await writeFile(join(out, `pre-roll-${run}.json`), JSON.stringify(proof, null, 2) + '\n');
     assert.equal(proof.historyVersion, online.preRoll.historyVersion);
-    assert.deepEqual(proof.camera, online.preRoll.camera);
+    assert.deepEqual(JSON.parse(JSON.stringify(proof.camera)), online.preRoll.camera);
     const link = page.getByRole('link', { name: '下载离线重放记录' });
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 12_000 }), link.click()]);
     await download.saveAs(downloaded);

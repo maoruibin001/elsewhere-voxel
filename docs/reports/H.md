@@ -229,6 +229,12 @@ H 独立核对每帧的 GPU 回执和八通道文件摘要，实读八帧部件 
 
 采集最多积压 7 帧，待写字节峰值 206,506,496 B，在 256 MiB 短录限额内。空场景 60.0015 FPS，p99 16.8 ms。本地改色 200/200。固定 SDK 校验、构建、97 项 Node、1 项 Vitest、边界、有头 WebGPU、九项 Chrome 性能、普通入口双通道和交互回归全部通过，代码候选已合入 `integration`。正式八通道在线与离线逐帧重放、持续写盘及完整世界哈希待验。[原始写入和读回时序](../../acceptance/infrastructure/69f5984/full-capture/status.json) · [性能原件](../../acceptance/infrastructure/69f5984/perf-report.json) · [候选身份](../../acceptance/infrastructure/69f5984/candidate-manifest.json)
 
+### 同一实录的八通道离线重放
+
+`b2190b3` 在普通游戏入口录下小屋存档、同次玩家输入和渲染前导。前导在 tick 40 重置相机历史版本，正式八帧为 tick 44–58，每两 tick 一帧。H 在独立 Chrome 渲染实例中真实重放两次，逐帧比较。两次各八帧的 RGB、米制深度、几何法线、实例 ID、部件 ID、语义 ID、运动图文件摘要以及 JSON 相机参数均与在线一致，共 128 项对照通过。各 renderer 单独核对前导到首帧的回执连续性。[线上输入与前导](../../acceptance/infrastructure/b2190b3/full-capture-replay/pre-roll.json) · [逐通道对照](../../acceptance/infrastructure/b2190b3/full-capture-replay/readback.json)
+
+C 的世界日志已接到普通入口。`996713a` 实际走过一个旧检查点、加层、新检查点、改色、恢复和撤销。录制开始约 253 秒后检测到固定步丢失并中止。未发布不完整日志，先保存现场与诊断。[长录中止证据](../../acceptance/infrastructure/996713a/world-episode/status.json) · [实录界面](../../acceptance/infrastructure/996713a/world-episode/recording.png)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
