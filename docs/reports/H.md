@@ -312,3 +312,7 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 ### 结构建议协议与真实模型状态
 
 `250573b` 联合 C 第 1.21 版契约和 E2 的 MIMI 协议。现有正规侧车可在显式协商后同时传回结构粗计划、模块和同一回合原文。H 跑通 218 项 Node、1 项 Vitest、边界、固定 SDK、有头 WebGPU、17 项 Chrome 性能与普通入口 30 帧双通道。真实 Chrome 解析合成的 64 模块严格回执 100 次，p50/p95 为 0.2/0.3 ms。模型回合使用本地进程夹具验真，实际 Codex 成功样本为 0。普通入口默认使用现有协议，耐久结构与正式网格接入前不会打开新能力协商。[正式原样](../../acceptance/infrastructure/250573b/perf-report.json) · [E2 报告](E2.md)
+
+### 结构耐久存档独立验收
+
+`e13cb2f` 汇入 C 的正式 `stored-structures@1` 服务和 `chunk-surface@1` 公共契约。H 用同一候选的真实 Chrome 和 IndexedDB 复跑，结构与旧房屋共用撤销顺序，旧栈越序写入失败，真实恢复检查点与撤销恢复可在关闭和重开后读回，旧档仍续读。30 次旧房屋持久确认 p50 1.2 ms、p95 2.2 ms。222 Node、1 Vitest、固定 SDK、边界和有头 WebGPU 通过。该场景以直接服务夹具驱动，普通玩家提交结构和渲染恢复还在装配。[集成复核](../../acceptance/infrastructure/e13cb2f/C-idb-store.json) · [C 单隔离读回](../../acceptance/infrastructure/e13cb2f/structures-cpu.json)
