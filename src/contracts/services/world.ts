@@ -1,4 +1,4 @@
-import type { CommandEnvelope, CommandReceipt } from '../command.ts';
+import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
 
@@ -31,6 +31,24 @@ export interface BrowserWorldState {
   readonly houses: readonly StoredHouse[];
   readonly lastHouseId: string | null;
   readonly undo: readonly unknown[];
+  /** Absent in legacy states and when the structure layer is empty. */
+  readonly structureState?: StoredStructureState;
+}
+
+export type StoredStructureFill = Extract<WorldOp, { type: 'fillBox' }> & { readonly materialId: string };
+
+export interface StoredStructure {
+  /** Stable identity derived from the creation world revision. */
+  readonly id: `structure-${number}`;
+  /** Positions the structure among legacy house edits without changing their undo format. */
+  readonly houseUndoDepth: number;
+  readonly ops: readonly StoredStructureFill[];
+}
+
+export interface StoredStructureState {
+  readonly schemaVersion: 1;
+  /** In creation order. Later boxes take precedence when they overlap. */
+  readonly structures: readonly StoredStructure[];
 }
 
 export interface StoredHouse {
@@ -52,6 +70,7 @@ export interface StoredEditReceipt {
   readonly type?: string;
   readonly houseId?: string | null;
   readonly checkpointName?: string;
+  readonly structureId?: StoredStructure['id'];
 }
 
 export interface StoredEditRequest {

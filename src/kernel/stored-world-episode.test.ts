@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../contracts/index.ts';
 import type { PlayerInputLog } from '../contracts/services/player-input.ts';
-import type { AuthoritativeReplayBase } from '../contracts/services/world.ts';
+import type { AuthoritativeReplayBase, StoredStructure, StoredStructureState } from '../contracts/services/world.ts';
 import {
   createStoredWorldEpisodeRecorder, decodeWorldEditEpisode, encodeWorldEditEpisode, replayStoredWorldEpisode,
 } from './index.ts';
@@ -118,4 +118,56 @@ test('invalid receipts, stale checkpoint versions and duplicate checkpoint names
   const archive = await decodeWorldEditEpisode(await finished);
   assert.deepEqual(archive.transactions, []);
   await assert.rejects(recorder.finish(playerInput), /recording has ended/);
+});
+
+
+test('stored world, checkpoint and later structure effects survive the archived replay', async () => {
+  const firstStructure: StoredStructure = {
+    id: 'structure-3', houseUndoDepth: 0,
+    ops: [{ type: 'fillBox', materialId: 'stone', aabb: { min: [-1, 0, 0], max: [1, 1, 1] } }],
+  };
+  const initial = base();
+  const placed: StoredStructureState = { schemaVersion: 1, structures: [firstStructure] };
+  const snapshot = { ...initial.state, structureState: placed };
+  const recorder = createStoredWorldEpisodeRecorder(metadata, { ...initial, state: snapshot });
+  const newStructure: StoredStructure = { ...firstStructure, id: 'structure-4' };
+  assert.ok(recorder.recordCommit({
+    admittedTick: 10, requestId: 'structure-add', origin: 'text',
+    result: {
+      duplicate: false,
+      state: { ...snapshot, revision: 4, structureState: { schemaVersion: 1, structures: [firstStructure, newStructure] } },
+      receipt: { type: 'build-structure', revision: 4, structureId: newStructure.id },
+    },
+  }));
+  assert.ok(recorder.recordCheckpoint({
+    admittedTick: 11, requestId: 'structure-checkpoint', checkpoint: { name: 'structure', revision: 4 },
+  }));
+  assert.ok(recorder.recordCommit({
+    admittedTick: 12, requestId: 'structure-undo', origin: 'text',
+    result: {
+      duplicate: false, state: { ...snapshot, revision: 5 },
+      receipt: { type: 'undo-structure', revision: 5, structureId: newStructure.id },
+    },
+  }));
+  const blob = await recorder.finish(playerInput);
+  const archive = await decodeWorldEditEpisode<StoredWorldEpisodeSnapshot, StoredWorldEpisodePayload>(blob);
+  assert.deepEqual(archive.initialState.world.structureState, placed);
+  assert.equal(Object.hasOwn(archive.initialState.checkpoints[0]!.state, 'structureState'), false);
+  const firstTx = archive.transactions[0]!;
+  assert.ok('state' in firstTx.payload);
+  assert.equal(firstTx.payload.state.structureState?.structures.length, 2);
+  assert.deepEqual(await replayStoredWorldEpisode(blob), archive.hashes);
+
+  const badSnapshot = {
+    ...snapshot, structureState: { ...placed, structures: [{ ...firstStructure, extraneous: 'unknown' }] },
+  };
+  assert.throws(() => createStoredWorldEpisodeRecorder(metadata, { ...initial, state: badSnapshot }), /Invalid persisted world snapshot/);
+  const malformed = encodeWorldEditEpisode({
+    ...archive,
+    initialState: {
+      ...archive.initialState,
+      checkpoints: [{ name: 'bad', state: badSnapshot }],
+    },
+  });
+  await assert.rejects(replayStoredWorldEpisode(malformed), /Invalid persisted world snapshot/);
 });
