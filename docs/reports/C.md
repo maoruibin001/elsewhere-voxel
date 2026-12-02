@@ -79,3 +79,15 @@ Node 24.14.1、macOS arm64，同进程预热 1 次后运行 20 次 64 格夹具�
 `D3-observation.captureMs` 从预热后的观测请求开始计时，直到同一 SDK 回执的 RGB 和 visible-surface 均读回。480×270 隔离场景至少采 8 个有效样本，p95 ≤ 20 ms。参考设备须支持 Standard Deferred、`primitive-index`、至少 7 MRT 和 52 B/sample。设备能力不足时，诊断记录原因，样本不足由门禁判失败。[预算](../../perf/budgets.json) · [D3-01 申请](../contract-requests/D3-01-observation-budget.md)
 
 D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个样本，p50 10.2 ms、p95 12.5 ms。C 用 D3 的原始样本复核门限，集成候选的 GPU 复验由 H 串行执行。720p30 全通道导出、应用帧时和 AC-QS-06 按各自标准验收。[D3 实测与原始样本](D3.md)
+
+## 长输入轨迹 Blob
+
+`encodePlayerInputEpisode(metadata, log)` 和 `decodePlayerInputEpisode(blob)` 是 [kernel](../../src/kernel/index.ts) 冷路径 API。EWPI v1 记录候选 ID、无符号 32 位 seed、tick rate、首末 tick，以及每 tick 显式编号、7 位按键掩码、暂停和按事件顺序保存的 Float64 dx/dy。旧五个按键位和独立的左右 Shift 均可存入。归档拒绝源日志缺 tick、乱序、重复、丢弃计数非零或格式无效的样本；解码拒绝未知版本、截断、乱序和尾部多余字节。保留现有 [StoreService](../../src/contracts/services/world.ts) 的 `saveEpisode` 与 `loadEpisode`，持久层 schema 沿用 v2。
+
+冻结候选 `60f7cce75eaa46fdee57a151a8c0f9ce259be1f3` 的构建、67 项 Node 测试、1 项 Vitest、模块边界检查均通过。隔离 Chrome 158.0.8127.89 使用 `--disable-gpu`，按 60 Hz 的 tick 范围写入 **36,000 个合成样本**。370,081 字节的 Blob 写入真实 IndexedDB 后，重新加载页面，再由新 kernel 打开数据库并逐项核对全部 tick、按键、暂停及原序指针数据，包括 `-0`。截断数据被拒绝，输入投影 SHA-256 前后一致，为 `e28679f0044c74df13d04aa8bedee1ebbc5e82082ba33d407377dfe2b5487216`。同一 [C-idb-store 场景](../../perf/scenarios/C-idb-store.ts) 的 30 次独立门色提交 p50 0.500 ms、p95 0.600 ms，原始样本和诊断身份见本工作树 `test-results/C-player-input-episode/60f7cce/readback.json`。这份短时诊断覆盖数据层，实际 10 分钟游戏输入、逐 tick 权威世界哈希与在线/离线视频仍需分开验证。
+
+### H 与 D2 接线
+
+1. 新 episode 记录开始 tick、候选 ID、seed、tick rate 和最初的权威世界快照，同时记下输入丢弃计数基线。当前 `readInputLog()` 只保留 4,096 tick，60 Hz 下约 68 秒。H 在固定 `record` 阶段完成后定期抽取，例如每 1,024 tick，按 `nextExpectedTick` 去除重叠，并检查覆盖和新增丢弃的鼠标事件。读取到的第一条若晚于预期 tick，报告缺口。已归档的旧 tick 从 D2 窗口淘汰时仍保有持久副本。
+2. 通过现有 `saveEpisode` 分段持久化，用 episode ID 与 tick 范围命名各段。每段只交给编码器已验证连续的数据，完整结束后核对首末 tick 和所有已存区间，再发布该 episode 的索引。把 `readInputLog()` 的滚动窗口直接交给编码器无法得到十分钟记录。
+3. 当前 D2 `startReplay` 每次最多接收 4,096 tick。离线宿主须在每段首 tick 的前一步装入该连续段，或由 D2 另加流式读取。玩家移动之外的已接纳操作仍须跟随权威命令日志，包括真实模型已产生并已提交的事务和它们的接纳 tick。完整世界重放须从同一初态独立运行两次，比较每 tick 的 `hashWorldState`。输入投影的相同哈希只证明这次 Blob 数据往返相同。
