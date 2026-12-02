@@ -33,6 +33,7 @@
 
 - `encodeDepthPng` 接收紧密逐行排列的 f32le 视轴米制深度和同帧相机的 `nearMeters`、`farMeters`。16 位灰度 PNG 的码值 `0` 表示无命中。有效码 `1…65535` 线性映射同帧 `[near, far]`，编码为 `1 + round(65534 × (z − near) / (far − near))`，解码为 `near + (code − 1) × (far − near) / 65534`。有限有效值的标量量化误差上限为半个量化步。编码器接受 f32 端点舍入，拒绝超出区间、负值或非数等坏数据。
 - `encodeTemporalMotionExr` 接收固定 SDK 的 TemporalV1 RGBA16F 小端读回及其行步长。以屏幕左上为原点，`X = (currentU − previousU) × width` 向右为正，`Y = (currentV − previousV) × height` 向下为正，单位是像素。扫描线 EXR 使用两个完整分辨率的 half 通道 `X`、`Y`，有效位移舍入到最近的 half，正好一半时取偶。有效静止写为 `0, 0`。背景（B<0）及有表面但运动无效（A≥2）均写为双 quiet NaN（half 字 `0x7e00`），需要区分时结合该帧的深度通道。非法 TemporalV1 数值及超出可表示范围的有效位移使编码失败。
+- motion EXR 默认无压缩。离线编码可以显式传 `{ compression: 'zip' }` 使用标准 OpenEXR ZIP。每组最多 16 行，压缩后更大时保存该组未压缩字节。量化后的 half 数值及无效标记保持逐位相同。
 
 ### 可见面几何法线和整数 ID 的离线编码
 
@@ -41,6 +42,16 @@
 - `encodeVisibleSurfaceNormalPng` 将像素第三个 uint32 中的两个 12 位八面体分量解为世界坐标的几何单位法线。非交错 RGB16 PNG 的每个有效分量写成 `round((n + 1) × 65535 / 2)`，读回为 `2 × sample / 65535 − 1`。`R = G = B = 0` 为背景。单位法线不会得到该码，材质和光照不参与此几何通道。
 - `encodeVisibleSurfaceIdPngs` 校验宿主绑定的归档帧标识、模拟 tick、世界版本，以及 SDK 绘制、设备、图和读回标识与原件对应。宿主从该帧世界身份快照为解析后的实例及部件返回稳定的实例、部件和语义 ID。三者各自须是 `1…4294967295` 的整数，并登记在 `id-map.json` 中各自的字典。有覆盖像素缺失任一绑定、登记或有效数值时拒绝输出。三个通道的背景 ID 为 `0`。
 - ID 文件使用非交错 RGB16，无 alpha。`R` 保存 uint32 高 16 位，`G` 保存低 16 位，`B` 恒为 `0`。按原始 16 位通道样本还原 `id = R × 65536 + G`，两字都为零时为背景。数值解码须以原始 PNG 样本为准，图像查看器的颜色转换和位深转换不属于解码。
+
+### 普通入口全通道短片
+
+宿主调用 [浏览器原件归档](../src/capture/raw-episode.ts) 的 `openBrowserRawEpisode`。`startTick` 可以在专用 Worker 成功打开 OPFS 写句柄后读取。首个样本在 `startTick` 后的第一个偶数模拟 tick，此后每两 tick 提交一次。H 的固定步 `record` 调用 `advance(simTick, worldRevision)`。文件只在 Worker 确认全部写入、flush 和 close 后交给下载。下载消费完成后，宿主调用 `dispose` 删除临时文件。
+
+`sample(frame)` 在指定 tick 同步提交正式场景绘制，随后返回同 SDK 回执的 sRGB RGB(A)、设备深度 R32F、TemporalV1、可见面 RGBA32uint 与其记录、相机和业务身份快照。通道通过回执编号、设备、图、分辨率和 readback identity 校验。`describeStableSurfaceBindings` 按类别和固定业务名称生成 uint32 ID，同类别不同名碰撞或重复 draw 绑定使快照编译失败。提供 draw 列表的实体必须列全覆盖 draw，适用于当前非实例化资产。录制冻结世界版本和 `id-map`。
+
+TAR 依次写 `episode.json`、`id-map.json`、每帧 `frames/<id>/frame.json` 及四种二进制附件和 `records.bin`。同时最多两帧 GPU 回读，整条管线最多四帧未写完。完整大缓冲移交给 OPFS Worker，遗漏固定 tick、超过容量、编辑或宿主取消均使片段失败，文件句柄释放后删除部分文件。每段上限为 60 帧。此路径适合采集有界短片。
+
+下载后执行 `node tools/batch/encode-raw-episode.ts INPUT.tar OUTPUT_DIRECTORY [--motion-zip]`。工具逐帧读原件，用同帧逆 Z 相机把设备深度转成米制，并核对深度、可见面和 TemporalV1 的前景覆盖完全一致。输出目录含 `manifest.json`、`id-map.json` 和每帧八个输出及回执摘要。完整片段核验通过后才发布目录。清单保留 `replayVerification: pending`。生成正式 WebDataset 时仍使用原有打包器提交初始快照、实录输入、计划记录及独立重放哈希。
 
 ## 目录与文件名
 

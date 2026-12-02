@@ -23,7 +23,7 @@ type RendererTimeline = { frameId: number; deviceGeneration: number; graphGenera
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const json = (value: unknown) => Buffer.from(JSON.stringify(value) + '\n', 'utf8');
 
-function encodeChannels(frame: RawFrameIndex, bytes: readonly Buffer[], idMap: RawEpisodeIdMap) {
+function encodeChannels(frame: RawFrameIndex, bytes: readonly Buffer[], idMap: RawEpisodeIdMap, motionCompression: 'none' | 'zip') {
   const { camera, projectionMatrix, bindings } = frame;
   const { width, height } = camera;
   const [rgb, depth, temporal, visible, recordBytes] = bytes;
@@ -85,14 +85,15 @@ function encodeChannels(frame: RawFrameIndex, bytes: readonly Buffer[], idMap: R
       'instanceId.png': ids.instanceId,
       'partId.png': ids.partId,
       'semanticId.png': ids.semanticId,
-      'motionVector.exr': encodeTemporalMotionExr(temporal, frame.temporal),
+      'motionVector.exr': encodeTemporalMotionExr(temporal, frame.temporal, { compression: motionCompression }),
       'camera.jsonl': json({ ...camera, renderer: frame.receipt }),
     },
   };
 }
 
 /** Convert the raw capture one frame at a time. Replay verification remains a separate archive gate. */
-export async function encodeRawEpisode(sourceTar: string, outputDirectory: string) {
+export async function encodeRawEpisode(sourceTar: string, outputDirectory: string,
+  { motionCompression = 'none' }: { readonly motionCompression?: 'none' | 'zip' } = {}) {
   const input = await open(sourceTar, 'r');
   let position = 0;
   const sourceHash = createHash('sha256');
@@ -154,7 +155,7 @@ export async function encodeRawEpisode(sourceTar: string, outputDirectory: strin
       if (previous && (previous.frameId >= frame.receipt.frameId || previous.deviceGeneration !== frame.receipt.deviceGeneration)) {
         throw new Error('Raw archive reused a renderer frame or changed device generation');
       }
-      const { covered, outputs } = encodeChannels(frame, bytes, idMap);
+      const { covered, outputs } = encodeChannels(frame, bytes, idMap, motionCompression);
       const dir = join(staged, prefix);
       await mkdir(dir);
       const channelSha256: Record<string, string> = {};
@@ -173,7 +174,8 @@ export async function encodeRawEpisode(sourceTar: string, outputDirectory: strin
       throw new Error('Raw TAR must end after exactly the declared frames');
     }
     const manifest = { ...header, format: 'elsewhere-render-episode', sourceTarSha256: sourceHash.digest('hex'),
-      idMapSha256: sha256(mapBytes), replayVerification: 'pending', frames };
+      idMapSha256: sha256(mapBytes), replayVerification: 'pending',
+      ...(motionCompression === 'zip' ? { motionCompression } : {}), frames };
     await writeFile(join(staged, 'manifest.json'), json(manifest));
     await mkdir(destination);
     reserved = true;
@@ -189,8 +191,10 @@ export async function encodeRawEpisode(sourceTar: string, outputDirectory: strin
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const [source, output] = process.argv.slice(2);
-  if (!source || !output) throw new Error('Use: node tools/batch/encode-raw-episode.ts INPUT.tar OUTPUT_DIRECTORY');
-  const manifest = await encodeRawEpisode(source, output);
+  const [source, output, flag, ...extra] = process.argv.slice(2);
+  if (!source || !output || (flag && flag !== '--motion-zip') || extra.length) {
+    throw new Error('Use: node tools/batch/encode-raw-episode.ts INPUT.tar OUTPUT_DIRECTORY [--motion-zip]');
+  }
+  const manifest = await encodeRawEpisode(source, output, { motionCompression: flag ? 'zip' : 'none' });
   console.log(JSON.stringify({ output: resolve(output), frames: manifest.frameCount, sourceTarSha256: manifest.sourceTarSha256 }));
 }
