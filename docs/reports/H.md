@@ -88,8 +88,28 @@ H 用真实 Chrome 在普通面板选「真实模型」，输入「造一间小�
 
 首轮候选 `9fb3413` 的正式 B 空场景有一个 33.3 ms 间隔，平均 59.7535 FPS，保留红色证据。B 预分配采样并复用每帧回调，阈值及计时方法保留。新候选的全量 Chrome 性能门禁四项通过，B 空场景 60.0015 FPS。严格构建、43 项 Node 测试、1 项 Vitest、边界及有头 WebGPU 检查通过，H 快进实测候选至 `integration`。[首轮原样本](../../acceptance/infrastructure/9fb3413/perf-report.json) · [新候选原样本](../../acceptance/infrastructure/110120d/perf-report.json) · [测试日志](../../acceptance/infrastructure/110120d/test.log)
 
-## M5 与 Owner 待办
+## 固定步、事务存档和旧档迁移
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。对照签收 0/90，90 项没有正式判定。M5 对照报告和成对截图未交付。D1、D2、D3、E1、E2、E3、J、F、G1、G2、W、O 未派发；B、C、I 和 H 的报告已归档。
+H 将 C `32f525c`、D2 `f7b3324` 与普通入口装配在 `f1104a9` 候选合流。干净候选的固定 SDK 校验、安装、严格构建、48 项 Node、1 项 Vitest、模块边界检查、六个正式 Chrome 性能场景和有头 WebGPU 验收通过。实际接受同一提交进入 `integration`。[候选身份](../../acceptance/infrastructure/f1104a9/candidate-manifest.json) · [有头 Chrome](../../acceptance/infrastructure/f1104a9/empty-webgpu/readback.json) · [性能原件](../../acceptance/infrastructure/f1104a9/perf-report.json)
 
-D-30 的原版基线前置仍为固定素材的读权限、可运行的 UE 5.8 和 MIMI Codex 登录。本机原版 `.egstore` 之外没有 UE 安装，原版仓当前缺 `537c21c` Git 对象，资产目录为空，MIMI 登录未核验。D-29 的模型服务条款法务状态为待确认。
+- 在游戏首页使用键盘和鼠标走跳、落地、转向和向新朝向行进，浏览器记录了 71 个连续固定步输入。原有 9 步文字旅程也通过实际进屋、登楼、安全撤销及重开续档。慢行、台阶起跳和撞墙仍需取证。[输入读回](../../acceptance/infrastructure/f1104a9/fixed/readback.json) · [普通文字旅程](../../acceptance/infrastructure/f1104a9/text/journey.json)
+- 通过历史固定候选 `110120d` 的玩家入口创建蓝门小屋并保存。Chrome 同一个来源及浏览器存档随后打开 `f1104a9`，IndexedDB 从 v1 迁移到 v2，小屋身份、门色和版本保留。新入口保存命名检查点，加层改门色后用菜单恢复，再用普通文字撤销恢复，重新打开仍保有第 6 版和检查点。通用动量、坏档、强制终止及伴侣双入口待验。[完整读回](../../acceptance/infrastructure/f1104a9/storage/readback.json) · [恢复画面](../../acceptance/infrastructure/f1104a9/storage/03-restored.png) · [撤销画面](../../acceptance/infrastructure/f1104a9/storage/04-undo-restore.png)
+- 正常 UI 真实模型路线复测仍返回 `MODEL_PLAN_NOT_CONFIGURED`，世界保持空档，实际模型调用为零。旧 Python stage 继续兼容旧入口，普通 npm 候选已使用 C 的 TypeScript 世界存储与 D2 输入服务。[模型入口读回](../../acceptance/infrastructure/f1104a9/model-unconfigured/readback.json)
+
+| Chrome 场景 | 样本数 | p50 ms | p95 ms | 其他读数 |
+|---|---:|---:|---:|---|
+| 1280×720 空场景帧时 | 240 | 16.7 | 16.7 | 60.0015 FPS，p99 16.8 ms |
+| 真实 IndexedDB 提交 | 30 | 0.5 | 0.8 | 隔离存储层 |
+| C 阶段调度步耗时 | 300 | 0 | 0.1 | 最大 0.2 ms，受 Chrome 计时分辨率约束 |
+| D2 固定步输入处理 | 240 | 0.1 | 0.2 | 最大 2.3 ms |
+| 普通本地文字门框改色提交 | 200 | 25.6 | 27.8 | 200/200 正确 |
+| 同一组指令的可见回显代理 | 200 | 30.4 | 30.9 | 两次动画回调 |
+| 程序化 720p RGB 采样与编码 | 60 | 6.7 | 8.6 | 单通道基准 |
+
+Chrome 158.0.8127.89，Apple M2 Pro。所有计算使用原始记录，百分位取 nearest-rank。[全部六场景原始样本](../../acceptance/infrastructure/f1104a9/perf-report.json)
+
+### M5 与 Owner 待办
+
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 11 项体素侧局部实现或诊断记录，正式判定仍为 0。原版配对由 owner 配合进行，成对截图尚缺。B、C、D2、E2、I、H 已有报告，D1 正在执行。[覆盖与证据索引](../../acceptance/report/index.html)
+
+D-30 的原版基线前置仍为固定素材的读权限、可运行的 UE 5.8 和 MIMI Codex 登录。Owner 已启动 UE 下载，按其安排在独立工作做完后核对安装和启动。D-29 的模型服务条款法务状态为待确认。

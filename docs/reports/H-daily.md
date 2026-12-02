@@ -53,3 +53,11 @@
 
 - B、C、E2、H 的同源 Codex 路线合入实测候选 `110120d`。正式 43 项 Node、1 项 Vitest、边界及四个真实 Chrome 性能场景通过。9 步本地文字旅程通过。
 - 普通 UI 的「真实模型」路线从文本框到达 E2。未配置真实会话时可见 503，世界未变更。本机空登录 CLI 诊断也明确拒绝。已准备首次真实请求与游戏回执的关联脚本，仍需确认使用的 MIMI 登录。真模型回合、M5 AC 签收均为 0。
+
+### 固定步和旧档迁移合流
+
+- `f1104a9` 成为实际通过的 `integration` 游戏候选。C 与 D2 合流。安装、严格构建、48 项 Node、1 项 Vitest、架构边界、有头 WebGPU、六项 Chrome 性能和九步文字旅程通过。D1 正做通用小屋配方，I 正做真实连续 RGB 和相机采集。
+- 普通游戏入口走跳、转向共 71 个连续输入 tick。旧候选建立的 v1 蓝门小屋在新候选迁移到 v2，同 ID 通过检查点保存、恢复、撤销及重新打开。[固定步读回](../../acceptance/infrastructure/f1104a9/fixed/readback.json) · [旧档与检查点读回](../../acceptance/infrastructure/f1104a9/storage/readback.json)
+- 60.0015 FPS，空场景帧时 p95 16.7 ms、p99 16.8 ms。本地门框改色 200/200，提交 p50 25.6 ms、p95 27.8 ms，回显代理 p95 30.9 ms。六个范围与原始样本见 [H 报告](H.md) · [性能读回](../../acceptance/infrastructure/f1104a9/perf-report.json)。
+- 90 项中有 11 项体素局部记录，对等 0、部分对等 0、不对等 0、无法对比 0、待签收 90。成功的真实模型请求 0，视频十分钟全通道待交付。[默认暗色覆盖索引](../../acceptance/report/index.html)
+- Owner 已开始下载 UE；按其安排最后反查可执行程序、固定原版和素材状态。获授权的 MIMI 会话和 D-29 法务仍待确认。

@@ -15,6 +15,7 @@ const groups = new Map([
 ] as const);
 const order = [...groups.keys()];
 type Group = typeof order[number];
+const verdicts = ['对等', '部分对等', '不对等', '无法对比'] as const;
 
 const assigned = new Map<string, string>();
 const orders = readFileSync(join(repo, 'docs/dispatch/ORDERS.md'), 'utf8').split('\n');
@@ -62,8 +63,23 @@ function artifacts(dir: string) {
     .filter(file => file.isFile() && /\.(png|jpe?g|webp|webm|mp4|json|md)$/i.test(file.name))
     .sort((left, right) => left.name.localeCompare(right.name));
 }
-function evidenceLinks(dir: string) {
-  return artifacts(dir).map(file => anchor(join(dir, file.name), file.name)).join(' · ');
+const imageFile = /\.(png|jpe?g|webp)$/i;
+const videoFile = /\.(webm|mp4)$/i;
+function mediaFile(name: string) {
+  return imageFile.test(name) || videoFile.test(name);
+}
+
+function evidenceCell(dir: string, names: Set<string>, pairedNames: string[]) {
+  const media = pairedNames.map((name) => {
+    if (!names.has(name)) return '<figure><figcaption>' + esc(name) + ' · 待取证</figcaption></figure>';
+    const href = esc(relative(dirname(report), join(dir, name)));
+    const preview = imageFile.test(name)
+      ? '<img alt="' + esc(name) + '" loading="lazy" src="' + href + '">'
+      : '<video controls preload="none" src="' + href + '"></video>';
+    return '<figure>' + preview + '<figcaption>' + anchor(join(dir, name), name) + '</figcaption></figure>';
+  });
+  const files = [...names].filter(name => !mediaFile(name)).map(name => anchor(join(dir, name), name));
+  return media.join('') + files.join(' · ');
 }
 
 const entries = [...assigned.entries()].map(([id, owner]) => {
@@ -71,18 +87,24 @@ const entries = [...assigned.entries()].map(([id, owner]) => {
   assert.ok(groups.has(group) && phases.has(id));
   const phase = phases.get(id)!;
   const domain = join(repo, 'acceptance/parity', 'AC-' + id);
-  const original = evidenceLinks(join(domain, 'original'));
-  const voxel = evidenceLinks(join(domain, 'voxel'));
+  const originalDir = join(domain, 'original');
+  const voxelDir = join(domain, 'voxel');
+  const originalFiles = new Set(artifacts(originalDir).map(file => file.name));
+  const voxelFiles = new Set(artifacts(voxelDir).map(file => file.name));
+  const pairedNames = [...new Set([...originalFiles, ...voxelFiles])].filter(mediaFile).sort();
+  const original = evidenceCell(originalDir, originalFiles, pairedNames);
+  const voxel = evidenceCell(voxelDir, voxelFiles, pairedNames);
   const local = currentEvidence[id];
   const linked = local?.files.map(file => anchor(join(repo, file), file.split('/').pop()!)).join(' · ');
-  const evidence = (local ? esc(local.summary) + ' ' + linked : '') +
-    (local && voxel ? '<br>' : '') + voxel;
-  const verdict = join(domain, 'verdict.md');
+  const evidence = voxel + (local ? '<p>' + esc(local.summary) + ' ' + linked + '</p>' : '');
+  const verdictFile = join(domain, 'verdict.md');
   const diff = join(domain, 'diff.json');
-  const hasVerdict = existsSync(verdict);
-  const state = hasVerdict ? '有判定记录' : evidence ? '有体素证据' : original ? '有原版证据' : '待取证';
-  const signoff = hasVerdict ? anchor(verdict, '人工判定') + (existsSync(diff) ? ' · ' + anchor(diff, '差异记录') : '') : '待签收';
-  return { id, owner, group, phase, original, evidence, signoff, state, hasVerdict };
+  const verdictText = existsSync(verdictFile) ? readFileSync(verdictFile, 'utf8') : '';
+  const verdict = verdicts.find(result => new RegExp('^(?:#{1,6} +)?(?:判定[：:] *)?' + result + '\\s*$', 'm').test(verdictText));
+  const hasVoxelEvidence = voxelFiles.size > 0 || Boolean(local);
+  const state = verdict ? '有判定记录' : hasVoxelEvidence ? '有体素证据' : originalFiles.size ? '有原版证据' : '待取证';
+  const signoff = verdict ? anchor(verdictFile, verdict) + (existsSync(diff) ? ' · ' + anchor(diff, '差异记录') : '') : '待签收';
+  return { id, owner, group, phase, original, evidence, signoff, state, verdict, hasVoxelEvidence };
 }).sort((left, right) => order.indexOf(left.group) - order.indexOf(right.group) || left.id.localeCompare(right.id));
 
 for (const [group, [, expected]] of groups) assert.equal(entries.filter(entry => entry.group === group).length, expected, group);
@@ -90,10 +112,11 @@ for (const [group, [, expected]] of groups) assert.equal(entries.filter(entry =>
 const option = (value: string, label = value) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
 const picker = (id: string, label: string, choices: string[]) =>
   '<label for="' + id + '">' + label + '</label><select id="' + id + '">' + option('', '全部') + choices.join('') + '</select>';
-const summary = entries.filter(entry => entry.hasVerdict).length + ' 项有人工判定记录 · ' +
-  entries.filter(entry => entry.evidence).length + ' 项有体素侧记录 · 共 90 项';
+const summary = [...verdicts.map(verdict => verdict + ' ' + entries.filter(entry => entry.verdict === verdict).length),
+  '待签收 ' + entries.filter(entry => !entry.verdict).length, '有体素侧记录 ' + entries.filter(entry => entry.hasVoxelEvidence).length,
+  '共 ' + entries.length + ' 项'].join(' · ');
 const rows = entries.map(entry => '<tr data-group="' + entry.group + '" data-phase="' + entry.phase +
-  '" data-state="' + esc(entry.state) + '"><th scope="row">AC-' + entry.id + '</th><td>' + entry.owner +
+  '" data-state="' + esc(entry.state) + '" data-verdict="' + (entry.verdict ?? '待签收') + '"><th scope="row">AC-' + entry.id + '</th><td>' + entry.owner +
   '</td><td>' + entry.phase + '</td><td>' + (entry.original || '待取证') + '</td><td>' +
   (entry.evidence || '待取证') + '</td><td>' + entry.signoff + '</td></tr>').join('\n');
 const html = '<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">' +
@@ -101,15 +124,17 @@ const html = '<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">' +
   '<style>:root{color-scheme:dark;color:#edf2f0;background:#18221e;font-family:system-ui,sans-serif}' +
   'body{margin:auto;max-width:1200px;padding:24px}a{color:#bde9ca}p{color:#c5d3ca}form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0}' +
   'select{font:inherit;padding:5px 8px}table{border-collapse:collapse;width:100%}th,td{border-block-end:1px solid #45554b;padding:9px 12px;text-align:left;vertical-align:top}' +
-  'th{white-space:nowrap}thead{background:#24372f}.wrapper{overflow:auto}</style>' +
+  'th{white-space:nowrap}thead{background:#24372f}.wrapper{overflow:auto}td p{margin:0}' +
+  'figure{margin:0 0 10px;min-height:210px}figure img,figure video{display:block;width:min(28vw,320px);min-width:160px;height:180px;object-fit:contain}</style>' +
   '<body><h1>Elsewhere 能力证据</h1><p>' + esc(summary) + '</p>' +
   '<p>语音 AI-02 本次排除。局部实现和诊断只记录实际覆盖，正式对等由人工判定文件记载。</p><form>' +
   picker('group', '分组', order.map(key => option(key, groups.get(key)![0] + ' · ' + groups.get(key)![1]))) +
   picker('phase', '阶段', [...new Set(entries.map(item => item.phase))].sort().map(value => option(value))) +
   picker('state', '证据状态', ['有判定记录', '有体素证据', '有原版证据', '待取证'].map(value => option(value))) +
+  picker('verdict', '判定', [...verdicts, '待签收'].map(value => option(value))) +
   '</form><div class="wrapper"><table><thead><tr><th>能力</th><th>工作单</th><th>阶段</th><th>原版证据</th>' +
   '<th>体素侧证据</th><th>对照判定</th></tr></thead><tbody>\n' + rows + '\n</tbody></table></div>' +
-  '<script>const filters=["group","phase","state"].map(id=>document.getElementById(id));' +
+  '<script>const filters=["group","phase","state","verdict"].map(id=>document.getElementById(id));' +
   'const rows=document.querySelectorAll("tbody tr");for(const filter of filters) filter.addEventListener("change",()=>{' +
   'for(const row of rows) row.hidden=filters.some(({id,value})=>value&&row.dataset[id]!==value);});</script></body></html>\n';
 mkdirSync(dirname(report), { recursive: true });

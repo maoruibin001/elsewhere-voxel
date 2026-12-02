@@ -1,8 +1,10 @@
 {
   "PL-01": {
-    "summary": "普通入口步行、进门、登楼子集。跳跃、鼠标转向和慢行待测。",
+    "summary": "普通入口实测固定步上的步行、转向、起跳和落地，另有进门、登楼和出屋。慢行、单层台阶起跳与撞墙待测。",
     "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+      "acceptance/infrastructure/f1104a9/fixed/readback.json",
+      "acceptance/infrastructure/f1104a9/fixed/airborne.png",
+      "acceptance/infrastructure/f1104a9/text/journey.json"
     ]
   },
   "AI-04": {
@@ -42,10 +44,28 @@
       "acceptance/infrastructure/110120d/legacy-text-journey.json"
     ]
   },
-  "TX-04": {
-    "summary": "正常退出后用同一存档续改。旧档迁移、坏档和异常退出需独立证据。",
+  "TX-01": {
+    "summary": "真实 IndexedDB 持久层诊断验证原子提交、重复请求与失效写入者。游戏与伴侣页双入口共同编辑待测。",
     "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
+      "acceptance/infrastructure/f1104a9/perf-report.json",
+      "docs/reports/C.md"
+    ]
+  },
+  "TX-03": {
+    "summary": "游戏菜单保存并恢复命名检查点，普通文字入口撤销恢复。仍需菜单撤销、动量、坏档和重名分支。",
+    "files": [
+      "acceptance/infrastructure/f1104a9/storage/readback.json",
+      "acceptance/infrastructure/f1104a9/storage/03-restored.png",
+      "acceptance/infrastructure/f1104a9/storage/04-undo-restore.png"
+    ]
+  },
+  "TX-04": {
+    "summary": "两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。同版本正常退出续档通过。损坏入口与异常退出待测。",
+    "files": [
+      "acceptance/infrastructure/f1104a9/storage/readback.json",
+      "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
+      "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
+      "acceptance/infrastructure/f1104a9/text/journey.json"
     ]
   },
   "PH-01": {
