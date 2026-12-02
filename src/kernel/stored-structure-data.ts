@@ -298,6 +298,12 @@ function latestStructureAction(state: BrowserWorldState) {
   return creation && { source: 'create', entry: creation } as const;
 }
 
+export function latestStoredStructureRevision(state: BrowserWorldState): number {
+  const latest = latestStructureAction(state);
+  if (!latest) return 0;
+  return latest.source === 'edit' ? latest.entry.revision : structureCreationRevision(latest.entry.id);
+}
+
 export function withStoredStructureLayer(state: BrowserWorldState, revision: number, structures: readonly StoredStructure[],
   edits: readonly StoredStructureEditUndo[]): BrowserWorldState {
   const { structureState: _removed, ...world } = state;
@@ -311,6 +317,7 @@ export function withStoredStructureLayer(state: BrowserWorldState, revision: num
 export function undoStoredStructure(state: BrowserWorldState) {
   const latest = latestStructureAction(state);
   if (!latest || latest.entry.houseUndoDepth !== state.undo.length) return null;
+  if ((state.environmentState?.edits.at(-1)?.revision ?? 0) > latestStoredStructureRevision(state)) return null;
   const revision = state.revision + 1;
   const structures = state.structureState!.structures;
   const edits = state.structureState!.edits ?? [];
@@ -382,6 +389,7 @@ export function validStoredStructureTransition(before: BrowserWorldState, after:
       same(expected.nextState.structureState, after.structureState) && sameLegacy(before, after);
   }
   if (receipt.structureId !== undefined || !sameEdits || !same(earlier, later)) return false;
+  if (receipt.type === 'undo' && before.environmentState?.edits.at(-1)?.houseUndoDepth === before.undo.length) return false;
   if (!previous) return true;
 
   const depthBefore = before.undo.length;

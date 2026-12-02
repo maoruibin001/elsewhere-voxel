@@ -1,7 +1,10 @@
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
-import { isStoredStructureSnapshot, sameStoredLevelBase, validStoredStructureTransition } from '../../kernel/index.ts';
+import {
+  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, sameStoredLevelBase, validStoredEnvironmentTransition,
+  validStoredStructureTransition,
+} from '../../kernel/index.ts';
 import {
   CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
 } from './database.ts';
@@ -130,7 +133,8 @@ function createWorldStore(
       }
       if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
       if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) ||
-          nextState.revision !== world.state.revision + 1 || !sameStoredLevelBase(world.state, nextState)) {
+          !isStoredEnvironmentSnapshot(nextState) || nextState.revision !== world.state.revision + 1 ||
+          !sameStoredLevelBase(world.state, nextState)) {
         return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
       }
 
@@ -152,16 +156,17 @@ function createWorldStore(
         if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');
         targetState = previous.state;
         checkpointId = previous.checkpointId;
-      } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit') &&
-          await readLatestRestore(transaction, slot, world.state.revision, validate)) {
+      } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
+          accepted.type === 'undo-environment') && await readLatestRestore(transaction, slot, world.state.revision, validate)) {
         return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
       }
       if (targetState && (JSON.stringify(nextState) !== JSON.stringify({ ...targetState, revision: nextState.revision }) ||
           accepted.houseId !== targetState.lastHouseId || accepted.structureId !== undefined)) {
         return fail('INVALID_STATE', '提交的世界与检查点不一致。');
       }
-      if (!targetState && !validStoredStructureTransition(world.state, nextState, accepted)) {
-        return fail('INVALID_STATE', '提交的结构变更与当前撤销顺序不一致。');
+      if (!targetState && (!validStoredStructureTransition(world.state, nextState, accepted) ||
+          !validStoredEnvironmentTransition(world.state, nextState, accepted))) {
+        return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
       await requestResult(transaction.objectStore(WORLDS).put({ ...world, state: nextState }, slot));

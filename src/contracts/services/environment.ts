@@ -24,6 +24,8 @@ export interface EnvironmentRenderHost {
 export interface EnvironmentRenderSession {
   read(): EnvironmentRenderSnapshot;
   preview(patch: EnvironmentPatch): EnvironmentRenderResult;
+  /** Previews a complete saved setting, replacing rather than merging its optional fields. */
+  previewState(environment: EnvironmentState): EnvironmentRenderResult;
   cancel(): EnvironmentRenderResult;
   /** Reads the active preview without publishing it. The host uses the world transaction to commit. */
   prepareCommit(expectedPreviewRevision: number): { readonly ok: true; readonly environment: EnvironmentState } | WorldStoreFailure;

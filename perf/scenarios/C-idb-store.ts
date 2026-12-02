@@ -40,15 +40,17 @@ export const scenario: PerfScenario = {
       const contractPath = '/src/contracts/services/world.js';
       const worldModulePath = '/src/world/index.js';
       const structuresPath = '/src/contracts/services/stored-structures.js';
+      const environmentPath = '/src/contracts/services/environment.js';
       const statePath = '/world-state.mjs';
       const legacyStorePath = '/world-store.mjs';
       const [{ bootstrap, encodePlayerInputEpisode }, { module }, { StoreService },
-        { module: worldModule }, { StoredStructureService }, stateApi, legacyStore] = await Promise.all([
+        { module: worldModule }, { StoredStructureService }, { StoredEnvironmentService }, stateApi, legacyStore] = await Promise.all([
         import(kernelPath) as Promise<typeof import('../../src/kernel/index.ts')>,
         import(storePath) as Promise<typeof import('../../src/store/index.ts')>,
         import(contractPath) as Promise<typeof import('../../src/contracts/services/world.ts')>,
         import(worldModulePath) as Promise<typeof import('../../src/world/index.ts')>,
         import(structuresPath) as Promise<typeof import('../../src/contracts/services/stored-structures.ts')>,
+        import(environmentPath) as Promise<typeof import('../../src/contracts/services/environment.ts')>,
         import(statePath) as Promise<typeof import('../../world-state.mjs')>,
         import(legacyStorePath) as Promise<{ openWorldStore(): Promise<Pick<BrowserWorldStore, 'state' | 'commit' | 'close'>> }>,
       ]);
@@ -445,6 +447,26 @@ export const scenario: PerfScenario = {
           assert(original.ok && original.receipt.structureId === target.id &&
             JSON.stringify(original.state.structureState?.structures[0]) === JSON.stringify(target), 'undo scale lost original geometry');
           checks.push('exact scale and undo preserve original boxes after reopening');
+
+          const environments = runtime.read(StoredEnvironmentService);
+          const lighting = { preset: 'custom', sky: 'atmosphere', sunAzimuth: 1, sunElevation: 0.2,
+            exposure: -1, fog: { density: 0.02, height: 3 } };
+          const lit = await edit(branch, environments.planEdit(branch.state, { kind: 'apply', expectedRevision: branch.state.revision,
+            environment: lighting, saveAs: '保存的夜空' }), 'level-environment');
+          assert(lit.ok && (await branch.saveCheckpoint('environment-approved')).ok, 'environment save failed');
+          await branch.close();
+          branch = await store.openWorld(terrainOptions);
+          const loadedEnvironment = await branch.readAuthoritativeReplayBase();
+          assert(loadedEnvironment.state.environmentState?.current.exposure === -1 &&
+            loadedEnvironment.state.environmentState?.presets[0]?.name === '保存的夜空' &&
+            loadedEnvironment.checkpoints.find(item => item.name === 'environment-approved')?.state.environmentState?.current.fog.height === 3,
+          'reopened environment or checkpoint lost settings');
+          const undoLighting = environments.planUndo(branch.state);
+          assert(undoLighting?.ok, 'reopened environment lost its undo');
+          const recoveredLighting = await edit(branch, undoLighting, 'level-undo-environment');
+          assert(recoveredLighting.ok && recoveredLighting.state.environmentState === undefined &&
+            recoveredLighting.state.levelBase?.id === level.id, 'environment undo changed original level terrain');
+          checks.push('named environment, checkpoint and undo survive reopen');
         } finally {
           await Promise.all([branch.close(), spare?.close()]);
         }
