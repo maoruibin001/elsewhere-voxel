@@ -104,6 +104,37 @@ test('backpressure stops without a third source submission or a committed archiv
   assert.equal(aborted, true);
 });
 
+test('two readback slots are independent of a bounded storage queue and writer progress is reported', async () => {
+  const progress: { stage: string; simTick: number; gpuPending: number; pending: number; bytes?: number }[] = [];
+  let writes = 0;
+  let aborted = false;
+  let unblock: (() => void) | undefined;
+  const session = createRawEpisodeSession({ ...plan, frameCount: 5, idMap,
+    async sample(frame) { return rawFrame(frame); },
+    onProgress: event => progress.push(event),
+  }, {
+    async write() { throw new Error('batch sink should be preferred'); },
+    async writeBatch() {
+      writes++;
+      if (writes > 1) await new Promise<void>(resolve => { unblock = resolve; });
+    },
+    async close() { throw new Error('partial raw episode should not close'); },
+    async abort() { aborted = true; },
+  });
+  const failure = assert.rejects(session.result, /storage queue full at tick 12/);
+  for (const tick of [4, 6, 8, 10]) {
+    assert.equal(session.advance(tick, 7), true);
+    await new Promise<void>(resolve => setImmediate(resolve));
+  }
+  assert.equal(session.advance(12, 7), false);
+  await failure;
+  assert.equal(aborted, true);
+  assert.deepEqual(progress.filter(event => event.stage === 'gpu-start').map(event => event.pending), [1, 2, 3, 4]);
+  assert.equal(Math.max(...progress.map(event => event.gpuPending)), 1);
+  assert.deepEqual(progress.filter(event => event.stage === 'write-start').map(event => event.simTick), [4]);
+  unblock!();
+});
+
 test('wrong attachment receipt aborts, and coverage or missing draw rejects offline publication', async () => {
   let aborted = false;
   const wrongReceipt = createRawEpisodeSession({ ...plan, frameCount: 1, idMap,

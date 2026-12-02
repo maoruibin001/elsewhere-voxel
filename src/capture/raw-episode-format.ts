@@ -64,7 +64,8 @@ export interface RawFrameIndex {
 }
 
 export const rawFrameFiles = ['rgb.bin', 'depth.bin', 'temporal.bin', 'visible.bin', 'records.bin'] as const;
-export const rawEpisodeCapacity = 2;
+export const rawGpuCapacity = 2;
+export const rawEpisodeCapacity = 4;
 export const rawMetadataLimit = 1024 * 1024;
 export const rawRecordsLimit = 8 * 1024 * 1024;
 export const rawAttachmentLimit = 40 * 1024 * 1024;
