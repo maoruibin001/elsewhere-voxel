@@ -16,6 +16,7 @@ type PreRoll = { camera: CameraMetadata; receipt: RawCaptureReceipt; historyVers
 type Surfaces = { idMap: RawEpisodeIdMap; entries: readonly RawEntityBinding[] };
 type Runtime = Awaited<ReturnType<typeof import('../../game.ts')['startGameModules']>>;
 type StagedGame = typeof import('../../game.ts') & {
+  restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene): void | Promise<void>;
   createPrairieStructureHost?(runtime: Runtime, options: { onPreparationFrame(frame: StagedPreparationFrame): void }): Promise<unknown>;
   describeStructureSurfaces?(runtime: Runtime, state: BrowserWorldState): { idMap: RawEpisodeIdMap } | Promise<{ idMap: RawEpisodeIdMap }>;
 };
@@ -115,6 +116,7 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     const initialTransition = episode.initialState.world.structureState ?
       { requestId: null, transitionRevision: initialRevision, admittedTick: firstTick - 1 } : undefined;
     await applySceneSnapshot(worldModule.initialWorldState(), episode.initialState.world, initialTransition);
+    await game.restorePrairiePlayerSpawn?.(runtime, scene);
     await scene.renderCommitted();
     const player: PlayerInput = runtime.read(playerModule.PlayerInputService);
     player.bindMotion({ move: scene.move, turn: scene.turn });
