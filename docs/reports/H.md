@@ -401,3 +401,9 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `9d2792e` 在真实 Chrome 的普通采集档用文字提交石墙建造，在逐段施工时点击「采集 8 帧」。规划回包来自本地测试夹具。原生施工几何只在捕获场景的标准不透明通道中显露，采集未写权威世界。8 帧从固定 tick 74 到 88，彼此间隔两步。部件 ID 解码确认临时几何每帧有 7,293–8,997 个像素。两次独立浏览器用相同输入、相机预滚和施工固定步读回重新渲染，RGB、深度、法线、实例、部件、语义、运动和相机共 128 项逐帧核对一致，稳定 ID 清单摘要也一致。在线原始 TAR 为 236,003,840 字节，保留于 `test-results/H/9d2792e/construction-online/`。[在线与离线读回](../../acceptance/infrastructure/9d2792e/construction/replay-readback.json) · [末帧 RGB](../../acceptance/infrastructure/9d2792e/construction/eighth-frame-rgb.png) · [同帧部件 ID](../../acceptance/infrastructure/9d2792e/construction/eighth-frame-part-id.png)
 
 同一候选复核了庭院档位对话与草稿。A 档建造后切到 B，B 从自己的开场对话开始。切回 A 恢复原聊天和草稿，目标资源失败时也保留原对话。对话草稿作用域为本次页面会话，世界和检查点继续由 IndexedDB 持久化。300 项 Node、1 项 Vitest、架构边界、有头 Chrome 真 WebGPU 及 19 个正式性能场景通过。19 项体素侧记录，正式对等 0/90。连续十分钟在线全通道、真实模型成功、固定原版配对均待签收。[档位与会话读回](../../acceptance/infrastructure/9d2792e/levels/readback.json) · [正式性能](../../acceptance/infrastructure/9d2792e/perf-headed.json)
+
+## 结构移动、旋转和删除
+
+`8fe4b6b` 的普通文字入口在真实 Chrome 使用本地规划回执夹具，将 `structure-2` 移到小屋入口右侧并转 90°。原位置的角色阻挡在 z≈4.239 m，编辑后角色走到 z≈3.474 m 并在新位置被真实 Rapier 阻挡于 x≈7.263 m。继续侧移 22 个固定步，位置仅变 2.2 mm。无效锚点和取消删除保持世界版本及 ID，确认删除后重开仍为空，撤销后再重开恢复同一个 `structure-2`，最终版本 5。[普通入口读回](../../acceptance/infrastructure/8fe4b6b/structure-edit/readback.json) · [位姿编辑前](../../acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png) · [实际移动后](../../acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png)
+
+使用固定 SDK 的 336 项 Node、1 项 Vitest、架构边界、真实 Chrome WebGPU 与 19 个有头正式性能场景通过。普通文字无模型配置实测返回 `MODEL_PLAN_NOT_CONFIGURED`，世界版本为 0，成功真实模型调用 0 次。BL-08 有体素侧局部证据，对象菜单改名、缩放和实际模型待验。20 项有体素侧记录，90 项仍待成对签收。[无配置真实入口](../../acceptance/infrastructure/8fe4b6b/model-unconfigured/readback.json) · [全量验证](../../acceptance/infrastructure/8fe4b6b/full-ci.log) · [正式原样](../../acceptance/infrastructure/8fe4b6b/perf-headed.json)

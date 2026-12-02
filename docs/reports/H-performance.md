@@ -61,3 +61,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 施工在线采集候选
 
 `9d2792e91dd6f3fe9da2bbc49fd6a7d2e237e263` 的 19 个有头 Chrome 正式场景全部通过。1280×720 空场景 240 样本，105.918 FPS，p95/p99 16.9/24.9 ms。普通本地编辑 200/200，提交 p50/p95 15.9/20.5 ms，反馈代理 p95 15.1 ms。真实 WebGPU 原生施工八帧另有连续固定步和逐通道原样记录。[19 个场景原样](../../acceptance/infrastructure/9d2792e/perf-headed.json) · [八通道对照](../../acceptance/infrastructure/9d2792e/construction/replay-readback.json)
+
+## 结构编辑候选
+
+`8fe4b6bebdce58d7ef1cfa1d0b1310d050546340` 的 19 个有头 Chrome 正式场景全部通过。空场景 240 样本，119.024 FPS、p95/p99 10.2/10.3 ms。本地编辑 200/200，提交 p50/p95 15.5/19.2 ms，反馈代理 p95 15.0 ms。独立 E1 公共入口的相对移动加旋转 CPU p50/p95 0.083/0.382 ms（240 次），E2 解析和同回合原文核对 CPU p50/p95 0.0249/0.0395 ms（200 次）。普通结构编辑的夹具旅程证明碰撞及事务结果，未计真实模型时延。[正式性能原件](../../acceptance/infrastructure/8fe4b6b/perf-headed.json) · [E1 原始样本](../../acceptance/infrastructure/8fe4b6b/module-samples/E1-readback.json) · [E2 原始样本](../../acceptance/infrastructure/8fe4b6b/module-samples/E2-parse-samples.json)
