@@ -63,10 +63,21 @@ def import_map(core, git):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("engine", type=Path, help="Git checkout containing the locked Engine object")
-    args.add_argument("core", type=Path, help="Extracted core-build-a1 artifact")
-    args.add_argument("shaders", type=Path, help="hello/character/dist/shaders/manifest.json from app-dist-0-a1")
+    args.add_argument("--sdk", type=Path, help="Stage from the fixed locally installed SDK")
+    args.add_argument("engine", nargs="?", type=Path, help="Git checkout containing the locked Engine object")
+    args.add_argument("core", nargs="?", type=Path, help="Extracted core-build-a1 artifact")
+    args.add_argument("shaders", nargs="?", type=Path, help="hello/character/dist/shaders/manifest.json from app-dist-0-a1")
     inputs = args.parse_args()
+    if inputs.sdk is not None:
+        if any((inputs.engine, inputs.core, inputs.shaders)):
+            args.error("--sdk excludes the legacy CI profile inputs")
+        subprocess.run(
+            ["node", HERE.parent / "tools/build/stage.ts", inputs.sdk.resolve()], check=True,
+        )
+        return
+
+    if not all((inputs.engine, inputs.core, inputs.shaders)):
+        args.error("provide --sdk or all three legacy CI profile inputs")
     core = inputs.core.resolve()
 
     def git(*command, check=True):
