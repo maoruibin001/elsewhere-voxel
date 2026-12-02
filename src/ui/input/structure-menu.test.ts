@@ -128,6 +128,7 @@ test('public mount binds form, deletion and Escape, and removes only its own pan
     const input = child(child(form, 0), 1);
     const erase = child(form, 2);
     const status = child(panel, 1);
+    assert.equal(panel.children.length, 2);
     assert.equal(panel.hidden, true);
     menu.setTarget(target);
     assert.equal(panel.hidden, false);
@@ -156,4 +157,65 @@ test('public mount binds form, deletion and Escape, and removes only its own pan
   } finally {
     runtime.dispose();
   }
+});
+
+test('scale validates exact percentages before confirmation, and publishes the same confirmed fraction', async () => {
+  const runtime = await bootstrap([module]);
+  try {
+    const root = new FixtureElement();
+    const trace: Array<readonly [string, StructureMenuAction]> = [];
+    const menu = runtime.read(StructureMenuService).mount(root as unknown as HTMLElement, {
+      scalePreflight(action) {
+        trace.push(['preflight', action]);
+        assert.ok(Object.isFrozen(action.factor));
+        return action.factor.denominator === 4 ? { ok: false, message: '请换成可落在格点的比例。' } : { ok: true };
+      },
+      confirm(action) { trace.push(['confirm', action]); return true; },
+      apply(action) { trace.push(['apply', action]); return { ok: true }; },
+    });
+    menu.setTarget(target);
+    const pane = child(root, 0);
+    const form = child(pane, 1);
+    const input = child(child(form, 0), 1);
+    const status = child(pane, 2);
+    input.value = '１２５％';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await tick();
+    const refused = { kind: 'scale', target, factor: { numerator: 5, denominator: 4 } };
+    assert.deepEqual(trace, [['preflight', refused]]);
+    assert.equal(status.textContent, '请换成可落在格点的比例。');
+
+    input.value = ' 3 / 2 ';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    await tick();
+    const accepted = { kind: 'scale', target, factor: { numerator: 3, denominator: 2 } };
+    assert.deepEqual(trace.slice(1), [['preflight', accepted], ['confirm', accepted], ['apply', accepted]]);
+    assert.equal(status.textContent, '尺寸已更新。');
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('unavailable, invalid and superseded scales never reach confirmation or apply', async () => {
+  const pending = deferred<{ ok: true }>();
+  const signals: AbortSignal[] = [];
+  const state = createStructureMenuState({
+    scalePreflight(action, abort) {
+      assert.deepEqual(action.factor, { numerator: 5, denominator: 4 });
+      signals.push(abort);
+      return pending.promise;
+    },
+    confirm() { assert.fail('invalid or superseded scale must not be confirmed'); },
+    apply() { assert.fail('invalid or superseded scale must not be applied'); },
+  }, () => {});
+  state.setTarget(target);
+  for (const invalid of ['100%', '1/0', 'abc', '-100%']) await state.scale(invalid);
+  assert.equal(signals.length, 0);
+
+  const started = state.scale('125.0%');
+  assert.equal(signals[0]?.aborted, false);
+  state.setTarget({ ...target, worldRevision: 10 });
+  assert.equal(signals[0]?.aborted, true);
+  pending.resolve({ ok: true });
+  await started;
 });

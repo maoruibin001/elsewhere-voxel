@@ -2,6 +2,23 @@ import type { ModuleDef } from '../../contracts/kernel.ts';
 import { StructureMenuService, type StructureMenuTarget } from '../../contracts/services/structure-menu.ts';
 import { createStructureMenuState } from './internal/structure-menu-state.ts';
 
+function scaleControls(document: Document) {
+  const form = document.createElement('form');
+  form.className = 'structure-menu-scale';
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.maxLength = 24;
+  input.placeholder = '150% 或 3/2';
+  input.autocomplete = 'off';
+  label.append('相对当前大小', input);
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.textContent = '缩放';
+  form.append(label, submit);
+  return { form, input, submit };
+}
+
 export const module: ModuleDef = {
   id: 'input',
   provides: [StructureMenuService],
@@ -35,12 +52,18 @@ export const module: ModuleDef = {
         status.setAttribute('role', 'status');
         status.hidden = true;
         form.append(label, rename, erase);
-        pane.append(form, status);
+        pane.append(form);
+        const scale = host.scalePreflight ? scaleControls(document) : undefined;
+        if (scale) pane.append(scale.form);
+        pane.append(status);
         root.append(pane);
 
         let previous: StructureMenuTarget | null = null;
         const state = createStructureMenuState(host, ({ target, pending, message }) => {
-          if (previous !== target) input.value = target?.name ?? '';
+          if (previous !== target) {
+            input.value = target?.name ?? '';
+            if (scale) scale.input.value = '';
+          }
           previous = target;
           pane.hidden = target === null && !message;
           form.hidden = target === null;
@@ -48,6 +71,11 @@ export const module: ModuleDef = {
           input.disabled = pending;
           rename.disabled = pending;
           erase.disabled = pending;
+          if (scale) {
+            scale.form.hidden = target === null;
+            scale.input.disabled = pending;
+            scale.submit.disabled = pending;
+          }
           status.textContent = message;
           status.hidden = !message;
         });
@@ -56,6 +84,10 @@ export const module: ModuleDef = {
           void state.rename(input.value);
         });
         erase.addEventListener('click', () => { void state.remove(); });
+        scale?.form.addEventListener('submit', event => {
+          event.preventDefault();
+          void state.scale(scale.input.value);
+        });
         pane.addEventListener('keydown', event => {
           event.stopPropagation();
           if (event.key === 'Escape' && state.cancelConfirmation()) event.preventDefault();
