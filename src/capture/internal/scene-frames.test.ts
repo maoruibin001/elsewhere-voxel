@@ -116,28 +116,77 @@ test('allows the next GPU readback while an earlier PNG is pending, then encodes
   assert.deepEqual((await second).map(channel => channel?.metadata.simTick), [2, 2]);
 });
 
-test('rejects a target tick blocked by GPU without submitting a second draw', async () => {
-  let draws = 0;
-  let finish: ((sample: SceneCaptureFrame) => void) | undefined;
+test('submits both target ticks before either GPU result and validates and encodes in submission order', async () => {
+  const draws: number[] = [];
+  const work: number[] = [];
+  const finish = new Map<number, (sample: SceneCaptureFrame) => void>();
+  const { rgb, camera } = createSceneEncoder(mockWorker(async id => { work.push(id); }), script).pair({
+    sample(input) {
+      draws.push(input.frameId);
+      return new Promise(resolve => { finish.set(input.frameId, resolve); });
+    },
+  });
+
+  const first = Promise.all([rgb.capture(frame(0)), camera.capture(frame(0))]);
+  const second = Promise.all([rgb.capture(frame(1)), camera.capture(frame(1))]);
+  assert.deepEqual(draws, [0, 1]);
+  finish.get(1)!(raster(frame(1)));
+  await settle();
+  assert.deepEqual(work, []);
+  finish.get(0)!(raster(frame(0)));
+  const [firstPair, secondPair] = await Promise.all([first, second]);
+  assert.deepEqual(work, [0, 1]);
+  const rows = [firstPair[1], secondPair[1]].map(row => JSON.parse(new TextDecoder().decode(row?.bytes)));
+  assert.deepEqual(rows.map(row => [row.simTick, row.renderer.frameId]), [[0, 100], [2, 101]]);
+});
+
+test('rejects a third GPU submission and drains the failed episode before admitting a new one', async () => {
+  const draws: number[] = [];
+  const finish = new Map<number, (sample: SceneCaptureFrame) => void>();
   const { rgb } = createSceneEncoder(mockWorker(), script).pair({
-    sample() {
-      draws++;
-      return new Promise(resolve => { finish = resolve; });
+    sample(input) {
+      draws.push(input.frameId);
+      return new Promise(resolve => { finish.set(input.frameId, resolve); });
     },
   });
 
   const first = assert.rejects(rgb.capture(frame(0)), /episode failed/);
-  await assert.rejects(rgb.capture(frame(1)), /GPU readback is still active at tick 2/);
-  assert.equal(draws, 1);
+  const second = assert.rejects(rgb.capture(frame(1)), /episode failed/);
+  await assert.rejects(rgb.capture(frame(2)), /capture queue is full at tick 4/);
+  assert.deepEqual(draws, [0, 1]);
   await assert.rejects(rgb.capture(frame(0, 'too-early')), /previous episode/);
-  finish!(raster(frame(0)));
-  await first;
-  await assert.rejects(rgb.capture(frame(1)), /healthy episode/);
-
+  finish.get(1)!(raster(frame(1)));
+  finish.get(0)!(raster(frame(0)));
+  await Promise.all([first, second]);
+  await assert.rejects(rgb.capture(frame(2)), /healthy episode/);
   const next = rgb.capture(frame(0, 'fresh'));
-  assert.equal(draws, 2);
-  finish!(raster(frame(0, 'fresh')));
+  assert.deepEqual(draws, [0, 1, 0]);
+  finish.get(0)!(raster(frame(0, 'fresh')));
   assert.equal((await next)?.metadata.episodeId, 'fresh');
+});
+
+test('a later GPU failure rejects immediately and prevents the older pending sample from encoding', async () => {
+  const work: number[] = [];
+  let finishFirst: ((sample: SceneCaptureFrame) => void) | undefined;
+  let failSecond: ((error: Error) => void) | undefined;
+  const { rgb } = createSceneEncoder(mockWorker(async id => { work.push(id); }), script).pair({
+    sample(input) {
+      return new Promise((resolve, reject) => {
+        if (input.frameId === 0) finishFirst = resolve;
+        else failSecond = reject;
+      });
+    },
+  });
+
+  const first = assert.rejects(rgb.capture(frame(0)), /episode failed/);
+  const second = assert.rejects(rgb.capture(frame(1)), /GPU fixture error/);
+  failSecond!(new Error('GPU fixture error'));
+  await second;
+  await assert.rejects(rgb.capture(frame(0, 'too-early')), /previous episode/);
+  finishFirst!(raster(frame(0)));
+  await first;
+  await settle();
+  assert.deepEqual(work, []);
 });
 
 test('limits the total to two unfinished frames and stops on a PNG failure', async () => {
@@ -159,7 +208,7 @@ test('limits the total to two unfinished frames and stops on a PNG failure', asy
   await settle();
   const second = assert.rejects(rgb.capture(frame(1)), /episode failed/);
   await settle();
-  await assert.rejects(rgb.capture(frame(2)), /PNG queue is full at tick 4/);
+  await assert.rejects(rgb.capture(frame(2)), /capture queue is full at tick 4/);
   assert.deepEqual(draws, [0, 1]);
   rejectWorker!(new Error('PNG test failure'));
   await Promise.all([first, second]);

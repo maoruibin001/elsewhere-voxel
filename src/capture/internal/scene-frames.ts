@@ -45,7 +45,6 @@ export function createSceneEncoder(workers: WorkerPool, workerScript: URL): Scen
     let previous: Request | undefined;
     let lastRendererFrame = 0;
     let deviceGeneration: number | undefined;
-    let gpuInFlight = false;
     let unfinished = 0;
     let encodeTail = Promise.resolve();
     let failed = false;
@@ -74,30 +73,38 @@ export function createSceneEncoder(workers: WorkerPool, workerScript: URL): Scen
       };
     }
 
-    async function readFrame(frame: FrameMetadata, sameEpisode: boolean): Promise<SceneCaptureFrame> {
+    async function readFrame(frame: FrameMetadata): Promise<SceneCaptureFrame> {
       try {
-        const sample = await source.sample(frame);
+        return await source.sample(frame);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+
+    function queueFrame(frame: FrameMetadata, sameEpisode: boolean): Promise<Pair> {
+      // Start reading at the requested tick, then reserve the validation and encoding order now.
+      const readback = readFrame(frame);
+      const completion = encodeTail.then(async () => {
+        const sample = await readback;
+        if (failed) throw new Error('Scene capture episode failed before PNG encoding');
         checkFrame(frame, sample);
         if (sameEpisode && (sample.rendererFrameId <= lastRendererFrame || sample.deviceGeneration !== deviceGeneration)) {
           throw new Error('Scene capture reused a renderer frame or changed its device generation');
         }
         lastRendererFrame = sample.rendererFrameId;
         deviceGeneration = sample.deviceGeneration;
-        return sample;
-      } finally {
-        gpuInFlight = false;
-      }
-    }
-
-    async function readAndEncode(frame: FrameMetadata, sameEpisode: boolean): Promise<Pair> {
-      const sample = await readFrame(frame, sameEpisode);
-      const result = encodeTail.then(() => {
-        if (failed) throw new Error('Scene capture episode failed before PNG encoding');
-        return encode(frame, sample);
-      });
-      // Keep submission FIFO even if the shared kernel worker pool has other idle slots.
-      encodeTail = result.then(() => {}, () => { failed = true; });
-      return result;
+        const pair = await encode(frame, sample);
+        if (failed) throw new Error('Scene capture episode failed while encoding PNG');
+        return pair;
+      }).catch(error => {
+        failed = true;
+        throw error;
+      }).finally(() => { unfinished--; });
+      encodeTail = completion.then(() => {}, () => {});
+      // Surface GPU errors immediately even if this frame was waiting for an earlier encode.
+      // The occupied slot is only released by the ordered completion above.
+      return Promise.all([readback, completion]).then(([, pair]) => pair);
     }
 
     function capturePair(frame: FrameMetadata): Promise<Pair> {
@@ -112,23 +119,15 @@ export function createSceneEncoder(workers: WorkerPool, workerScript: URL): Scen
           frame.width !== current.frame.width || frame.height !== current.frame.height)) {
         return Promise.reject(new Error('Scene capture requires the next frame of a healthy episode at matching dimensions'));
       }
-      if (gpuInFlight) {
-        failed = true;
-        return Promise.reject(new Error(`Scene GPU readback is still active at tick ${frame.simTick}`));
-      }
       if (unfinished >= sceneCaptureCapacity) {
         failed = true;
-        return Promise.reject(new Error(`Scene PNG queue is full at tick ${frame.simTick}`));
+        return Promise.reject(new Error(`Scene capture queue is full at tick ${frame.simTick}`));
       }
       // Copy the identity before awaiting the source, which may pause on the GPU queue.
       const identity = { ...frame };
-      gpuInFlight = true;
       unfinished++;
       if (!sameEpisode) failed = false;
-      const result = readAndEncode(identity, sameEpisode).catch(error => {
-        failed = true;
-        throw error;
-      }).finally(() => { unfinished--; });
+      const result = queueFrame(identity, sameEpisode);
       previous = sameEpisode ? current : undefined;
       current = { frame: identity, result };
       return result;
