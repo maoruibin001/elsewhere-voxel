@@ -23,6 +23,7 @@ let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
+let moduleRuntime;
 let running = true;
 
 function interpret(text) {
@@ -83,6 +84,15 @@ function outcome(command, state, receipt) {
   return house ? '已撤销上一次编辑。' + houseTitle(house) + '现在是' + house.floors + '层。' : '已撤销刚才的建造。';
 }
 
+async function planningService() {
+  const [{ startGameModules }, { PlannerService }] = await Promise.all([
+    import('./game.js'),
+    import('./src/contracts/services/planner.js'),
+  ]);
+  moduleRuntime ??= startGameModules();
+  return (await moduleRuntime).read(PlannerService);
+}
+
 function setChanging(value) {
   changing = value;
   if (value) keys.clear();
@@ -102,8 +112,9 @@ async function submit(text, origin) {
     modelStatus.textContent = '正在等待真实模型';
     setChanging(true);
     try {
-      const { requestModelPlan } = await import('./src/command/planner/client.js');
-      const plan = await requestModelPlan(requestId, input);
+      const planner = await planningService();
+      if (!running) return;
+      const plan = await planner.plan(requestId, input);
       if (!running) return;
       if (!plan.ok) {
         modelStatus.textContent = '真实模型未完成规划';
@@ -183,8 +194,7 @@ commandRoute.addEventListener('change', async () => {
   if (modelStatus.hidden) return;
   modelStatus.textContent = '正在检查 MIMI Codex 配置';
   try {
-    const { getModelPlanStatus } = await import('./src/command/planner/client.js');
-    const status = await getModelPlanStatus();
+    const status = await (await planningService()).status();
     if (!running || version !== modelStatusVersion) return;
     modelStatus.textContent = status.configured ? '已配置 Codex · ' + status.model : '尚未配置 MIMI Codex';
   } catch {
@@ -269,6 +279,7 @@ function animate() {
 window.addEventListener('pagehide', () => {
   running = false;
   keys.clear();
+  void moduleRuntime?.then(runtime => runtime.dispose()).catch(() => {});
   scene?.close();
   void store?.close();
 });
