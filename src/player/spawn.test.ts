@@ -28,7 +28,7 @@ interface FixtureVoxels {
   readonly region: readonly [number, number, number, number, number, number];
 }
 
-async function createFixture(boxes: readonly FixtureBox[], voxels: readonly FixtureVoxels[] = []) {
+async function createFixture(boxes: readonly FixtureBox[], voxels: readonly FixtureVoxels[] = [], spawnOrigin = originMeters) {
   const rapier = await loadRapier3D();
   if ('code' in rapier) throw rapier;
   const world = new World();
@@ -38,7 +38,7 @@ async function createFixture(boxes: readonly FixtureBox[], voxels: readonly Fixt
   const release = registerPhysicsSystems(world);
 
   const player = world.spawn(
-    { component: Transform, data: { pos: [...originMeters] } },
+    { component: Transform, data: { pos: [...spawnOrigin] } },
     { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
     { component: Collider, data: { shape: ColliderShapeValue.capsule, radius: capsule.radiusMeters, halfHeight: capsule.halfSegmentMeters } },
     { component: CharacterController, data: {} },
@@ -66,7 +66,7 @@ async function createFixture(boxes: readonly FixtureBox[], voxels: readonly Fixt
   }
   const excludeEntities = [player];
   let queries = 0;
-  let acceptConfirmedOverlap = false;
+  let allowIncompleteWitness = false;
   const nativeFailures: { centerMeters: Vec3; motionMeters: Vec3; code: string; reason: string }[] = [];
   const probe: PlayerSpawnProbe = {
     sweepCapsule({ centerMeters, motionMeters, capsule: shape }) {
@@ -77,9 +77,9 @@ async function createFixture(boxes: readonly FixtureBox[], voxels: readonly Fixt
       if (!result.ok) {
         const { code, detail: { reason } } = result.error;
         nativeFailures.push({ centerMeters, motionMeters, code, reason });
-        if (acceptConfirmedOverlap && motionMeters.every(value => value === 0) && code === 'physics-query-failed' &&
+        if (allowIncompleteWitness && code === 'physics-query-failed' &&
             reason === 'native overlap lacks target contact evidence') {
-          // This fixed SDK error follows a successful overlap classification. Treat the incomplete evidence as occupied.
+          // The incomplete support or clearance cannot qualify this candidate.
           return { ok: true, truncated: true, hits: [] };
         }
         return result;
@@ -93,10 +93,10 @@ async function createFixture(boxes: readonly FixtureBox[], voxels: readonly Fixt
   const spawns = kernel.read(PlayerSpawnService);
 
   return {
-    choose(confirmedOverlap = false) {
-      acceptConfirmedOverlap = confirmedOverlap;
+    choose(incompleteWitness = false) {
+      allowIncompleteWitness = incompleteWitness;
       nativeFailures.length = 0;
-      return spawns.choose({ originMeters, capsule }, probe);
+      return spawns.choose({ originMeters: spawnOrigin, capsule }, probe);
     },
     nativeFailures,
     inspect: () => ({ tick: world.getResource(FixedTime).tick, position: [...world.get(player, Transform).unwrap().pos],
@@ -173,6 +173,32 @@ test('derived voxel overlap with missing contact evidence still blocks that spaw
     fixture.stepDown();
     const landed = fixture.inspect();
     assert.ok(landed.grounded && landed.position[1]! > 2.489 && landed.position[1]! < 2.51);
+  } finally {
+    fixture.close();
+  }
+});
+
+test('incomplete down-sweep evidence at a derived floor seam requires a separately supported spawn', async () => {
+  const spawnOrigin: Vec3 = [0, 0.54, 2];
+  const fixture = await createFixture([{ ...groundedFloor, center: [0, -0.875, 0] }], [
+    { origin: [-8, -8, 0], region: [8, 30, 0, 32, 32, 20] },
+    { origin: [0, -8, 0], region: [0, 30, 0, 24, 32, 20] },
+  ], spawnOrigin);
+  try {
+    const before = fixture.inspect();
+    assert.deepEqual(fixture.choose(), { ok: false, code: 'SPAWN_QUERY_FAILED' });
+    assert.deepEqual(fixture.nativeFailures, [{ centerMeters: spawnOrigin, motionMeters: [0, -0.625, 0],
+      code: 'physics-query-failed', reason: 'native overlap lacks target contact evidence' }]);
+
+    const recovered = fixture.choose(true);
+    assert.ok(recovered.ok && recovered.relocated);
+    assert.deepEqual(recovered.centerMeters, [-0.5, 0.5400390625, 2]);
+    assert.ok(fixture.nativeFailures.every(({ centerMeters, motionMeters }) => centerMeters[0] === 0 && motionMeters[1] < 0));
+    assert.deepEqual(fixture.inspect(), before);
+    fixture.enter(recovered.centerMeters);
+    fixture.stepDown();
+    const landed = fixture.inspect();
+    assert.ok(landed.grounded && landed.position[1]! > 0.489 && landed.position[1]! < 0.51);
   } finally {
     fixture.close();
   }
