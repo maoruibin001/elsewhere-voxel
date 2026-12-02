@@ -1,0 +1,1199 @@
+{
+  "scope": "normal game root; native chat folding, draft, route status, receipt, fixed keyboard input and Rapier wall",
+  "candidate": "b624391bcf45135f1a3bcf7a3e3348c97d83f5e2",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "steps": {
+    "ordinary": {
+      "before": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "after": {
+        "x": 0.12493131309747696,
+        "y": 0.5000997185707092,
+        "z": 5.7862229347229
+      },
+      "distance": 0.7137770652770996,
+      "readback": [
+        {
+          "simTick": 11,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 12,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 13,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 14,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 15,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 16,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 17,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 18,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 19,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 20,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 21,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 22,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 23,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 24,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "both": {
+      "before": {
+        "x": 0.12493131309747696,
+        "y": 0.5000997185707092,
+        "z": 5.7862229347229
+      },
+      "after": {
+        "x": 0.1250319927930832,
+        "y": 0.5000997185707092,
+        "z": 5.639368057250977
+      },
+      "distance": 0.14685487747192383,
+      "readback": [
+        {
+          "simTick": 26,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 27,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 28,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 29,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 30,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 31,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 32,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 33,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 34,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 35,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 36,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 37,
+          "buttons": 97,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "right": {
+      "before": {
+        "x": 0.1250319927930832,
+        "y": 0.5000997185707092,
+        "z": 5.639368057250977
+      },
+      "after": {
+        "x": 0.12475229054689407,
+        "y": 0.49999967217445374,
+        "z": 5.492574214935303
+      },
+      "distance": 0.14679384231567383,
+      "readback": [
+        {
+          "simTick": 40,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 41,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 42,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 43,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 44,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 45,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 46,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 47,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 48,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 49,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 50,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 51,
+          "buttons": 65,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "released": {
+      "before": {
+        "x": 0.12475229054689407,
+        "y": 0.49999967217445374,
+        "z": 5.492574214935303
+      },
+      "after": {
+        "x": 0.12461763620376587,
+        "y": 0.49999967217445374,
+        "z": 4.880767822265625
+      },
+      "distance": 0.6118063926696777,
+      "readback": [
+        {
+          "simTick": 53,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 54,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 55,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 56,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 57,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 58,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 59,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 60,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 61,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 62,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 63,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 64,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "build": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "house": {
+        "id": "house-1",
+        "x": 0,
+        "z": -1.5,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0,
+          "z": -1.5,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.12461763620376587,
+        "y": 0.49999967217445374,
+        "z": 4.880767822265625
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-1",
+        "revision": 1,
+        "requestId": "ef4b32f5-a552-4f6a-ae20-f3268cc82131",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 52,
+        "geometry": [
+          52
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 83,
+      "tick": 54,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "wall": {
+      "before": {
+        "x": 1.5016934871673584,
+        "y": 0.49911367893218994,
+        "z": 4.880763530731201
+      },
+      "after": {
+        "x": 1.4997340440750122,
+        "y": 0.4989733099937439,
+        "z": 1.4901009798049927
+      },
+      "distance": 3.3906625509262085,
+      "readback": [
+        {
+          "simTick": 126,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 127,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 128,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 129,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 130,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 131,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 132,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 133,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 134,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 135,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 136,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 137,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 138,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 139,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 140,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 141,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 142,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 143,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 144,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 145,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 146,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 147,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 148,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 149,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 150,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 151,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 152,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 153,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 154,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 155,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 156,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 157,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 158,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 159,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 160,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 161,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 162,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 163,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 164,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 165,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 166,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 167,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 168,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 169,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 170,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 171,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 172,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 173,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 174,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 175,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 176,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 177,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 178,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 179,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 180,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 181,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 182,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 183,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 184,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 185,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 186,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 187,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 188,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 189,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 190,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 191,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 192,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 193,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 194,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 195,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 196,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 197,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 198,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 199,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 200,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 201,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 202,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 203,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 204,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 205,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 206,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 207,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 208,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 209,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 210,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 211,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 212,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 213,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 214,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 215,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "pressure": {
+      "before": {
+        "x": 1.4997340440750122,
+        "y": 0.4989733099937439,
+        "z": 1.4901009798049927
+      },
+      "after": {
+        "x": 1.5002726316452026,
+        "y": 0.4996698498725891,
+        "z": 1.490100383758545
+      },
+      "distance": 5.960464477539062e-7,
+      "readback": [
+        {
+          "simTick": 217,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 218,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 219,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 220,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 221,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 222,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 223,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 224,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 225,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 226,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 227,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 228,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 229,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 230,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 231,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 232,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 233,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 234,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 235,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 236,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 237,
+          "buttons": 1,
+          "look": [],
+          "paused": false
+        }
+      ]
+    },
+    "retreat": {
+      "before": {
+        "x": 1.5002726316452026,
+        "y": 0.4996698498725891,
+        "z": 1.490100383758545
+      },
+      "after": {
+        "x": 1.5002394914627075,
+        "y": 0.4999542534351349,
+        "z": 2.102024555206299
+      },
+      "distance": 0.6119241714477539,
+      "readback": [
+        {
+          "simTick": 240,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 241,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 242,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 243,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 244,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 245,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 246,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 247,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 248,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 249,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 250,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        },
+        {
+          "simTick": 251,
+          "buttons": 4,
+          "look": [],
+          "paused": false
+        }
+      ]
+    }
+  },
+  "pageErrors": []
+}

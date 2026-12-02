@@ -267,9 +267,15 @@ H 运行 `9ab271226486331f06b9eb61f6f521b5fcae457b` 导出驱动，使用 `b2190
 
 E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可用原文接到持久事务日志。对应的正向断言由侧车和客户端夹具验证。普通入口选「真实模型」再次取到 `MODEL_PLAN_NOT_CONFIGURED`，世界版本保持 0、没有启动付费请求。D1 编译器和 E2 结构候选仍需共同接入世界发布。[真实入口缺配置回执](../../acceptance/infrastructure/0e19161/model-unconfigured/readback.json) · [实际 Worker 与存档](../../acceptance/infrastructure/0e19161/module-services/readback.json)
 
+### 固定步格点发布、周期规则与守恒水场
+
+`b624391` 的真实 Chrome 服务验收把实际 D1 Worker 的三条盒差分交给 C，并在 `admit` 发布。世界版本 7→8，生成一个区块差分与 16 个填充格，旧快照仍为空。再次使用同一个句柄返回 `PUBLISH_REJECTED`。J 的周期规则两次重放核对 241 个摘要；F 的整型水场两次重放核对 91 个摘要，并分别验证顺序、边界和资源上限。J 的规则输出和 F 的水域仍在服务接线阶段。[真实格点发布](../../acceptance/infrastructure/b624391/module-services/readback.json) · [J 报告](J.md) · [F 报告](F.md)
+
+固定 SDK、构建、171 项 Node、1 项 Vitest、边界、有头 WebGPU、13 项正式 Chrome 性能与普通玩家交互通过。此次与长档离线输出并行。空场景 60.0030 FPS，帧时 p95/p99 为 16.7/16.8 ms。200 次本地改色成功，提交 p50/p95 30.4/55.5 ms，回显代理 p95 29.9 ms。300 个规则调度样本 p95 0.1 ms，240 个水量输运样本 p95 0.2 ms。[性能原始样本](../../acceptance/infrastructure/b624391/perf-report.json) · [普通交互](../../acceptance/infrastructure/b624391/interaction/readback.json)
+
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、J、F、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
