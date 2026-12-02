@@ -91,6 +91,7 @@ try {
   assert.equal(yardA.viewMode, 'player');
   assert.equal(yardA.revision, 0);
   assert.ok(yardA.structureSurfaces > 0);
+  assert.equal(yardA.player.x, -0.5);
   assert.equal(yardA.player.z, 2);
   assert.ok(Math.abs(yardA.player.y - 0.54) < 0.03);
   await canvas.focus();

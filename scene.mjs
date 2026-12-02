@@ -229,8 +229,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
           shape: { kind: 'capsule', radius: capsule.radiusMeters, halfHeight: capsule.halfSegmentMeters },
           excludeEntities, includeSensors: false });
         if (!query.ok) {
-          // The SDK reached this branch after detecting a native overlap without a contact witness.
-          const incompleteOverlap = motionMeters.every(value => value === 0) && query.error.code === 'physics-query-failed' &&
+          // Stationary and swept candidates can both lack a native overlap witness. The spawn service must verify another candidate.
+          const incompleteOverlap = query.error.code === 'physics-query-failed' &&
             query.error.detail.reason === 'native overlap lacks target contact evidence';
           if (incompleteOverlap) return { ok: true, truncated: true, hits: [] };
           return { ok: false };
