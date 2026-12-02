@@ -1,0 +1,714 @@
+{
+  "candidate": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "events": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "chrome": "158.0.8127.108",
+  "result": {
+    "warmup": {
+      "camera": {
+        "candidateId": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+        "episodeId": "D3-capture-geometry-probe",
+        "frameId": 0,
+        "simTick": 0,
+        "worldRevision": 0,
+        "width": 480,
+        "height": 270,
+        "intrinsics": {
+          "fx": 233.82684941160264,
+          "fy": 233.82685115374844,
+          "cx": 240,
+          "cy": 135
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          1.5,
+          7,
+          1
+        ],
+        "nearMeters": 0.10000000149011612,
+        "farMeters": 50
+      },
+      "receipt": {
+        "frameId": 5,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "historyVersion": 0
+    },
+    "expectedFrontDepthMeters": 6.5,
+    "expectedFlowV": -0.042543264678575055,
+    "baselineLeft": {
+      "x": 195,
+      "y": 154,
+      "normalWord": 0,
+      "metres": 0,
+      "rgb": [
+        139,
+        105,
+        80
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0,
+        "logDepth": -1,
+        "reactive": 1
+      }
+    },
+    "halfLeft": {
+      "x": 195,
+      "y": 154,
+      "surface": {
+        "slot": 1,
+        "generation": 0,
+        "entityKey": 3,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 4,
+        "assetHandle": 3,
+        "firstElement": 27,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "normalWord": 8390656,
+      "metres": 6.499999599751338,
+      "rgb": [
+        164,
+        172,
+        92
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0.06378173828125,
+        "logDepth": 2.90625,
+        "reactive": 3
+      }
+    },
+    "fullLeft": {
+      "x": 195,
+      "y": 154,
+      "surface": {
+        "slot": 1,
+        "generation": 0,
+        "entityKey": 3,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 4,
+        "assetHandle": 3,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "normalWord": 8390656,
+      "metres": 6.499999599751338,
+      "rgb": [
+        164,
+        172,
+        92
+      ],
+      "motion": {
+        "u": 0,
+        "v": -0.04254150390625,
+        "logDepth": 2.90625,
+        "reactive": 0
+      }
+    },
+    "completedTop": {
+      "x": 240,
+      "y": 92,
+      "surface": {
+        "slot": 3,
+        "generation": 0,
+        "entityKey": 5,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 4,
+        "assetHandle": 3,
+        "firstElement": 27,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "normalWord": 8390656,
+      "metres": 6.499999599751338,
+      "rgb": [
+        165,
+        173,
+        93
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0,
+        "logDepth": 2.90625,
+        "reactive": 3
+      }
+    },
+    "staticBox": {
+      "x": 319,
+      "y": 135,
+      "surface": {
+        "slot": 0,
+        "generation": 0,
+        "entityKey": 1,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 2,
+        "assetHandle": 1,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "normalWord": 8390656,
+      "metres": 6.499999599751338,
+      "rgb": [
+        48,
+        88,
+        177
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0,
+        "logDepth": 2.90625,
+        "reactive": 0
+      }
+    },
+    "opening": {
+      "x": 240,
+      "y": 154,
+      "normalWord": 0,
+      "metres": 0,
+      "rgb": [
+        139,
+        105,
+        80
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0,
+        "logDepth": -1,
+        "reactive": 1
+      }
+    },
+    "cancelledLeft": {
+      "x": 195,
+      "y": 154,
+      "normalWord": 0,
+      "metres": 0,
+      "rgb": [
+        139,
+        105,
+        80
+      ],
+      "motion": {
+        "u": 0,
+        "v": 0,
+        "logDepth": -1,
+        "reactive": 1
+      }
+    },
+    "frames": [
+      {
+        "phase": "preview",
+        "bindings": [],
+        "receipt": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        },
+        "camera": {
+          "candidateId": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+          "episodeId": "D3-capture-geometry-probe",
+          "frameId": 1,
+          "simTick": 2,
+          "worldRevision": 0,
+          "width": 480,
+          "height": 270,
+          "intrinsics": {
+            "fx": 233.82684941160264,
+            "fy": 233.82685115374844,
+            "cx": 240,
+            "cy": 135
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.5,
+            7,
+            1
+          ],
+          "nearMeters": 0.10000000149011612,
+          "farMeters": 50
+        },
+        "rgb": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "bgra8unorm",
+          "graphGeneration": 2,
+          "textureIdentity": 12,
+          "readbackIdentity": 13,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "depth": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "r32float",
+          "graphGeneration": 2,
+          "textureIdentity": 3,
+          "readbackIdentity": 10,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "temporal": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba16float",
+          "graphGeneration": 2,
+          "textureIdentity": 5,
+          "readbackIdentity": 11,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 3840,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "visible": {
+          "frameId": 6,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba32uint",
+          "graphGeneration": 2,
+          "textureIdentity": 1,
+          "readbackIdentity": 9,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 7680,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        }
+      },
+      {
+        "phase": "building",
+        "bindings": [
+          {
+            "visualEntity": 3,
+            "moduleId": "passage",
+            "boxIndex": 0
+          },
+          {
+            "visualEntity": 4,
+            "moduleId": "passage",
+            "boxIndex": 1
+          }
+        ],
+        "receipt": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "graphGeneration": 3
+        },
+        "camera": {
+          "candidateId": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+          "episodeId": "D3-capture-geometry-probe",
+          "frameId": 2,
+          "simTick": 4,
+          "worldRevision": 0,
+          "width": 480,
+          "height": 270,
+          "intrinsics": {
+            "fx": 233.82684941160264,
+            "fy": 233.82685115374844,
+            "cx": 240,
+            "cy": 135
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.5,
+            7,
+            1
+          ],
+          "nearMeters": 0.10000000149011612,
+          "farMeters": 50
+        },
+        "rgb": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "bgra8unorm",
+          "graphGeneration": 3,
+          "textureIdentity": 17,
+          "readbackIdentity": 18,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "depth": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "r32float",
+          "graphGeneration": 3,
+          "textureIdentity": 3,
+          "readbackIdentity": 15,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "temporal": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba16float",
+          "graphGeneration": 3,
+          "textureIdentity": 5,
+          "readbackIdentity": 16,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 3840,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "visible": {
+          "frameId": 7,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba32uint",
+          "graphGeneration": 3,
+          "textureIdentity": 1,
+          "readbackIdentity": 14,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 7680,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        }
+      },
+      {
+        "phase": "completed",
+        "bindings": [
+          {
+            "visualEntity": 3,
+            "moduleId": "passage",
+            "boxIndex": 0
+          },
+          {
+            "visualEntity": 4,
+            "moduleId": "passage",
+            "boxIndex": 1
+          },
+          {
+            "visualEntity": 5,
+            "moduleId": "passage",
+            "boxIndex": 2
+          }
+        ],
+        "receipt": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "graphGeneration": 4
+        },
+        "camera": {
+          "candidateId": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+          "episodeId": "D3-capture-geometry-probe",
+          "frameId": 3,
+          "simTick": 6,
+          "worldRevision": 0,
+          "width": 480,
+          "height": 270,
+          "intrinsics": {
+            "fx": 233.82684941160264,
+            "fy": 233.82685115374844,
+            "cx": 240,
+            "cy": 135
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.5,
+            7,
+            1
+          ],
+          "nearMeters": 0.10000000149011612,
+          "farMeters": 50
+        },
+        "rgb": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "bgra8unorm",
+          "graphGeneration": 4,
+          "textureIdentity": 22,
+          "readbackIdentity": 23,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "depth": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "r32float",
+          "graphGeneration": 4,
+          "textureIdentity": 3,
+          "readbackIdentity": 20,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "temporal": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba16float",
+          "graphGeneration": 4,
+          "textureIdentity": 5,
+          "readbackIdentity": 21,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 3840,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "visible": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba32uint",
+          "graphGeneration": 4,
+          "textureIdentity": 1,
+          "readbackIdentity": 19,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 7680,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        }
+      },
+      {
+        "phase": "cancelled",
+        "bindings": [],
+        "receipt": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "graphGeneration": 5
+        },
+        "camera": {
+          "candidateId": "f9b5eae6c031c720e2d0efbe7693c200bd166125",
+          "episodeId": "D3-capture-geometry-probe",
+          "frameId": 4,
+          "simTick": 8,
+          "worldRevision": 0,
+          "width": 480,
+          "height": 270,
+          "intrinsics": {
+            "fx": 233.82684941160264,
+            "fy": 233.82685115374844,
+            "cx": 240,
+            "cy": 135
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.5,
+            7,
+            1
+          ],
+          "nearMeters": 0.10000000149011612,
+          "farMeters": 50
+        },
+        "rgb": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "bgra8unorm",
+          "graphGeneration": 5,
+          "textureIdentity": 27,
+          "readbackIdentity": 28,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "depth": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "r32float",
+          "graphGeneration": 5,
+          "textureIdentity": 3,
+          "readbackIdentity": 25,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "temporal": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba16float",
+          "graphGeneration": 5,
+          "textureIdentity": 5,
+          "readbackIdentity": 26,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 3840,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "visible": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "rgba32uint",
+          "graphGeneration": 5,
+          "textureIdentity": 1,
+          "readbackIdentity": 24,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 7680,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        }
+      }
+    ]
+  },
+  "originalFiles": {
+    "rgb": {
+      "file": "rgb.bin",
+      "size": 552960,
+      "sha256": "484ba88fb5ec7bf8918d7367f7633297b23eb7218c885e7b0b42c54e67ee1ffc"
+    },
+    "depth": {
+      "file": "depth.bin",
+      "size": 552960,
+      "sha256": "80c3073b7137c04cc3449a1bfeb42cc2f6f666ee14b1f009a986a14773972b38"
+    },
+    "temporal": {
+      "file": "temporal.bin",
+      "size": 1036800,
+      "sha256": "e38c98f1551f532c4b2673b87f33e24a910f3f669e33c1f10999e58e7f113b07"
+    },
+    "visible": {
+      "file": "visible.bin",
+      "size": 2073600,
+      "sha256": "3529321711132acb85d09f8e91808ee225df4fcbe17b42a766ac2c3c2794cecf"
+    },
+    "records": {
+      "file": "records.bin",
+      "size": 256,
+      "sha256": "486d1c531810f0ac5a5fce55e95f0242f4d1e6b4461da111f78a049b0d28c9e3"
+    }
+  }
+}

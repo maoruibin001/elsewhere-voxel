@@ -1,0 +1,69 @@
+{
+  "scope": "normal world episode with real inputs, WebGPU, Rapier and IndexedDB; design returned by local HTTP fixture",
+  "candidate": "49bdb26adb14fd1c609862c7df963f85fc42eb75",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "headed": true,
+  "elapsedMs": 600364.177833,
+  "firstTick": 14,
+  "endTick": 36013,
+  "actions": [
+    {
+      "admittedTick": 449,
+      "requestId": "80655456-9b12-4fda-a4de-9df30eeeff9c",
+      "worldRevision": 1,
+      "type": "build-structure"
+    },
+    {
+      "admittedTick": 465,
+      "requestId": "df500df6-65ac-4efc-9dcf-a44f1a607708",
+      "worldRevision": 2,
+      "type": "restore-checkpoint"
+    },
+    {
+      "admittedTick": 470,
+      "requestId": "fbaa67ca-f085-47ad-9711-66826555f2c9",
+      "worldRevision": 3,
+      "type": "undo-checkpoint-restore"
+    },
+    {
+      "admittedTick": 474,
+      "requestId": "d68fcdd9-41d3-4475-b7f6-b0a87e57ada4",
+      "worldRevision": 4,
+      "type": "undo-structure"
+    }
+  ],
+  "presentation": [
+    {
+      "requestId": "62b2e00f-82f2-49ca-a72e-7a495f74f5a3",
+      "startTick": 18,
+      "endTick": 66,
+      "outcomes": {
+        "kind": "cancelled",
+        "reason": "玩家取消建造。"
+      },
+      "ticks": 48,
+      "phases": [
+        "preview",
+        "building"
+      ]
+    },
+    {
+      "requestId": "80655456-9b12-4fda-a4de-9df30eeeff9c",
+      "startTick": 70,
+      "endTick": 449,
+      "outcomes": {
+        "kind": "committed",
+        "admittedTick": 449,
+        "worldRevision": 1
+      },
+      "ticks": 379,
+      "phases": [
+        "preview",
+        "building",
+        "completed"
+      ]
+    }
+  ],
+  "pageErrors": []
+}

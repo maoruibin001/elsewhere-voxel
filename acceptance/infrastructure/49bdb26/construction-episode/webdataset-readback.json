@@ -1,0 +1,39 @@
+{
+  "candidate": "49bdb26adb14fd1c609862c7df963f85fc42eb75",
+  "frames": 250,
+  "channels": 8,
+  "channelRecords": 2000,
+  "shards": 8,
+  "mediaBytes": 38614835,
+  "firstTick": 14,
+  "lastTick": 512,
+  "revisions": {
+    "0": 218,
+    "1": 8,
+    "2": 2,
+    "3": 2,
+    "4": 20
+  },
+  "initialPreparationFrames": 0,
+  "preparationFrames": 2,
+  "hashRows": 36001,
+  "inputRows": 36000,
+  "sourceSha256": "c82315b210dcb705ef5807f750e850f2e90dfefdf7b6c76792116155592b8568",
+  "scope": "authoritative-world",
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  },
+  "constructionTraceSha256": "b3bebdbf798f06a1330a2968a34cf67c8e3b0bd7e9fb51af16d25861c7d45398",
+  "constructionPixels": {
+    "62b2e00f-82f2-49ca-a72e-7a495f74f5a3": {
+      "frames": 15,
+      "pixels": 40366
+    },
+    "80655456-9b12-4fda-a4de-9df30eeeff9c": {
+      "frames": 183,
+      "pixels": 1999992
+    }
+  }
+}

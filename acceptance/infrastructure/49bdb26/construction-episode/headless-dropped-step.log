@@ -1,0 +1,22 @@
+Recording 36,000 normal player ticks with public structure edits from 49bdb26adb14fd1c609862c7df963f85fc42eb75
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '游戏发生固定步丢失，输入记录已停止。'
+- '已保存 36,000 个固定步输入与世界编辑。'
+
+    at recordEpisode (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.structure-entry.ts:172:12)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.structure-entry.ts:223:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '游戏发生固定步丢失，输入记录已停止。',
+  expected: '已保存 36,000 个固定步输入与世界编辑。',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

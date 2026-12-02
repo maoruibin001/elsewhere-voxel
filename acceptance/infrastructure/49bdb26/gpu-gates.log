@@ -1,0 +1,30 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --headed --stage .runtime-cache/sdk-stage-b2oQ9x --out test-results/H/49bdb26/perf-headed.json
+
+B-empty: passed
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D2-overview: passed
+D3-chunk-surface: passed
+D3-observation: passed
+E1-construction-growth: passed
+E1-local-parser: passed
+E2-grid-candidate: passed
+E3-chat-panel: passed
+F-water-field: passed
+G1-fixed-match: passed
+G2-assembly-preview: passed
+H-local-edit: passed
+I-rgb-capture: passed
+J-rule-schedule: passed
+W-scene-manifest: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/49bdb26/perf-headed.json
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/49bdb26/structure-entry","candidate":"49bdb26adb14fd1c609862c7df963f85fc42eb75","built":["structure-1"],"blocked":0.48982706665992737,"unobstructed":-1.091253638267517,"finalRevision":4}
+Archived 120/250 frames through tick 252
+Archived 240/250 frames through tick 492
+Archived 250/250 frames through tick 512
+{"destination":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/49bdb26/wds-construction","candidateId":"49bdb26adb14fd1c609862c7df963f85fc42eb75","replaySourceSha256":"c82315b210dcb705ef5807f750e850f2e90dfefdf7b6c76792116155592b8568","firstSampleTick":14,"lastSampleTick":512,"frameCount":250,"shardCount":8,"elapsedMs":112911.598958,"chrome":"158.0.8127.108","scope":"authoritative-world","tailStructurePreparationFrames":[],"constructionTraceSha256":"b3bebdbf798f06a1330a2968a34cf67c8e3b0bd7e9fb51af16d25861c7d45398","playerKinematics":{"status":"verified","format":"EWPS v1","method":"two-offline-replays","initialTick":13,"endTick":36013,"comparedTicks":36001,"sourceWorldSha256":"c82315b210dcb705ef5807f750e850f2e90dfefdf7b6c76792116155592b8568","sourcePoseSha256":"ab17f1d4f1c365ee83fa2d33b3dbb951f9390d2055d06929422d66c23d0b8656","proofSha256":"c65ea85f9805b707e3ddc59d9066653db07bde63e47c4be54bcfc7c4924e9b02","chrome":"158.0.8127.108","finalRevision":4,"replayTraceSha256":["ab17f1d4f1c365ee83fa2d33b3dbb951f9390d2055d06929422d66c23d0b8656","ab17f1d4f1c365ee83fa2d33b3dbb951f9390d2055d06929422d66c23d0b8656"]}}
