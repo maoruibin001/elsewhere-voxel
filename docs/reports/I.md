@@ -30,10 +30,16 @@ Chrome `captureMs` 原始样本按 0.1 ms 精度列出，共 60 项。完整报�
 
 ## 固定 SDK 真实 3D 场景采集
 
-- C 发布 I-01 的 `SceneCaptureEncoder` 后，I 的 `ModuleDef` 提供该服务。场景经现有通道注册表登记 `rgb` 与 `camera`，同一片段的同一帧共享一次正式 SDK 绘制和一次 Worker 编码。单帧容量覆盖 GPU 回读和 PNG 编码，失败后不能继续递增该片段的帧号。单元测试覆盖单次提交、忙时拒绝、跳帧、错误 tick、截断字节和重复 receipt。
+- C 发布 I-01 的 `SceneCaptureEncoder` 后，I 的 `ModuleDef` 提供该服务。场景经现有通道注册表登记 `rgb` 与 `camera`，同一片段的同一帧共享一次正式 SDK 绘制和一次 Worker 编码。单元测试覆盖单次提交、忙时拒绝、跳帧、错误 tick、截断字节和重复 receipt。
 - Chrome `158.0.8127.89`、macOS arm64、Apple 非回退 WebGPU 适配器。共享宿主适配器的 clean 候选 `2f1db3273d1219f19f98a3beb018b38e4fb3d0ea` 使用固定 SDK SHA-256 `070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b`。预热 6 帧，实测 60 帧 1280×720。采集耗时含正式提交、GPU 读回及 Worker PNG 编码，p50 14.1 ms、p95 16.4 ms、最大 17.4 ms，达到 `I-rgb-capture` p95 ≤33 ms 门槛。此前在候选 `3cf46da` 验证了同一服务的原型适配，p50 16.2 ms、p95 21.9 ms，两个候选的首尾 PNG 摘要一致。
 - 隔离场景用 60 Hz 固定步推进，每两 tick 采一帧。样本帧 6 至 65 对应 tick 12 至 130，SDK 实际提交帧 9 至 68 连续。逐帧用同一次 receipt 的原生相机校验世界矩阵、实际投影和无畸变；核对最终显示读回的 frame ID、设备代际和图代际。首尾 PNG 确含蓝背景和红色 3D 物体，像素摘要随相机移动变化。
 - 复测命令为 `npm run build` 后 `npm run perf -- --only I-rgb-capture --stage <构建输出目录> --out test-results/I-sdk-camera/retest/perf-report.json`。原始样本、60 行相机、首尾 PNG、候选及范围说明在本单的 `test-results/I-sdk-camera/2f1db32/`。所有采集均为内部诊断，真实模型调用 0 次。
 - 已验证范围是隔离的 SDK 场景和正式采集服务。玩家根页的持续采集要由 H 接入正在显示的场景源并从正常入口复测。深度、法线、实例 ID、部件 ID、语义 ID、运动矢量，以及 10 分钟 WebDataset 和重放一致性仍待用真实通道证明。归档器继续要求全通道。
 - 固定 SDK 的 `render-contract.d.ts` 还声明 `visible-surface`（含 `records: Uint32Array`）与 `feature-texture`（`FeatureTextureKey`）观测域。它们在本分支尚未接到真实场景，也没有针对上述六个条件通道验证格式、覆盖率和对齐。
 - 供 H 装配的 `createRgbCameraSession` 验证首帧取点击后的第一个偶数 tick，每两 tick 调度一次，缓存限 60 帧、32 MiB。三项定向单元测试覆盖时钟和同帧请求、落后和回读背压、通道不可用与取消。短程会话从正常玩家界面的 Chrome 验收由 H 在合流候选上执行。
+
+## 普通入口的两阶段采集
+
+H 的根页候选 `6df79ac` 的一次真实预热从请求到 GPU 回读结算用了 28.9 ms，从 GPU 结算到 RGB／相机两通道结算又用了 38.2 ms。该次正式采样之前，RAF 从 tick 19 一次推进到 tick 21，错过目标 tick 20。预热单样本没有稳定态时延结论。
+
+采集器将 GPU 回读限制为一帧，整个流程限制为两帧未完成。相机和像素读回校验结束后立即释放 GPU 占用，PNG 在 Worker 中按提交顺序进行。前一帧的 PNG 可与下一帧的真实回读重叠，前一帧 GPU 未完成或未完成队列满都明确拒绝新绘制。会话等待本段所有帧，按帧 ID 发布。15 项定向 Node 测试通过，覆盖同帧双通道、GPU 与 PNG 占用、队列满、编码失败和发布顺序。两阶段实现的 Chrome 整体复验与 H 的固定步触发改动在合流候选上一起完成。

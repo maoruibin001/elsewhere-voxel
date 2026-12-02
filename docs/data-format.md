@@ -14,9 +14,9 @@
 
 宿主装配可使用 [ForgeaX 场景采集适配器](../src/capture/forgeax-source.ts)。宿主提供 renderer、world、显式选定的相机、render source 和画布，在同步 `prepare(frame)` 中确认实际模拟 tick 和世界版本，并准备该次相机。适配器调用 SDK `requestObservation(['final-display'])` 后提交一次 `draw`，按该 draw 的 ready receipt 读回显示像素，确认设备代际、图代际、帧号和尺寸，以及相机与同 receipt 的实际视图、投影相符。跨模块服务只接收适配器返回的 `SceneCaptureSource`。独立场景示例见 [I-rgb-capture](../perf/scenarios/I-rgb-capture.ts)。
 
-编码器以一帧为并发上限。同一请求共享一次提交及像素编码。场景交付独立的 sRGB BGRA/RGBA 缓冲区，编码器将它转移到 Worker，移除行填充并产生不透明 RGB PNG。相机 JSONL 加一个 `renderer` 字段保存 SDK 帧号和设备、图代际。错 tick、跳帧、回读失败、相机或字节不合格时拒绝该段继续写入。源应把失败记录为负样本，并用新的 episode ID 开始新的片段。
+同一请求共享一次提交及像素编码。GPU 回读与验证同时只允许一帧，整个流程最多两帧未完成。前一帧已完成真实 GPU 回读、仅等待编码时，下一帧可以在准确 tick 提交。收到独立的 sRGB BGRA/RGBA 回读缓冲区后，编码器按提交顺序将缓冲区转移到 Worker，移除行填充并产生不透明 RGB PNG。相机 JSONL 的 `renderer` 字段保存 SDK 帧号和设备、图代际。GPU 忙、队列满、错 tick、跳帧、回读失败、相机或字节不合格时停止该段。源应把失败记录为负样本，并在上一段的请求结算后用新 episode ID 开始下一段。
 
-宿主短程诊断可使用 [RGB 和相机采样会话](../src/capture/rgb-camera-session.ts)。从点击后的第一个偶数 tick 开始，每两 tick 请求一次，成功调度时由 `advance` 返回 `true` 表示这次绘制已交给采集源。漏 tick、仍在读上一帧或通道失败时，`result` 拒绝且释放部分样本。宿主可在事务开始或离开场景时调用 `cancel`。一次最多 60 帧、32 MiB 合计通道数据。
+宿主短程诊断可使用 [RGB 和相机采样会话](../src/capture/rgb-camera-session.ts)。准备完成后，从首个严格晚于 `startTick` 的偶数 tick 开始，每两 tick 请求一次。`advance` 返回 `true` 表示该次绘制已交给采集通道。会话按帧 ID 收集结果，全部通过才发布。漏 tick、GPU 仍在回读、未完成队列满或通道失败时，`result` 拒绝且释放部分样本。宿主可在事务开始或离开场景时调用 `cancel`。一次最多 60 帧、32 MiB 合计通道数据。
 
 ## 写入与验收
 

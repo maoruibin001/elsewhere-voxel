@@ -14,6 +14,8 @@ const frame = (frameId: number, episodeId = 'episode'): FrameMetadata => ({
 
 function raster(frame: FrameMetadata): SceneCaptureFrame {
   const { width, height } = frame;
+  const bytes = new Uint8Array((width * 4 + 16) * (height - 1) + width * 4);
+  bytes[0] = frame.frameId;
   return {
     camera: {
       ...frame,
@@ -23,11 +25,11 @@ function raster(frame: FrameMetadata): SceneCaptureFrame {
     },
     rendererFrameId: frame.frameId + 100, graphGeneration: 1, deviceGeneration: 0,
     format: 'bgra8unorm', colorSpace: 'srgb', bytesPerRow: width * 4 + 16,
-    bytes: new Uint8Array((width * 4 + 16) * (height - 1) + width * 4),
+    bytes,
   };
 }
 
-function mockWorker(): WorkerPool {
+function mockWorker(beforeEncode?: (frame: number) => Promise<void>): WorkerPool {
   return {
     queued: 0,
     async submit<Input, Output>({ payload, transfer }: WorkerJob<Input>) {
@@ -37,6 +39,7 @@ function mockWorker(): WorkerPool {
       const readback = structuredClone(bytes, { transfer: [bytes.buffer] });
       assert.ok(readback.byteLength > 0);
       assert.equal(bytes.byteLength, 0);
+      await beforeEncode?.(readback[0]);
       const fakePngHeader = new ArrayBuffer(24);
       const header = new DataView(fakePngHeader);
       header.setUint32(0, 0x89504e47);
@@ -48,7 +51,9 @@ function mockWorker(): WorkerPool {
   };
 }
 
-test('shares one draw and one worker result across camera and RGB with one-frame backpressure', async () => {
+const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+test('shares one draw and one worker result across camera and RGB', async () => {
   let submissions = 0;
   let finish: ((sample: SceneCaptureFrame) => void) | undefined;
   const { rgb, camera } = createSceneEncoder(mockWorker(), script).pair({
@@ -61,7 +66,6 @@ test('shares one draw and one worker result across camera and RGB with one-frame
   const firstRgb = rgb.capture(frame(0));
   const firstCamera = camera.capture(frame(0));
   assert.equal(submissions, 1);
-  await assert.rejects(rgb.capture(frame(1)), /busy/);
   finish!(raster(frame(0)));
   const [png, row] = await Promise.all([firstRgb, firstCamera]);
   assert.equal(png?.metadata.encoding, 'png');
@@ -76,7 +80,90 @@ test('shares one draw and one worker result across camera and RGB with one-frame
   assert.equal(submissions, 2);
   finish!(raster(frame(1)));
   assert.equal((await second)?.metadata.simTick, 2);
-  await assert.rejects(rgb.capture(frame(0)), /next frame/);
+  assert.strictEqual(await rgb.capture(frame(0)), png);
+  await assert.rejects(rgb.capture({ ...frame(0), worldRevision: 1 }), /next frame/);
+});
+
+test('allows the next GPU readback while an earlier PNG is pending, then encodes in FIFO order', async () => {
+  const draws: number[] = [];
+  const work: number[] = [];
+  const finish = new Map<number, () => void>();
+  const worker = mockWorker(async id => {
+    work.push(id);
+    await new Promise<void>(resolve => finish.set(id, resolve));
+  });
+  const { rgb, camera } = createSceneEncoder(worker, script).pair({
+    async sample(input) {
+      draws.push(input.frameId);
+      return raster(input);
+    },
+  });
+
+  const first = rgb.capture(frame(0));
+  await settle();
+  assert.deepEqual(work, [0]);
+  const second = Promise.all([rgb.capture(frame(1)), camera.capture(frame(1))]);
+  const firstCamera = camera.capture(frame(0));
+  assert.deepEqual(draws, [0, 1]);
+  await settle();
+  assert.deepEqual(work, [0], 'the second worker must wait');
+
+  finish.get(0)!();
+  assert.equal((await first)?.metadata.frameId, 0);
+  assert.equal((await firstCamera)?.metadata.frameId, 0);
+  assert.deepEqual(work, [0, 1]);
+  finish.get(1)!();
+  assert.deepEqual((await second).map(channel => channel?.metadata.simTick), [2, 2]);
+});
+
+test('rejects a target tick blocked by GPU without submitting a second draw', async () => {
+  let draws = 0;
+  let finish: ((sample: SceneCaptureFrame) => void) | undefined;
+  const { rgb } = createSceneEncoder(mockWorker(), script).pair({
+    sample() {
+      draws++;
+      return new Promise(resolve => { finish = resolve; });
+    },
+  });
+
+  const first = assert.rejects(rgb.capture(frame(0)), /episode failed/);
+  await assert.rejects(rgb.capture(frame(1)), /GPU readback is still active at tick 2/);
+  assert.equal(draws, 1);
+  await assert.rejects(rgb.capture(frame(0, 'too-early')), /previous episode/);
+  finish!(raster(frame(0)));
+  await first;
+  await assert.rejects(rgb.capture(frame(1)), /healthy episode/);
+
+  const next = rgb.capture(frame(0, 'fresh'));
+  assert.equal(draws, 2);
+  finish!(raster(frame(0, 'fresh')));
+  assert.equal((await next)?.metadata.episodeId, 'fresh');
+});
+
+test('limits the total to two unfinished frames and stops on a PNG failure', async () => {
+  const draws: number[] = [];
+  const work: number[] = [];
+  let rejectWorker: ((reason: Error) => void) | undefined;
+  const worker = mockWorker(async id => {
+    work.push(id);
+    await new Promise<void>((_resolve, reject) => { rejectWorker = reject; });
+  });
+  const { rgb } = createSceneEncoder(worker, script).pair({
+    async sample(input) {
+      draws.push(input.frameId);
+      return raster(input);
+    },
+  });
+
+  const first = assert.rejects(rgb.capture(frame(0)), /PNG test failure/);
+  await settle();
+  const second = assert.rejects(rgb.capture(frame(1)), /episode failed/);
+  await settle();
+  await assert.rejects(rgb.capture(frame(2)), /PNG queue is full at tick 4/);
+  assert.deepEqual(draws, [0, 1]);
+  rejectWorker!(new Error('PNG test failure'));
+  await Promise.all([first, second]);
+  assert.deepEqual(work, [0]);
 });
 
 test('rejects stale metadata, poisoned episodes, reused receipts, and malformed readbacks', async () => {

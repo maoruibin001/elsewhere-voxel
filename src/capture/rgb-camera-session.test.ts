@@ -38,7 +38,7 @@ test('captures after the start tick and reserves exactly one draw every two fixe
   ]), [[0, 2, 6, 6], [1, 3, 8, 8]]);
 });
 
-test('fails a missed tick or busy readback without filling the gap', async () => {
+test('fails a missed tick or a full queue without filling the gap', async () => {
   let calls = 0;
   const capture: CaptureService = {
     channels: () => ['rgb', 'camera'],
@@ -53,13 +53,36 @@ test('fails a missed tick or busy readback without filling the gap', async () =>
   assert.equal(calls, 0);
   await skippedResult;
 
-  const busy = createRgbCameraSession({ ...options, capture });
-  const busyResult = assert.rejects(busy.result, /still active at tick 8/);
+  const busy = createRgbCameraSession({ ...options, capture, frameCount: 4 });
+  const busyResult = assert.rejects(busy.result, /capture queue is full at tick 10/);
   assert.equal(busy.advance(6, 0), true);
-  assert.equal(busy.advance(8, 0), false);
+  assert.equal(busy.advance(8, 0), true);
   assert.equal(busy.advance(10, 0), false);
-  assert.equal(calls, 2);
+  assert.equal(busy.advance(12, 0), false);
+  assert.equal(calls, 4);
   await busyResult;
+});
+
+test('holds a complete result until both pending frames settle and returns tick order', async () => {
+  const finishes = new Map<string, () => void>();
+  const capture: CaptureService = {
+    channels: () => ['rgb', 'camera'],
+    capture(name, input) {
+      return new Promise(resolve => finishes.set(`${input.frameId}-${name}`, () => resolve(channel(name, input))));
+    },
+  };
+  const session = createRgbCameraSession({ ...options, capture });
+  let finished = false;
+  void session.result.then(() => { finished = true; });
+  assert.equal(session.advance(6, 0), true);
+  assert.equal(session.advance(8, 0), true);
+  finishes.get('1-rgb')!();
+  finishes.get('1-camera')!();
+  await microtasksSettled();
+  assert.equal(finished, false);
+  finishes.get('0-camera')!();
+  finishes.get('0-rgb')!();
+  assert.deepEqual((await session.result).map(pair => pair.rgb.metadata.simTick), [6, 8]);
 });
 
 test('reports unavailable channels, explicit cancellation and invalid episode bounds', async () => {
