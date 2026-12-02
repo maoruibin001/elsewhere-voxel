@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, globSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { createImportMap } from './import-map.ts';
@@ -37,18 +37,32 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
 
     const entryPoints = globSync(['game.ts', 'runtime/**/*.ts', 'src/**/*.ts'], { cwd: project })
       .filter((path) => !path.endsWith('.d.ts') && !path.endsWith('.test.ts')).sort();
-    await build({
+    const browser = await build({
       absWorkingDir: project,
       entryPoints, bundle: true, splitting: true, packages: 'external', outbase: '.', outdir: stage,
       platform: 'browser', target: 'es2023', format: 'esm',
-      chunkNames: 'chunks/[name]-[hash]',
+      chunkNames: 'chunks/[name]-[hash]', metafile: true,
     });
+    const privateSources = join(project, 'server') + sep;
+    if (Object.keys(browser.metafile.inputs).some((file) => resolve(project, file).startsWith(privateSources))) {
+      throw new Error('Browser bundle must not include server sources');
+    }
     copyFileSync(join(stage, 'runtime/ready-render-frame.js'), join(stage, 'ready-render-frame.mjs'));
+    const serverPaths = ['serve.mjs'];
     await build({
       absWorkingDir: project,
       entryPoints: ['tools/build/serve.ts'], outfile: join(stage, 'serve.mjs'),
-      platform: 'node', target: 'node22', format: 'esm',
+      bundle: true, platform: 'node', target: 'node22', format: 'esm',
     });
+    const sidecarEntry = 'server/mimi-sidecar/handler.ts';
+    if (existsSync(join(project, sidecarEntry))) {
+      const sidecarOutput = '.server/model-plan.mjs';
+      await build({
+        absWorkingDir: project, entryPoints: [sidecarEntry], outfile: join(stage, sidecarOutput),
+        bundle: true, packages: 'external', platform: 'node', target: 'node22', format: 'esm',
+      });
+      serverPaths.push(sidecarOutput);
+    }
     await build({
       absWorkingDir: project,
       entryPoints: [join(sdkRoot, 'node_modules/@deepseek-ai/cordis/lib/index.js')],
@@ -68,8 +82,10 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
 
     const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: project, encoding: 'utf8' });
     const gitStatus = spawnSync('git', ['status', '--porcelain'], { cwd: project, encoding: 'utf8' });
-    const jsPaths = globSync(['*.mjs', '*.js', 'runtime/**/*.js', 'src/**/*.js', 'chunks/**/*.js'], { cwd: stage }).sort();
+    const jsPaths = globSync(['*.mjs', '*.js', 'runtime/**/*.js', 'src/**/*.js', 'chunks/**/*.js'], { cwd: stage })
+      .filter((path) => !serverPaths.includes(path)).sort();
     const jsDigests = Object.fromEntries(jsPaths.map((path) => ['/' + path, sha256(join(stage, path))]));
+    const serverDigests = Object.fromEntries(serverPaths.map((path) => [path, sha256(join(stage, path))]));
     writeJson('candidate-manifest.json', {
       ...identity,
       gameSha: git.status === 0 ? git.stdout.trim() : null,
@@ -81,6 +97,7 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
       importMapDigest: sha256(join(stage, 'import-map.json')),
       packDigests: { '/doorway.meshbin': sha256(join(stage, 'doorway.meshbin')) },
       jsDigests,
+      serverDigests,
     });
     return stage;
   } catch (error) {

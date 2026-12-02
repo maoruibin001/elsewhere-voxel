@@ -48,3 +48,13 @@
 | 当前分支正式门禁 | 旧 `src/capture/index.ts`、旧 `src/engine/index.ts` 与 capture 对 engine 的跨模块导入触发静态检查。C 的内核和预算、I 的 capture 模块迁移与 H 的场景需同批到位，再对冻结联合候选跑 strict 构建与全量真实 Chrome 门禁 |
 
 [真实 Chrome 原始样本](../../runtime/evidence/w0/v05-perf-diagnostic.json) · [缺场景失败报告](../../runtime/evidence/w0/v05-perf-missing-scenario.json)
+
+## 同源模型规划挂载
+
+以 `9693256` 为基线。固定 SDK 的 `npm run dev`、`npm run build` stage 和其 `serve.mjs` 继续绑定 `127.0.0.1`。B 只在同一 HTTP 进程挂载两个固定端点。
+
+- `POST /api/model-plan` 要求实际监听端口的 loopback Host 和精确同源 Origin。`GET /api/model-plan/status` 允许同源查询省略 Origin。两个端点拒绝跨站 Fetch Metadata 和错误的 HTTP 方法；响应禁止缓存。
+- E2 的固定入口为 `server/mimi-sidecar/handler.ts`，导出 `createModelPlanHandler`，每次 server 启动只创建一个实例。存在入口时单独编成 Node ESM `.server/model-plan.mjs`。缺少入口或加载失败时，HTTP 503 返回 `MODEL_PLAN_UNAVAILABLE`。配置、请求体与模型调用由 E2 负责。
+- 浏览器 esbuild 输入图拒绝 `server/` 源文件，静态服务器按实际文件路径拒绝 `.server/`、`serve.mjs` 和挂载配置。候选清单用 `serverDigests` 单列私有产物身份，Browser JS 摘要保留在 `jsDigests`。现有根页面和固定 SDK 无改动。
+
+严格 TypeScript 构建通过。测试套件通过 34 项 Node 测试、3 项 Vitest 测试和模块边界检查。实际生成的 SDK stage 中，根路径返回 200，缺 transport 时查询状态与同源提交均返回结构化 503，异源提交返回 403，静态访问 server 入口返回 404。4 项本地 HTTP 定向测试还覆盖错误 Host/方法、共享 transport 实例、静态符号链接拒绝和异常信息清理。实测模型调用为 0。E2 真实 bundle 采用以及 H 的普通页面入口需联合候选复验。
