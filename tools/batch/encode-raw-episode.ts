@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, open, rename, rm, rmdir, writeFile } from 'node:fs/prom
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  expectedRawFrame, rawAttachmentLimit, rawFrameFiles, rawFramePrefix, rawMetadataLimit, rawRecordsLimit,
+  expectedRawFrame, rawAttachmentLimit, rawBurstBytesLimit, rawBurstMetadataLimit, rawBurstPayloadLimits,
+  rawFrameFiles, rawFramePrefix, rawMetadataLimit, rawRecordsLimit,
   rawTarHeader, validateRawEpisodePlan, validateRawFrame,
   type RawEpisodeIdMap, type RawEpisodePlan, type RawFrameIndex,
 } from '../../src/capture/raw-episode-format.ts';
@@ -136,6 +137,7 @@ export async function encodeRawEpisode(sourceTar: string, outputDirectory: strin
     if (header.schemaVersion !== 1 || header.tickRateHz !== 60 || header.fps !== 30 ||
         header.dataUse?.status !== 'internal-evaluation-only' || header.dataUse.decision !== 'D-29' ||
         header.dataUse.legalReview !== 'pending') throw new Error('Unsupported raw episode envelope');
+    if (header.liveBurst && stat.size > rawBurstBytesLimit) throw new Error('Raw live burst exceeds its byte budget');
     const mapBytes = await member('id-map.json', rawMetadataLimit);
     const idMap = JSON.parse(mapBytes.toString()) as RawEpisodeIdMap;
     if (![idMap?.instance, idMap?.part, idMap?.semantic].every(dict => dict && typeof dict === 'object' && !Array.isArray(dict))) {
@@ -147,9 +149,13 @@ export async function encodeRawEpisode(sourceTar: string, outputDirectory: strin
     const frames: { frameId: number; simTick: number; receipt: RendererTimeline; covered: number }[] = [];
     for (let frameId = 0; frameId < header.frameCount; frameId++) {
       const prefix = rawFramePrefix(frameId);
-      const frame = JSON.parse((await member(prefix + 'frame.json', rawMetadataLimit)).toString()) as RawFrameIndex;
+      const frame = JSON.parse((await member(prefix + 'frame.json', header.liveBurst ? rawBurstMetadataLimit : rawMetadataLimit))
+        .toString()) as RawFrameIndex;
       const bytes: Buffer[] = [];
-      for (const name of rawFrameFiles) bytes.push(await member(prefix + name, name === 'records.bin' ? rawRecordsLimit : rawAttachmentLimit));
+      for (const [index, name] of rawFrameFiles.entries()) {
+        const limit = header.liveBurst ? rawBurstPayloadLimits[index] : name === 'records.bin' ? rawRecordsLimit : rawAttachmentLimit;
+        bytes.push(await member(prefix + name, limit));
+      }
       validateRawFrame(expectedRawFrame(header, frameId), frame, bytes.map(payload => payload.byteLength));
       const previous = frames.at(-1)?.receipt;
       if (previous && (previous.frameId >= frame.receipt.frameId || previous.deviceGeneration !== frame.receipt.deviceGeneration)) {

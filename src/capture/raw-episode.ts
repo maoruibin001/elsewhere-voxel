@@ -1,7 +1,8 @@
 import type { FrameMetadata } from '../contracts/capture.ts';
 import type { RawStorageCommand, RawStorageReply } from './internal/raw-opfs-worker.ts';
 import {
-  expectedRawFrame, indexRawFrame, rawEpisodeCapacity, rawFrameFiles, rawFramePrefix, rawGpuCapacity, rawMetadataLimit, rawTarHeader,
+  expectedRawFrame, indexRawFrame, rawBurstBytesLimit, rawBurstFrameLimit, rawBurstMetadataLimit, rawBurstPayloadLimits,
+  rawEpisodeCapacity, rawFrameFiles, rawFramePrefix, rawGpuCapacity, rawMetadataLimit, rawTarHeader,
   validateRawEpisodePlan, validateRawFrame,
   type RawEntityBinding, type RawEpisodeFrame, type RawEpisodeIdMap, type RawEpisodePlan,
 } from './raw-episode-format.ts';
@@ -56,11 +57,13 @@ interface RecordingOptions extends RawEpisodePlan {
 }
 
 export interface RawEpisodeProgress {
-  readonly stage: 'gpu-start' | 'gpu-settled' | 'write-start' | 'write-settled';
+  readonly stage: 'gpu-start' | 'gpu-settled' | 'buffered' | 'write-start' | 'write-settled';
   readonly simTick: number;
   readonly gpuPending: number;
   readonly pending: number;
   readonly bytes?: number;
+  readonly bufferedBytes: number;
+  readonly archiveBytes: number;
 }
 
 interface RawEpisodeSink {
@@ -71,11 +74,12 @@ interface RawEpisodeSink {
 }
 
 const zeroBlock = new Uint8Array(1024);
+const memberBytes = (bodyBytes: number) => 512 + Math.ceil(bodyBytes / 512) * 512;
 
 /** Record bounded, ordered original attachments. Publication follows a successful sink close. */
 export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpisodeSink) {
-  const { candidateId, episodeId, width, height, worldRevision, startTick, frameCount } = options;
-  const plan = { candidateId, episodeId, width, height, worldRevision, startTick, frameCount };
+  const { candidateId, episodeId, width, height, worldRevision, startTick, frameCount, liveBurst } = options;
+  const plan = { candidateId, episodeId, width, height, worldRevision, startTick, frameCount, liveBurst };
   validateRawEpisodePlan(plan);
   if (new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1) throw new Error('Raw records require a little-endian host');
   const encode = new TextEncoder();
@@ -83,6 +87,14 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
   if (idMap.byteLength > rawMetadataLimit) throw new Error('Episode ID map exceeds the metadata limit');
   const header = encode.encode(JSON.stringify({ schemaVersion: 1, tickRateHz: 60, fps: 30, ...plan,
     dataUse: { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' } }) + '\n');
+  const frameLimit = liveBurst ? rawBurstFrameLimit : rawEpisodeCapacity;
+  const metaLimit = liveBurst ? rawBurstMetadataLimit : rawMetadataLimit;
+  let archiveBytes = memberBytes(header.byteLength) + memberBytes(idMap.byteLength) + zeroBlock.byteLength;
+  let bufferedBytes = 0;
+  if (liveBurst) {
+    const maxFrameBytes = rawBurstPayloadLimits.reduce((total, size) => total + memberBytes(size), memberBytes(metaLimit));
+    if (archiveBytes + frameCount * maxFrameBytes > rawBurstBytesLimit) throw new Error('Raw live burst exceeds its byte budget');
+  }
   let pending = 0;
   let gpuPending = 0;
   let scheduled = 0;
@@ -120,7 +132,7 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
   }
 
   function observe(stage: RawEpisodeProgress['stage'], simTick: number, bytes?: number): void {
-    try { options.onProgress?.({ stage, simTick, gpuPending, pending, bytes }); }
+    try { options.onProgress?.({ stage, simTick, gpuPending, pending, bytes, bufferedBytes, archiveBytes }); }
     catch { /* Diagnostics must not change capture scheduling. */ }
   }
 
@@ -133,7 +145,7 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
       return false;
     }
     if (simTick < nextTick) return false;
-    if (simTick !== nextTick || gpuPending >= rawGpuCapacity || pending >= rawEpisodeCapacity) {
+    if (simTick !== nextTick || gpuPending >= rawGpuCapacity || pending >= frameLimit) {
       const problem = simTick !== nextTick ? 'Missed raw capture tick' : gpuPending >= rawGpuCapacity
         ? 'Raw GPU capture queue full at tick' : 'Raw storage queue full at tick';
       fail(new Error(problem + ' ' + nextTick));
@@ -144,12 +156,35 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
     pending++;
     gpuPending++;
     observe('gpu-start', simTick);
-    let readback: Promise<RawEpisodeFrame>;
+    function prepare(input: RawEpisodeFrame) {
+      if (stopped) return undefined;
+      const index = indexRawFrame(input);
+      const records = input.visible.records;
+      const payloads = [input.rgb.bytes, input.depth.bytes, input.temporal.bytes, input.visible.bytes,
+        new Uint8Array(records.buffer, records.byteOffset, records.byteLength)];
+      const sizes = payloads.map(bytes => bytes.byteLength);
+      validateRawFrame(frame, index, sizes);
+      if (liveBurst && payloads.some((bytes, channel) => !(bytes.buffer instanceof ArrayBuffer) ||
+          bytes.byteOffset !== 0 || bytes.byteLength !== bytes.buffer.byteLength || bytes.byteLength > rawBurstPayloadLimits[channel])) {
+        throw new Error('Raw live burst attachment exceeds its owned buffer limit');
+      }
+      const metadata = encode.encode(JSON.stringify(index) + '\n');
+      if (metadata.byteLength > metaLimit) throw new Error('Raw frame metadata exceeds its byte limit');
+      const wireBytes = sizes.reduce((sum, size) => sum + memberBytes(size), memberBytes(metadata.byteLength));
+      if (liveBurst && archiveBytes + wireBytes > rawBurstBytesLimit) throw new Error('Raw live burst exceeds its byte budget');
+      archiveBytes += wireBytes;
+      bufferedBytes += wireBytes;
+      const size = sizes.reduce((sum, bytes) => sum + bytes, 0);
+      observe('buffered', simTick, size);
+      return { index, metadata, payloads, wireBytes, size };
+    }
+
+    let readback: Promise<ReturnType<typeof prepare>>;
     try {
       readback = options.sample(frame).finally(() => {
         gpuPending--;
         observe('gpu-settled', simTick);
-      });
+      }).then(prepare);
     } catch (error) {
       gpuPending--;
       fail(error);
@@ -158,26 +193,20 @@ export function createRawEpisodeSession(options: RecordingOptions, sink: RawEpis
     void readback.catch(fail);
     writer = writer.then(async () => {
       const input = await readback;
-      if (stopped) return;
-      const index = indexRawFrame(input);
-      const records = input.visible.records;
-      const payloads = [input.rgb.bytes, input.depth.bytes, input.temporal.bytes, input.visible.bytes,
-        new Uint8Array(records.buffer, records.byteOffset, records.byteLength)];
-      validateRawFrame(frame, index, payloads.map(bytes => bytes.byteLength));
+      if (stopped || !input) return;
+      const { index, metadata, payloads, wireBytes, size } = input;
       if (index.receipt.frameId <= previousRendererFrame || (device !== undefined && device !== index.receipt.deviceGeneration)) {
         throw new Error('Raw capture reused a renderer frame or changed device generation');
       }
       previousRendererFrame = index.receipt.frameId;
       device = index.receipt.deviceGeneration;
       const prefix = rawFramePrefix(frame.frameId);
-      const metadata = encode.encode(JSON.stringify(index) + '\n');
-      if (metadata.byteLength > rawMetadataLimit) throw new Error('Raw frame metadata exceeds its byte limit');
       const chunks = member(prefix + 'frame.json', metadata);
       for (const [channel, name] of rawFrameFiles.entries()) chunks.push(...member(prefix + name, payloads[channel]));
-      const size = payloads.reduce((sum, bytes) => sum + bytes.byteLength, 0);
       observe('write-start', simTick, size);
       await writeBatch(chunks);
       pending--;
+      bufferedBytes -= wireBytes;
       observe('write-settled', simTick, size);
       if (!stopped && frame.frameId === frameCount - 1) {
         await sink.write(zeroBlock);
