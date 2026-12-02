@@ -61,3 +61,10 @@
 - 60.0015 FPS，空场景帧时 p95 16.7 ms、p99 16.8 ms。本地门框改色 200/200，提交 p50 25.6 ms、p95 27.8 ms，回显代理 p95 30.9 ms。六个范围与原始样本见 [H 报告](H.md) · [性能读回](../../acceptance/infrastructure/f1104a9/perf-report.json)。
 - 90 项中有 11 项体素局部记录，对等 0、部分对等 0、不对等 0、无法对比 0、待签收 90。成功的真实模型请求 0，视频十分钟全通道待交付。[默认暗色覆盖索引](../../acceptance/report/index.html)
 - Owner 已开始下载 UE；按其安排最后反查可执行程序、固定原版和素材状态。获授权的 MIMI 会话和 D-29 法务仍待确认。
+
+## 2026-12-03
+
+- 合流 `316fb25` 为固定 SDK 实测游戏候选。C、D1、D3、I 进入集成，H 完成配方和根页同帧采集。安装、构建、63 项 Node、1 项 Vitest、边界、8 项 Chrome 正式性能、有头 WebGPU 与普通首页回归通过。
+- 普通文字门框改色 200/200，提交 p50 27.3 ms、p95 33.1 ms，回显代理 p95 30.6 ms。1280×720 空场景 60.0015 FPS，帧时 p95 16.7 ms、p99 16.8 ms。全表及采集时序见 [H 报告](H.md) · [性能原始样本](../../acceptance/infrastructure/316fb25/perf-report.json)。
+- 根页实际走动期间 720p RGB 与相机同帧 30 对，实际提交编号连续。同回执几何法线和引擎可见实体在 D3 隔离负载通过。实际关卡六条其余视频条件、生产十分钟导出和全游戏逐 tick 重放仍待完成。[1 秒视频](../../acceptance/infrastructure/316fb25/capture/preview.mp4) · [逐帧证据](../../acceptance/infrastructure/316fb25/capture/readback.json)
+- 配方式放置与旧档迁移、检查点恢复已通过普通入口。90 项中 12 项有体素局部或诊断记录，对等 0、部分对等 0、不对等 0、无法对比 0、待签收 90。正常真实模型路径仍明确缺配置，实际模型成功调用 0 次。D2 正补左右 Shift，E3 正补对话折叠待合流。[90 项索引](../../acceptance/report/index.html)

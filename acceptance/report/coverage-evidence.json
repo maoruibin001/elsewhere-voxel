@@ -33,9 +33,12 @@
     ]
   },
   "QS-06": {
-    "summary": "诊断读回两帧真实 WebGPU 颜色和相机。评审面板及其他用户流程待测。",
+    "summary": "隔离场景同回执读回真实颜色、可见面实体和几何法线；游戏根页另有 30 对颜色与相机。评审面板、机位 A/B 和性能报告待测。",
     "files": [
-      "acceptance/infrastructure/eacd066/gpu-readback/readback.json"
+      "acceptance/infrastructure/316fb25/perf-report.json",
+      "acceptance/infrastructure/316fb25/capture/readback.json",
+      "acceptance/infrastructure/316fb25/capture/preview.mp4",
+      "docs/reports/D3.md"
     ]
   },
   "TX-02": {
@@ -66,6 +69,13 @@
       "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
       "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
       "acceptance/infrastructure/f1104a9/text/journey.json"
+    ]
+  },
+  "TX-05": {
+    "summary": "普通入口通过小屋配方另存、指定版本复制、发布新版、独立放置和改色、占地失败、撤销及续档。原版动态部件与绑定待对比。",
+    "files": [
+      "acceptance/infrastructure/316fb25/recipes/readback.json",
+      "acceptance/infrastructure/316fb25/recipes/02-versioned-placement.png"
     ]
   },
   "PH-01": {

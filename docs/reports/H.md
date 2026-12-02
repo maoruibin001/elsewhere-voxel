@@ -108,8 +108,33 @@ H 将 C `32f525c`、D2 `f7b3324` 与普通入口装配在 `f1104a9` 候选合流
 
 Chrome 158.0.8127.89，Apple M2 Pro。所有计算使用原始记录，百分位取 nearest-rank。[全部六场景原始样本](../../acceptance/infrastructure/f1104a9/perf-report.json)
 
+## 配方、同帧采集和表面读回
+
+实际运行候选 `316fb254f1ccdb22329e00b6ef48216d49a2739a` 已快进到 `integration`。固定 SDK 安装与构建、63 项 Node、1 项 Vitest、边界、8 项 Chrome 正式性能场景与有头 WebGPU 通过。普通入口的文字旅程、固定步移动、旧档迁移和真实模型未配置分支复验通过。移动验收脚本将视角拖动时的玩家横向位置比较限定为 0.1 毫米物理舍入容差，记录的 Rapier 误差为约 0.00036 毫米。产品候选字节未因这个测试修订而变化。[冻结候选](../../acceptance/infrastructure/316fb25/candidate-manifest.json) · [完整日志](../../acceptance/infrastructure/316fb25/test.log)
+
+- 普通根页的「小屋配方」完成保存第 1 版、重名拒绝、复制、占地冲突、相互独立的房屋 ID 与改色、发布第 2 版、放置新旧版本、撤销及重开。历史版本与旧实例保持原样。最后重开读回世界版本为 8。[原始步骤](../../acceptance/infrastructure/316fb25/recipes/readback.json) · [配方画面](../../acceptance/infrastructure/316fb25/recipes/02-versioned-placement.png)
+- 游戏首页的「RGB 与相机试采集」在玩家实际行走时提交 30 帧 1280×720。模拟 tick 12–70 每两 tick 一帧，实际 WebGPU 提交编号 4–33 连续。首末提交相隔 966.5 ms，首末 PNG 摘要与相机矩阵均有变化。30 个 PNG 帧、相机 JSONL、同帧回执、计时及 1 秒视频已归档。[实际播放](../../acceptance/infrastructure/316fb25/capture/preview.mp4) · [相机 JSONL](../../acceptance/infrastructure/316fb25/capture/camera.jsonl) · [帧摘要](../../acceptance/infrastructure/316fb25/capture/readback.json) · [时间线](../../acceptance/infrastructure/316fb25/capture/status.json)
+- 初始录制因回读跨 tick 停止。分阶段实测显示预热单次提交到 GPU 完成约 28.9 ms，随后 PNG 约 38.2 ms，且 RAF 将模拟从 tick 19 一次推进到 21。最终装配逐固定步在 `record` 阶段触发，保留一个 GPU 在途和两个总在途上限，PNG FIFO。错过 tick、GPU 忙或队列满均停止发布。[失败时间线](../../acceptance/infrastructure/316fb25/capture-debug/6df79ac.json)
+- D3 的 480×270 隔离场景以同一真实 WebGPU 回执读出 RGB、引擎可见实体和几何世界法线，联测 p95 18.1 ms。部件和语义 ID 映射、深度及运动数据仍待生产接线。短程双通道用于诊断，生产视频目标仍为十分钟全八通道 WebDataset，加在线与离线逐帧一致性。按 D-29，使用 Codex 规划的训练数据在法务确认前限内部试用。[D3 报告](D3.md) · [采集规范](../data-format.md)
+
+| Chrome 测量 | 样本数 | p50 ms | p95 ms | 其他读数 |
+|---|---:|---:|---:|---|
+| B 标准空场景帧间隔 | 240 | 16.7 | 16.7 | 60.0015 FPS，p99 16.8 ms |
+| C IndexedDB 提交 | 30 | 1.1 | 1.8 | 隔离持久层 |
+| C 内核阶段调度 | 300 | 0 | 0.1 | 最大 0.1 ms |
+| D1 配方版本复制 | 30 | 0.4 | 0.6 | 隔离持久层 |
+| D2 固定输入处理 | 240 | 0.1 | 0.2 | 最大 0.4 ms |
+| D3 真实 RGB 与可见面双附件 | 8 | 12.1 | 18.1 | 480×270 WebGPU |
+| H 普通文字门框改色 | 200 | 27.3 | 33.1 | 200/200 正确 |
+| H 同组输入回显代理 | 200 | 29.4 | 30.6 | 两次动画回调 |
+| I 独立 720p RGB 与相机 | 60 | 17.8 | 22.7 | 固定 SDK 3D 场景 |
+| H 普通首页 720p GPU 回读 | 30 | 8.8 | 12.8 | 实际行走 |
+| H 普通首页 720p RGB 与相机编码完成 | 30 | 20.1 | 25.8 | 最大 32.4 ms |
+
+Chrome 158、Apple M2 Pro。表中八个正式场景及其原始样本在 [正式性能归档](../../acceptance/infrastructure/316fb25/perf-report.json)，普通首页采集另存 [分阶段原始样本](../../acceptance/infrastructure/316fb25/capture/status.json)。
+
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 11 项体素侧局部实现或诊断记录，正式判定仍为 0。原版配对由 owner 配合进行，成对截图尚缺。B、C、D2、E2、I、H 已有报告，D1 正在执行。[覆盖与证据索引](../../acceptance/report/index.html)
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 12 项体素侧局部实现或诊断记录，正式判定仍为 0。原版配对由 owner 配合进行，成对截图尚缺。B、C、D1、D2、D3、E2、I、H 已有报告。[覆盖与证据索引](../../acceptance/report/index.html)
 
 D-30 的原版基线前置仍为固定素材的读权限、可运行的 UE 5.8 和 MIMI Codex 登录。Owner 已启动 UE 下载，按其安排在独立工作做完后核对安装和启动。D-29 的模型服务条款法务状态为待确认。

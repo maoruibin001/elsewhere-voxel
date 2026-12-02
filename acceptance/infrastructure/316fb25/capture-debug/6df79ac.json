@@ -1,0 +1,71 @@
+{
+  "candidate": "6df79acf12eaeeb2fe9d3ca05c38e1e211aaecd6",
+  "feedback": "Missed RGB and camera capture tick 20",
+  "traceComplete": true,
+  "timings": [
+    {
+      "event": "request",
+      "channel": "rgb",
+      "simTick": 14,
+      "episodeId": "9aaef04b-12e1-42e3-903a-36f2a4ca67ad",
+      "frameId": 0,
+      "atMs": 3737.7000000476837
+    },
+    {
+      "event": "request",
+      "channel": "camera",
+      "simTick": 14,
+      "episodeId": "9aaef04b-12e1-42e3-903a-36f2a4ca67ad",
+      "frameId": 0,
+      "atMs": 3746.5
+    },
+    {
+      "event": "gpu-settled",
+      "simTick": 14,
+      "episodeId": "9aaef04b-12e1-42e3-903a-36f2a4ca67ad",
+      "frameId": 0,
+      "atMs": 3766.600000023842
+    },
+    {
+      "event": "settled",
+      "channel": "rgb",
+      "simTick": 14,
+      "episodeId": "9aaef04b-12e1-42e3-903a-36f2a4ca67ad",
+      "frameId": 0,
+      "atMs": 3804.8000000715256
+    },
+    {
+      "event": "settled",
+      "channel": "camera",
+      "simTick": 14,
+      "episodeId": "9aaef04b-12e1-42e3-903a-36f2a4ca67ad",
+      "frameId": 0,
+      "atMs": 3804.8000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 18,
+      "timestamp": 3815.2,
+      "atMs": 3816.8000000715256,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 19,
+      "timestamp": 3831.9,
+      "atMs": 3838.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 21,
+      "timestamp": 3848.6,
+      "atMs": 3850.9000000953674,
+      "steps": 2,
+      "droppedSteps": 0
+    }
+  ],
+  "pageErrors": []
+}
