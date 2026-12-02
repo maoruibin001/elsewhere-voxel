@@ -10,7 +10,7 @@ import { bootstrap } from './src/kernel/index.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 
-export function startGameModules(source: SceneCaptureSource) {
+export function startGameModules(source: SceneCaptureSource, record: (simTick: number) => void) {
   const sceneCapture: ModuleDef = {
     id: 'scene-capture-host',
     requires: [SceneCaptureEncoder],
@@ -18,6 +18,10 @@ export function startGameModules(source: SceneCaptureSource) {
       const { rgb, camera } = ctx.use(SceneCaptureEncoder).pair(source);
       ctx.extend(CaptureChannels, 'rgb', rgb);
       ctx.extend(CaptureChannels, 'camera', camera);
+      ctx.schedule({
+        id: 'scene-capture-host.record', phase: 'record',
+        run(step) { record(step.simTick); },
+      });
     },
   };
   return bootstrap([plannerModule, playerModule, storeModule, contentModule, captureModule, sceneCapture]);

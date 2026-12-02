@@ -46,6 +46,7 @@ let activeCapture;
 let capturePreparation;
 let completedCapture;
 let captureTrace;
+let captureDrawTick;
 let lastFrameTime;
 let running = true;
 
@@ -526,7 +527,6 @@ function animate(timestamp) {
     if (activeCapture) {
       captureTrace.push({ event: 'raf', simTick: moduleRuntime.simTick, timestamp, atMs: performance.now(),
         steps: frame?.steps ?? 0, droppedSteps: frame?.droppedSteps ?? 0 });
-      activeCapture.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
     }
     if (playerInput.consumeMotionChange() && !changing) {
       if (!capturePreparation && !activeCapture) scene.presentMotion();
@@ -568,7 +568,7 @@ try {
       import('./src/contracts/services/capture.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
-      if (changing || !scene?.capture || moduleRuntime.simTick !== frame.simTick ||
+      if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
           window.elsewhereObservation.revision !== frame.worldRevision) {
         throw new Error('正式绘制与请求的模拟步或世界版本不一致。');
       }
@@ -577,7 +577,15 @@ try {
       return scene.capture.sample(frame).finally(() => {
         trace.push({ event: 'gpu-settled', simTick, episodeId, frameId, atMs: performance.now() });
       });
-    } });
+    } }, (simTick) => {
+      if (!activeCapture) return;
+      captureDrawTick = simTick;
+      try {
+        activeCapture.advance(simTick, window.elsewhereObservation.revision);
+      } finally {
+        captureDrawTick = undefined;
+      }
+    });
     store = await moduleRuntime.read(StoreService).openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
