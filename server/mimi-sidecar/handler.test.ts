@@ -7,6 +7,17 @@ import test, { type TestContext } from 'node:test';
 import { runCodexPlan } from './codex.ts';
 import { readCodexConfig } from './config.ts';
 import { createModelPlanHandler } from './handler.ts';
+import { requestModelPlan } from '../../src/command/planner/client.ts';
+
+const gatewayBounds = { min: [-4, 0, -1], max: [4, 4, 1] };
+const structure = {
+  plan: { planId: 'gateway', bounds: gatewayBounds, modules: [{ moduleId: 'gateway', bounds: gatewayBounds, dependsOn: [] }] },
+  modules: [{
+    moduleId: 'gateway', revision: 1, description: {
+      kind: 'grid-box-v1', materialId: 'stone', cutout: { min: [-2, 0, -1], max: [2, 3, 1] },
+    },
+  }],
+};
 
 async function fakeCodex(t: TestContext, variant: string) {
   const identityDirectory = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-test-')));
@@ -17,6 +28,8 @@ async function fakeCodex(t: TestContext, variant: string) {
     import assert from 'node:assert/strict';
     const variant = ${JSON.stringify(variant)};
     const identity = ${JSON.stringify(identityDirectory)};
+    const structure = ${JSON.stringify(structure)};
+    const optedIn = variant.startsWith('structured-');
     assert.equal(process.env.OPENAI_API_KEY, undefined);
     assert.equal(process.env.CODEX_HOME, identity);
     if (variant === 'stalled') setInterval(() => {}, 1_000);
@@ -34,6 +47,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.ephemeral, true);
         assert.equal(params.sandbox, 'read-only');
         assert.equal(params.approvalPolicy, 'never');
+        assert.equal(params.developerInstructions.includes('One cell is 0.25 m'), optedIn);
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
           modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
@@ -50,17 +64,26 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.threadId,'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
-        assert.ok(params.outputSchema.required.includes('action'));
+        assert.deepEqual(params.outputSchema.required, optedIn ? ['action','color','message','structure'] : ['action','color','message']);
+        assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
         if (variant === 'rerouted') {
           send({method:'model/rerouted',params:{...ref, fromModel:params.model, toModel:'expensive-model'}});
           send({method:'warning',params:{tail:'x'.repeat(250_000)}});
         }
+        if (variant === 'structured-invalid') structure.modules[0].description.materialId = 'unsupported';
         const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
+          : variant === 'structured-clarify' ? {action:'clarify',color:null,message:'你想把石门建在哪里？',structure:null}
+          : variant === 'structured-command' ? {action:'paint-door',color:'#cb9129',message:null,structure:null}
+          : optedIn || variant === 'legacy-structure' ? {action:'structure',color:null,message:null,structure}
           : {action:'paint-door',color:'#cb9129',message:null};
-        const prefix = variant === 'oversized' ? ' '.repeat(1_048_576) : '  ';
+        const prefix = variant === 'oversized' ? ' '.repeat(1_048_576)
+          : variant === 'structured-oversized' ? '界'.repeat(22_000) : '  ';
         const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
+        if (optedIn) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
+          type:'agentMessage',phase:'final_answer',text:'wrong-turn-placeholder',
+        }}});
         send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
         respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
@@ -87,11 +110,12 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   assert.ok(address && typeof address !== 'string');
   const origin = 'http://127.0.0.1:' + address.port;
   return {
+    origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string) => fetch(origin + '/api/model-plan', {
+    post: (requestId: string, input: string, accepts?: string) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input}),
+      body: JSON.stringify({requestId,input,accepts}),
     }),
   };
 }
@@ -177,4 +201,58 @@ test('deadline aborts an app-server that is stuck before login', async t => {
   t.mock.method(AbortSignal, 'timeout', () => timeout(100));
   await assert.rejects(runCodexPlan(readCodexConfig(env), 'timeout-1', '造一间小屋', env),
     { code:'MODEL_PLAN_TIMEOUT', status:504 });
+});
+
+test('loopback browser client receives a structured suggestion once from the same fixture turn', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'structured-success'));
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const requestId = 'structure-1';
+  const input = '在面前造一座有洞的石门';
+  const options = { accepts: 'structure-v1' } as const;
+  const [first, second] = await Promise.all([
+    requestModelPlan(requestId, input, options),
+    requestModelPlan(requestId, input, options),
+  ]);
+  assert.deepEqual(first, {
+    ok: true, requestId,
+    route: { kind: 'codex', provider: 'openai', model: 'approved-fixture-model', threadId: 'fixture-thread', turnId: 'fixture-turn' },
+    result: { kind: 'structure', ...structure },
+    rawOutput: '  ' + JSON.stringify({ action: 'structure', color: null, message: null, structure }, null, 2) + '\n',
+  });
+  assert.deepEqual(second, first);
+  const legacy = await site.post(requestId, input);
+  assert.equal(legacy.status, 409);
+  assert.equal((await legacy.json()).result, undefined);
+  assert.equal((await site.post('another-request', input, options.accepts)).status, 429);
+});
+
+for (const [variant, accepts] of [
+  ['legacy-structure', undefined], ['structured-invalid', 'structure-v1'], ['structured-oversized', 'structure-v1'],
+] as const) {
+  test('rejects ' + variant + ' without returning a structure or raw output', async t => {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post('structure-rejected', '造一座石门', accepts);
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      ok: false, requestId: 'structure-rejected', code: 'MODEL_PLAN_INVALID_OUTPUT', message: 'Codex 返回的规划无法通过游戏校验。',
+    });
+  });
+}
+
+test('negotiated schema accepts existing commands and clarification without geometry', async t => {
+  const command = await startHandler(t, await fakeCodex(t, 'structured-command'));
+  const clarification = await startHandler(t, await fakeCodex(t, 'structured-clarify'));
+  const option = 'structure-v1';
+  const invalidOption = await command.post('invalid-option', '把门刷成黄色', 'unknown');
+  assert.equal(invalidOption.status, 400);
+  const [commandReply, clarificationReply] = await Promise.all([
+    command.post('command', '把门刷成黄色', option),
+    clarification.post('clarification', '造在那里', option),
+  ]);
+  assert.equal(commandReply.status, 200);
+  assert.equal(clarificationReply.status, 200);
+  assert.deepEqual((await commandReply.json()).result, { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } });
+  assert.deepEqual((await clarificationReply.json()).result, { kind: 'clarification', message: '你想把石门建在哪里？' });
 });

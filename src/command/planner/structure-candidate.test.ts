@@ -85,6 +85,12 @@ test('candidate rejects mismatched module rosters and repeated or unknown depend
   expectFailure(JSON.stringify(value), 'plan.modules[1].moduleId');
 });
 
+test('candidate rejects a cycle through otherwise valid coarse dependencies', () => {
+  const value = example();
+  value.plan.modules[0].dependsOn = ['second'];
+  expectFailure(JSON.stringify(value), 'plan.modules');
+});
+
 test('candidate caps UTF-8 bytes, module count and per-module dependencies before expansion', () => {
   const value = example();
   expectFailure('界'.repeat(22_000), 'output', 'RESOURCE_LIMIT');

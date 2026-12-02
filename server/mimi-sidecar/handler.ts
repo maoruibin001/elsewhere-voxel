@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { isRecord, type ModelPlanResponse, type ModelPlanStatus } from '../../src/command/planner/protocol.ts';
+import { isRecord, structureCapability, type ModelPlanResponse, type ModelPlanStatus } from '../../src/command/planner/protocol.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
 import { runCodexPlan } from './codex.ts';
 import { PlanningError } from './errors.ts';
@@ -9,6 +9,7 @@ const MAX_REQUEST_BYTES = 4_096;
 interface PlanRequest {
   requestId: string;
   input: string;
+  acceptsStructure: boolean;
 }
 
 interface Reply {
@@ -47,10 +48,11 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   }
   let data: unknown;
   try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
-  if (isRecord(data) && Object.keys(data).length === 2 &&
+  const acceptsStructure = isRecord(data) && data.accepts === structureCapability;
+  if (isRecord(data) && Object.keys(data).length === (acceptsStructure ? 3 : 2) &&
       typeof data.requestId === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) &&
       typeof data.input === 'string' && data.input.trim().length > 0 && data.input.length <= 140) {
-    return { requestId: data.requestId, input: data.input.trim() };
+    return { requestId: data.requestId, input: data.input.trim(), acceptsStructure };
   }
   throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
 }
@@ -69,7 +71,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
 
   let launched = 0;
   let active = false;
-  const calls = new Map<string, { input: string; reply: Promise<Reply> }>();
+  const calls = new Map<string, { plan: PlanRequest; reply: Promise<Reply> }>();
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const pathname = (req.url ?? '').split('?', 1)[0];
@@ -89,7 +91,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
       if (!config) throw configError;
 
       let call = calls.get(requestId);
-      if (call && call.input !== plan.input) {
+      if (call && (call.plan.input !== plan.input || call.plan.acceptsStructure !== plan.acceptsStructure)) {
         throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已用于另一条指令。');
       }
       if (!call) {
@@ -100,13 +102,13 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const id = plan.requestId;
         active = true;
         launched++;
-        const reply = runCodexPlan(config, id, plan.input, env)
+        const reply = runCodexPlan(config, id, plan.input, env, plan.acceptsStructure)
           .then(({ route, result, rawOutput }): Reply => ({
             status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
           }))
           .catch((error: unknown): Reply => replyError(error, id))
           .finally(() => { active = false; });
-        call = { input: plan.input, reply };
+        call = { plan, reply };
         calls.set(id, call);
       }
 

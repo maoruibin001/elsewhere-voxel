@@ -1,8 +1,32 @@
 import {
-  isModelOutputFor, isModelResult, isRecord, isRoute, type ModelPlanResponse, type ModelPlanStatus,
+  isModelOutputFor, isRecord, isRoute, maxModelProtocolBytes, readModelResult, structureCapability,
+  type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
+const maxHttpReplyBytes = 2 * maxModelProtocolBytes;
+
+async function readPlanResponse(response: Response): Promise<unknown> {
+  if (!response.body) return undefined;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let total = 0;
+  let json = '';
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return JSON.parse(json + decoder.decode());
+      total += chunk.value.byteLength;
+      if (total > maxHttpReplyBytes) {
+        await reader.cancel();
+        return undefined;
+      }
+      json += decoder.decode(chunk.value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 export async function getModelPlanStatus(): Promise<ModelPlanStatus> {
   try {
@@ -21,27 +45,27 @@ export async function getModelPlanStatus(): Promise<ModelPlanStatus> {
   }
 }
 
-export async function requestModelPlan(requestId: string, input: string): Promise<ModelPlanResponse> {
+export async function requestModelPlan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse> {
   const failure = { ok: false, requestId, code: 'MODEL_PLAN_UNAVAILABLE', message: '未能取得真实模型规划。' } as const;
+  const acceptsStructure = options?.accepts === structureCapability;
   try {
     const response = await fetch('/api/model-plan', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ requestId, input }),
+      body: JSON.stringify(acceptsStructure ? { requestId, input, accepts: structureCapability } : { requestId, input }),
       signal: AbortSignal.timeout(31_000),
     });
-    const data: unknown = await response.json();
+    const data = await readPlanResponse(response);
     if (!isRecord(data) || (data.requestId !== undefined && data.requestId !== requestId)) return failure;
     if (!response.ok && data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
       return { ok: false, requestId, code: data.code, message: data.message };
     }
-    if (!response.ok || data.ok !== true || data.requestId !== requestId ||
-        !isRoute(data.route) || !isModelResult(data.result)) {
-      return failure;
-    }
-    const success = { ok: true as const, requestId, route: data.route, result: data.result };
-    if (!Object.hasOwn(data, 'rawOutput')) return success;
-    return isModelOutputFor(data.rawOutput, data.result) ? { ...success, rawOutput: data.rawOutput } : failure;
+    if (!response.ok || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
+    const result = readModelResult(data.result, acceptsStructure);
+    if (!result) return failure;
+    const success = { ok: true as const, requestId, route: data.route, result };
+    if (!Object.hasOwn(data, 'rawOutput')) return result.kind === 'structure' ? failure : success;
+    return isModelOutputFor(data.rawOutput, result, acceptsStructure) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return failure;
   }
