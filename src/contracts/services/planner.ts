@@ -1,6 +1,7 @@
 import type { LggModule, LggPlan } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Vec3 } from '../world.ts';
+import type { EntityQueryFilters, EntityQueryRequest } from './entity-query.ts';
 
 export type DoorColor = '#aa3a2b' | '#315ebf' | '#307e57' | '#cb9129' | '#995d39';
 
@@ -47,7 +48,15 @@ export interface ModelEditContext {
 
 export type ModelImageAnalysisResult = { readonly kind: 'image-analysis'; readonly message: string };
 
-export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult;
+export interface ModelEntityQuery {
+  readonly filters?: Pick<EntityQueryFilters, 'name' | 'role' | 'area' | 'source'>;
+  readonly order?: EntityQueryRequest['order'];
+  readonly limit?: number;
+}
+
+export type ModelQueryResult = { readonly kind: 'query'; readonly query: ModelEntityQuery };
+
+export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult | ModelQueryResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -95,6 +104,8 @@ export interface ModelPlanOptions {
   /** An edit proposal can reference only entries captured for this request. */
   readonly editContext?: ModelEditContext;
   readonly imageInput?: ModelImageInput;
+  /** `only` permits a read-only entity query or clarification. `allow` adds queries to the enabled result set. */
+  readonly query?: 'allow' | 'only';
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }
@@ -102,7 +113,7 @@ export interface ModelPlanOptions {
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
   /**
-   * Produces a validated wire result. Without accepts or imageInput the legacy
+   * Produces a validated wire result. Without accepts, imageInput or query the legacy
    * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */

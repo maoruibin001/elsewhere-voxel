@@ -9,6 +9,7 @@ function describe(result: ModelResult): string {
     case 'structure': return [result.plan.planId, ...result.modules.map(module => module.moduleId)].join('/');
     case 'edit': return `${result.edit.operation}/${result.edit.objectRef}`;
     case 'image-analysis': return result.message;
+    case 'query': return result.query.filters?.name ?? 'entity query';
   }
 }
 
@@ -30,6 +31,14 @@ test('image analysis has a separate read-only result and accepts an immutable at
   const analysis: ModelResult = { kind: 'image-analysis', message: 'An open frame is visible.' };
   assert.equal(describe(analysis), 'An open frame is visible.');
   assert.deepEqual(Object.keys(analysis), ['kind', 'message']);
+});
+
+test('entity query proposes semantic filters without supplying a location or authority', () => {
+  const options: ModelPlanOptions = { query: 'only' };
+  assert.equal(options.query, 'only');
+  const result: ModelResult = { kind: 'query', query: { filters: { name: '庭院墙', role: 'wall' }, order: 'distance' } };
+  assert.equal(describe(result), '庭院墙');
+  assert.deepEqual(Object.keys(result.query), ['filters', 'order']);
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {
