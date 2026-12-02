@@ -10,6 +10,8 @@ const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const structureDelete = $('structure-delete');
+const structureDeleteName = $('structure-delete-name');
 const levelControls = $('level-controls');
 const levelChoice = $('level-choice');
 const levelStatus = $('level-status');
@@ -69,6 +71,8 @@ let playerCamera;
 let levelHost;
 let switchLevelConversation;
 let storedStructures;
+let structureEditService;
+let capturePrairieEditContext;
 let lggCompiler;
 let presenter;
 let previewRenderer;
@@ -285,6 +289,15 @@ function cancelModelPlanning() {
   activePlanning.abort();
 }
 
+function confirmStructureDeletion(label) {
+  structureDeleteName.textContent = label;
+  structureDelete.returnValue = 'cancel';
+  structureDelete.showModal();
+  return new Promise(resolve => {
+    structureDelete.addEventListener('close', () => resolve(structureDelete.returnValue === 'delete'), { once: true });
+  });
+}
+
 function openConstruction(plan, anchor, requestId) {
   const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
   const firstTick = moduleRuntime.simTick + 1;
@@ -417,7 +430,7 @@ async function submit(text, origin) {
   if (changing || !store || !text.trim()) return;
   const input = text.trim();
   message('player', input);
-  let command, structure, requestId, planning;
+  let command, structure, edit, editContext, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
     const cancellation = new AbortController();
     activePlanning = cancellation;
@@ -429,10 +442,12 @@ async function submit(text, origin) {
     modelCancel.disabled = false;
     setChanging(true);
     try {
+      if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       const planner = await planningService();
       if (!running) return;
       const plan = await planner.plan(requestId, input, {
-        ...(storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
+        ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
+          : storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
       });
       if (!running || cancellation.signal.aborted) return;
       if (!plan.ok) {
@@ -441,11 +456,12 @@ async function submit(text, origin) {
         return;
       }
       modelStatus.textContent = 'Codex · ' + plan.route.model;
-      if (plan.result.kind === 'clarification') {
+      if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
         return;
       }
       if (plan.result.kind === 'structure') structure = plan.result;
+      else if (plan.result.kind === 'edit') edit = plan.result.edit;
       else command = plan.result.command;
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
@@ -468,7 +484,7 @@ async function submit(text, origin) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command && !structure) {
+  if (!command && !structure && !edit) {
     message('error', '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。');
     return;
   }
@@ -481,17 +497,25 @@ async function submit(text, origin) {
     if (!running) return;
     const player = scene.position();
     const anchor = scene.buildAnchor();
+    const playerBoundsMeters = { min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
+      max: [player.x + 0.23, player.y + 0.49, player.z + 0.23] };
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
+    if (edit && !selectedEdit) {
+      message('error', '无法在发令时的场景找到对象或位置。请重新选择。');
+      return;
+    }
+    if (selectedEdit?.request.kind === 'delete' && !(await confirmStructureDeletion(selectedEdit.label))) {
+      if (running) message('mimi', '已取消删除。');
+      return;
+    }
+    if (!running) return;
     if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
-    const plan = structure
-      ? await storedStructures.placeModelStructure(before, structure, anchor, {
-        compiler: lggCompiler, allowedMaterials: new Set(['stone']),
-        playerBoundsMeters: {
-          min: [player.x - 0.23, player.y - 0.49, player.z - 0.23],
-          max: [player.x + 0.23, player.y + 0.49, player.z + 0.23],
-        },
-      })
-      : checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    let plan;
+    if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
+    else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
+      { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
+    else plan = checkpointUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running) return;
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -539,7 +563,7 @@ async function submit(text, origin) {
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
-      fingerprint: JSON.stringify({ command, structure, revision: before.revision }),
+      fingerprint: JSON.stringify({ command, structure, edit, revision: before.revision }),
       onSaved: construction ? (admittedTick, worldRevision) => {
         closeConstruction(construction, { kind: 'committed', admittedTick, worldRevision });
       } : undefined,
@@ -547,6 +571,7 @@ async function submit(text, origin) {
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
         : structureUndo ? '已撤销刚才的结构。'
+        : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : outcome(command, committed.state, committed.receipt);
       message('mimi', feedback);
@@ -1199,6 +1224,7 @@ function animate(timestamp) {
 
 window.addEventListener('pagehide', () => {
   running = false;
+  if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
   resetEpisodeDownload();
   void releaseRawEpisode().catch(() => {});
@@ -1225,13 +1251,14 @@ try {
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
+      capturePrairieEditContext: captureEditContext,
       bindPrairiePlayerCamera: bindPlayerCamera,
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
-      { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
+      { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
@@ -1282,6 +1309,8 @@ try {
     restorePrairiePlayerSpawn = restorePlayer;
     bindPrairiePlayerCamera = bindPlayerCamera;
     storedStructures = moduleRuntime.read(StoredStructureService);
+    structureEditService = moduleRuntime.read(StructureEditService);
+    capturePrairieEditContext = captureEditContext;
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
