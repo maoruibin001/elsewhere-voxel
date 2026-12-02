@@ -1,9 +1,39 @@
 import type { WorldPatch } from '../command.ts';
 import { defineService } from '../kernel.ts';
+import type { Aabb, ChunkKey, MaterialId } from '../world.ts';
+import type { ChunkPatchSnapshot } from './chunk-patch.ts';
+import type { LggCompiler } from './content.ts';
+import type { ModelStructureResult } from './planner.ts';
 import type { BrowserWorldState, CheckpointPlan, WorldStoreFailure } from './world.ts';
 
 export type StructureLayerPreparation =
   | { readonly ok: true; readonly patch: WorldPatch | null }
+  | WorldStoreFailure;
+
+export interface ModelStructureAnchor {
+  /** World-space position in metres. The prairie anchors omitted y at ground height. */
+  readonly x: number;
+  readonly y?: number;
+  readonly z: number;
+}
+
+export interface ModelStructurePlacementContext {
+  readonly compiler: LggCompiler;
+  readonly allowedMaterials: ReadonlySet<MaterialId>;
+  /** Conservative bounds of the player's live collider, in world-space metres. */
+  readonly playerBoundsMeters: Aabb;
+}
+
+export type PreparedStructureLayer =
+  | {
+      readonly ok: true;
+      /** Null when the effective structure layer has no changes. Clearing produces a real empty snapshot. */
+      readonly snapshot: ChunkPatchSnapshot | null;
+      /** Cells or materials changed, including removed chunks. Canonical key order. */
+      readonly changedChunkKeys: readonly ChunkKey[];
+      /** Changed keys and their occupied before/after face neighbours. Canonical key order. */
+      readonly surfaceKeys: readonly ChunkKey[];
+    }
   | WorldStoreFailure;
 
 export interface StoredStructureService {
@@ -20,6 +50,11 @@ export interface StoredStructureService {
    * Returns null for an empty layer.
    */
   projectPatch(state: BrowserWorldState, baseRevision: number): StructureLayerPreparation;
+  /** Translates anchor-relative quarter-metre cells once, compiles, and checks player clearance. */
+  placeModelStructure(state: BrowserWorldState, result: ModelStructureResult, anchor: ModelStructureAnchor,
+    context: ModelStructurePlacementContext): Promise<CheckpointPlan>;
+  /** Prepares a detached candidate. Without before, compares to an empty layer for scene startup. */
+  prepareLayer(state: BrowserWorldState, before?: BrowserWorldState): PreparedStructureLayer;
 }
 
 export const StoredStructureService = defineService<StoredStructureService>('stored-structures@1');

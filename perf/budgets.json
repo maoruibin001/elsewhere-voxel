@@ -56,6 +56,12 @@
         "parseMs": { "minSamples": 200, "p95Max": 1 }
       }
     },
+    "E1-construction-growth": {
+      "metrics": {
+        "previewScheduleMs": { "minSamples": 200, "p95Max": 2 },
+        "growthTickMs": { "minSamples": 3600, "p95Max": 0.2 }
+      }
+    },
     "G1-fixed-match": {
       "metrics": {
         "stepMs": { "minSamples": 240, "p95Max": 0.2 }
