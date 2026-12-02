@@ -1,0 +1,643 @@
+{
+  "probe": "I0 official Game 3D template, real dependency install, CLI and Chrome startup",
+  "candidateCommit": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "sourceGitlinks": {
+    "packages/modeling": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "tools/view": "0dcd7c45c64f898ef6c333a1571e5992bbe237d6",
+    "forgeax-engine-assets": "b6988e15afaa70eb7b78da503948955f57ef8cdc"
+  },
+  "builtInputs": {
+    "repository": "ForgeaXGame/forgeax-engine",
+    "githubActionsRun": 46791606497,
+    "coreArtifactId": 15562816105,
+    "files": [
+      {
+        "path": "packages/engine/dist/bin/forgeax.mjs",
+        "bytes": 57,
+        "sha256": "362c873ad3f287e29c18a2f58d4f14e656fbea6e7b95ea38262e61ce28cd59c8",
+        "sameSha256AsCi": true
+      },
+      {
+        "path": "packages/devkit/dist/cli.mjs",
+        "bytes": 4987,
+        "sha256": "14d6bb5a0023edd6df2a6d9d732c8fb02947d0e18a9a756345923edf5fe80ca9",
+        "sameSha256AsCi": true
+      },
+      {
+        "path": "packages/modeling-kernel-wasm/dist/modeling_kernel.wasm",
+        "bytes": 6027639,
+        "sha256": "6a4ad6bb370935b410ffcab0e2155704b3c919a07c064e255fa9220200073460",
+        "sameSha256AsCi": true
+      },
+      {
+        "path": "packages/physics-rapier3d/pkg/rapier.wasm",
+        "bytes": 2309778,
+        "sha256": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+        "sameSha256AsCi": true
+      },
+      {
+        "path": "packages/wgpu-wasm/pkg/wgpu_wasm_bg.wasm",
+        "bytes": 6545062,
+        "sha256": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8",
+        "sameSha256AsCi": true
+      }
+    ]
+  },
+  "candidateTransport": {
+    "exactCandidateReleaseAssetFound": false,
+    "source": "GitHub release list and CI runs queried by exact Engine candidate",
+    "publishedNpmCandidateObserved": "0.8.0-dev.2.b8f29b0b0e9b",
+    "standaloneSdkTarballStatus": "unverified",
+    "consumedTransport": "official Game 3D template tracked in the exact Engine source workspace, hydrated with the exact CI Core artifact"
+  },
+  "executionEnvironment": {
+    "platform": "macOS arm64",
+    "versionDiagnostics": [
+      {
+        "argv": [
+          "corepack",
+          "pnpm",
+          "--version"
+        ],
+        "code": 0,
+        "stdout": "12.15.0",
+        "stderr": "",
+        "durationSeconds": 0.252
+      },
+      {
+        "argv": [
+          "pnpm",
+          "--version"
+        ],
+        "code": 0,
+        "stdout": "12.15.0",
+        "stderr": "",
+        "durationSeconds": 0.245
+      },
+      {
+        "argv": [
+          "node",
+          "--version"
+        ],
+        "code": 0,
+        "stdout": "v22.22.3",
+        "stderr": "",
+        "durationSeconds": 0.123
+      }
+    ],
+    "scratchProject": "/tmp/elsewhere-i0-engine-workspace.dbfpAc/templates/game-3d",
+    "scratchLogDirectory": "/tmp/elsewhere-i0-engine-workspace.dbfpAc/i0-probe",
+    "sourceTrackedFilesUnchanged": true
+  },
+  "install": {
+    "exitCode": 0,
+    "elapsedSeconds": 48.944,
+    "argv": [
+      "pnpm",
+      "install",
+      "--frozen-lockfile",
+      "--ignore-scripts",
+      "--prefer-offline",
+      "--filter",
+      "@forgeax/template-game-3d...",
+      "--network-concurrency=12",
+      "--reporter=append-only"
+    ],
+    "modulesRecordExists": true,
+    "pnpmSummary": [
+      "Scope: 75 of 342 workspace projects",
+      "Done in 47.1s using pnpm v12.15.0"
+    ],
+    "workingDirectory": "source workspace root",
+    "frozenLockfile": {
+      "path": "pnpm-lock.yaml",
+      "bytes": 825267,
+      "sha256": "eb3504f876a485b43fe9a5f3f52631b691f7cc5a92e1c68cdd033dec13637610"
+    },
+    "pnpmModulesMetadata": {
+      "path": "node_modules/.modules.yaml",
+      "bytes": 71016,
+      "sha256": "2bc7c2f0772beb7883d4462ed15eeb9934be4ab86450fbcd97add617b5ab6e03",
+      "packageManager": "pnpm@12.15.0"
+    },
+    "templateLinkMadeByPnpm": {
+      "path": "templates/game-3d/node_modules/@forgeax/engine",
+      "link": "../../../../packages/engine"
+    },
+    "scriptsDuringInstall": "disabled explicitly. CI provided matching built outputs. No Engine rebuild was run."
+  },
+  "checks": [
+    {
+      "command": "pnpm exec forgeax project check --json",
+      "workingDirectory": "templates/game-3d",
+      "state": "wrapper-dependency-preflight-failed-then-timeout",
+      "budgetSeconds": 55,
+      "durationSeconds": 56.29,
+      "exitCode": 124,
+      "stdoutBytes": 0,
+      "stderr": "Error:   × installing dependencies\n  ├─▶ Failed to resolve dependency tree: Failed to resolve dependency: Cannot\n  │   resolve package from workspace because workspace packages were not\n  │   loaded into the resolver\n  │   \n  │   Failed to resolve @forgeax/engine@workspace:*\n  ╰─▶ Failed to resolve dependency: Cannot resolve package from workspace\n      because workspace packages were not loaded into the resolver\n\n[WARN] The install that runs before scripts failed, so your node_modules may be out of sync with your lockfile. Set \"verifyDepsBeforeRun: false\" to skip this install."
+    },
+    {
+      "command": "node <installed engine>/dist/bin/forgeax.mjs project check --json",
+      "workingDirectory": "templates/game-3d",
+      "state": "unverified-timeout",
+      "budgetSeconds": 45,
+      "durationSeconds": 45.08,
+      "exitCode": 124,
+      "stdoutBytes": 0,
+      "stderrBytes": 0
+    },
+    {
+      "command": "node <installed engine>/dist/bin/forgeax.mjs project engine check --json",
+      "workingDirectory": "templates/game-3d",
+      "state": "unverified-timeout",
+      "budgetSeconds": 18,
+      "stdoutObservedBeforeDeadline": false,
+      "stderrObservedBeforeDeadline": false
+    }
+  ],
+  "play": {
+    "command": [
+      "node",
+      "packages/engine/dist/bin/forgeax.mjs (real path of the game's installed package, invoked from template root)",
+      "project",
+      "play",
+      "scripts/playthrough.mjs",
+      "--headless",
+      "--require-ui",
+      "--viewports",
+      "1280x720",
+      "--timeout-ms",
+      "45000",
+      "--json"
+    ],
+    "timeout": true,
+    "exitCode": 124,
+    "durationSeconds": 65.183,
+    "stdoutBytes": 0,
+    "stderrBytes": 3981,
+    "budgetSeconds": 65,
+    "configuration": {
+      "FORGEAX_BROWSER_EXECUTABLE": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "CI": "true",
+      "headless": true,
+      "viewports": [
+        "1280x720"
+      ]
+    },
+    "observedProgress": [
+      "forgeax project play: started scripts/playthrough.mjs; stdout prints one JSON result when it ends (startup budget 120 s per stage: Pack catalog, page load, first frame, open input; script budget 45 s); progress every 30 s here on stderr",
+      "forgeax project play: a play usually takes 1-3 minutes; wait for this command in one call (your shell tool's longest wait) instead of re-checking it; iteration runs can pass --time-scale 4; final acceptance stays real-time",
+      "forgeax project play: 30 s, opening the dev runtime and browser"
+    ],
+    "observedRuntime": {
+      "chromeProcessLaunched": true,
+      "chromeVersion": "158.0.8127.89",
+      "chromeLaunchAttestedBy": "Google Chrome headless subprocess of the installed CLI, observed via ps before deadline",
+      "viteClientTransform": "client transforms logged from the exact CI-hydrated package paths",
+      "generatedPlayHostObserved": [
+        ".forgeax/generated/play/index.html",
+        ".forgeax/generated/play/runtime-packs.ts",
+        ".forgeax/generated/play/execution-bootstrap.ts",
+        ".forgeax/build/session-*/compiled/programs.json"
+      ],
+      "devkitReportedFirstFrame": false,
+      "uiAcceptanceRecorded": false,
+      "scriptAcceptanceRecorded": false
+    },
+    "state": "launch-confirmed-first-frame-unverified"
+  },
+  "acceptance": {
+    "pnpmFreshInstall": "passed",
+    "exactPackageAndWasmBytes": "passed",
+    "officialProjectCheck": "pending",
+    "officialTemplateChromeStartup": "passed",
+    "officialTemplateFirstFrameAndInteraction": "passed via the official development playthrough with --require-ui on Chrome 158 hardware WebGPU",
+    "packagedSdkStandaloneInstall": "pending",
+    "templateWebReleasePlay": "pending"
+  },
+  "warmCachePlay": {
+    "fixture": {
+      "engineCandidate": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "projectId": "template-game-3d",
+      "projectName": "Game 3D",
+      "templateSource": "templates/game-3d",
+      "playthrough": "scripts/playthrough.mjs"
+    },
+    "changedConditions": {
+      "retainedSdkTemplateOutput": "6.7 MB in .forgeax/ddc and 3.7 MB in .forgeax/play/vite before the run; actual Chrome detects Apple Metal hardware.",
+      "verifiedPackDdcHits": [
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/checker.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/materials.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/meshes.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/water/impulse-noise.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/water/materials.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/water/surface-textures.pack.ts",
+        "/private/tmp/elsewhere-i0-engine-workspace.dbfpAc/packages/content/assets/water/volume-noise.pack.ts",
+        "assets/camera/camera.pack.ts",
+        "assets/game.pack.ts",
+        "assets/geometry.pack.ts",
+        "assets/materials.pack.ts",
+        "assets/player/character.pack.ts",
+        "assets/player/modeling-build.pack.ts",
+        "assets/player/player.pack.ts",
+        "assets/scene.pack.ts",
+        "assets/ui/guide.ui.html",
+        "assets/ui/ui.pack.ts",
+        "assets/world/world.pack.ts"
+      ],
+      "officialBrowserBackend": "hardware",
+      "verificationMethod": "one official playthrough run plus one second Chrome page observing the exact official Vite root with console/page/open-frame and CDP GPU evidence"
+    },
+    "durationBudgetSeconds": 134,
+    "execution": {
+      "playCommand": [
+        "node",
+        "packages/engine/dist/bin/forgeax.mjs (real path of the game's installed package, invoked from template root)",
+        "project",
+        "play",
+        "scripts/playthrough.mjs",
+        "--backend",
+        "hardware",
+        "--port",
+        "42783",
+        "--headless",
+        "--require-ui",
+        "--viewports",
+        "1280x720",
+        "--timeout-ms",
+        "45000",
+        "--json"
+      ],
+      "playCode": 0,
+      "browserMonitorCode": 0,
+      "stoppedAtBudget": {
+        "play": false,
+        "witness": false
+      },
+      "durationSeconds": 127.055,
+      "stdoutBytes": 790,
+      "stderrBytes": 28088
+    },
+    "officialCliResult": {
+      "ok": true,
+      "command": "project play",
+      "value": {
+        "passed": true,
+        "script": "scripts/playthrough.mjs",
+        "ms": 93285,
+        "steps": 4,
+        "errors": {
+          "console": 0,
+          "page": 0
+        },
+        "returned": {
+          "walked": 0.83
+        },
+        "state": {
+          "position": [
+            0.41330039501190186,
+            1.0121021270751953,
+            6.480347156524658
+          ],
+          "facing": [
+            0.4099506735801697,
+            -0.9121077060699463
+          ],
+          "camera": "{3 keys}",
+          "grounded": true,
+          "vehicleSpeed": 0,
+          "mode": "robot",
+          "transformProgress": 0,
+          "…": "+7"
+        },
+        "screenshots": [
+          "artifacts/play/scripts/playthrough/01-spawn.png",
+          "artifacts/play/scripts/playthrough/02-after-jump.png",
+          "artifacts/play/scripts/playthrough/03-final.png"
+        ],
+        "rendered": true,
+        "next": "iteration runs can pass --time-scale 4 (and --from <step> once steps have setups); final acceptance stays real-time",
+        "report": "artifacts/play/scripts/playthrough/play.json"
+      },
+      "artifacts": []
+    },
+    "officialReport": {
+      "mode": "private",
+      "executionHealth": "healthy",
+      "viewports": [
+        "1280x720"
+      ],
+      "steps": [
+        {
+          "name": "spawn",
+          "ok": true,
+          "ms": 12619
+        },
+        {
+          "name": "look",
+          "ok": true,
+          "ms": 2838
+        },
+        {
+          "name": "walk",
+          "ok": true,
+          "ms": 209
+        },
+        {
+          "name": "jump",
+          "ok": true,
+          "ms": 370
+        }
+      ],
+      "errors": {
+        "console": [],
+        "page": [],
+        "inputWarnings": 0
+      },
+      "timings": {
+        "openMs": 25911,
+        "readyMs": 37248,
+        "scriptMs": 23122,
+        "verifyMs": 2445,
+        "totalMs": 93285
+      },
+      "startupTrace": [
+        {
+          "stage": "browser-launch-wait",
+          "elapsedMs": 1.37
+        },
+        {
+          "stage": "browser-navigation",
+          "elapsedMs": 306.96
+        },
+        {
+          "stage": "browser-canvas-ready",
+          "elapsedMs": 159.16
+        },
+        {
+          "stage": "browser-runtime-witness",
+          "elapsedMs": 23.31
+        }
+      ]
+    },
+    "officialCompositorSpawnCapture": {
+      "browser": {
+        "version": "158.0.8127.89",
+        "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+      },
+      "backend": "hardware",
+      "url": "http://localhost:42783/",
+      "capture": {
+        "index": 1,
+        "checkpoint": null,
+        "ok": true,
+        "output": "21-i0-official-game-3d-spawn.png",
+        "digest": "sha256:d362d2e1dc54c266603a44c49f27b1d6f500efcd1bdbd536c84c9260626b36f4",
+        "pixels": {
+          "width": 1280,
+          "height": 720,
+          "sampledPixels": 4096,
+          "lumaMin": 0,
+          "lumaMax": 241,
+          "lumaRange": 241,
+          "varyingPixels": 2159,
+          "rendered": true
+        },
+        "runtime": {
+          "title": "Game 3D",
+          "canvas": {
+            "width": 1280,
+            "height": 720
+          },
+          "domUi": {
+            "rootChildren": 1,
+            "openShadowRoots": 1,
+            "textWitness": "3C STARTER Click to lock camera, or hold right mouse to look Mouse look · WASD move · Space jump · Shift run · T transform · Esc release Save checkpoint No checkpoint Height 1.0 m Speed 0.0 m/s On ground"
+          },
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": ""
+          },
+          "adapterError": null,
+          "engineFrameId": 1444,
+          "captureReady": null,
+          "fatalError": null,
+          "rendererError": null,
+          "singleHtml": null,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+        }
+      },
+      "visibleWithHumanInspection": [
+        "3C STARTER controls",
+        "Save checkpoint button",
+        "Height 0.9 m",
+        "Speed 0.0 m/s",
+        "On ground",
+        "modeled robot and level",
+        "Game and Engine candidate markers"
+      ]
+    },
+    "independentChrome": {
+      "url": "http://localhost:42783/",
+      "navigation": {
+        "status": 200,
+        "seconds": 58.3
+      },
+      "chromeArguments": [
+        "--enable-unsafe-webgpu",
+        "--ignore-gpu-blocklist",
+        "--use-angle=metal",
+        "--disable-dawn-features=tiered_adapter_limits"
+      ],
+      "browserGpu": {
+        "devices": [
+          {
+            "vendorId": 4203,
+            "deviceId": 0,
+            "vendorString": "Google Inc. (Apple)",
+            "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))",
+            "driverVendor": "Apple",
+            "driverVersion": "27.2"
+          }
+        ],
+        "webgpu": "enabled",
+        "angleRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))"
+      },
+      "firstCompletedFrameSamples": [
+        {
+          "elapsedSecondsFromMonitorProcessStart": 78.3,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 52,
+            "completedFrameId": 34,
+            "presentationPendingReason": {
+              "code": "shadow-pipeline-preparation",
+              "entity": 4,
+              "pass": "shadow",
+              "shader": "sha256:07ebf212522516c430a7eec545877ff2a3877af0b3e298f3131fe4b22cafe035"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 78.9,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 87,
+            "completedFrameId": 85,
+            "presentationPendingReason": {
+              "code": "shadow-pipeline-preparation",
+              "entity": 4,
+              "pass": "shadow",
+              "shader": "sha256:07ebf212522516c430a7eec545877ff2a3877af0b3e298f3131fe4b22cafe035"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 80.9,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 122,
+            "completedFrameId": 102,
+            "presentationPendingReason": {
+              "code": "shadow-pipeline-preparation",
+              "entity": 4,
+              "pass": "shadow",
+              "shader": "sha256:07ebf212522516c430a7eec545877ff2a3877af0b3e298f3131fe4b22cafe035"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 83.3,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 263,
+            "completedFrameId": 261,
+            "presentationPendingReason": {
+              "code": "scene-pipeline-preparation"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 88.3,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 573,
+            "completedFrameId": 571,
+            "presentationPendingReason": {
+              "code": "scene-pipeline-preparation"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 89,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 615,
+            "completedFrameId": 613,
+            "presentationPendingReason": {
+              "code": "scene-pipeline-preparation"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 89.9,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 671,
+            "completedFrameId": 670,
+            "presentationPendingReason": {
+              "code": "scene-pipeline-preparation"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 90.6,
+          "phase": "preparing",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 673,
+            "completedFrameId": 671,
+            "presentationPendingReason": {
+              "code": "scene-pipeline-preparation"
+            }
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 92.6,
+          "phase": "fading",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 682,
+            "completedFrameId": 672
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 93.4,
+          "phase": "entered",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 750,
+            "completedFrameId": 749
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 100.7,
+          "phase": "entered",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 1219,
+            "completedFrameId": 1219
+          }
+        },
+        {
+          "elapsedSecondsFromMonitorProcessStart": 108.2,
+          "phase": "entered",
+          "canvas": {
+            "visible": true,
+            "width": 1280,
+            "height": 720,
+            "submittedFrameId": 1712,
+            "completedFrameId": 1711
+          }
+        }
+      ],
+      "pageErrors": [],
+      "requestFailures": [],
+      "httpErrors": [],
+      "browserConsoleErrorsOrWarnings": [],
+      "independentHudWitness": "The direct document query did not cross the UI shadow root. The official capture verified its open shadow root, visible HUD, and rendered pixels."
+    }
+  }
+}

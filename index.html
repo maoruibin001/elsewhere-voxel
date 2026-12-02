@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Elsewhere · 草原</title>
+  <link rel="stylesheet" href="/game.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="series">ELSEWHERE</p>
+      <h1>草原</h1>
+    </div>
+    <div class="save" id="save-status" role="status">正在打开存档</div>
+  </header>
+  <main class="layout">
+    <section class="view" aria-label="体素草原">
+      <canvas id="world" tabindex="0" width="1104" height="654" aria-label="草原游戏画面"></canvas>
+      <div class="world-hud">
+        <span id="location">正在进入草原</span>
+        <span>WASD 移动 · 拖动转向 · 空格跳跃</span>
+      </div>
+    </section>
+    <aside class="console" aria-labelledby="console-title">
+      <div>
+        <p class="series">MIMI</p>
+        <h2 id="console-title">说一句，改世界</h2>
+      </div>
+      <div class="property" id="property">草原里还没有小屋</div>
+      <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
+      <form id="command-form">
+        <label class="sr-only" for="command">世界指令</label>
+        <input id="command" placeholder="例如，造一间小屋" maxlength="140" autocomplete="off" required disabled>
+        <button id="send" type="submit" disabled>发送</button>
+      </form>
+      <button class="voice" id="microphone" type="button" disabled>开始说话</button>
+      <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
+    </aside>
+  </main>
+  <script type="importmap">@@IMPORTS@@</script>
+  <script type="module" src="/game.mjs"></script>
+</body>
+</html>

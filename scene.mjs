@@ -1,0 +1,331 @@
+import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
+import { AssetRegistry } from '@forgeax/engine/assets-runtime';
+import { createWorldContext, FixedTime, World } from '@forgeax/engine/ecs';
+import { createBoxGeometry, meshFromInterleaved, unpackMeshBin } from '@forgeax/engine/geometry';
+import { vec3 } from '@forgeax/engine/math';
+import {
+  CharacterController, Collider, ColliderShapeValue, PhysicsWorldResource, RigidBody, RigidBodyTypeValue,
+} from '@forgeax/engine/physics';
+import { createRapier3DPhysicsWorld, loadRapier3D, registerPhysicsSystems } from '@forgeax/engine/physics-rapier3d';
+import { Camera, DirectionalLight, Materials, MeshFilter, MeshRenderer } from '@forgeax/engine/render';
+import { ChildOf, Transform, propagateTransforms, scenePlugin } from '@forgeax/engine/scene';
+import { err, ok } from '@forgeax/engine/types';
+import { drawReadyFrame } from './ready-render-frame.mjs';
+
+const cell = 0.25;
+const floorCells = 9;
+const start = [0.125, 0.54, 6.5];
+const placeholder = [[-1, -100, -1, 0, -99, 0]];
+function regionsForHouse(floors) {
+  const height = floorCells * floors;
+  const boxes = [
+    [-10, 0, -11, 10, height, -10],
+    [-10, 0, -10, -9, height, 10],
+    [9, 0, -10, 10, height, 10],
+    [-10, 0, 10, -2, height, 11],
+    [3, 0, 10, 10, height, 11],
+    [-2, 8, 10, 3, height, 11],
+    [-10, height, -11, 10, height + 1, 11],
+  ];
+  if (floors > 1) {
+    const slab = floorCells - 1;
+    boxes.push(
+      [-9, slab, -10, 3, floorCells, 10],
+      [8, slab, -10, 9, floorCells, 10],
+      [3, slab, 8, 8, floorCells, 10],
+    );
+    for (let step = 1; step <= floorCells; step++) {
+      const edge = 8 - step * 2;
+      boxes.push([3, 0, edge, 8, step, edge + 2]);
+    }
+  }
+  return boxes;
+}
+
+function surfaceMesh(regions) {
+  const vertices = [];
+  const indices = [];
+  for (const [xmin, ymin, zmin, xmax, ymax, zmax] of regions) {
+    const dimensions = [(xmax - xmin) * cell, (ymax - ymin) * cell, (zmax - zmin) * cell];
+    const [cx, cy, cz] = [(xmin + xmax) * cell / 2, (ymin + ymax) * cell / 2, (zmin + zmax) * cell / 2];
+    const geometry = createBoxGeometry(...dimensions).unwrap();
+    const { position, normal, uv } = geometry.attributes;
+    const offset = vertices.length / 8;
+    for (let i = 0; i < position.length / 3; i++) {
+      vertices.push(
+        position[i * 3] + cx, position[i * 3 + 1] + cy, position[i * 3 + 2] + cz,
+        normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2], uv[i * 2], uv[i * 2 + 1],
+      );
+    }
+    for (const index of geometry.indices) indices.push(index + offset);
+  }
+  return meshFromInterleaved(Float32Array.from(vertices), Uint16Array.from(indices)).unwrap();
+}
+
+const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+
+export async function createPrairieScene(canvas) {
+  const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu' }, {
+    shaderManifestUrl: '/shaders/manifest.json',
+  })).unwrap();
+  const world = new World();
+  const worldContext = await createWorldContext(world, [scenePlugin()]);
+  const assets = new AssetRegistry();
+  for (const { kind, decoder } of defaultAssetDecoderContributions) assets.installDecoder(kind, decoder);
+  world.bindAssets(assets).unwrap();
+
+  const rapier = await loadRapier3D();
+  if ('code' in rapier) throw rapier;
+  const physics = createRapier3DPhysicsWorld(rapier);
+  world.insertResource(PhysicsWorldResource, physics);
+  const releasePhysics = registerPhysicsSystems(world);
+  let renderError;
+  renderer.subscribe(event => {
+    if (event.kind === 'error') renderError = event.error.code;
+  });
+
+  const shape = geometry => assets.create(geometry).unwrap();
+  const box = (x, y, z) => shape(createBoxGeometry(x, y, z).unwrap());
+  const material = (baseColor, roughness = 0.85) => assets.create(
+    Materials.standard({ baseColor, metallic: 0, roughness }),
+  ).unwrap();
+  const dirt = material([0.21, 0.27, 0.13, 1]);
+  const grass = material([0.2, 0.38, 0.19, 1]);
+  const trail = material([0.43, 0.35, 0.2, 1]);
+  const trunk = material([0.30, 0.14, 0.065, 1]);
+  const foliage = material([0.17, 0.36, 0.23, 1]);
+  const wall = material([0.62, 0.42, 0.23, 1]);
+  const beam = material([0.69, 0.42, 0.16, 1]);
+  const clothes = material([0.95, 0.42, 0.18, 1]);
+  const doorMaterials = new Map();
+  function doorTint(value) {
+    if (!doorMaterials.has(value))
+      doorMaterials.set(value, material([...value.slice(1).match(/../g).map(hex => parseInt(hex, 16) / 255), 1]));
+    return doorMaterials.get(value);
+  }
+
+  const spawnVisual = (handle, materials, pos, components = []) => world.spawn(
+    { component: Transform, data: { pos } },
+    { component: MeshFilter, data: { assetHandle: handle } },
+    { component: MeshRenderer, data: { materials } },
+    ...components,
+  ).unwrap();
+  const fixedBody = { component: RigidBody, data: { type: RigidBodyTypeValue.static } };
+  spawnVisual(box(128, 0.25, 128), [dirt], [0, -0.125, 0], [
+    fixedBody,
+    { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [64, 0.125, 64] } },
+  ]);
+  const turf = box(44, 0.02, 58);
+  spawnVisual(turf, [grass], [-23, 0.001, -17]);
+  spawnVisual(turf, [grass], [23, 0.001, -17]);
+  spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1]);
+  const woodShape = box(0.35, 1.6, 0.35);
+  const leavesShape = box(1.34, 1.12, 1.34);
+  for (const [x, z, height] of [[-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35]]) {
+    spawnVisual(woodShape, [trunk], [x, 0.79, z]);
+    spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z]);
+    spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2]);
+  }
+  const player = spawnVisual(box(0.38, 0.88, 0.32), [clothes], start, [
+    { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
+    { component: Collider, data: { shape: ColliderShapeValue.capsule, radius: 0.23, halfHeight: 0.26 } },
+    { component: CharacterController, data: {} },
+  ]);
+  const camera = world.spawn(
+    { component: Transform, data: { pos: [0.125, 2.55, 10.3], quat: pitch(-0.23) } },
+    { component: Camera, data: { fov: Math.PI / 3.15, aspect: canvas.width / canvas.height,
+      near: 0.065, far: 140, clearColor: [0.38, 0.57, 0.68, 1] } },
+  ).unwrap();
+  world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
+  world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
+
+  const response = await fetch('/doorway.meshbin');
+  if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+  if (digest !== '61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774')
+    throw new Error('Modeling 门框版本不匹配');
+  const doorway = shape({ kind: 'mesh', ...unpackMeshBin(bytes, 'mesh/doorway').unwrap() });
+  const hidden = shape(surfaceMesh(placeholder));
+  const source = renderer.attach(world).unwrap();
+  const handles = new Map();
+  const step = () => world.update(1 / 60).unwrap();
+  let revision = 0;
+  let lastPublication = [];
+  let verticalSpeed = 0;
+  let lookingYaw = 0;
+  let pointerPitch = 0;
+  let pending = false;
+  let liveChanges = [];
+  let houses = [];
+  step();
+
+  function position() {
+    const [x, y, z] = world.get(player, Transform).unwrap().pos;
+    return { x, y, z };
+  }
+
+  function updateCamera() {
+    const { x, y, z } = position();
+    const indoors = houses.some(house => withinHouse({ x, z }, house));
+    const distance = indoors ? 0.82 : 3.25;
+    const height = indoors ? 0.92 : 1.46;
+    const angle = indoors ? -0.25 : -0.27;
+    const cos = Math.cos(lookingYaw / 2), sin = Math.sin(lookingYaw / 2);
+    const half = (angle + pointerPitch) / 2;
+    world.set(camera, Transform, {
+      pos: [x + Math.sin(lookingYaw) * distance, y + height, z + Math.cos(lookingYaw) * distance],
+      quat: [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos],
+    }).unwrap();
+  }
+
+  function spawnHouse(house) {
+    const body = world.spawn(
+      { component: Transform, data: { pos: [house.x, 0, house.z] } },
+      fixedBody,
+    ).unwrap();
+    const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }]);
+    // The arch and apron share the slot identity of the true opening in the wall.
+    const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], [0.125, 0, 2.66], [
+      { component: ChildOf, data: { parent: body } },
+    ]);
+    handles.set(house.id, { body, shell, arch });
+    return handles.get(house.id);
+  }
+
+  async function apply(before, after) {
+    const prior = new Map(before.houses.map(house => [house.id, house]));
+    const next = new Map(after.houses.map(house => [house.id, house]));
+    const changes = [];
+    for (const id of new Set([...prior.keys(), ...next.keys()])) {
+      const oldHouse = prior.get(id);
+      const house = next.get(id);
+      if (!oldHouse || !house || oldHouse.floors !== house.floors || oldHouse.doorColor !== house.doorColor)
+        changes.push({ oldHouse, house, ref: handles.get(id) });
+    }
+    if (!changes.length) return;
+    liveChanges = changes;
+    let created = false;
+    for (const change of changes) {
+      if (!change.ref) {
+        change.ref = spawnHouse(change.house);
+        created = true;
+      }
+    }
+    if (created) step();
+
+    const geometryChanges = changes.filter(({ oldHouse, house }) => oldHouse?.floors !== house?.floors);
+    lastPublication = [];
+    if (geometryChanges.length) {
+      revision++;
+      const inputs = geometryChanges.map(change => {
+        const regions = change.house ? regionsForHouse(change.house.floors) : [];
+        return { ...change, regions, assetHandle: regions.length ? shape(surfaceMesh(regions)) : hidden };
+      });
+      const physicsCandidates = physics.prepareDerivedShapeCandidates(inputs.map(({ ref, regions }) => ({
+        entity: ref.body, revision, sourceKey: 'prairie-house:' + ref.body, worldIdentity: world, bodyType: 'static',
+        shapes: regions.length ? [{
+          id: 'voxel-house', revision, kind: 'voxels', voxelSize: [cell, cell, cell],
+          regions: Int32Array.from(regions.flat()),
+        }] : [],
+      }))).unwrap();
+      const geometry = renderer.prepareDynamicGeometryCandidates(inputs.map(({ ref, assetHandle }) => ({
+        world, entity: ref.shell, physicsEntity: ref.body, meshHandle: assetHandle, revision,
+      }))).unwrap();
+      let accepted;
+      physics.admitDerivedShapeCandidates(physicsCandidates, () => {
+        const result = renderer.acceptDynamicGeometryCandidates(geometry, { world, fixedStep: world.getResource(FixedTime).tick });
+        if (!result.ok) return err(result.error);
+        accepted = result.value;
+        return ok(undefined);
+      }).unwrap();
+      step();
+      if (!accepted) throw new Error('门洞与碰撞未能一起更新');
+      lastPublication = accepted;
+    }
+    for (const { oldHouse, house, ref } of changes) {
+      if (house && oldHouse?.doorColor !== house.doorColor)
+        world.set(ref.arch, MeshRenderer, { materials: [doorTint(house.doorColor), beam] }).unwrap();
+      if (!house) {
+        world.despawn(ref.arch).unwrap();
+        world.despawn(ref.shell).unwrap();
+        world.despawn(ref.body).unwrap();
+        handles.delete(oldHouse.id);
+      }
+    }
+    step();
+    houses = after.houses;
+    liveChanges = [];
+  }
+
+  async function renderCommitted() {
+    updateCamera();
+    propagateTransforms(world).unwrap();
+    const frame = await drawReadyFrame(renderer, { source }, undefined, { timeoutMs: 16000 });
+    return {
+      frameId: frame.frameId,
+      geometry: lastPublication.map(candidate => {
+        const receipt = renderer.dynamicGeometryReceipt(candidate);
+        return receipt?.frameId ?? null;
+      }),
+    };
+  }
+
+  function move(keys) {
+    if (pending || renderError) return;
+    const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+    const lateral = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+    const magnitude = Math.max(1, Math.hypot(forward, lateral));
+    if (!forward && !lateral && !verticalSpeed && !keys.has('Space')) return false;
+    const grounded = world.get(player, CharacterController).unwrap().grounded;
+    if (keys.has('Space') && grounded) verticalSpeed = 4.3;
+    verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
+    if (grounded) verticalSpeed = Math.max(verticalSpeed, -0.4);
+    const speed = 0.051 / magnitude;
+    const dx = (lateral * Math.cos(lookingYaw) - forward * Math.sin(lookingYaw)) * speed;
+    const dz = (-forward * Math.cos(lookingYaw) - lateral * Math.sin(lookingYaw)) * speed;
+    physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz));
+    step();
+    if (world.get(player, CharacterController).unwrap().grounded) verticalSpeed = 0;
+    return true;
+  }
+
+  function presentMotion() {
+    if (pending || renderError) return;
+    updateCamera();
+    propagateTransforms(world).unwrap();
+    const frame = renderer.draw({ source });
+    if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
+  }
+
+  return {
+    apply,
+    renderCommitted,
+    move,
+    presentMotion,
+    position,
+    setPending(value) { pending = value; },
+    turn(dx, dy) {
+      lookingYaw -= dx * 0.003;
+      pointerPitch = Math.max(-0.35, Math.min(0.36, pointerPitch - dy * 0.003));
+    },
+    buildAnchor() {
+      const { x, z } = position();
+      return {
+        x: Math.round((x - Math.sin(lookingYaw) * 6.5) / cell) * cell,
+        z: Math.round((z - Math.cos(lookingYaw) * 6.5) / cell) * cell,
+      };
+    },
+    inside(house) {
+      const point = position();
+      if (!withinHouse(point, house)) return 0;
+      return point.y > 2.3 ? 2 : 1;
+    },
+    observe() { return { tick: world.getResource(FixedTime).tick, renderError: renderError ?? null, pendingCandidates: liveChanges.length }; },
+    close() { releasePhysics(); renderer.dispose(); worldContext.dispose?.(); },
+  };
+}
+
+function withinHouse(point, house) {
+  return Math.abs(point.x - house.x) < 2.5 && Math.abs(point.z - house.z) < 2.65;
+}
