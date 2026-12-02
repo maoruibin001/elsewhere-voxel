@@ -4,7 +4,8 @@ import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import { chromium, type Page } from 'playwright';
 
 interface Observation {
   revision: number;
@@ -27,25 +28,7 @@ declare global {
   }
 }
 
-const [stageArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg, 'Usage: node browser-acceptance.latency.ts STAGE OUTPUT');
-const stage = resolve(stageArg);
-const out = resolve(outArg);
-const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
-assert.equal(identity.trackedClean, true);
-await mkdir(out, { recursive: true });
-
-const server = spawn(process.execPath, ['serve.mjs'], {
-  cwd: stage, env: { ...process.env, EW_PROBE_PORT: '0' },
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
-const lines = createInterface({ input: server.stdout });
-let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
-try {
-  const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
-  const origin = 'http://127.0.0.1:' + Number(port);
-  browser = await chromium.launch({ channel: 'chrome', headless: false });
-  const page = await browser.newPage({ viewport: { width: 1320, height: 858 } });
+export async function measureTextEdits(page: Page, origin: string) {
   const pageErrors: string[] = [];
   const requestedOrigins = new Set<string>();
   page.on('pageerror', (error) => pageErrors.push(error.message));
@@ -147,24 +130,59 @@ try {
     feedbackUpperBound: summarize(rows.map((row) => row.feedbackUpperBoundMs!)),
     committedFrameObserved: summarize(rows.map((row) => row.readyMs!)),
   };
-  const info = {
-    candidate: identity.gameSha, sdkSha256: identity.sdkDigest, shaderSha256: identity.shaderDigest,
-    chrome: browser.version(), viewport: page.viewportSize(),
+  return {
     route: 'Root / text field and Send button; isolated new Chrome context',
     feedbackEndpoint: 'On-screen player echo and two animation callbacks; upper-bound proxy',
     readyEndpoint: 'DOM reply after saved revision and completed WebGPU frame receipt',
     planned, warmup, attempted: rows.length, verified: summaries ? rows.length : null,
     summaries, rows, problems, pageErrors, requestedOrigins: [...requestedOrigins],
   };
-  await writeFile(join(out, 'readback.json'), JSON.stringify(info, null, 2) + '\n');
-  await page.screenshot({ path: join(out, 'final.png') });
-  console.log(JSON.stringify({ ...info, rows: undefined }, null, 2));
-  assert.deepEqual(problems, []);
-  assert.deepEqual(pageErrors, []);
-  assert.deepEqual([...requestedOrigins], [origin]);
-  assert.equal(rows.length, planned);
-} finally {
-  await browser?.close();
-  lines.close();
-  server.kill('SIGTERM');
+}
+
+export function assertTextEditRun(info: Awaited<ReturnType<typeof measureTextEdits>>, origin: string) {
+  assert.deepEqual(info.problems, []);
+  assert.deepEqual(info.pageErrors, []);
+  assert.deepEqual(info.requestedOrigins, [origin]);
+  assert.equal(info.rows.length, info.planned);
+}
+
+async function main() {
+  const [stageArg, outArg] = process.argv.slice(2);
+  assert.ok(stageArg && outArg, 'Usage: node browser-acceptance.latency.ts STAGE OUTPUT');
+  const stage = resolve(stageArg);
+  const out = resolve(outArg);
+  const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
+  assert.equal(identity.trackedClean, true);
+  await mkdir(out, { recursive: true });
+
+  const server = spawn(process.execPath, ['serve.mjs'], {
+    cwd: stage, env: { ...process.env, EW_PROBE_PORT: '0' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const lines = createInterface({ input: server.stdout });
+  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+  try {
+    const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
+    const origin = 'http://127.0.0.1:' + Number(port);
+    browser = await chromium.launch({ channel: 'chrome', headless: false });
+    const page = await browser.newPage({ viewport: { width: 1320, height: 858 } });
+    const measurement = await measureTextEdits(page, origin);
+    const info = {
+      candidate: identity.gameSha, sdkSha256: identity.sdkDigest, shaderSha256: identity.shaderDigest,
+      chrome: browser.version(), viewport: page.viewportSize(),
+      ...measurement,
+    };
+    await writeFile(join(out, 'readback.json'), JSON.stringify(info, null, 2) + '\n');
+    await page.screenshot({ path: join(out, 'final.png') });
+    console.log(JSON.stringify({ ...info, rows: undefined }, null, 2));
+    assertTextEditRun(measurement, origin);
+  } finally {
+    await browser?.close();
+    lines.close();
+    server.kill('SIGTERM');
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
 }
