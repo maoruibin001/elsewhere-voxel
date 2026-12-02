@@ -1,0 +1,155 @@
+import { AssetRegistry } from '@forgeax/engine/assets-runtime';
+import { createWorldContext, World } from '@forgeax/engine/ecs';
+import { createBoxGeometry } from '@forgeax/engine/geometry';
+import { Camera, DEFAULT_STANDARD_PROFILE, DirectionalLight, Materials, MeshFilter, MeshRenderer } from '@forgeax/engine/render';
+import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
+import { propagateTransforms, scenePlugin, Transform } from '@forgeax/engine/scene';
+import { createMotionReadbackFeature, readTemporalMotion } from './motion-readback.ts';
+
+function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
+  if (!result.ok) throw result.error;
+  return result.value;
+}
+
+function expectMotion(sample: ReturnType<ReturnType<typeof readTemporalMotion>['sample']>, u: number, v: number) {
+  if (sample.status !== 'valid' || Math.abs(sample.u - u) > .0015 || Math.abs(sample.v - v) > .0015) {
+    throw new Error('TemporalV1 displacement differed from the fixture: ' + JSON.stringify({ expected: { u, v }, sample }));
+  }
+}
+
+/** Isolated fixed-SDK proof using one moving box, one static box, and uncovered background. */
+export async function runMotionProbe() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 480;
+  canvas.height = 270;
+  document.body.append(canvas);
+  const world = new World();
+  await createWorldContext(world, [scenePlugin()]);
+  const assets = new AssetRegistry();
+  for (const { kind, decoder } of defaultAssetDecoderContributions) {
+    assets.installDecoder(kind as Parameters<typeof assets.installDecoder>[0], decoder);
+  }
+  world.bindAssets(assets).unwrap();
+  const renderer = unwrap(await createRenderer(canvas, {
+    renderBackend: 'webgpu',
+    standardProfile: { ...DEFAULT_STANDARD_PROFILE, renderPath: 'deferred' },
+    features: [createMotionReadbackFeature()],
+    featureTextureReadbackBudgetBytes: 3 * 1024 * 1024,
+  }, { shaderManifestUrl: '/shaders/manifest.json' }));
+  const events: object[] = [];
+  const warmup: object[] = [];
+  const unlisten = renderer.subscribe(event => {
+    if (event.kind === 'error') {
+      const { error } = event;
+      events.push({ code: error.code, message: error.message, detail: 'detail' in error ? error.detail : undefined });
+    }
+  });
+  try {
+    const fov = Math.PI / 3;
+    const aspect = canvas.width / canvas.height;
+    const camera = world.spawn(
+      { component: Transform, data: { pos: [0, 0, 4] } },
+      // Standard TAA requests the real TemporalV1 producer. The channels' UV displacement excludes its raster jitter.
+      { component: Camera, data: { fov, aspect, projection: 0, antialias: 3,
+        near: .1, far: 50, clearColor: [.08, .14, .26, 1] } },
+    ).unwrap();
+    const mesh = assets.create(createBoxGeometry(.95, .85, .2).unwrap()).unwrap();
+    const left = assets.create(Materials.standard({ baseColor: [.76, .15, .03, 1], roughness: .8 })).unwrap();
+    const right = assets.create(Materials.standard({ baseColor: [.05, .17, .8, 1], roughness: .8 })).unwrap();
+    const before: [number, number, number] = [-.72, 0, .9];
+    const after: [number, number, number] = [-.48, .16, .9];
+    const box = (position: [number, number, number], material: typeof left) => world.spawn(
+      { component: Transform, data: { pos: position } },
+      { component: MeshFilter, data: { assetHandle: mesh } },
+      { component: MeshRenderer, data: { materials: [material] } },
+    ).unwrap();
+    const moved = box(before, left);
+    box([.85, 0, -.6], right);
+    world.spawn({ component: DirectionalLight, data: { direction: [-.2, -.8, -.6], intensity: 3 } }).unwrap();
+    propagateTransforms(world).unwrap();
+    const source = unwrap(renderer.attach(world));
+    const include = ['feature-texture', 'final-display'] as const;
+    if (!renderer.requestObservation) throw new Error('This renderer has no receipt observation');
+    let drawIndex = 0;
+
+    async function submit() {
+      unwrap(renderer.requestObservation!(include));
+      const started = performance.now();
+      const receipt = unwrap(renderer.draw({ source, camera: { entityKey: camera }, sampleTimeSeconds: ++drawIndex / 60 }));
+      unwrap(await receipt.completed);
+      if (receipt.preparationCompleted) unwrap(await receipt.preparationCompleted);
+      const rgbReady = receipt.observationDomains?.includes('final-display');
+      const temporalReady = receipt.observationDomains?.includes('feature-texture');
+      if (receipt.presentation !== 'ready' || !rgbReady || !temporalReady) {
+        warmup.push({ frameId: receipt.frameId, presentation: receipt.presentation,
+          pending: receipt.presentationPendingReason, domains: receipt.observationDomains });
+        if (rgbReady) await renderer.observe(receipt, { include: temporalReady ? include : ['final-display'] });
+        else if (temporalReady) await renderer.observe(receipt, { include: ['feature-texture'] });
+        return null;
+      }
+      const observed = unwrap(await renderer.observe(receipt, { include }));
+      const temporal = observed.observations?.find(value => value.domain === 'feature-texture');
+      const rgb = observed.observations?.find(value => value.domain === 'final-display');
+      if (!temporal || !rgb || rgb.metadata.frameId !== receipt.frameId || rgb.metadata.deviceGeneration !== receipt.deviceGeneration ||
+          rgb.metadata.graphGeneration !== receipt.graphGeneration || rgb.metadata.width !== canvas.width || rgb.metadata.height !== canvas.height) {
+        throw new Error('RGB does not match the accepted motion receipt and resolution');
+      }
+      const readbackMs = performance.now() - started;
+      return { receipt, rgb, temporal, readbackMs, sampler: readTemporalMotion(temporal, receipt) };
+    }
+
+    let baseline = null;
+    let settledFrames = 0;
+    const deadline = performance.now() + 12_000;
+    while (performance.now() < deadline) {
+      const result = await submit();
+      if (!result && events.length > 0) break;
+      if (result && ++settledFrames >= 3) {
+        baseline = result;
+        break;
+      }
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    }
+    if (!baseline) return { status: 'no-ready-temporal' as const, warmup, events };
+    const baselineSample = baseline.sampler.sample(184, 135);
+    expectMotion(baselineSample, 0, 0);
+
+    world.set(moved, Transform, { pos: after }).unwrap();
+    propagateTransforms(world).unwrap();
+    const movedFrame = await submit();
+    if (!movedFrame) throw new Error('The first moving frame did not provide a ready temporal attachment');
+    if (movedFrame.receipt.frameId !== baseline.receipt.frameId + 1) throw new Error('Moving frame directly follows the accepted baseline');
+    const projection = movedFrame.receipt.barrelDistortion?.camera?.projectionMatrix;
+    if (!projection) throw new Error('The same receipt does not identify the projection');
+    const depth = 3;
+    const expected = {
+      u: (after[0] - before[0]) * projection[0] / (2 * depth),
+      v: -(after[1] - before[1]) * projection[5] / (2 * depth),
+    };
+    const moving = movedFrame.sampler.sample(202, 123);
+    const stationary = movedFrame.sampler.sample(284, 135);
+    const background = movedFrame.sampler.sample(8, 8);
+    const samples = { baseline: baselineSample, moving, stationary, background };
+    const proof = {
+      fromFrameId: baseline.receipt.frameId, toFrameId: movedFrame.receipt.frameId, before, after, expected,
+      pixelExpected: { x: expected.u * canvas.width, y: expected.v * canvas.height },
+      coordinates: { baseline: [184, 135], moving: [202, 123], stationary: [284, 135], background: [8, 8] },
+      samples, readbackMs: movedFrame.readbackMs, temporal: movedFrame.temporal.metadata, rgb: movedFrame.rgb.metadata,
+    };
+    try {
+      expectMotion(moving, expected.u, expected.v);
+      expectMotion(stationary, 0, 0);
+      if (background.status !== 'background' || background.logDepth !== -1) throw new Error('Expected the clear TemporalV1 no-surface marker');
+    } catch (error) {
+      return { status: 'mismatch' as const, error: String(error), proof, warmup, events };
+    }
+    return { status: 'observed-same-draw' as const, proof, packed: Array.from(movedFrame.temporal.bytes), warmup, events };
+  } catch (error) {
+    const reported = error as { message?: string; detail?: unknown; code?: string };
+    return { status: 'failed' as const, error: { message: reported.message ?? String(error), code: reported.code,
+      detail: reported.detail }, warmup, events };
+  } finally {
+    unlisten();
+    await renderer.dispose();
+  }
+}
