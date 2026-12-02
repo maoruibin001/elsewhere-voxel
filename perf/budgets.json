@@ -31,6 +31,11 @@
         "captureMs": { "minSamples": 8, "p95Max": 20 }
       }
     },
+    "E2-grid-candidate": {
+      "metrics": {
+        "parseMs": { "minSamples": 60, "p95Max": 5 }
+      }
+    },
     "E3-chat-panel": {
       "metrics": {
         "feedbackMs": { "minSamples": 24, "p95Max": 100 }

@@ -58,7 +58,8 @@ async function fakeCodex(t: TestContext, variant: string) {
         const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
           : {action:'paint-door',color:'#cb9129',message:null};
-        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text:JSON.stringify(plan)}}});
+        const text = '  ' + JSON.stringify(plan, null, 2) + '\\n';
+        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
         respond({turn:{id:ref.turnId}});
         send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
       }
@@ -139,6 +140,7 @@ for (const [variant, code, status] of [
     assert.equal(data.requestId, 'case-4');
     assert.equal(data.route, undefined);
     assert.equal(data.result, undefined);
+    assert.equal(data.rawOutput, undefined);
     assert.equal(JSON.stringify(data).includes('hidden-for-fixture'), false);
   });
 }
@@ -149,6 +151,16 @@ test('ambiguous language yields a structured clarification without a command', a
   assert.equal(response.status, 200);
   const data = await response.json();
   assert.deepEqual(data.result, {kind:'clarification', message:'你想修改哪个部位？'});
+});
+
+test('private Codex fixture receipt retains verbatim final text and binds it to the validated turn', async t => {
+  const env = await fakeCodex(t, 'clarify');
+  const receipt = await runCodexPlan(readCodexConfig(env), 'receipt-1', '把那个变一变', env);
+  assert.deepEqual(receipt.route, {
+    kind: 'codex', provider: 'openai', model: 'approved-fixture-model', threadId: 'fixture-thread', turnId: 'fixture-turn',
+  });
+  assert.deepEqual(receipt.result, {kind:'clarification', message:'你想修改哪个部位？'});
+  assert.equal(receipt.rawOutput, '  {\n  "action": "clarify",\n  "color": null,\n  "message": "你想修改哪个部位？"\n}\n');
 });
 
 test('deadline aborts an app-server that is stuck before login', async t => {
