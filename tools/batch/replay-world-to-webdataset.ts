@@ -1,0 +1,241 @@
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { createReadStream } from 'node:fs';
+import { lstat, readFile, stat } from 'node:fs/promises';
+import { dirname, join, resolve, sep } from 'node:path';
+import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
+import { chromium, type Browser, type Page } from 'playwright';
+import type { StoredWorldEpisode, StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../../src/contracts/stored-world-episode.ts';
+import { decodeWorldEditEpisode, encodePlayerInputEpisode, replayStoredWorldEpisode } from '../../src/kernel/index.ts';
+import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
+import { rawMetadataLimit, rawRecordsLimit, type RawEpisodeFrame } from '../../src/capture/raw-episode-format.ts';
+import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
+import { startReplayLoopback } from './replay-loopback.ts';
+import type { RenderReplayHost, RenderReplayPlan } from './replay-world-render-host.ts';
+
+declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
+
+type StageManifest = Omit<CaptureEpisode['candidate'], 'candidateId'> & {
+  readonly trackedClean: boolean;
+  readonly shaderDigest: string;
+  readonly importMapDigest: string;
+  readonly jsDigests: Readonly<Record<string, string>>;
+  readonly sdkJsDigests?: Readonly<Record<string, string>>;
+  readonly serverDigests: Readonly<Record<string, string>>;
+};
+
+const pinnedSdk = '070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b';
+const jsonl = (items: readonly unknown[]) => items.map(item => JSON.stringify(item) + '\n').join('');
+const sha256 = (body: Uint8Array) => createHash('sha256').update(body).digest('hex');
+const width = 1280;
+const height = 720;
+const uploadLimit = 4 + rawMetadataLimit + rawRecordsLimit + [4, 4, 8, 16]
+  .reduce((total, value) => total + Math.ceil(width * value / 256) * 256 * height, 0);
+
+async function verifyAsset(root: string, name: string, expected: string) {
+  const path = resolve(root, name);
+  if (!path.startsWith(root + sep) || !/^[a-f0-9]{64}$/.test(expected)) throw new Error(`Invalid staged resource ${name}`);
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+  if (hash.digest('hex') !== expected) throw new Error(`Frozen stage digest mismatch for ${name}`);
+}
+
+function assertStableHouseSet(episode: StoredWorldEpisode) {
+  const initial = new Set(episode.initialState.world.houses.map(house => house.id));
+  for (const edit of episode.transactions) {
+    if (!('state' in edit.payload)) continue;
+    const current = new Set(edit.payload.state.houses.map(house => house.id));
+    if (current.size !== initial.size || [...current].some(id => !initial.has(id))) {
+      throw new Error(`This capture host requires the same stable entity set throughout, changed at tick ${edit.admittedTick}`);
+    }
+  }
+}
+
+async function preflight(stage: string, world: string, requestedFrames?: number) {
+  const manifest = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8')) as StageManifest;
+  const original = await readFile(world);
+  const replaySourceSha256 = sha256(original);
+  const source = new Blob([original]);
+  const logged = await decodeWorldEditEpisode<StoredWorldEpisodeSnapshot, StoredWorldEpisodePayload>(source);
+  if (manifest.trackedClean !== true || manifest.gameSha !== logged.metadata.candidateId || manifest.sdkDigest !== pinnedSdk) {
+    throw new Error('Frozen stage, recorded candidate and pinned SDK identities must agree');
+  }
+  if (logged.metadata.projection !== 'authoritative-world' || logged.metadata.tickRateHz !== 60) {
+    throw new Error('Offline replay requires a 60 Hz authoritative world episode');
+  }
+  const { firstTick, endTick, seed, candidateId } = logged.metadata;
+  const firstSampleTick = firstTick + (firstTick % 2);
+  const availableFrames = Math.floor((endTick - firstSampleTick) / 2) + 1;
+  const frameCount = requestedFrames ?? availableFrames;
+  if (!Number.isSafeInteger(frameCount) || frameCount < 1 || frameCount > availableFrames) throw new Error(`Choose 1…${availableFrames} replay frames`);
+  assertStableHouseSet(logged);
+  const { sdkRoot } = JSON.parse(await readFile(join(stage, 'mounts.json'), 'utf8')) as { sdkRoot: string };
+  for (const [name, digest] of Object.entries({ ...manifest.jsDigests, ...manifest.packDigests,
+    '/shaders/manifest.json': manifest.shaderDigest, '/import-map.json': manifest.importMapDigest,
+    '/serve.mjs': manifest.serverDigests['serve.mjs'],
+  })) await verifyAsset(stage, '.' + name, digest);
+  for (const [name, digest] of Object.entries({ ...manifest.wasmDigests, ...manifest.sdkJsDigests })) {
+    if (!name.startsWith('/sdk/')) throw new Error('Frozen SDK asset is outside the SDK mount');
+    await verifyAsset(resolve(sdkRoot), name.slice('/sdk/'.length), digest);
+  }
+  const replayed = await replayStoredWorldEpisode(source);
+  const input = encodePlayerInputEpisode(logged.metadata, logged.playerInput);
+  const planning: CaptureEpisode['planning'][number][] = [];
+  const receipts: unknown[] = [];
+  for (const { kind, payload, admittedTick, requestId, ...transaction } of logged.transactions) {
+    const proof = transaction.planning;
+    if (proof) {
+      if (typeof proof.input !== 'string' || typeof proof.rawOutput !== 'string') {
+        throw new Error(`Actual planner prompt or output is missing for recorded edit ${requestId}`);
+      }
+      planning.push({ requestId, provider: proof.route.kind, model: proof.route.model, route: JSON.stringify(proof.route),
+        prompt: proof.input, output: proof.rawOutput });
+    }
+    receipts.push({ kind, admittedTick, requestId, receipt: 'receipt' in payload ? payload.receipt : payload.checkpoint });
+  }
+  const replay = {
+    snapshot: Buffer.from(JSON.stringify(logged.initialState) + '\n'), inputs: new Uint8Array(await input.arrayBuffer()),
+    poses: new Uint8Array(), commands: jsonl(logged.transactions), receipts: jsonl(receipts),
+    capturedHashes: logged.hashes, replayedHashes: replayed, hashWindow: { firstInputTick: firstTick, endTick, scope: logged.metadata.projection },
+  };
+  const full = frameCount === availableFrames;
+  const episodeId = `world-${replaySourceSha256.slice(0, 24)}${full ? '' : '-pilot-' + frameCount}`;
+  return { stage, logged, manifest, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
+    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning };
+}
+
+async function bounded<T>(task: Promise<T>, milliseconds: number, context: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([task, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`Timed out ${context}`)), milliseconds);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function serveFrozenStage(stage: string) {
+  // No inherited model or credential environment goes into this child.
+  const child = spawn(process.execPath, ['serve.mjs'], {
+    cwd: stage, env: { EW_PROBE_PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const lines = createInterface({ input: child.stdout });
+  try {
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
+    const port = Number(line);
+    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Frozen stage server did not return a loopback port');
+    return { port, close: () => child.kill('SIGTERM') };
+  } catch (error) {
+    child.kill('SIGTERM');
+    throw error;
+  } finally { lines.close(); }
+}
+
+async function checkDestination(destination: string) {
+  if (!(await stat(dirname(destination))).isDirectory()) throw new Error('Archive destination requires an existing parent directory');
+  const exists = await lstat(destination).then(() => true, (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return false;
+  });
+  if (exists) throw new Error('Archive destination already exists');
+}
+
+async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, destination: string) {
+  await checkDestination(destination);
+  const { stage, manifest, logged, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
+    lastSampleTick, episodeId, planning } = input;
+  const [module] = (await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), 'replay-world-render-host.ts')],
+    bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'silent', target: 'es2023' })).outputFiles;
+  const staged = await serveFrozenStage(stage);
+  let transport: Awaited<ReturnType<typeof startReplayLoopback>> | undefined;
+  let browser: Browser | undefined;
+  let page: Page | undefined;
+  try {
+    transport = await startReplayLoopback({ stagePort: staged.port, browserModule: module.contents, uploadLimit });
+    browser = await chromium.launch({ channel: 'chrome', headless: true });
+    page = await browser.newPage({ viewport: { width, height } });
+    let pageError: Error | undefined;
+    page.on('pageerror', error => { pageError ??= error; });
+    await page.goto(transport.origin + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded', timeout: 20_000 });
+    const plan: RenderReplayPlan = { frameCount, firstSampleTick, width, height, episodeId, uploadPath: transport.uploadPath };
+    const { metadata, initialState, transactions, playerInput } = logged;
+    const { idMap, preRoll } = await bounded(page.evaluate(async ({ modulePath, plan, episode }) => {
+      const { openRenderReplay } = await import(modulePath) as typeof import('./replay-world-render-host.ts');
+      const host = await openRenderReplay(plan, episode);
+      window.offlineWorldRender = host;
+      return { idMap: host.idMap, preRoll: host.preRoll };
+    }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput } }),
+    60_000, 'preparing the real renderer');
+    const chrome = browser.version();
+    const preRollProof = { historyVersion: preRoll.historyVersion, receipt: { ...preRoll.receipt },
+      camera: { ...preRoll.camera, intrinsics: { ...preRoll.camera.intrinsics } } };
+    const episode: CaptureEpisode = { episodeId, candidate: { candidateId, gameSha: manifest.gameSha,
+      engineSha: manifest.engineSha, modelingGitlink: manifest.modelingGitlink, lockDigest: manifest.lockDigest,
+      sdkDigest: manifest.sdkDigest, cliIdentity: manifest.cliIdentity, wasmDigests: manifest.wasmDigests,
+      packDigests: manifest.packDigests, browserBackend: 'webgpu' },
+      platformClass: `${process.platform}/${process.arch} Chrome ${chrome}`, source: 'game', kind: 'play', result: 'success',
+      instructionCategory: 'recorded-world-edit', scene: { id: 'prairie', replaySourceSha256, renderScope: full ? 'full' : 'pilot',
+        replayStart: 'durable-world-snapshot', recordedPlayerPoses: 'unavailable', preRoll: preRollProof },
+      seed, profile: { width, height, fps: 30 }, tickRateHz: logged.metadata.tickRateHz, firstTick: firstSampleTick, frameCount, planning,
+    };
+    const activePage = page;
+    const link = transport;
+    const start = process.hrtime.bigint();
+    async function* frames(): AsyncGenerator<RawEpisodeFrame> {
+      for (let frameId = 0; frameId < frameCount; frameId++) {
+        if (pageError) throw pageError;
+        const tick = firstSampleTick + frameId * 2;
+        let raw: RawEpisodeFrame;
+        try {
+          raw = await bounded(link.receive(frameId, () => activePage.evaluate(async id => {
+            await window.offlineWorldRender!.renderNext(id);
+          }, frameId)), 30_000, `reading frame ${frameId} tick ${tick}`);
+        } catch (error) { throw new Error(`Offline frame ${frameId} tick ${tick}: ${(error as Error).message}`, { cause: error }); }
+        if (pageError) throw pageError;
+        yield raw;
+        if ((frameId + 1) % 120 === 0 || frameId + 1 === frameCount) {
+          process.stderr.write(`Archived ${frameId + 1}/${frameCount} frames through tick ${tick}\n`);
+        }
+      }
+      const final = await bounded(activePage.evaluate(async () => {
+        const host = window.offlineWorldRender!;
+        const result = await host.finish();
+        host.close();
+        delete window.offlineWorldRender;
+        return result;
+      }), 30_000, 'finishing the world replay');
+      const finalTick = full ? logged.metadata.endTick : lastSampleTick;
+      const finalRevision = logged.transactions.findLast(edit => edit.admittedTick <= finalTick)?.worldRevision ?? logged.metadata.initialRevision;
+      if (final.simTick !== finalTick || final.worldRevision !== finalRevision || pageError) {
+        throw pageError ?? new Error('Real renderer replay did not complete at the expected tick and durable revision');
+      }
+    }
+    const index = await writeRawEpisodeWebDataset({ destination, episode, idMap, replay, frames: frames() });
+    return { destination, candidateId, replaySourceSha256, firstSampleTick, lastSampleTick, frameCount: index.frameCount,
+      shardCount: index.shards.length, elapsedMs: Number(process.hrtime.bigint() - start) / 1e6, chrome, scope: replay.hashWindow.scope };
+  } finally {
+    try { await browser?.close(); } finally {
+      try { await transport?.close(); } finally { staged.close(); }
+    }
+  }
+}
+
+const [stageArg, worldArg, destination, ...p] = process.argv.slice(2);
+if (!stageArg || !worldArg || !destination) {
+  throw new Error('Use: node tools/batch/replay-world-to-webdataset.ts STAGE WORLD DESTINATION [--frames N] [--verify-only]');
+}
+let requestedFrames: number | undefined;
+let verifyOnly = false;
+for (let index = 0; index < p.length; index++) {
+  if (p[index] === '--verify-only' && !verifyOnly) verifyOnly = true;
+  else if (p[index] === '--frames' && requestedFrames === undefined && /^(?:[1-9][0-9]*)$/.test(p[index + 1] ?? '')) requestedFrames = Number(p[++index]);
+  else throw new Error(`Unexpected offline replay option ${p[index]}`);
+}
+const input = await preflight(resolve(stageArg), resolve(worldArg), requestedFrames);
+const result = verifyOnly ? {
+  candidateId: input.candidateId, replaySourceSha256: input.replaySourceSha256, hashesVerified: input.replay.replayedHashes.length,
+  hashWindow: input.replay.hashWindow, frameCount: input.frameCount, firstSampleTick: input.firstSampleTick, lastSampleTick: input.lastSampleTick,
+} : await renderArchive(input, resolve(destination));
+process.stdout.write(JSON.stringify(result) + '\n');
