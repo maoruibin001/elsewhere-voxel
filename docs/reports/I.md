@@ -63,3 +63,19 @@ H 的根页候选 `6df79ac` 的一次真实预热从请求到 GPU 回读结算�
 10 项离线编码及 WebDataset 回归测试通过。新增 4×2 合成附件测试复用了 D3 Chrome 已观察的几何法线编码字 `8390656`，用合成记录覆盖正面和负 Z 法线、同实体的两个实例和同一 draw 的不同部件、背景和 `4294967295` ID 无损还原。负例覆盖错世界版本、错 SDK 读回、未登记及零 ID、矛盾覆盖标志和超范围三角。[可见面定向测试](../../tools/batch/visible-surface-encoders.test.ts)
 
 D3 早先的 Chrome 证据只保存可见面抽样像素。当前 PNG 编解码证据使用完整的合成布局，真实全附件、正常玩家根页的稳定身份绑定和全通道逐帧对齐仍待实测。本轮无 GPU 调用。
+
+### D3 无抖动可见面原件核验
+
+编码候选 `fc5b5ce49890b84c8c56b914b864a0f76dddbf47` 使用 D3 `404793a52f9952a6eb2bf6e3d2fc5fd36437ecac` 的真实 480×270 RGBA32uint、关联的两个 records 和 TemporalV1 原件。三份原件各自与 D3 声明的长度、SHA-256 相符。可见面和运动来自同一 SDK frame 8、graph generation 2、device generation 0，分别为 readback 15 和 16。相机 `AA=0`，实际 temporal AA 模式 `none`。
+
+宿主对隔离探针的移动和静止立方体提供同帧身份映射及 `id-map.json`。实际 SDK 行表只用于解析来源。FFmpeg 把法线及三类 ID PNG 独立解码为原始 `rgb48le`，完整核验 129600 像素。两个立方体分别覆盖 4958、2200 像素，各应用 ID 三元组精确一致，其余 122442 个像素的三个 ID 和法线均为零。法线最大分量误差为 `0.00001508382`，低于 RGB16 的半步 `1/65535`。移除静止立方体的映射后，真实原件明确报缺少稳定绑定。
+
+同次 GPU 观测的 TemporalV1 与可见面覆盖在全部像素上相符。OpenEXR 重读运动文件后，与独立 half 舍入逐像素比较为零差异。移动点解码为 `(+18.703125, −12.46875)` px，静止为 `0, 0`，背景为双 qNaN。产物、id-map、来源和逐像素核验记录位于本机 `test-results/I-data-encoders/D3-404793a-visible/`。该回执的 RGB 已有元数据记录，完整 RGB 像素和独立深度附件留待 D3 的新同回执原件。该数据只证明此两物体夹具，普通根页稳定身份和全通道验收仍待实测。
+
+### 同一真实回执的八通道单帧
+
+D3 后继候选 `df577af3b031d5d1a021c9d45e0962d155d7bea1` 提供 480×270、AA=0 的 SDK frame 8、graph generation 2、device generation 0。可见面、深度、运动和实际 RGB 分别对应 readback identity 19、20、21、23，内外参取自该同一回执。逐个核对源文件字节数及 SHA-256 后，用 I `fc5b5ce` 编码器和 FFmpeg 生成 `rgb.png`、`depth.png`、`normal.png`、三类 ID PNG、`motionVector.exr`、`camera.jsonl`。所有源数据只来自该候选及该回执。
+
+- 独立解码覆盖全部 129600 像素。PNG RGB 的每个像素颜色与实际 BGRA 源的颜色字节相同。线性深度、有覆盖可见面和 TemporalV1 三个前景掩码差异均为 0 像素，得到 7158 个前景及 122442 个背景。
+- 深度最大绝对误差 0.343 mm，低于 16 位灰度深度量化半步 0.381 mm。几何法线最大分量误差 `0.00001508382`，低于 RGB16 法线半步。两物体的实例、部件和语义 ID 独立解码均无损，背景为 0。OpenEXR 的 half 运动与原始像素按规范换算所得位模式一致。
+- `test-results/I-data-encoders/D3-df577af-full/` 保留上述八通道、夹具 `id-map.json`、内部试用 `manifest.json`、源和输出摘要、回执、采样点及复验脚本。ID 映射只适用于该隔离两物体夹具，归档帧标签是本地诊断编号。该单帧证据尚不能用于签收 720p30 连续玩家采集、产品 ID 稳定性、WebDataset 多帧或 10 分钟全通道 episode。本轮无新增 GPU 或模型调用。
