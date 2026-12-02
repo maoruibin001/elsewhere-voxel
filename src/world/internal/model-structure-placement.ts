@@ -11,7 +11,7 @@ const axes = [0, 1, 2] as const;
 const maxModules = 64;
 
 type PlacementPatch =
-  | { readonly ok: true; readonly patch: WorldPatch; readonly preview?: ModelStructurePreview }
+  | { readonly ok: true; readonly patch: WorldPatch; readonly pivotCells: Vec3; readonly preview?: ModelStructurePreview }
   | WorldStoreFailure;
 
 function invalid(message: string): never {
@@ -97,10 +97,11 @@ export async function compileModelStructure(worldRevision: number, result: Model
     aabb.min[axis] * cellSizeMeters < player.max[axis] && aabb.max[axis] * cellSizeMeters > player.min[axis]))) {
     return { ok: false, reason: 'UNSAFE_PLAYER_POSITION', message: '请先离开将被占用的空间，再建造结构。' };
   }
-  if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch };
+  if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch, pivotCells: offset };
   return {
     ok: true,
     patch: compiled.patch,
+    pivotCells: offset,
     preview: projectCompiledStructurePreview(plan, ops, compiled.moduleRanges, offset),
   };
 }

@@ -317,6 +317,9 @@ export const scenario: PerfScenario = {
           assert(againB.ok && count(againB.state) === 2, 'second structure candidate did not persist');
           const restoreAgain = await edit(mixed, await mixed.planCheckpointRestore('structure-a'), 'restore-a-again');
           assert(restoreAgain.ok && count(restoreAgain.state) === 1, 'restore did not select one known structure');
+          const skippedRestore = structures.planUndo(mixed.state);
+          assert(skippedRestore?.ok, 'expected a structure undo underneath the latest restore');
+          expectFailure(await edit(mixed, skippedRestore, 'skip-checkpoint-undo'), 'UNDO_CHECKPOINT_RESTORE_FIRST');
           await mixed.close();
           mixed = await store.openWorld(structureOptions);
           const plan = await mixed.planUndoCheckpointRestore();
@@ -376,6 +379,36 @@ export const scenario: PerfScenario = {
           expectFailure(await branch.commit({ requestId: 'change-terrain', fingerprint: 'change-terrain',
             expectedRevision: 3, nextState: tampered }), 'INVALID_STATE');
           checks.push('revision-zero level terrain, independent save slots, checkpoint restore, reopen and immutable base');
+
+          assert(structures.readPose && structures.planEdit, 'structure edit service is unavailable');
+          const source = undone.state.structureState!.structures[0]!;
+          const pose = structures.readPose(branch.state, source.id);
+          assert(pose, 'stored structure has no readable pivot');
+          const moved = await edit(branch, structures.planEdit(branch.state, {
+            ok: true, kind: 'pose', expectedRevision: 3, before: source,
+            pivotBeforeCells: pose.pivotCells, pivotAfterCells: [0, 0, 2], quarterTurns: 0,
+            after: { ...source, ops: [{ ...source.ops[0]!, aabb: { min: [0, 0, 2], max: [2, 2, 4] } }] },
+          }), 'level-move');
+          assert(moved.ok && moved.receipt.type === 'edit-structure-pose', 'failed to move the stored structure');
+          assert((await branch.saveCheckpoint('after-move')).ok, 'could not persist the moved structure checkpoint');
+          const target = moved.state.structureState!.structures[0]!;
+          const removed = await edit(branch, structures.planEdit(branch.state, {
+            ok: true, kind: 'delete', expectedRevision: 4, before: target, after: null,
+          }), 'level-delete');
+          assert(removed.ok && removed.state.structureState?.structures.length === 0 &&
+            removed.state.structureState.edits?.length === 2, 'delete did not retain the durable inverse');
+          await branch.close();
+          branch = await store.openWorld(terrainOptions);
+          const inverse = structures.planUndo(branch.state);
+          assert(inverse, 'reopened deletion lost its undo');
+          const restored = await edit(branch, inverse, 'level-undo-delete');
+          assert(restored.ok && restored.receipt.structureId === source.id &&
+            JSON.stringify(restored.state.structureState?.structures[0]) === JSON.stringify(target) &&
+            restored.state.levelBase?.id === level.id, 'reopened undo lost the move, ID or terrain');
+          const movedBase = await branch.readAuthoritativeReplayBase();
+          assert(movedBase.checkpoints.find(entry => entry.name === 'after-move')?.state.structureState?.edits?.length === 1,
+            'checkpoint lost its structure edit history');
+          checks.push('atomic structure move and delete, checkpoint and stable-ID undo after reopening');
         } finally {
           await Promise.all([branch.close(), spare?.close()]);
         }

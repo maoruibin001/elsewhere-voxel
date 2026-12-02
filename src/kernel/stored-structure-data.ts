@@ -1,14 +1,17 @@
 import type {
-  BrowserWorldState, StoredCellFill, StoredEditReceipt, StoredLevelBase, StoredStructure, StoredStructureFill,
+  BrowserWorldState, StoredCellFill, StoredEditReceipt, StoredLevelBase, StoredStructure, StoredStructureEditUndo,
+  StoredStructureFill, StoredStructureState,
 } from '../contracts/services/world.ts';
 import type { ChunkKey, JsonValue, Vec3 } from '../contracts/world.ts';
 import { canonicalJson } from './replay.ts';
+import { matchesStoredStructureTransform, structureCellLimit as coordinateLimit } from './structure-pose.ts';
 
 export const storedStructureLimit = 32;
+const editLimit = 64;
+const historyBoxLimit = 4096;
 const boxLimit = 256;
 const chunkLimit = 256;
 const cellWriteLimit = 1_048_576;
-const coordinateLimit = 32_768;
 const chunkEdge = 32;
 const structureIdPattern = /^structure-([1-9][0-9]*)$/;
 const levelIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -53,7 +56,7 @@ export function isStructureRevision(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
-function corner(value: unknown): value is Vec3 {
+export function isStructurePivot(value: unknown): value is Vec3 {
   return list(value) && value.length === 3 && [0, 1, 2].every(index => {
     const entry = value[index];
     return typeof entry === 'number' && Number.isInteger(entry) && Math.abs(entry) <= coordinateLimit;
@@ -74,7 +77,7 @@ function measureBoxes(value: unknown, usage: Usage, terrain = false) {
     if (!record(op, ['type', 'aabb', 'materialId']) || op.type !== 'fillBox' ||
         (!(terrain && op.materialId === null) &&
           (typeof op.materialId !== 'string' || op.materialId.length === 0 || op.materialId.length > 128)) ||
-        !record(op.aabb, ['min', 'max']) || !corner(op.aabb.min) || !corner(op.aabb.max)) invalid();
+        !record(op.aabb, ['min', 'max']) || !isStructurePivot(op.aabb.min) || !isStructurePivot(op.aabb.max)) invalid();
     const { min, max } = op.aabb;
     const width = max[0] - min[0];
     const height = max[1] - min[1];
@@ -128,6 +131,55 @@ export function inspectStoredLevelBase(value: unknown) {
   return { base: value, touchedChunks: [...usage.chunks].sort() };
 }
 
+export function structureCreationRevision(id: StoredStructure['id']): number {
+  return Number(id.slice('structure-'.length));
+}
+
+function inspectStructure(value: unknown, revision: number, undoDepth: number, usage: Usage): StoredStructure {
+  const keys = ['id', 'houseUndoDepth', 'ops'];
+  if (value && typeof value === 'object' && Object.hasOwn(value, 'pose')) keys.push('pose');
+  if (!record(value, keys) || typeof value.id !== 'string' || !isStructureRevision(value.houseUndoDepth) ||
+      value.houseUndoDepth > undoDepth) invalid();
+  const id = structureIdPattern.exec(value.id);
+  const created = id && Number(id[1]);
+  if (!isStructureRevision(created) || created > revision || value.houseUndoDepth >= created) invalid();
+  if (keys.length === 4 && (!record(value.pose, ['pivotCells', 'yawQuarter']) || !isStructurePivot(value.pose.pivotCells) ||
+      !isStructureRevision(value.pose.yawQuarter) || value.pose.yawQuarter > 3)) invalid();
+  measureBoxes(value.ops, usage);
+  return value as unknown as StoredStructure;
+}
+
+export function inspectStoredStructure(value: unknown, revision: number, undoDepth: number): StoredStructure {
+  return inspectStructure(value, revision, undoDepth, { boxes: 0, cellWrites: 0, chunks: new Set() });
+}
+
+function inspectEdits(edits: unknown, structures: readonly StoredStructure[], revision: number, undoDepth: number) {
+  if (!Array.isArray(edits) || edits.length === 0) invalid();
+  if (edits.length > editLimit) overBudget();
+  if (!list(edits)) invalid();
+  const roster = new Map(structures.map(entry => [entry.id, entry]));
+  const creationRevisions = new Set(structures.map(entry => structureCreationRevision(entry.id)));
+  let newerRevision = revision + 1;
+  let newerDepth = undoDepth;
+  let boxes = 0;
+  for (let index = edits.length - 1; index >= 0; index--) {
+    const edit = edits[index];
+    if (!record(edit, ['kind', 'revision', 'houseUndoDepth', 'before']) ||
+        (edit.kind !== 'pose' && edit.kind !== 'delete') || !isStructureRevision(edit.revision) ||
+        edit.revision <= 1 || edit.revision >= newerRevision || creationRevisions.has(edit.revision) ||
+        !isStructureRevision(edit.houseUndoDepth) || edit.houseUndoDepth > newerDepth || edit.houseUndoDepth >= edit.revision) invalid();
+    const previous = inspectStoredStructure(edit.before, edit.revision - 1, edit.houseUndoDepth);
+    boxes += previous.ops.length;
+    if (boxes > historyBoxLimit) overBudget();
+    const current = roster.get(previous.id);
+    if (edit.kind === 'pose' ? !current || !matchesStoredStructureTransform(previous, current) : current !== undefined) invalid();
+    roster.set(previous.id, previous);
+    creationRevisions.add(structureCreationRevision(previous.id));
+    newerRevision = edit.revision;
+    newerDepth = edit.houseUndoDepth;
+  }
+}
+
 export function inspectStoredStructureLayer(value: unknown): {
   readonly ops: readonly StoredCellFill[];
   readonly touchedChunks: readonly ChunkKey[];
@@ -144,27 +196,27 @@ export function inspectStoredStructureLayer(value: unknown): {
   }
   if (!Object.hasOwn(value, 'structureState')) return { ops, touchedChunks: [...usage.chunks].sort() };
   const { revision, undo, structureState } = value as Record<string, unknown>;
+  const keys = ['schemaVersion', 'structures'];
+  if (structureState && typeof structureState === 'object' && Object.hasOwn(structureState, 'edits')) keys.push('edits');
   if (!isStructureRevision(revision) || !Array.isArray(undo) ||
-      !record(structureState, ['schemaVersion', 'structures']) || structureState.schemaVersion !== 1 ||
-      !Array.isArray(structureState.structures) || structureState.structures.length === 0) invalid();
+      !record(structureState, keys) || structureState.schemaVersion !== 1 ||
+      !Array.isArray(structureState.structures) || (keys.length === 2 && structureState.structures.length === 0)) invalid();
   if (structureState.structures.length > storedStructureLimit) overBudget();
   if (!list(structureState.structures)) invalid();
 
   let lastRevision = 0;
   let lastDepth = 0;
-  for (const structure of structureState.structures) {
-    if (!record(structure, ['id', 'houseUndoDepth', 'ops']) || typeof structure.id !== 'string' ||
-        !isStructureRevision(structure.houseUndoDepth) || structure.houseUndoDepth < lastDepth ||
-        structure.houseUndoDepth > undo.length) invalid();
-    const id = structureIdPattern.exec(structure.id);
-    const created = id && Number(id[1]);
-    if (!isStructureRevision(created) || created <= lastRevision || created > revision ||
-        structure.houseUndoDepth >= created) invalid();
-    measureBoxes(structure.ops, usage);
+  const structures: StoredStructure[] = [];
+  for (const entry of structureState.structures) {
+    const structure = inspectStructure(entry, revision, undo.length, usage);
+    const created = structureCreationRevision(structure.id);
+    if (created <= lastRevision || structure.houseUndoDepth < lastDepth) invalid();
+    structures.push(structure);
     ops.push(...structure.ops);
     lastRevision = created;
     lastDepth = structure.houseUndoDepth;
   }
+  if (keys.length === 3) inspectEdits(structureState.edits, structures, revision, undo.length);
   return { ops, touchedChunks: [...usage.chunks].sort() };
 }
 
@@ -182,8 +234,71 @@ function same(value: unknown, other: unknown): boolean {
   return JSON.stringify(value) === JSON.stringify(other);
 }
 
+export function sameStoredStructure(left: StoredStructure, right: StoredStructure): boolean {
+  return left === right || canonicalJson(left as unknown as JsonValue) === canonicalJson(right as unknown as JsonValue);
+}
+
 function sameLegacy(before: BrowserWorldState, after: BrowserWorldState): boolean {
   return before.lastHouseId === after.lastHouseId && same(before.houses, after.houses) && same(before.undo, after.undo);
+}
+
+function latestStructureAction(state: BrowserWorldState) {
+  const creation = state.structureState?.structures.at(-1);
+  const edit = state.structureState?.edits?.at(-1);
+  if (edit && (!creation || edit.revision > structureCreationRevision(creation.id))) {
+    return { source: 'edit', entry: edit } as const;
+  }
+  return creation && { source: 'create', entry: creation } as const;
+}
+
+export function withStoredStructureLayer(state: BrowserWorldState, revision: number, structures: readonly StoredStructure[],
+  edits: readonly StoredStructureEditUndo[]): BrowserWorldState {
+  const { structureState: _removed, ...world } = state;
+  if (structures.length === 0 && edits.length === 0) return { ...world, revision };
+  const layer: StoredStructureState = edits.length
+    ? { schemaVersion: 1, structures, edits }
+    : { schemaVersion: 1, structures };
+  return { ...state, revision, structureState: layer };
+}
+
+export function undoStoredStructure(state: BrowserWorldState) {
+  const latest = latestStructureAction(state);
+  if (!latest || latest.entry.houseUndoDepth !== state.undo.length) return null;
+  const revision = state.revision + 1;
+  const structures = state.structureState!.structures;
+  const edits = state.structureState!.edits ?? [];
+  if (latest.source === 'create') {
+    return {
+      nextState: withStoredStructureLayer(state, revision, structures.slice(0, -1), edits),
+      receipt: { type: 'undo-structure', revision, structureId: latest.entry.id },
+    };
+  }
+  const { kind, before } = latest.entry;
+  const restored = kind === 'pose'
+    ? structures.map(structure => structure.id === before.id ? before : structure)
+    : [...structures, before].sort((left, right) => structureCreationRevision(left.id) - structureCreationRevision(right.id));
+  return {
+    nextState: withStoredStructureLayer(state, revision, restored, edits.slice(0, -1)),
+    receipt: { type: 'undo-structure-edit', revision, structureId: before.id },
+  };
+}
+
+function validStructureEdit(before: BrowserWorldState, after: BrowserWorldState, receipt: StoredEditReceipt): boolean {
+  const earlier = before.structureState?.structures ?? [];
+  const later = after.structureState?.structures ?? [];
+  const history = before.structureState?.edits ?? [];
+  const nextHistory = after.structureState?.edits ?? [];
+  const inverse = nextHistory.at(-1);
+  const index = earlier.findIndex(structure => structure.id === receipt.structureId);
+  const current = earlier[index];
+  const edited = later[index];
+  if (!current || !inverse || inverse.revision !== after.revision || inverse.houseUndoDepth !== before.undo.length ||
+      !sameStoredStructure(current, inverse.before) || !same(history, nextHistory.slice(0, -1)) || !sameLegacy(before, after)) return false;
+  if (receipt.type === 'delete-structure') {
+    return inverse.kind === 'delete' && same([...earlier.slice(0, index), ...earlier.slice(index + 1)], later);
+  }
+  return inverse.kind === 'pose' && edited !== undefined && matchesStoredStructureTransform(current, edited) &&
+    same([...earlier.slice(0, index), ...earlier.slice(index + 1)], [...later.slice(0, index), ...later.slice(index + 1)]);
 }
 
 /** Both states are validated first. Independent serializations may have different field insertion order. */
@@ -201,27 +316,32 @@ export function validStoredStructureTransition(before: BrowserWorldState, after:
   if (!sameStoredLevelBase(before, after)) return false;
   const earlier: readonly StoredStructure[] = before.structureState?.structures ?? [];
   const later: readonly StoredStructure[] = after.structureState?.structures ?? [];
-  const previous = earlier.at(-1);
-  if ((receipt.type === 'build-structure' || receipt.type === 'undo-structure') &&
+  const previous = latestStructureAction(before);
+  const sameEdits = same(before.structureState?.edits, after.structureState?.edits);
+  if ((receipt.type === 'build-structure' || receipt.type === 'undo-structure' || receipt.type === 'edit-structure-pose' ||
+      receipt.type === 'delete-structure' || receipt.type === 'undo-structure-edit') &&
       !record(receipt, ['type', 'revision', 'structureId'])) return false;
+  if (receipt.type === 'edit-structure-pose' || receipt.type === 'delete-structure') {
+    return validStructureEdit(before, after, receipt);
+  }
   if (receipt.type === 'build-structure') {
     const added = later.at(-1);
     return !!added && receipt.structureId === added.id && added.id === `structure-${after.revision}` &&
       added.houseUndoDepth === before.undo.length && later.length === earlier.length + 1 &&
-      same(earlier, later.slice(0, -1)) && sameLegacy(before, after);
+      (!added.pose || added.pose.yawQuarter === 0) && sameEdits && same(earlier, later.slice(0, -1)) && sameLegacy(before, after);
   }
-  if (receipt.type === 'undo-structure') {
-    return !!previous && receipt.structureId === previous.id && previous.houseUndoDepth === before.undo.length &&
-      same(earlier.slice(0, -1), later) && sameLegacy(before, after);
+  if (receipt.type === 'undo-structure' || receipt.type === 'undo-structure-edit') {
+    const expected = undoStoredStructure(before);
+    return !!expected && receipt.type === expected.receipt.type && receipt.structureId === expected.receipt.structureId &&
+      same(expected.nextState.structureState, after.structureState) && sameLegacy(before, after);
   }
-  if (receipt.structureId !== undefined) return false;
-  if (earlier.length === 0 && later.length === 0) return true;
-  if (!previous || !same(earlier, later)) return false;
+  if (receipt.structureId !== undefined || !sameEdits || !same(earlier, later)) return false;
+  if (!previous) return true;
 
   const depthBefore = before.undo.length;
   const depthAfter = after.undo.length;
   if (receipt.type === 'undo') {
-    return previous.houseUndoDepth < depthBefore && depthAfter === depthBefore - 1 &&
+    return previous.entry.houseUndoDepth < depthBefore && depthAfter === depthBefore - 1 &&
       same(before.undo.slice(0, -1), after.undo);
   }
   if (depthAfter === depthBefore) return same(before.undo, after.undo);

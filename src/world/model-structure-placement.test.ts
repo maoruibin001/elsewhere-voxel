@@ -70,6 +70,7 @@ test('normal placement translates plan, module and opening once and preserves th
     assert.deepEqual(result.nextState.structureState?.structures[0]?.ops[0]?.aabb, {
       min: [-1, 0, -3], max: [0, 3, -1],
     });
+    assert.deepEqual(result.nextState.structureState?.structures[0]?.pose, { pivotCells: [1, 0, -2], yawQuarter: 0 });
     assert.deepEqual(proposal, original);
   } finally {
     host.dispose();
