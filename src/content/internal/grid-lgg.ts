@@ -1,4 +1,5 @@
-import type { WorldOp, WorldPatch } from '../../contracts/command.ts';
+import type { WorldOp } from '../../contracts/command.ts';
+import type { LggCompileContext, LggCompileResult } from '../../contracts/services/content.ts';
 import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../../contracts/world.ts';
 
 const chunkEdge = 32;
@@ -11,14 +12,7 @@ const identifier = /^[a-z][a-z0-9-]{0,63}$/;
 const axes = [0, 1, 2] as const;
 
 type FillBox = Extract<WorldOp, { type: 'fillBox' }>;
-type CompileError = 'INVALID_INPUT' | 'RESOURCE_LIMIT';
-type GridLggResult = { readonly ok: true; readonly patch: WorldPatch } |
-  { readonly ok: false; readonly code: CompileError; readonly path: string; readonly message: string };
-
-interface GridLggContext {
-  readonly worldRevision: number;
-  readonly allowedMaterials: ReadonlySet<MaterialId>;
-}
+type CompileError = Extract<LggCompileResult, { ok: false }>['code'];
 
 interface CoarseModule {
   readonly bounds: Aabb;
@@ -208,7 +202,7 @@ function touchChunks({ min, max }: Aabb, chunks: Set<ChunkKey>, path: string): v
 }
 
 /** Compile a cold, untrusted structure proposal without reading or changing the live world. */
-export function compileGridLgg(plan: unknown, modules: unknown, context: GridLggContext): GridLggResult {
+export function compileGridLgg(plan: unknown, modules: unknown, context: LggCompileContext): LggCompileResult {
   try {
     if (!Number.isSafeInteger(context.worldRevision) || context.worldRevision < 0) {
       invalid('context.worldRevision', 'Expected a nonnegative snapshot revision');
