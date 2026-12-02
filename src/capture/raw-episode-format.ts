@@ -16,6 +16,7 @@ export interface RawEpisodePlan {
   readonly startTick: number;
   readonly worldRevision: number;
   readonly frameCount: number;
+  readonly liveBurst?: true;
 }
 
 export interface RawCaptureReceipt {
@@ -69,6 +70,11 @@ export const rawEpisodeCapacity = 4;
 export const rawMetadataLimit = 1024 * 1024;
 export const rawRecordsLimit = 8 * 1024 * 1024;
 export const rawAttachmentLimit = 40 * 1024 * 1024;
+export const rawBurstFrameLimit = 8;
+export const rawBurstBytesLimit = 256 * 1024 * 1024;
+export const rawBurstMetadataLimit = 256 * 1024;
+export const rawBurstRecordsLimit = 512 * 1024;
+export const rawBurstPayloadLimits = [4, 4, 8, 16].map(bytes => 1280 * 720 * bytes).concat(rawBurstRecordsLimit);
 
 export function validateRawEpisodePlan(plan: RawEpisodePlan): void {
   const { width, height, frameCount, startTick, worldRevision, candidateId, episodeId } = plan;
@@ -77,6 +83,9 @@ export function validateRawEpisodePlan(plan: RawEpisodePlan): void {
       !Number.isInteger(frameCount) || frameCount < 1 || frameCount > 60 || !Number.isSafeInteger(startTick) || startTick < 0 ||
       !Number.isSafeInteger(startTick + frameCount * 2) || !Number.isSafeInteger(worldRevision) || worldRevision < 0) {
     throw new Error('Invalid raw episode identity, dimension, fixed clock, or frame count');
+  }
+  if (plan.liveBurst !== undefined && (plan.liveBurst !== true || width !== 1280 || height !== 720 || frameCount > rawBurstFrameLimit)) {
+    throw new Error('Raw live burst requires 1280×720 and at most eight frames');
   }
 }
 

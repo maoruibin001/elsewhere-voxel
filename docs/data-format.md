@@ -51,6 +51,8 @@
 
 TAR 依次写 `episode.json`、`id-map.json`、每帧 `frames/<id>/frame.json` 及四种二进制附件和 `records.bin`。同时最多两帧 GPU 回读，整条管线最多四帧未写完。完整大缓冲移交给 OPFS Worker，遗漏固定 tick、超过容量、编辑或宿主取消均使片段失败，文件句柄释放后删除部分文件。每段上限为 60 帧。此路径适合采集有界短片。
 
+显式传 `liveBurst: true` 允许 1280×720 短片最多八帧待写，且录制总帧数不得超过八帧。GPU 回读上限仍为两帧。开始时按附件、记录和元数据上界预留容量，TAR 总上限 256 MiB，含元数据、成员头和补齐。每帧记录最多 512 KiB、元数据最多 256 KiB、四附件上限为 720p 对应像素格式的实际布局。适配器只接受完整独立的原件缓冲，便于移交 Worker。进度中的 `buffered` 标记每帧实际入队，`bufferedBytes` 是尚未落盘的 TAR 成员字节，`archiveBytes` 含已入队成员、描述及终止块。
+
 下载后执行 `node tools/batch/encode-raw-episode.ts INPUT.tar OUTPUT_DIRECTORY [--motion-zip]`。工具逐帧读原件，用同帧逆 Z 相机把设备深度转成米制，并核对深度、可见面和 TemporalV1 的前景覆盖完全一致。输出目录含 `manifest.json`、`id-map.json` 和每帧八个输出及回执摘要。完整片段核验通过后才发布目录。清单保留 `replayVerification: pending`。生成正式 WebDataset 时仍使用原有打包器提交初始快照、实录输入、计划记录及独立重放哈希。
 
 ## 目录与文件名

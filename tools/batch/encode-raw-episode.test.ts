@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { FrameMetadata } from '../../src/contracts/capture.ts';
-import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame } from '../../src/capture/raw-episode.ts';
+import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame, type RawEpisodeProgress } from '../../src/capture/raw-episode.ts';
 import { encodeRawEpisode } from './encode-raw-episode.ts';
 
 const plan = { candidateId: 'a'.repeat(40), episodeId: 'fixture', width: 4, height: 2, worldRevision: 7, startTick: 3, frameCount: 2 };
@@ -12,7 +12,7 @@ const named = [{ entityKey: 21, instance: 'synthetic/house', part: 'synthetic/sh
   draws: [{ drawItemIndex: 2, part: 'synthetic/frame', semantic: 'structure/frame' }] }];
 const { idMap, entries } = describeStableSurfaceBindings(named);
 
-function rawFrame(frame: FrameMetadata): RawEpisodeFrame {
+function rawFrame(frame: FrameMetadata, fillPixels = true): RawEpisodeFrame {
   const { width, height } = frame;
   const nearMeters = .1;
   const farMeters = 50;
@@ -29,7 +29,7 @@ function rawFrame(frame: FrameMetadata): RawEpisodeFrame {
   depth.bytes.writeFloatLE(inv / 3 - z);
   const temporal = attachment('rgba16float', 8, 3);
   temporal.bytes.writeUInt16LE(0x4000, 4);
-  for (let i = 1; i < width * height; i++) temporal.bytes.writeUInt16LE(0xbc00, i * 8 + 4);
+  if (fillPixels) for (let i = 1; i < width * height; i++) temporal.bytes.writeUInt16LE(0xbc00, i * 8 + 4);
   const visible = attachment('rgba32uint', 16, 4);
   visible.bytes.writeUInt32LE(1);
   visible.bytes.writeUInt32LE(8390656, 8);
@@ -133,6 +133,64 @@ test('two readback slots are independent of a bounded storage queue and writer p
   assert.equal(Math.max(...progress.map(event => event.gpuPending)), 1);
   assert.deepEqual(progress.filter(event => event.stage === 'write-start').map(event => event.simTick), [4]);
   unblock!();
+});
+
+test('opt-in 720p burst buffers eight frames across a blocked writer and accounts for every TAR byte', async () => {
+  const progress: RawEpisodeProgress[] = [];
+  let writes = 0;
+  let bytesWritten = 0;
+  let unblock: (() => void) | undefined;
+  const session = createRawEpisodeSession({ ...plan, width: 1280, height: 720, frameCount: 8, liveBurst: true, idMap,
+    async sample(frame) { return rawFrame(frame, false); }, onProgress: event => progress.push(event),
+  }, {
+    async write(bytes) { bytesWritten += bytes.byteLength; },
+    async writeBatch(chunks) {
+      if (++writes === 2) await new Promise<void>(resolve => { unblock = resolve; });
+      for (const chunk of chunks) bytesWritten += chunk.byteLength;
+    },
+    async close() {}, async abort() { throw new Error('valid burst aborted'); },
+  });
+  for (let tick = 4; tick <= 18; tick += 2) {
+    assert.equal(session.advance(tick, 7), true);
+    await new Promise<void>(resolve => setImmediate(resolve));
+  }
+  assert.equal(session.advance(20, 7), false);
+  assert.deepEqual(progress.filter(event => event.stage === 'gpu-start').map(event => event.pending), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(Math.max(...progress.map(event => event.gpuPending)), 1);
+  assert.equal(progress.filter(event => event.stage === 'write-settled').length, 0);
+  unblock!();
+  await session.result;
+  assert.deepEqual(progress.filter(event => event.stage === 'write-settled').map(event => event.simTick), [4, 6, 8, 10, 12, 14, 16, 18]);
+  const last = progress.at(-1)!;
+  assert.equal(last.bufferedBytes, 0);
+  assert.equal(last.pending, 0);
+  assert.equal(last.archiveBytes, bytesWritten);
+  const peak = Math.max(...progress.filter(event => event.stage === 'buffered').map(event => event.bufferedBytes));
+  assert.ok(peak > 8 * 29_491_200 && peak < bytesWritten);
+  assert.ok(bytesWritten > 8 * 29_491_200 && bytesWritten < 256 * 1024 * 1024);
+});
+
+test('burst refuses a ninth configured frame, a third GPU readback, and oversized record ownership', async () => {
+  const burst = { ...plan, width: 1280, height: 720, liveBurst: true as const, frameCount: 8, idMap };
+  const sink = { async write() {}, async close() { throw new Error('invalid burst closed'); }, async abort() {} };
+  const sample = () => new Promise<RawEpisodeFrame>(() => {});
+  assert.throws(() => createRawEpisodeSession({ ...burst, frameCount: 9, sample }, sink), /at most eight frames/);
+  assert.throws(() => createRawEpisodeSession({ ...burst, width: 1920, sample }, sink), /requires 1280×720/);
+  const gpu = createRawEpisodeSession({ ...burst, sample }, sink);
+  const missed = assert.rejects(gpu.result, /GPU capture queue full at tick 8/);
+  assert.equal(gpu.advance(4, 7), true);
+  assert.equal(gpu.advance(6, 7), true);
+  assert.equal(gpu.advance(8, 7), false);
+  await missed;
+  const oversize = createRawEpisodeSession({ ...burst, frameCount: 1,
+    async sample(frame) {
+      const raw = rawFrame(frame, false);
+      const records = new Uint32Array(512 * 1024 / 4 + 16).subarray(0, 16);
+      return { ...raw, visible: { ...raw.visible, records } };
+    },
+  }, sink);
+  assert.equal(oversize.advance(4, 7), true);
+  await assert.rejects(oversize.result, /owned buffer limit/);
 });
 
 test('wrong attachment receipt aborts, and coverage or missing draw rejects offline publication', async () => {
