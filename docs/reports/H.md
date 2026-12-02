@@ -353,3 +353,7 @@ I 的 `d02e100` 在相同 `47fde26` 固定候选试导 30 帧，实际 Chrome �
 普通入口的同一次十分钟游玩耗时 600.313 秒，包含四次已保存的结构事务，记录 36,000 个输入和 36,001 条世界摘要。两次实际 Rapier 离线重放均逐项匹配该次在线记录的 36,001 条玩家状态，最终持久版本为 4。压缩归档解包后与两个原始下载逐字节相同。[实录读回及原件](../../acceptance/infrastructure/e2fbb61/structure-episode/recording-readback.json) · [原生双重放](../../acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json)
 
 I 的 `8482788` 从这次实录导出 60 个 720p30 帧。独立解包核对两个分片内 480 个通道记录、邻接绘制回执、两次用于准备原生结构的额外实际绘制以及全部五个持久版本。TAR 原件位于 `test-results/H/e2fbb61/wds-with-structures/`。证据覆盖结构编辑的八通道短片与完整实录的世界及玩家重放。长片八通道沿用 `b2190b3`，本片的在线八通道与离线逐帧对比仍待验。D-29 清单为内部试用。[媒体独立复核](../../acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json) · [分片清单](../../acceptance/infrastructure/e2fbb61/structure-episode/manifest.json) · [离线实墙](../../acceptance/infrastructure/e2fbb61/structure-episode/offline-with-wall.png) · [离线恢复](../../acceptance/infrastructure/e2fbb61/structure-episode/offline-restored-field.png)
+
+### 固定步施工演出服务合流
+
+`a574399` 联合 I 结构回放、C 的 `presenter@1` 和 E1 的固定步演出。H 在实际 Chrome 从正常游戏模块配置读取公开 token，验证底层模块先长、上层模块等待，以及取消释放且未进入接纳。CPU 预排程 200 样本 p50/p95 0.05000/0.06875 ms，固定生长 3,600 样本 p50/p95 0/0.00625 ms。252 Node、1 Vitest、边界、真实有头 WebGPU、18 项正式性能、普通角色互动、30 帧采集与结构存档回归全过。下一阶段接入普通命令流程的原生可见粗框、生长、跳过和取消。当前模型来源与原版对照缺口见前节。[实际 Chrome 模块读回](../../acceptance/infrastructure/a574399/module-services/readback.json) · [性能总表](H-performance.md) · [正式门禁](../../acceptance/infrastructure/a574399/full-ci.log)

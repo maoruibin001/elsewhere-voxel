@@ -1,0 +1,27 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --stage .runtime-cache/sdk-stage-pi5ct0 --out test-results/H/a574399/perf-report.json
+
+B-empty: passed
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D3-chunk-surface: passed
+D3-observation: passed
+E1-construction-growth: passed
+E1-local-parser: passed
+E2-grid-candidate: passed
+E3-chat-panel: passed
+F-water-field: passed
+G1-fixed-match: passed
+G2-assembly-preview: passed
+H-local-edit: passed
+I-rgb-capture: passed
+J-rule-schedule: passed
+W-scene-manifest: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/a574399/perf-report.json
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/a574399/interaction","candidate":"a5743992f28b7582e37c1f5b403022768b01c897","wallZ":1.4901008605957031,"retreatZ":2.102100372314453}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/a574399/capture","candidate":"a5743992f28b7582e37c1f5b403022768b01c897","frames":30,"width":1280,"height":720}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/a574399/structure-entry","candidate":"a5743992f28b7582e37c1f5b403022768b01c897","built":["structure-1"],"blocked":0.48982706665992737,"unobstructed":-1.0402536392211914,"finalRevision":4}
