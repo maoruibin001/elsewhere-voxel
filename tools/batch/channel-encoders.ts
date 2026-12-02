@@ -269,7 +269,7 @@ function exrAttribute(name: string, type: string, payload: Buffer): Buffer {
   return Buffer.concat([cstring(name), cstring(type), word(payload.length), payload]);
 }
 
-function motionHeader(width: number, height: number): Buffer {
+function motionHeader(width: number, height: number, compression = 0): Buffer {
   const windows = Buffer.concat([word(0), word(0), word(width - 1), word(height - 1)]);
   const channel = Buffer.concat([word(1), word(0), word(1), word(1)]);
   const one = Buffer.alloc(4);
@@ -277,7 +277,7 @@ function motionHeader(width: number, height: number): Buffer {
   return Buffer.concat([
     word(20000630), word(2),
     exrAttribute('channels', 'chlist', Buffer.concat([cstring('X'), channel, cstring('Y'), channel, Buffer.from([0])])),
-    exrAttribute('compression', 'compression', Buffer.from([0])),
+    exrAttribute('compression', 'compression', Buffer.from([compression])),
     exrAttribute('dataWindow', 'box2i', windows),
     exrAttribute('displayWindow', 'box2i', windows),
     exrAttribute('lineOrder', 'lineOrder', Buffer.from([0])),
@@ -288,8 +288,49 @@ function motionHeader(width: number, height: number): Buffer {
   ]);
 }
 
+function compressExrZipBlock(raw: Buffer): Buffer {
+  const reordered = Buffer.allocUnsafe(raw.length);
+  let even = 0;
+  let odd = Math.ceil(raw.length / 2);
+  for (let i = 0; i < raw.length; i += 2) {
+    reordered[even++] = raw[i];
+    if (i + 1 < raw.length) reordered[odd++] = raw[i + 1];
+  }
+  let previous = reordered[0];
+  for (let i = 1; i < reordered.length; i++) {
+    const current = reordered[i];
+    reordered[i] = (current - previous + 128) & 255;
+    previous = current;
+  }
+  const compressed = deflateSync(reordered);
+  return compressed.length < raw.length ? compressed : raw;
+}
+
+function zipMotionScanlines(encoded: Buffer, dataStart: number, width: number, height: number): Buffer {
+  const linesPerBlock = 16;
+  const lineBytes = width * 4;
+  const header = motionHeader(width, height, 3); // OpenEXR ZIP, up to 16 scanlines per chunk.
+  const table = Buffer.alloc(Math.ceil(height / linesPerBlock) * 8);
+  const parts = [header, table];
+  let byteOffset = header.length + table.length;
+  for (let first = 0; first < height; first += linesPerBlock) {
+    const lines = Math.min(linesPerBlock, height - first);
+    const raw = Buffer.allocUnsafe(lines * lineBytes);
+    for (let row = 0; row < lines; row++) {
+      const source = dataStart + (first + row) * (lineBytes + 8) + 8;
+      encoded.copy(raw, row * lineBytes, source, source + lineBytes);
+    }
+    const compressed = compressExrZipBlock(raw);
+    table.writeBigUInt64LE(BigInt(byteOffset), first / linesPerBlock * 8);
+    parts.push(word(first), word(compressed.length), compressed);
+    byteOffset += 8 + compressed.length;
+  }
+  return Buffer.concat(parts, byteOffset);
+}
+
 /** Emit X/Y pixel displacement from a receipt-verified TemporalV1 RGBA16F readback. */
-export function encodeTemporalMotionExr(temporal: Uint8Array, layout: TemporalLayout): Buffer {
+export function encodeTemporalMotionExr(temporal: Uint8Array, layout: TemporalLayout,
+  { compression = 'none' }: { readonly compression?: 'none' | 'zip' } = {}): Buffer {
   const { width, height, bytesPerRow } = layout;
   checkDimensions(width, height);
   if (!Number.isSafeInteger(bytesPerRow) || bytesPerRow < width * 8 || bytesPerRow % 8 !== 0 ||
@@ -325,6 +366,7 @@ export function encodeTemporalMotionExr(temporal: Uint8Array, layout: TemporalLa
       encoded.writeUInt16LE(missing ? invalidHalf : numberToHalf(v * height), yPlane + x * 2);
     }
   }
-  checkMediaHeader('motionVector', encoded, width, height);
-  return encoded;
+  const image = compression === 'zip' ? zipMotionScanlines(encoded, dataStart, width, height) : encoded;
+  checkMediaHeader('motionVector', image, width, height);
+  return image;
 }

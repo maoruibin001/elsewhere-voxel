@@ -69,3 +69,42 @@ test('motion EXR puts signed X/Y on the correct pixel, leaves static zero, and p
   packed.writeUInt16LE(0x7bff, 0);
   assert.throws(() => encodeTemporalMotionExr(packed, layout), /finite half-float range/);
 });
+
+test('optional ZIP preserves scanline data and stores raw blocks when compression is larger', () => {
+  const layout = { width: 4, height: 17, bytesPerRow: 32 };
+  const input = Buffer.alloc(layout.bytesPerRow * layout.height);
+  for (let i = 0; i < layout.width * layout.height; i += 3) input.writeUInt16LE(0xbc00, i * 8 + 4);
+  input.writeUInt16LE(0x3400, 8);
+  input.writeUInt16LE(0xb800, 10);
+  const none = encodeTemporalMotionExr(input, layout);
+  assert.deepEqual(encodeTemporalMotionExr(input, layout, { compression: 'none' }), none);
+  const zip = encodeTemporalMotionExr(input, layout, { compression: 'zip' });
+  const nTable = firstScanlineOffset(none);
+  const zTable = firstScanlineOffset(zip);
+  const readZBlock = (index: number, lines: number) => {
+    const at = Number(zip.readBigUInt64LE(zTable + index * 8));
+    assert.equal(zip.readUInt32LE(at), index * 16);
+    const packed = zip.subarray(at + 8, at + 8 + zip.readUInt32LE(at + 4));
+    const rawSize = lines * layout.width * 4;
+    if (packed.length === rawSize) return packed;
+    const shuffled = inflateSync(packed);
+    assert.equal(shuffled.length, rawSize);
+    for (let i = 1; i < shuffled.length; i++) shuffled[i] = (shuffled[i - 1] + shuffled[i] - 128) & 255;
+    const restored = Buffer.alloc(rawSize);
+    for (let i = 0; i < rawSize / 2; i++) {
+      restored[i * 2] = shuffled[i];
+      restored[i * 2 + 1] = shuffled[rawSize / 2 + i];
+    }
+    return restored;
+  };
+  const rows = Array.from({ length: layout.height }, (_, y) => {
+    const at = Number(none.readBigUInt64LE(nTable + y * 8));
+    return none.subarray(at + 8, at + 8 + none.readUInt32LE(at + 4));
+  });
+  assert.deepEqual(readZBlock(0, 16), Buffer.concat(rows.slice(0, 16)));
+  assert.deepEqual(readZBlock(1, 1), rows[16]);
+  const small = encodeTemporalMotionExr(Buffer.alloc(8), { width: 1, height: 1, bytesPerRow: 8 }, { compression: 'zip' });
+  const at = Number(small.readBigUInt64LE(firstScanlineOffset(small)));
+  assert.equal(small.readUInt32LE(at + 4), 4);
+  assert.deepEqual(small.subarray(at + 8), Buffer.alloc(4));
+});
