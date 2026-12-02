@@ -20,6 +20,14 @@
 
 ## 接入和验收状态
 
-`src/sim/index.ts` 已提供模块边界。当前私有实例通过测试宿主安装，公开 `FieldService`、`FieldKinds` 和已提交地形事件的版本约定交 C 处理。之后还需 C 的持久和撤销链、D2 浸水读取、D3 水面显示、H 普通入口接线。样本是区域内单层列水量，三维连通水路、跨区、来源身份和恢复另待验证。[F-01 契约请求](../contract-requests/F-01-water-field-service.md)
+### 公共服务适配
+
+候选 `6418a72dc36a8259092d50e29b58f78649d9a32c` 基于 `d9d90db`，沿用 C 在 `5fdd826` 发布的 `field@1` 和 `field-kinds@1`。宿主把 `sim` 加入内核清单，启动后在第一次 `sim` 前用 `configureWater` 配置一个区域。配置拥有独立地形种子、水深、障碍和坐标版本快照，替换校验失败保留上一有效配置。内核从 tick 0 开始，默认区域 tick 与内核一致。非零 `initialTick` 是区域逻辑起点，首拍的区域 tick 是 `initialTick + 1`。`readWater` 和 `waterAccount` 都报告该区域的逻辑 tick。[模块入口](../../src/sim/index.ts) · [服务契约](../../src/contracts/services/field.ts)
+
+`readWater` 复用调用者提供的对象，区分干格、湿格和区域外，未命中保留原值。`waterAccount` 是会分配读回对象的冷接口。`FieldKinds.water.create` 提供独立实例，按调用者给定的连续 tick 步进。实际内核验证默认和非零时钟、`behavior` 到 `sim` 到 `admit` 的读回、冷替换、种子拷贝及首拍关闭配置。7 项原有求解用例和 4 项公共服务用例全部通过，严格 TypeScript 和模块边界检查通过。[新增用例](../../src/sim/water-service.test.ts)
+
+沿用 100,000 格场景和每拍 8,192 条边的预算。新样本走已注册的 `sim` 模块和 `field@1`，240 个 Node CPU 样本的 p50/p95/p99 为 **0.180/0.421/0.565 ms**，最大 1.907 ms，p95 ≤ 2 ms 门槛通过。各拍的工作数和 51,200,000 水量保持原夹具断言。H 曾在上一集成候选 `b624391` 对私有求解路径测得 240 个 Chrome 样本，p95 0.2 ms。此次服务候选仅做 Node CPU 复测。[公共服务原始样本](../../test-results/F/6418a72/node-public-water-field.json) · [H 上一候选 Chrome 样本](../../acceptance/infrastructure/b624391/perf-report.json)
+
+已提交地形和水量事件接纳、C 的持久和撤销链、D2 浸水读取、D3 水面显示及 H 普通入口仍待接线。样本是区域内单层列水量。三维连通水路、跨区、来源身份和恢复另待验证。[F-01 接入约定](../contract-requests/F-01-water-field-service.md)
 
 AC-FX-02 尚无普通玩家入口成对证据。本轮无 FX-03、FX-04、FX-06、DY-01～DY-05 的对照判定。当前 CPU 结果验证局部低地输运、高地屏障和守恒，原版的完整来源与水深语义需要以两侧同场景验收核对。
