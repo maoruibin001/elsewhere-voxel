@@ -1,0 +1,28 @@
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/2094372/model-unconfigured","scope":"normal text UI with unconfigured model","code":"MODEL_PLAN_NOT_CONFIGURED","revision":0}
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --headed --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-7iCaKx --out test-results/H/2094372/perf-headed.json
+
+B-empty: passed
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D3-chunk-surface: passed
+D3-observation: passed
+E1-construction-growth: passed
+E1-local-parser: passed
+E2-grid-candidate: passed
+E3-chat-panel: passed
+F-water-field: passed
+G1-fixed-match: passed
+G2-assembly-preview: passed
+H-local-edit: passed
+I-rgb-capture: passed
+J-rule-schedule: passed
+W-scene-manifest: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/2094372/perf-headed.json
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/2094372/structure-entry","candidate":"2094372f1562d50e5e52ab480c3e9f9d5f8abd59","built":["structure-1"],"blocked":0.48982706665992737,"unobstructed":-1.091253638267517,"finalRevision":4}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/2094372/interaction","candidate":"2094372f1562d50e5e52ab480c3e9f9d5f8abd59","wallZ":1.4901008605957031,"retreatZ":2.102100372314453}
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/2094372/capture","candidate":"2094372f1562d50e5e52ab480c3e9f9d5f8abd59","frames":30,"width":1280,"height":720}

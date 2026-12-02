@@ -1,6 +1,6 @@
 {
   "PL-01": {
-    "summary": "普通入口实测步行、左右 Shift 慢行、转向、起跳落地、过门登楼及顶墙退开。单层台阶起跳分支待测。",
+    "summary": "普通入口实测步行、双 Shift、转向、跳跃、登楼及顶墙退开。固定出生点被真实体素占据后，两次重开同样落到可行走屋顶。单层台阶起跳分支待测。",
     "files": [
       "acceptance/infrastructure/0b97e6e/fixed/readback.json",
       "acceptance/infrastructure/0b97e6e/fixed/airborne.png",
@@ -8,13 +8,14 @@
       "acceptance/infrastructure/0b97e6e/text/journey.json",
       "acceptance/infrastructure/2240c9d/input-episode/readback.json",
       "acceptance/infrastructure/2240c9d/native-replay/readback.json",
-      "acceptance/infrastructure/2240c9d/aligned-short/offline/readback.json"
+      "acceptance/infrastructure/2240c9d/aligned-short/offline/readback.json",
+      "acceptance/infrastructure/2094372/safe-spawn/readback.json"
     ]
   },
   "AI-04": {
-    "summary": "普通文字入口实际向真实模型服务请求，经新结构协议协商时仍明确报告未配置。真实 Codex 成功回合与模型切换待验。",
+    "summary": "普通文字入口默认走真实模型，在未配置环境实测结构协商请求返回 503 并保留世界版本。真实 Codex 成功回合与模型切换待验。",
     "files": [
-      "acceptance/infrastructure/e2fbb61/model-unconfigured/readback.json"
+      "acceptance/infrastructure/2094372/model-unconfigured/readback.json"
     ]
   },
   "AI-05": {
@@ -23,6 +24,13 @@
       "acceptance/infrastructure/0b97e6e/interaction/readback.json",
       "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
       "docs/reports/E3.md"
+    ]
+  },
+  "AI-06": {
+    "summary": "真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。",
+    "files": [
+      "acceptance/infrastructure/2094372/planning-cancel/readback.json",
+      "docs/reports/E2.md"
     ]
   },
   "BL-01": {
@@ -67,7 +75,7 @@
     ]
   },
   "QS-06": {
-    "summary": "隔离场景从同一真实绘制导出八通道单帧，游戏根页的 30 帧 RGB 与相机完成在线和离线配对。评审面板、机位 A/B 和性能报告待测。",
+    "summary": "普通游戏的八通道短录与两次离线重渲逐帧一致。评审面板和原版机位 A/B 待测。",
     "files": [
       "acceptance/infrastructure/0b97e6e/perf-report.json",
       "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
@@ -76,6 +84,7 @@
       "acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json",
       "acceptance/infrastructure/df577af/channels/manifest.json",
       "acceptance/infrastructure/df577af/h-check.json",
+      "acceptance/infrastructure/2094372/full-capture-replay/readback.json",
       "docs/reports/D3.md"
     ]
   },
@@ -102,12 +111,13 @@
     ]
   },
   "TX-04": {
-    "summary": "两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。同版本正常退出续档通过。损坏入口与异常退出待测。",
+    "summary": "两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。覆盖固定出生点的持久结构重开后保留。损坏入口、异常退出及动态刚体存档待测。",
     "files": [
       "acceptance/infrastructure/f1104a9/storage/readback.json",
       "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
       "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
-      "acceptance/infrastructure/f1104a9/text/journey.json"
+      "acceptance/infrastructure/f1104a9/text/journey.json",
+      "acceptance/infrastructure/2094372/safe-spawn/readback.json"
     ]
   },
   "TX-05": {

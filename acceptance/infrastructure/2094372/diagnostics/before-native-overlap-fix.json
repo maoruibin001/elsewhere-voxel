@@ -1,0 +1,73 @@
+{
+  "candidate": "62dbc9610d8abb3d47a19a01d989185bcacf4f31",
+  "status": "未打开存档",
+  "log": "无法确认出生点的碰撞。",
+  "moved": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.12472577393054962,
+      "y": 0.5000998377799988,
+      "z": 4.664422512054443
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 46,
+    "tick": 37,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0
+  },
+  "built": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "houses": [],
+    "count": 0,
+    "structures": [
+      "structure-1"
+    ],
+    "floor": 0,
+    "player": {
+      "x": 0.12472577393054962,
+      "y": 0.5000998377799988,
+      "z": 4.664422512054443
+    },
+    "receipt": {
+      "type": "build-structure",
+      "revision": 1,
+      "structureId": "structure-1",
+      "requestId": "37dc3d9a-f030-47d2-9836-3895abeb872b",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "local-acceptance-fixture",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 37,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 72,
+    "tick": 39,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 2
+  },
+  "relativeSpawn": 33,
+  "pageErrors": []
+}

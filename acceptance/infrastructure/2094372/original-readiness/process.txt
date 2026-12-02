@@ -1,0 +1,2 @@
+  PID STARTED                      COMM
+37271 Wed Dec  2 23:54:29 2026     /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor

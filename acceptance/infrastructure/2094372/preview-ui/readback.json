@@ -1,0 +1,134 @@
+{
+  "scope": "ordinary player construction UI; real Chrome WebGPU, Rapier and IndexedDB; local HTTP design fixture",
+  "candidate": "2094372f1562d50e5e52ab480c3e9f9d5f8abd59",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "requests": [
+    {
+      "requestId": "b763a5a6-7d18-47ac-84b6-88e841870047",
+      "input": "建一个石门廊，准备取消",
+      "accepts": "structure-v1"
+    },
+    {
+      "requestId": "a77a8dd1-a709-4fc4-88cb-a830e0d50a21",
+      "input": "建一个石门廊，准备测试断网",
+      "accepts": "structure-v1"
+    },
+    {
+      "requestId": "56713aeb-e8bb-4883-9013-9280f8f09f81",
+      "input": "建一个石门廊，准备跳过演出",
+      "accepts": "structure-v1"
+    }
+  ],
+  "noModelCalls": true,
+  "measurementsMs": {
+    "coarseMs": 107.736042,
+    "skipMs": 274.2829580000007
+  },
+  "screenshots": {
+    "empty": "c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161",
+    "coarse": "d216cff795d6928ba2d0863c33b758f4701bb7fa0f6ebd43e000ad02b2a58fb8",
+    "growth": "c3551bd09127c345d34bad53d16ee97877456b5f34c9c1898d7249ab05ba649e",
+    "afterCancel": "c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161",
+    "complete": "39948bbe9f052c94bea187ccfbec1683eb983aea7498d15adfe9024dfe46f78f"
+  },
+  "afterDisconnect": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 15,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 27,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0
+  },
+  "built": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "houses": [],
+    "count": 0,
+    "structures": [
+      "structure-1"
+    ],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "receipt": {
+      "type": "build-structure",
+      "revision": 1,
+      "structureId": "structure-1",
+      "requestId": "56713aeb-e8bb-4883-9013-9280f8f09f81",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "local-acceptance-fixture",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-3"
+      }
+    },
+    "frame": {
+      "frameId": 22,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 49,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 2
+  },
+  "undone": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "receipt": {
+      "type": "undo-structure",
+      "revision": 2,
+      "structureId": "structure-1",
+      "requestId": "6ef31c4c-6d81-4bb5-9277-aae26932bfba",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 23,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 59,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0
+  },
+  "pageErrors": []
+}

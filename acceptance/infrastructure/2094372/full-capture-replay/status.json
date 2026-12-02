@@ -1,0 +1,869 @@
+{
+  "candidate": "2094372f1562d50e5e52ab480c3e9f9d5f8abd59",
+  "feedback": "已采集 8 帧八通道原始记录。",
+  "messages": "你可以说“造一间小屋”，再沿小路走进去。造一间小屋小屋 1已经建好，沿小路穿过门洞就能进去。",
+  "timings": [
+    {
+      "event": "raw-pre-roll",
+      "frame": {
+        "candidateId": "2094372f1562d50e5e52ab480c3e9f9d5f8abd59",
+        "episodeId": "9e0c5743-3b5b-4c94-bac2-60076df88636",
+        "worldRevision": 1,
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 25
+      },
+      "preRoll": {
+        "camera": {
+          "candidateId": "2094372f1562d50e5e52ab480c3e9f9d5f8abd59",
+          "episodeId": "9e0c5743-3b5b-4c94-bac2-60076df88636",
+          "worldRevision": 1,
+          "width": 1280,
+          "height": 720,
+          "frameId": 0,
+          "simTick": 25,
+          "intrinsics": {
+            "fx": 661.0708324061503,
+            "fy": 661.0708373315118,
+            "cx": 640,
+            "cy": 360
+          },
+          "cameraToWorld": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0.963770866394043,
+            -0.2667314410209656,
+            0,
+            0,
+            0.2667314410209656,
+            0.963770866394043,
+            0,
+            0.12500424683094025,
+            1.9599992036819458,
+            9.596957206726074,
+            1
+          ],
+          "nearMeters": 0.06499999761581421,
+          "farMeters": 140
+        },
+        "receipt": {
+          "frameId": 9,
+          "deviceGeneration": 0,
+          "graphGeneration": 2
+        },
+        "historyVersion": 1
+      },
+      "snapshot": {
+        "schemaVersion": 1,
+        "revision": 1,
+        "houses": [
+          {
+            "id": "house-1",
+            "x": 0.25,
+            "z": 0,
+            "floors": 1,
+            "doorColor": "#995d39"
+          }
+        ],
+        "lastHouseId": "house-1",
+        "undo": [
+          {
+            "type": "build",
+            "houseId": "house-1",
+            "before": null,
+            "lastHouseId": null
+          }
+        ]
+      }
+    },
+    {
+      "event": "raf",
+      "simTick": 29,
+      "timestamp": 2218.6,
+      "atMs": 2221,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 30,
+      "gpuPending": 1,
+      "pending": 1,
+      "bufferedBytes": 0,
+      "archiveBytes": 4608,
+      "atMs": 2237.3000000715256
+    },
+    {
+      "event": "raw-request",
+      "simTick": 30,
+      "frameId": 0,
+      "atMs": 2237.3000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 30,
+      "timestamp": 2235.3,
+      "atMs": 2245.3000000715256,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 31,
+      "timestamp": 2252,
+      "atMs": 2256.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 30,
+      "frameId": 0,
+      "atMs": 2261.7000000476837
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 30,
+      "gpuPending": 0,
+      "pending": 1,
+      "bufferedBytes": 0,
+      "archiveBytes": 4608,
+      "atMs": 2261.7000000476837
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 30,
+      "gpuPending": 0,
+      "pending": 1,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 29505536,
+      "atMs": 2262
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 30,
+      "gpuPending": 0,
+      "pending": 1,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 29505536,
+      "atMs": 2262.100000023842
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 32,
+      "gpuPending": 1,
+      "pending": 2,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 29505536,
+      "atMs": 2270.5
+    },
+    {
+      "event": "raw-request",
+      "simTick": 32,
+      "frameId": 1,
+      "atMs": 2270.5
+    },
+    {
+      "event": "raf",
+      "simTick": 33,
+      "timestamp": 2268.7,
+      "atMs": 2276.8000000715256,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 33,
+      "timestamp": 2285.3,
+      "atMs": 2286.9000000953674,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 32,
+      "frameId": 1,
+      "atMs": 2296.3000000715256
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 32,
+      "gpuPending": 0,
+      "pending": 2,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 29505536,
+      "atMs": 2296.3000000715256
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 32,
+      "gpuPending": 0,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 59006464,
+      "atMs": 2296.3000000715256
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 34,
+      "gpuPending": 1,
+      "pending": 3,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 59006464,
+      "atMs": 2303.7000000476837
+    },
+    {
+      "event": "raw-request",
+      "simTick": 34,
+      "frameId": 2,
+      "atMs": 2303.8000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 34,
+      "timestamp": 2302,
+      "atMs": 2310,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 30,
+      "gpuPending": 1,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 59006464,
+      "atMs": 2319.100000023842
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 32,
+      "gpuPending": 1,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 59006464,
+      "atMs": 2319.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 35,
+      "timestamp": 2318.6,
+      "atMs": 2321.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 34,
+      "frameId": 2,
+      "atMs": 2331.7000000476837
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 34,
+      "gpuPending": 0,
+      "pending": 2,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 59006464,
+      "atMs": 2331.7000000476837
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 34,
+      "gpuPending": 0,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 88507392,
+      "atMs": 2331.7000000476837
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 36,
+      "gpuPending": 1,
+      "pending": 3,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 88507392,
+      "atMs": 2336.600000023842
+    },
+    {
+      "event": "raw-request",
+      "simTick": 36,
+      "frameId": 3,
+      "atMs": 2336.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 36,
+      "timestamp": 2335.3,
+      "atMs": 2341.3000000715256,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 37,
+      "timestamp": 2352,
+      "atMs": 2353.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 36,
+      "frameId": 3,
+      "atMs": 2359.3000000715256
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 36,
+      "gpuPending": 0,
+      "pending": 3,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 88507392,
+      "atMs": 2359.3000000715256
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 36,
+      "gpuPending": 0,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 118008320,
+      "atMs": 2359.4000000953674
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 38,
+      "gpuPending": 1,
+      "pending": 4,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 118008320,
+      "atMs": 2370.8000000715256
+    },
+    {
+      "event": "raw-request",
+      "simTick": 38,
+      "frameId": 4,
+      "atMs": 2370.8000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 39,
+      "timestamp": 2368.7,
+      "atMs": 2377.2000000476837,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 39,
+      "timestamp": 2385.3,
+      "atMs": 2386.7000000476837,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 32,
+      "gpuPending": 1,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 118008320,
+      "atMs": 2391.8000000715256
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 34,
+      "gpuPending": 1,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 118008320,
+      "atMs": 2392
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 38,
+      "frameId": 4,
+      "atMs": 2393.2000000476837
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 38,
+      "gpuPending": 0,
+      "pending": 3,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 118008320,
+      "atMs": 2393.2000000476837
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 38,
+      "gpuPending": 0,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 147509248,
+      "atMs": 2393.3000000715256
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 40,
+      "gpuPending": 1,
+      "pending": 4,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 147509248,
+      "atMs": 2403.8000000715256
+    },
+    {
+      "event": "raw-request",
+      "simTick": 40,
+      "frameId": 5,
+      "atMs": 2403.8000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 40,
+      "timestamp": 2402,
+      "atMs": 2409.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 42,
+      "gpuPending": 2,
+      "pending": 5,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 147509248,
+      "atMs": 2421.2000000476837
+    },
+    {
+      "event": "raw-request",
+      "simTick": 42,
+      "frameId": 6,
+      "atMs": 2421.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 42,
+      "timestamp": 2418.7,
+      "atMs": 2425.7000000476837,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 40,
+      "frameId": 5,
+      "atMs": 2432.100000023842
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 40,
+      "gpuPending": 1,
+      "pending": 5,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 147509248,
+      "atMs": 2432.100000023842
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 40,
+      "gpuPending": 1,
+      "pending": 5,
+      "bytes": 29492864,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 177010176,
+      "atMs": 2432.100000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 42,
+      "timestamp": 2435.3,
+      "atMs": 2438.600000023842,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 42,
+      "frameId": 6,
+      "atMs": 2447.100000023842
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 42,
+      "gpuPending": 0,
+      "pending": 5,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 177010176,
+      "atMs": 2447.100000023842
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 42,
+      "gpuPending": 0,
+      "pending": 5,
+      "bytes": 29492864,
+      "bufferedBytes": 147504640,
+      "archiveBytes": 206511104,
+      "atMs": 2447.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 43,
+      "timestamp": 2452,
+      "atMs": 2453.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 34,
+      "gpuPending": 0,
+      "pending": 4,
+      "bytes": 29492864,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 206511104,
+      "atMs": 2469.5
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 36,
+      "gpuPending": 0,
+      "pending": 4,
+      "bytes": 29492864,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 206511104,
+      "atMs": 2469.7000000476837
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 44,
+      "gpuPending": 1,
+      "pending": 5,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 206511104,
+      "atMs": 2470.600000023842
+    },
+    {
+      "event": "raw-request",
+      "simTick": 44,
+      "frameId": 7,
+      "atMs": 2470.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 45,
+      "timestamp": 2468.7,
+      "atMs": 2476.4000000953674,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 45,
+      "timestamp": 2485.3,
+      "atMs": 2487.4000000953674,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 44,
+      "frameId": 7,
+      "atMs": 2492.3000000715256
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 44,
+      "gpuPending": 0,
+      "pending": 5,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 206511104,
+      "atMs": 2492.3000000715256
+    },
+    {
+      "event": "raw-buffered",
+      "stage": "buffered",
+      "simTick": 44,
+      "gpuPending": 0,
+      "pending": 5,
+      "bytes": 29492864,
+      "bufferedBytes": 147504640,
+      "archiveBytes": 236012032,
+      "atMs": 2492.4000000953674
+    },
+    {
+      "event": "raf",
+      "simTick": 46,
+      "timestamp": 2502,
+      "atMs": 2503.9000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 48,
+      "timestamp": 2518.7,
+      "atMs": 2520.9000000953674,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 36,
+      "gpuPending": 0,
+      "pending": 4,
+      "bytes": 29492864,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 236012032,
+      "atMs": 2526
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 38,
+      "gpuPending": 0,
+      "pending": 4,
+      "bytes": 29492864,
+      "bufferedBytes": 118003712,
+      "archiveBytes": 236012032,
+      "atMs": 2526.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 48,
+      "timestamp": 2535.3,
+      "atMs": 2536.600000023842,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 49,
+      "timestamp": 2552,
+      "atMs": 2553.9000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 38,
+      "gpuPending": 0,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 236012032,
+      "atMs": 2569.600000023842
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 40,
+      "gpuPending": 0,
+      "pending": 3,
+      "bytes": 29492864,
+      "bufferedBytes": 88502784,
+      "archiveBytes": 236012032,
+      "atMs": 2569.8000000715256
+    },
+    {
+      "event": "raf",
+      "simTick": 51,
+      "timestamp": 2568.7,
+      "atMs": 2571.5,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 51,
+      "timestamp": 2585.3,
+      "atMs": 2586.100000023842,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 52,
+      "timestamp": 2602,
+      "atMs": 2603.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 53,
+      "timestamp": 2618.6,
+      "atMs": 2620.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 54,
+      "timestamp": 2635.3,
+      "atMs": 2637.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 55,
+      "timestamp": 2652,
+      "atMs": 2653.9000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 40,
+      "gpuPending": 0,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 236012032,
+      "atMs": 2657.100000023842
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 42,
+      "gpuPending": 0,
+      "pending": 2,
+      "bytes": 29492864,
+      "bufferedBytes": 59001856,
+      "archiveBytes": 236012032,
+      "atMs": 2657.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 56,
+      "timestamp": 2668.6,
+      "atMs": 2670.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 57,
+      "timestamp": 2685.3,
+      "atMs": 2687.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 58,
+      "timestamp": 2701.9,
+      "atMs": 2704.2000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 42,
+      "gpuPending": 0,
+      "pending": 1,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 236012032,
+      "atMs": 2706.5
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 44,
+      "gpuPending": 0,
+      "pending": 1,
+      "bytes": 29492864,
+      "bufferedBytes": 29500928,
+      "archiveBytes": 236012032,
+      "atMs": 2706.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 59,
+      "timestamp": 2718.6,
+      "atMs": 2720.4000000953674,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 60,
+      "timestamp": 2735.3,
+      "atMs": 2737.100000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-write-settled",
+      "stage": "write-settled",
+      "simTick": 44,
+      "gpuPending": 0,
+      "pending": 0,
+      "bytes": 29492864,
+      "bufferedBytes": 0,
+      "archiveBytes": 236012032,
+      "atMs": 2751.5
+    },
+    {
+      "event": "raf",
+      "simTick": 61,
+      "timestamp": 2751.9,
+      "atMs": 2753.8000000715256,
+      "steps": 1,
+      "droppedSteps": 0
+    }
+  ],
+  "pageErrors": []
+}

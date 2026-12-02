@@ -1,0 +1,2 @@
+n/Users/maoruibin/extensions/github/elsewhere-ue/project/Binaries/Mac/libUnrealEditor-ProjectLC.dylib
+n/Users/maoruibin/extensions/github/elsewhere-ue/project/Content/Maps/Prairie.umap
