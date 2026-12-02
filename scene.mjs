@@ -18,6 +18,12 @@ const start = [0.125, 0.54, 6.5];
 const playerCapsule = { radiusMeters: 0.23, halfSegmentMeters: 0.26 };
 const followFov = Math.PI / 3.15;
 const placeholder = [[-1, -100, -1, 0, -99, 0]];
+const houseWalls = [
+  { id: 'wall-north', name: '北墙', regions: [0] },
+  { id: 'wall-west', name: '西墙', regions: [1] },
+  { id: 'wall-east', name: '东墙', regions: [2] },
+  { id: 'wall-south', name: '南墙', regions: [3, 4, 5] },
+];
 function regionsForHouse(floors) {
   const height = floorCells * floors;
   const boxes = [
@@ -62,6 +68,13 @@ function surfaceMesh(regions) {
     for (const index of geometry.indices) indices.push(index + offset);
   }
   return meshFromInterleaved(Float32Array.from(vertices), Uint16Array.from(indices)).unwrap();
+}
+
+function boundsForRegions(regions, house) {
+  const offset = [house.x, 0, house.z];
+  const min = offset.map((value, axis) => value + cell * Math.min(...regions.map(region => region[axis])));
+  const max = offset.map((value, axis) => value + cell * Math.max(...regions.map(region => region[axis + 3])));
+  return { min, max };
 }
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
@@ -504,6 +517,21 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       ref: entityId ? { worldId, entityId } : null } };
   }
 
+  function describeWorldEntities(area) {
+    const observations = [];
+    for (const house of houses) {
+      const regions = regionsForHouse(house.floors);
+      const entityId = house.id;
+      observations.push({ ref: { entityId }, role: '小屋', areas: [area], bounds: boundsForRegions(regions, house) });
+      for (const { id, name, regions: wall } of houseWalls) {
+        const bounds = boundsForRegions(wall.map(index => regions[index]), house);
+        observations.push({ ref: { entityId, partId: id }, name, role: '墙体', aliases: ['墙'], areas: [area], bounds,
+          origin: bounds.min.map((value, axis) => (value + bounds.max[axis]) * 0.5) });
+      }
+    }
+    return observations;
+  }
+
   return {
     apply,
     constructionPreview,
@@ -517,6 +545,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     readReviewCamera,
     reviewRaycast,
     sampleReview,
+    describeWorldEntities,
     setConstructionCapture(value) { captureConstruction = value; },
     surfaceBindings: fullCapture ? () => {
       surfaceSnapshot ??= fullCaptureHost.describeBindings([...surfaceLabels.values()]);

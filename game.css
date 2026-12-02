@@ -47,7 +47,12 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 #construction-status { flex-basis: 100%; color: #d4dec5; font-size: 12px; }
 #construction-controls button { padding: 5px 8px; font: inherit; font-size: 12px; }
-#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review, #entity-query { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+.entity-query form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
+.entity-query :is(input, select) { display: block; width: 100%; }
+.entity-query :is(input, select, button) { padding: 5px 6px; font: inherit; }
+.entity-query ol { padding-left: 20px; max-height: 210px; overflow: auto; }
+.entity-query li { margin: 6px 0; }
 #review-sightline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
 #review-sightline input { display: block; width: 100%; }
 #review-sightline button { grid-column: 1 / -1; }

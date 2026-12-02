@@ -50,7 +50,8 @@ try {
     const command = color ? { type: action, color } : { type: action };
     await route.fulfill({ json: { ok: true, requestId, route: { kind: 'codex', provider: 'openai', model,
       threadId: 'fixture-thread', turnId: `fixture-turn-${requests.indexOf(request) + 1}` }, result: { kind: 'command', command },
-      rawOutput: JSON.stringify({ action, color, message: null, structure: null }) } }).catch(() => {});
+      rawOutput: JSON.stringify({ action, color, message: null, structure: null,
+        ...(request.query === 'allow' && { query: null }) }) } }).catch(() => {});
   });
   const main = await context.newPage();
   await main.goto(origin, { waitUntil: 'domcontentloaded' });

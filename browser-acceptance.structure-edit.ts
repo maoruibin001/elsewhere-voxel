@@ -16,7 +16,7 @@ interface Observation {
 }
 
 type GameWindow = Window & { elsewhereObservation?: Observation };
-type PlanRequest = { requestId: string; input: string; accepts: string; editContext?: ModelEditContext };
+type PlanRequest = { requestId: string; input: string; accepts: string; editContext?: ModelEditContext; query?: 'allow' | 'only' };
 
 const [stageArg, outArg] = process.argv.slice(2);
 assert.ok(stageArg && outArg, 'Use: node browser-acceptance.structure-edit.ts STAGE OUTPUT');
@@ -42,6 +42,7 @@ try {
     const request = route.request().postDataJSON() as PlanRequest;
     requests.push(request);
     const { requestId, input, editContext } = request;
+    const neutralQuery = request.query === 'allow' ? { query: null } : {};
     const model = { kind: 'codex', provider: 'openai', model: 'local-acceptance-fixture', threadId: 'fixture-thread',
       turnId: 'fixture-turn-' + requests.length };
     if (!editContext) {
@@ -50,7 +51,7 @@ try {
       const structure = { plan: { planId: 'editable-wall', bounds, modules: [{ moduleId: 'wall', bounds, dependsOn: [] }] },
         modules: [{ moduleId: 'wall', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } }] };
       await route.fulfill({ json: { ok: true, requestId, route: model, result: { kind: 'structure', ...structure },
-        rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure }) } });
+        rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure, ...neutralQuery }) } });
       return;
     }
     assert.equal(request.accepts, 'structure-edit-v1');
@@ -60,7 +61,7 @@ try {
       : { operation: 'pose', objectRef, quarterTurns: 1, destination: { kind: 'view-relative',
         anchorRef: input.includes('不存在') ? 'unknown-anchor' : anchorRef, side: 'right', offsetMeters: 3.5 } };
     await route.fulfill({ json: { ok: true, requestId, route: model, result: { kind: 'edit', edit },
-      rawOutput: JSON.stringify({ action: 'edit', color: null, message: null, structure: null, edit }) } });
+      rawOutput: JSON.stringify({ action: 'edit', color: null, message: null, structure: null, edit, ...neutralQuery }) } });
   });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const lane = page.getByLabel('指令处理');

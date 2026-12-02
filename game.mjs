@@ -17,6 +17,7 @@ const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
 const structureObjects = $('structure-objects');
 const structureTarget = $('structure-target');
+const entityQuery = $('entity-query');
 const levelControls = $('level-controls');
 const levelChoice = $('level-choice');
 const levelStatus = $('level-status');
@@ -93,6 +94,9 @@ let defaultStoredStructureName;
 let menuLastSlot;
 let menuLastRevision;
 let activeWriterEpoch;
+let queryService;
+let queryPanel;
+let awaitingEntityView = true;
 let lggCompiler;
 let presenter;
 let previewRenderer;
@@ -275,6 +279,7 @@ function controls() {
   send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked);
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
+  entityQuery.inert = awaitingEntityView || !store;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
   checkpointPanel.hidden = !store?.saveCheckpoint;
@@ -295,6 +300,39 @@ function controls() {
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
   worldEpisodeStart.disabled = episodeStart.disabled || Boolean(capturePreparation || activeCapture);
   episodeCancel.hidden = !activeInputEpisode;
+}
+
+function updateEntityView() {
+  if (!queryPanel || !store || !scene || activeWriterEpoch === undefined) return;
+  const currentScene = scene;
+  const currentState = store.state;
+  const scope = companionScope();
+  const title = levelTitle.textContent;
+  awaitingEntityView = true;
+  controls();
+  const result = moduleRuntime.entityViews.publishAfterPrepare({ worldId: scope.slot, sessionEpoch: scope.writerEpoch,
+    worldRevision: scope.worldRevision, simTick: moduleRuntime.simTick, state: currentState,
+    observations: currentScene.describeWorldEntities(title) },
+  () => running && scene === currentScene && worldSlot === scope.slot && activeWriterEpoch === scope.writerEpoch &&
+    store?.state.revision === scope.worldRevision,
+  () => {
+    awaitingEntityView = false;
+    controls();
+    queryPanel.refresh();
+  });
+  if (result && !result.ok) console.error('对象视图准备失败', result.message);
+}
+
+function readQueryPosition() {
+  if (!scene || !store || awaitingEntityView) return null;
+  const { x, y, z } = scene.position();
+  return [x, y, z];
+}
+
+function sameQueryView(expected) {
+  const current = queryService?.readStamp();
+  return Boolean(current && expected && current.worldId === expected.worldId && current.sessionEpoch === expected.sessionEpoch &&
+    current.worldRevision === expected.worldRevision && current.viewRevision === expected.viewRevision);
 }
 
 function updateStructureMenu(state, selectionChanged = false) {
@@ -462,6 +500,7 @@ async function enterSelectedLevel() {
     levelStatus.textContent = '已进入' + option.label;
     sceneReview?.reset();
     reviewFrameCount = 0;
+    updateEntityView();
     companionHost?.publish();
     checkpointStatus.textContent = '';
     refresh();
@@ -658,12 +697,14 @@ async function submit(text, origin, companionRequest) {
     modelCancel.disabled = false;
     setChanging(true);
     try {
+      const queryPosition = imageInput ? null : readQueryPosition();
+      const queryStamp = queryPosition ? queryService?.readStamp() : null;
       if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       const planner = await planningService();
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
-          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, signal,
+          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -676,6 +717,18 @@ async function submit(text, origin, companionRequest) {
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
         return commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message);
+      }
+      if (plan.result.kind === 'query') {
+        if (!queryPanel || !sameQueryView(queryStamp)) {
+          const stale = '场景对象已变化，请重新查询。';
+          message('error', stale);
+          return commandReceipt('rejected', stale);
+        }
+        entityQuery.open = true;
+        const page = queryPanel.show({ ...plan.result.query, originMeters: queryPosition });
+        const answer = page.status === 'ok' ? `查到 ${page.total} 个对象。` : page.message;
+        message(page.status === 'ok' ? 'mimi' : 'error', answer);
+        return commandReceipt(page.status === 'ok' ? 'answered' : 'rejected', answer);
       }
       if (plan.result.kind === 'structure') structure = plan.result;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
@@ -846,6 +899,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     });
     latestFrame = await scene.renderCommitted();
     refresh();
+    updateEntityView();
     companionHost?.publish();
     return committed;
   } catch (error) {
@@ -862,6 +916,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
         ? '操作未保存，已恢复上次提交。' + error.message
         : '操作已保存，画面已重新同步。');
       refresh();
+      updateEntityView();
     } catch {
       await store.close();
       store = null;
@@ -1462,6 +1517,7 @@ window.addEventListener('pagehide', () => {
   running = false;
   companionHost?.close();
   sceneReview?.close();
+  queryPanel?.dispose();
   unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
@@ -1500,7 +1556,8 @@ try {
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
-      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService }] = await Promise.all([
+      { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
+      { EntityQueryService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1516,6 +1573,7 @@ try {
       import('./src/contracts/services/structure-menu.js'),
       import('./src/contracts/services/companion.js'),
       import('./src/contracts/services/scene-review.js'),
+      import('./src/contracts/services/entity-query.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1560,6 +1618,8 @@ try {
     sceneEncoder = moduleRuntime.read(SceneCaptureEncoder);
     mountReview = mountPrairieReview;
     encodeReviewFrame = encodePrairieReviewFrame;
+    queryService = moduleRuntime.read(EntityQueryService);
+    queryPanel = queryService.mount({ root: $('entity-query-root'), readOrigin: readQueryPosition });
     capturePrairieEditContext = captureEditContext;
     defaultStoredStructureName = nameStructure;
     structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {
@@ -1624,6 +1684,10 @@ try {
     }
   }
   if (store.listCheckpoints) await refreshCheckpoints();
+  if (queryPanel) {
+    entityQuery.hidden = false;
+    updateEntityView();
+  }
   refresh();
   controls();
   message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'
