@@ -1,0 +1,304 @@
+{
+  "candidate": "91472f71801f51f909594f7652b515c489382855",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary game and live geometry with local planner reply fixture",
+  "realModelCalls": 0,
+  "firstWorld": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "33892913-838c-446c-b931-ebeca1ce7902",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 15,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "changed": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "05987c8b-c6e8-45f8-9714-6efc5df9a634",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 37,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "modelQueryWorld": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "05987c8b-c6e8-45f8-9714-6efc5df9a634",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 37,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "forgedQueryWorld": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "05987c8b-c6e8-45f8-9714-6efc5df9a634",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 37,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "first": [
+    "南墙 (house-1 / wall-south)",
+    "西墙 (house-1 / wall-west)"
+  ],
+  "second": [
+    "东墙 (house-1 / wall-east)",
+    "北墙 (house-1 / wall-north)"
+  ],
+  "allRequests": [
+    "00ad9f0a-ea05-4d93-a9dc-cd18feac251b",
+    "22cf0fa5-3f74-4a41-93cd-4ee5ad50886a"
+  ],
+  "errors": []
+}

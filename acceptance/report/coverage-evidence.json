@@ -205,5 +205,13 @@
       "acceptance/infrastructure/252cf79/companion/01-companion-same-house.png",
       "acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png"
     ]
+  },
+  "QS-02": {
+    "summary": "普通场景查询针对真实小屋的四面墙按距离稳定分页，翻页无重漏。增层后旧选择停用，重新同步保留原部件 ID。自然语言的本地模型回执夹具仅查询，新旧提议均未写世界，伪造世界版本被拒绝。院内语义全覆盖、真实模型及原版对照待验。",
+    "files": [
+      "acceptance/infrastructure/91472f7/entity-query/readback.json",
+      "acceptance/infrastructure/91472f7/entity-query/01-live-paged-walls.png",
+      "acceptance/infrastructure/91472f7/entity-query/02-model-query.png"
+    ]
   }
 }

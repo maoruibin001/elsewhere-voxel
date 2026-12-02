@@ -431,3 +431,9 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `7815636` 用正式根页的场景评审发出真实 Rapier 视线检查。房屋 `house-1` 的实际命中为距相机 7.151 m、坐标约 `[-1.197, 1.378, 2.750]` m。无遮挡线段记录终点 `[6, 1, 2]` m 和全距 9.776 m。查看不同视角并切换四个实际机位后，原生 WebGPU 帧 5 和 9 分别记录世界版本 1 和 2 的同投影 720p PNG，相机数据一致，门颜色在真实画面中有变化。取消截图未产生 B 原件，普通入口导出 193 份帧间隔。[真实评审读回](../../acceptance/infrastructure/7815636/scene-review/readback.json) · [截图 A](../../acceptance/infrastructure/7815636/scene-review/view-A.png) · [截图 B](../../acceptance/infrastructure/7815636/scene-review/view-B.png) · [游戏内帧间隔](../../acceptance/infrastructure/7815636/scene-review/frame-times.json)
 
 固定 SDK、355 Node、1 Vitest、架构边界及伙伴页回归通过。初次空场景帧时 p95 为 23.6 ms，单独保存了未达标的原样。在同机负载变化后从相同冻结包复测，空场景探针 p95 9.8 ms，随后 19 个有头正式场景均通过。正式样本空场景 119.994 FPS，p95/p99 10.0/10.2 ms。QS-06 仍须固定原版同机位对照。22 项有体素侧记录，正式对等 0/90，真实模型成功 0。[首轮样本](../../acceptance/infrastructure/7815636/contended-empty-probe/readback.json) · [同包复验](../../acceptance/infrastructure/7815636/verified-empty-probe/readback.json) · [正式性能](../../acceptance/infrastructure/7815636/perf-headed.json)
+
+## 实际场景对象查询
+
+`91472f7` 在普通场景从真实已接纳的家屋碰撞和几何绑定发布四面墙。玩家用角色、区域、距离和每页两条检索，实际顺序为南墙、西墙、东墙、北墙，翻页及返回无重漏。加层后旧页和旧选择失效，重新同步仍返回四个原部件 ID。普通文字发令经本地模型回执夹具得到只读查询，范围取发令时实际玩家位置。提交包含伪造世界版本的查询后被拒绝，两次模型请求都保持版本 2。真实模型未配置，已证实的成功数仍为 0。原版院内语义全量、改名选择以及真实模型查询待纳入同场景对照。[查询读回](../../acceptance/infrastructure/91472f7/entity-query/readback.json) · [分页界面](../../acceptance/infrastructure/91472f7/entity-query/01-live-paged-walls.png) · [自然语言页](../../acceptance/infrastructure/91472f7/entity-query/02-model-query.png)
+
+固定 SDK、367 Node、1 Vitest、严格 TypeScript、架构边界、真实 Chrome WebGPU、普通结构编辑及伙伴页回归、19 项有头正式性能通过。23 项有体素侧记录，正式对等 0/90，90 项均待原版配对。[全量构建](../../acceptance/infrastructure/91472f7/full-ci.log) · [正式性能](../../acceptance/infrastructure/91472f7/perf-headed.json)
