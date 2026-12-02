@@ -286,3 +286,7 @@ E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可�
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
 - 游戏正常模型路线仍以 `MODEL_PLAN_NOT_CONFIGURED` 结束，世界无改变。运行环境的 MIMI 工作目录与模型字段均未设置，实际成功模型调用 0。需要 owner 提供获授权的会话和模型配置。D-29 法务待确认，相关数据限内部试用。[本轮模型路线读回](../../acceptance/infrastructure/2240c9d/model-unconfigured/readback.json)
+
+### 原创格点装配性能与签收总表
+
+`8346f7c` 汇入 G2，H 在 G2 工作树独立复跑 8 项装配测试并核对三份 Node 原始样本。真实 Chrome 的 8,192 格预检测 160 次，p50 0.9 ms、p95 1.1 ms、p99 1.2 ms，低于 4 ms 的局部预算。该测量覆盖装配占格、连通和质量，玩家界面、碰撞发布和关联原版旅程仍未验证。190 项 Node、1 项 Vitest、边界、有头 WebGPU、15 项 Chrome 性能、普通入口角色交互与 30 帧 RGB/相机通过。[时延和帧率总表](H-performance.md) · [G2 报告](G2.md)
