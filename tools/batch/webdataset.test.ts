@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import { assertMatchingFrameDigests, pixelChannels, type CaptureEpisode, type CapturedFrame, type FrameDigest } from '../../src/capture/internal/episode.ts';
 import { encodeDepthPng, encodeTemporalMotionExr } from './channel-encoders.ts';
+import { validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
 import { writeEpisodeWebDataset } from './webdataset.ts';
 
 const width = 1280;
@@ -103,6 +104,25 @@ function exportOptions(destination: string) {
       commands: '', receipts: '', capturedHashes, replayedHashes: capturedHashes.map((row) => ({ ...row })),
     },
   };
+}
+
+function playerProofFixture(initialTick: number, endTick: number) {
+  const worldRows = endTick - initialTick + 1;
+  const poses = Buffer.alloc(24 + 81 * worldRows);
+  poses.write('EWPS', 0);
+  poses.writeUInt16LE(1, 4);
+  poses.writeUInt16LE(81, 6);
+  poses.writeDoubleLE(initialTick, 8);
+  poses.writeDoubleLE(endTick, 16);
+  const expected = { candidateId: episode.candidate.gameSha, sdkSha256: episode.candidate.sdkDigest,
+    sourceWorldSha256: digest('synthetic real-shaped world log'), worldRows, initialTick, endTick };
+  const run = { comparison: { equal: true, comparedTicks: worldRows }, traceSha256: digest(poses), finalRevision: 3,
+    finalPosition: { x: 0, y: 0, z: 0 } };
+  const report = { scope: 'actual on-screen player trace compared against two offline Rapier scene replays',
+    candidate: expected.candidateId, sdkSha256: expected.sdkSha256, chrome: '158.0.8127.108',
+    sourcePoseSha256: digest(poses), sourceWorldSha256: expected.sourceWorldSha256, hashRows: worldRows, first: run, second: { ...run } };
+  const encode = (value = report) => Buffer.from(JSON.stringify(value) + '\n');
+  return { poses, expected, report, encode };
 }
 
 async function withTemporaryRoot(callback: (path: string) => Promise<void>): Promise<void> {
@@ -220,7 +240,59 @@ test('absolute authoritative hashes require the initial boundary, continuity, an
       'synthetic-planes-meta.manifest.json'], { encoding: 'utf8' }));
     assert.deepEqual(manifest.replayVerification, { firstInputTick: 99, endTick: 103, initialTick: 98,
       scope: 'authoritative-world', physics: 'unverified', onlineOfflinePixels: 'unverified' });
+
+    const player = playerProofFixture(98, 103);
+    const playerProof = player.encode();
+    const withPlayer = { ...absolute, destination: join(root, 'motion'),
+      episode: { ...absolute.episode, scene: { replaySourceSha256: player.expected.sourceWorldSha256 } },
+      replay: { ...replay, poses: player.poses, playerKinematicProof: playerProof } };
+    const wrongPose = Buffer.from(player.poses);
+    wrongPose.writeDoubleLE(1, 24);
+    let requestedFrame = false;
+    async function* waitingFrames() { requestedFrame = true; yield frames[0]; }
+    await assert.rejects(writeEpisodeWebDataset({ ...withPlayer, frames: waitingFrames(),
+      replay: { ...withPlayer.replay, poses: wrongPose } }), /supplied EWPS bytes/);
+    assert.equal(requestedFrame, false);
+    assert.deepEqual(await readdir(root), ['dataset']);
+
+    await writeEpisodeWebDataset(withPlayer);
+    const firstShard = join(withPlayer.destination, 'shard-000000.tar');
+    const extract = (member: string) => execFileSync('tar', ['-xOf', firstShard, `synthetic-planes-meta.${member}`]);
+    assert.deepEqual(extract('replay.poses.bin'), player.poses);
+    assert.deepEqual(extract('replay.poses-evidence.json'), playerProof);
+    const motionManifest = JSON.parse(extract('manifest.json').toString());
+    assert.deepEqual(motionManifest.replayVerification, { ...manifest.replayVerification,
+      playerKinematics: validatePlayerKinematicEvidence(player.poses, playerProof, player.expected) });
+    assert.deepEqual(motionManifest.dataUse, { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' });
   });
+});
+
+test('EWPS evidence rejects bad absolute ticks, bad rows and mismatched proof identity or replay results', () => {
+  const { poses, expected, report, encode } = playerProofFixture(18, 20);
+  assert.deepEqual(validatePlayerKinematicEvidence(poses, encode(), expected).replayTraceSha256,
+    [report.sourcePoseSha256, report.sourcePoseSha256]);
+  const shifted = Buffer.from(poses);
+  shifted.writeDoubleLE(19, 8);
+  assert.throws(() => validatePlayerKinematicEvidence(shifted, encode(), expected), /absolute ticks/);
+  assert.throws(() => validatePlayerKinematicEvidence(poses.subarray(0, -1), encode(), expected), /length/);
+  const nonfinite = Buffer.from(poses);
+  nonfinite.writeDoubleLE(Number.NaN, 24);
+  assert.throws(() => validatePlayerKinematicEvidence(nonfinite, encode(), expected), /nonfinite scalar/);
+  const invalidFlag = Buffer.from(poses);
+  invalidFlag[24 + 80] = 2;
+  assert.throws(() => validatePlayerKinematicEvidence(invalidFlag, encode(), expected), /grounded flag/);
+  for (const difference of [{ candidate: 'wrong' }, { sdkSha256: digest('other sdk') }, { hashRows: 2 },
+    { sourceWorldSha256: digest('other world') }, { scope: 'all physics' }]) {
+    assert.throws(() => validatePlayerKinematicEvidence(poses, encode({ ...report, ...difference }), expected), /same world/);
+  }
+  for (const second of [{ ...report.second, traceSha256: digest('different offline replay') },
+    { ...report.second, comparison: { equal: false, comparedTicks: 3 } },
+    { ...report.second, comparison: { equal: true, comparedTicks: 2 } }]) {
+    assert.throws(() => validatePlayerKinematicEvidence(poses, encode({ ...report, second }), expected), /two exact comparisons/);
+  }
+  assert.throws(() => validatePlayerKinematicEvidence(poses, encode({ ...report,
+    second: { ...report.second, finalRevision: 4 },
+  }), expected), /revisions differ/);
 });
 
 test('another writer cannot replace an already published episode', async () => {
