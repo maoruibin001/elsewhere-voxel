@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { normalizeLocalText, parseLocalCommand, parsePrairiePhrase } from './internal/parser.ts';
+import { normalizeLocalText, parsePrairiePhrase } from './internal/parser.ts';
+
+function parseLocalCommand(text: string) {
+  return parsePrairiePhrase(normalizeLocalText(text));
+}
 
 test('parses the existing build aliases', () => {
   for (const text of [

@@ -27,7 +27,3 @@ export function parsePrairiePhrase(phrase: string): ModelCommand | null {
   const color = doorColors[paint[1] as keyof typeof doorColors];
   return { type: 'paint-door', color };
 }
-
-export function parseLocalCommand(text: string): ModelCommand | null {
-  return parsePrairiePhrase(normalizeLocalText(text));
-}
