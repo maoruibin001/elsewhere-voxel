@@ -41,6 +41,11 @@
         "feedbackMs": { "minSamples": 24, "p95Max": 100 }
       }
     },
+    "G2-assembly-preview": {
+      "metrics": {
+        "previewMs": { "minSamples": 160, "p95Max": 4 }
+      }
+    },
     "E1-local-parser": {
       "metrics": {
         "parseMs": { "minSamples": 200, "p95Max": 1 }
