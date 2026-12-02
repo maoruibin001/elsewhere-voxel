@@ -1,5 +1,6 @@
 import type { Aabb, ChunkKey, Vec3 } from '../../contracts/world.ts';
 
+export const cellSizeMeters = 0.25;
 export const chunkEdge = 32;
 export const chunkArea = chunkEdge ** 2;
 export const chunkVolume = chunkEdge ** 3;

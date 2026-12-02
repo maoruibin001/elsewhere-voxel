@@ -4,6 +4,8 @@ import type { BrowserWorldState, CheckpointPlan, StoredStructure, WorldStoreFail
 import {
   inspectStoredStructureLayer, isStructureRevision, measureStructureBoxes, StructureDataError,
 } from '../../kernel/index.ts';
+import { compileModelStructure } from './model-structure-placement.ts';
+import { prepareStructureLayer } from './prepare-structure-layer.ts';
 
 function failure(reason: string, message: string): WorldStoreFailure {
   return { ok: false, reason, message };
@@ -77,6 +79,29 @@ export const storedStructures: StoredStructureService = {
         ? { ...state, revision, structureState: { schemaVersion: 1, structures: remaining } }
         : { ...legacy, revision };
       return { ok: true, nextState, receipt: { type: 'undo-structure', revision, structureId: newest.id } };
+    } catch (error) { return failed(error); }
+  },
+
+  async placeModelStructure(state, result, anchor, context) {
+    try {
+      validateBase(state);
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const base = structuredClone(state);
+      const compiled = await compileModelStructure(base.revision, result, anchor, context);
+      return compiled.ok ? storedStructures.planAdd(base, compiled.patch) : compiled;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'DataCloneError') {
+        return failure('INVALID_INPUT', '结构放置快照无法复制。');
+      }
+      return failed(error);
+    }
+  },
+
+  prepareLayer(state, before) {
+    try {
+      const layer = { worldRevision: state?.revision, ...validateBase(state) };
+      const previous = before === undefined ? undefined : { worldRevision: before?.revision, ...validateBase(before) };
+      return prepareStructureLayer(layer, previous);
     } catch (error) { return failed(error); }
   },
 
