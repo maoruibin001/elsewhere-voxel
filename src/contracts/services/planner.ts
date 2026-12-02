@@ -24,6 +24,8 @@ export interface ModelPlanSuccess {
   readonly requestId: string;
   readonly route: ModelRoute;
   readonly result: ModelResult;
+  /** Exact assistant text used to parse this result, when captured within protocol limits and cleared for internal retention. */
+  readonly rawOutput?: string;
 }
 
 export interface ModelPlanFailure {
