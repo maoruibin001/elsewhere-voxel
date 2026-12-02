@@ -101,7 +101,9 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         active = true;
         launched++;
         const reply = runCodexPlan(config, id, plan.input, env)
-          .then(({ route, result }): Reply => ({ status: 200, body: { ok: true, requestId: id, route, result } }))
+          .then(({ route, result, rawOutput }): Reply => ({
+            status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
+          }))
           .catch((error: unknown): Reply => replyError(error, id))
           .finally(() => { active = false; });
         call = { input: plan.input, reply };
