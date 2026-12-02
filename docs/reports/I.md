@@ -36,3 +36,4 @@ Chrome `captureMs` 原始样本按 0.1 ms 精度列出，共 60 项。完整报�
 - 复测命令为 `npm run build` 后 `npm run perf -- --only I-rgb-capture --stage <构建输出目录> --out test-results/I-sdk-camera/retest/perf-report.json`。原始样本、60 行相机、首尾 PNG、候选及范围说明在本单的 `test-results/I-sdk-camera/2f1db32/`。所有采集均为内部诊断，真实模型调用 0 次。
 - 已验证范围是隔离的 SDK 场景和正式采集服务。玩家根页的持续采集要由 H 接入正在显示的场景源并从正常入口复测。深度、法线、实例 ID、部件 ID、语义 ID、运动矢量，以及 10 分钟 WebDataset 和重放一致性仍待用真实通道证明。归档器继续要求全通道。
 - 固定 SDK 的 `render-contract.d.ts` 还声明 `visible-surface`（含 `records: Uint32Array`）与 `feature-texture`（`FeatureTextureKey`）观测域。它们在本分支尚未接到真实场景，也没有针对上述六个条件通道验证格式、覆盖率和对齐。
+- 供 H 装配的 `createRgbCameraSession` 验证首帧取点击后的第一个偶数 tick，每两 tick 调度一次，缓存限 60 帧、32 MiB。三项定向单元测试覆盖时钟和同帧请求、落后和回读背压、通道不可用与取消。短程会话从正常玩家界面的 Chrome 验收由 H 在合流候选上执行。
