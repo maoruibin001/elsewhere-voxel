@@ -25,6 +25,36 @@ export interface PlayerInputLog {
   readonly samples: readonly PlayerInputSample[];
 }
 
+export interface PlayerKinematicState {
+  x: number;
+  y: number;
+  z: number;
+  rotationX: number;
+  rotationY: number;
+  rotationZ: number;
+  rotationW: number;
+  verticalSpeed: number;
+  yaw: number;
+  pitch: number;
+  grounded: boolean;
+}
+
+export interface PlayerStateTrace {
+  /** Copies the current tick synchronously. The caller can reuse the state object. */
+  append(simTick: number, state: Readonly<PlayerKinematicState>): void;
+  /** Finishes a complete trace once as EWPS v1. */
+  finish(): Blob;
+}
+
+export type PlayerStateTraceComparison =
+  | { readonly equal: true; readonly comparedTicks: number }
+  | { readonly equal: false; readonly divergence: {
+    readonly simTick: number;
+    readonly field: keyof PlayerKinematicState | 'firstTick' | 'endTick';
+    readonly expected: number | boolean;
+    readonly actual: number | boolean;
+  } };
+
 export interface PlayerInputService {
   bindMotion(port: PlayerMotionPort): () => void;
   setKey(code: string, pressed: boolean): boolean;
@@ -43,6 +73,11 @@ export interface PlayerInputService {
   finishEpisodeRecording(): PlayerInputLog;
   /** Releases the active recording and keeps the recent input history. */
   cancelEpisodeRecording(): void;
+
+  /** Optional D2-04 capability. The inclusive range allows tick zero and at most 36,001 rows. */
+  createStateTrace?(firstTick: number, endTick: number): PlayerStateTrace;
+  /** Checks complete EWPS v1 traces and reports the first exact scalar, grounded or range difference. */
+  compareStateTraces?(expected: Blob, actual: Blob): Promise<PlayerStateTraceComparison>;
 }
 
 export const PlayerInputService = defineService<PlayerInputService>('player-input@1');
