@@ -273,9 +273,15 @@ E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可�
 
 固定 SDK、构建、171 项 Node、1 项 Vitest、边界、有头 WebGPU、13 项正式 Chrome 性能与普通玩家交互通过。此次与长档离线输出并行。空场景 60.0030 FPS，帧时 p95/p99 为 16.7/16.8 ms。200 次本地改色成功，提交 p50/p95 30.4/55.5 ms，回显代理 p95 29.9 ms。300 个规则调度样本 p95 0.1 ms，240 个水量输运样本 p95 0.2 ms。[性能原始样本](../../acceptance/infrastructure/b624391/perf-report.json) · [普通交互](../../acceptance/infrastructure/b624391/interaction/readback.json)
 
+### 公共规则和水域服务的游戏装配
+
+`f56e291` 游戏清单安装了 C `chunk-patch@1`、J `rules@1` 与 F `field@1`。真实 Chrome 启动同一清单并在试验里走一个固定步，两个按反序配置的周期规则按 ID 顺序出现。闭域水量保持 8 单位，其中 2 单位进入邻格，深度为 0.25 m。无效读取保留调用者对象。G1 原创对局时钟与计分通过独立固定步测试与性能场景，实际游戏模式入口待验。[公开服务读回](../../acceptance/infrastructure/f56e291/module-services/readback.json) · [G1 报告](G1.md)
+
+安装、固定 SDK 构建、182 项 Node、1 项 Vitest、边界、有头 WebGPU、14 项 Chrome 性能及普通入口双通道回归通过。200 次本地改色提交 p50/p95 25.6/28.5 ms，回显代理 p95 30.4 ms。空场景 60.0030 FPS，帧时 p95/p99 为 16.7/16.8 ms。240 次水场样本 p95 0.2 ms，300 次规则样本 p95 0.1 ms。G1 的 Chrome 采样达到门槛，计时分辨率显示 p95 为 0 ms，独立 Node 样本 p95 0.003417 ms。[正式门禁样本](../../acceptance/infrastructure/f56e291/perf-report.json) · [运行候选](../../acceptance/infrastructure/f56e291/candidate-manifest.json)
+
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、J、F、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
+逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、J、F、G1、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。

@@ -1,0 +1,135 @@
+{
+  "candidate": "f56e29186efdc93b3f98da49d23b6ec8a6141379",
+  "chrome": "158.0.8127.108",
+  "scope": "real Chrome Worker and IndexedDB against staged module services, GPU disabled",
+  "result": {
+    "compiled": {
+      "ok": true,
+      "patch": {
+        "ops": [
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                0,
+                0,
+                0
+              ],
+              "max": [
+                1,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          },
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                3,
+                0,
+                0
+              ],
+              "max": [
+                4,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          },
+          {
+            "type": "fillBox",
+            "aabb": {
+              "min": [
+                1,
+                2,
+                0
+              ],
+              "max": [
+                3,
+                3,
+                2
+              ]
+            },
+            "materialId": "copper"
+          }
+        ],
+        "touchedChunks": [
+          "0,0,0"
+        ],
+        "touchedEntities": [],
+        "dependencies": {
+          "worldRevision": 7
+        }
+      }
+    },
+    "rejected": {
+      "ok": false,
+      "code": "INVALID_INPUT",
+      "path": "modules[0].description.materialId",
+      "message": "Expected a material from the active catalog"
+    },
+    "recipeRead": null,
+    "conflict": "EPISODE_PART_EXISTS",
+    "rolledBack": null,
+    "chunkPublication": {
+      "revisionBefore": 7,
+      "oldChunkCountAfter": 0,
+      "revisionAfter": 8,
+      "diffCount": 1,
+      "filledCells": 16,
+      "materials": [
+        "copper"
+      ],
+      "duplicate": "PUBLISH_REJECTED"
+    },
+    "simulation": {
+      "initialRevision": 0,
+      "requests": [
+        {
+          "ruleId": "pulse-a",
+          "simTick": 1
+        },
+        {
+          "ruleId": "pulse-b",
+          "simTick": 1
+        }
+      ],
+      "worldEdited": false,
+      "found": true,
+      "sample": {
+        "simTick": 1,
+        "worldRevision": 7,
+        "depthUnits": 2,
+        "depthMeters": 0.25,
+        "wet": true
+      },
+      "beforeMissing": {
+        "simTick": 1,
+        "worldRevision": 7,
+        "depthUnits": 2,
+        "depthMeters": 0.25,
+        "wet": true
+      },
+      "missing": false,
+      "accounting": {
+        "simTick": 1,
+        "totalUnits": 8,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 2,
+        "edgesProcessed": 1,
+        "pendingEdges": 1,
+        "worldRevision": 7
+      }
+    },
+    "worldPart": "world-proof",
+    "motionPart": "motion-proof",
+    "simTick": 1
+  },
+  "errors": []
+}
