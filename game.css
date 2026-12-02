@@ -11,6 +11,7 @@ h2 { font-size: 19px; }
 .view, .console { border: 1px solid #35453a; border-radius: 14px; overflow: hidden; }
 .view { background: #0f1912; }
 canvas { display: block; width: 100%; aspect-ratio: 1104 / 654; background: #131f18; touch-action: none; }
+canvas.capture-frame-size { aspect-ratio: 16 / 9; }
 canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .world-hud { display: flex; justify-content: space-between; gap: 16px; padding: 12px 14px; color: #c5cfb9; font-size: 12px; }
 .console { padding: 18px; display: grid; grid-template-rows: auto auto minmax(130px, 1fr); grid-auto-rows: auto; gap: 12px; background: #202a22; min-height: 0; }
@@ -23,13 +24,14 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .model-route { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; color: #d4dec5; font-size: 12px; }
 .model-route select { font: inherit; min-width: 0; color: #edf1e4; background: #19251d; border: 1px solid #637861; border-radius: 7px; padding: 5px 7px; }
 .model-route output { grid-column: 1 / -1; overflow-wrap: anywhere; }
-#checkpoint-panel, #recipe-panel { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
-#checkpoint-panel summary, #recipe-panel summary { cursor: pointer; }
+#checkpoint-panel, #recipe-panel, #capture-panel { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel summary, #recipe-panel summary, #capture-panel summary { cursor: pointer; }
 #checkpoint-form, .checkpoint-restore, .recipe-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 5px 8px; margin-top: 8px; }
 #checkpoint-form label, .checkpoint-restore label, .recipe-controls label { grid-column: 1 / -1; }
 #checkpoint-form input, #checkpoint-panel button, #checkpoint-target, .recipe-controls :is(input, button, select) { min-width: 0; padding: 5px 6px; font: inherit; }
 #checkpoint-target, #recipe-target { border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; }
-#checkpoint-status:not(:empty), #recipe-status:not(:empty) { display: block; margin-top: 6px; }
+#checkpoint-status:not(:empty), #recipe-status:not(:empty), #capture-status:not(:empty) { display: block; margin-top: 6px; }
+#capture-start { margin-top: 8px; padding: 5px 6px; }
 #command-form { display: flex; gap: 8px; min-width: 0; }
 input, button { font: inherit; border-radius: 7px; padding: 9px 11px; }
 input { min-width: 0; flex: 1; border: 1px solid #637861; background: #19251d; color: #eef3e5; }

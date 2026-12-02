@@ -64,7 +64,7 @@ function surfaceMesh(regions) {
 
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
 
-export async function createPrairieScene(canvas) {
+export async function createPrairieScene(canvas, createCaptureSource) {
   const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu' }, {
     shaderManifestUrl: '/shaders/manifest.json',
   })).unwrap();
@@ -298,8 +298,18 @@ export async function createPrairieScene(canvas) {
     if (!frame.ok && frame.error.code !== 'frame-submit-rejected') throw frame.error;
   }
 
+  const capture = createCaptureSource?.({
+    renderer, world, camera, source, canvas,
+    prepare() {
+      if (pending || renderError) throw new Error('草原场景尚未准备好采集。');
+      updateCamera();
+      propagateTransforms(world).unwrap();
+    },
+  });
+
   return {
     apply,
+    capture,
     renderCommitted,
     move,
     presentMotion,

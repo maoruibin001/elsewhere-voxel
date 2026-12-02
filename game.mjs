@@ -17,6 +17,9 @@ const recipePanel = $('recipe-panel');
 const recipeTarget = $('recipe-target');
 const recipeName = $('recipe-name');
 const recipeStatus = $('recipe-status');
+const capturePanel = $('capture-panel');
+const captureStart = $('capture-start');
+const captureStatus = $('capture-status');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -35,6 +38,12 @@ let moduleRuntime;
 let playerInput;
 let recipeRegistry;
 let recipes = [];
+let captureService;
+let createCaptureSource;
+let createCaptureSession;
+let captureCandidate;
+let activeCapture;
+let completedCapture;
 let lastFrameTime;
 let running = true;
 
@@ -98,6 +107,8 @@ function controls() {
   $('recipe-copy').disabled = !recipe || changing;
   $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || changing;
   $('recipe-place').disabled = !recipe || !store || changing;
+  capturePanel.hidden = !captureService;
+  captureStart.disabled = !scene?.capture || changing || Boolean(activeCapture);
 }
 
 function outcome(command, state, receipt) {
@@ -115,7 +126,10 @@ async function planningService() {
 
 function setChanging(value) {
   changing = value;
-  if (value) keys.clear();
+  if (value) {
+    keys.clear();
+    activeCapture?.cancel('世界编辑开始，当前试采样已停止。');
+  }
   playerInput?.setPaused(value);
   scene?.setPending(value);
   controls();
@@ -208,7 +222,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, m
     const authoritative = store.state;
     try {
       scene.close();
-      scene = await createPrairieScene(canvas);
+      scene = await createPrairieScene(canvas, createCaptureSource);
       await scene.apply(initialWorldState(), authoritative);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
@@ -348,6 +362,28 @@ recipePanel.addEventListener('toggle', () => {
   void loadRecipes().catch(() => { recipeStatus.textContent = '暂时无法读取配方。'; });
 });
 
+captureStart.addEventListener('click', () => {
+  if (changing || !scene?.capture || activeCapture) return;
+  const session = createCaptureSession({
+    capture: captureService, candidateId: captureCandidate, episodeId: crypto.randomUUID(),
+    width: canvas.width, height: canvas.height, startTick: moduleRuntime.simTick, frameCount: 30,
+  });
+  activeCapture = session;
+  completedCapture = undefined;
+  captureStatus.textContent = '正在采集 720p30 RGB 与相机。';
+  controls();
+  canvas.focus();
+  void session.result.then((pairs) => {
+    completedCapture = pairs;
+    captureStatus.textContent = '已采集 ' + pairs.length + ' 帧 RGB 与相机。';
+  }, (error) => {
+    captureStatus.textContent = error.message;
+  }).finally(() => {
+    activeCapture = undefined;
+    if (running) controls();
+  });
+});
+
 commandRoute.addEventListener('change', async () => {
   const version = ++modelStatusVersion;
   modelStatus.hidden = commandRoute.value !== 'codex';
@@ -422,6 +458,7 @@ function resetInput() {
   playerInput?.clearLiveInput();
   drag = undefined;
   lastFrameTime = undefined;
+  activeCapture?.cancel('游戏离开前台，当前试采样已停止。');
 }
 
 window.addEventListener('blur', resetInput);
@@ -450,8 +487,9 @@ function animate(timestamp) {
   if (playerInput) {
     if (lastFrameTime !== undefined) moduleRuntime.advanceFrame(timestamp - lastFrameTime);
     lastFrameTime = timestamp;
+    const captureDrew = activeCapture?.advance(moduleRuntime.simTick, window.elsewhereObservation.revision);
     if (playerInput.consumeMotionChange() && !changing) {
-      scene.presentMotion();
+      if (!captureDrew) scene.presentMotion();
       refresh();
     }
   } else if (scene && !changing && scene.move(keys)) {
@@ -479,23 +517,40 @@ try {
     store = await openWorldStore(options);
   } else {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
-    const [{ startGameModules }, { StoreService }, { PlayerInputService }, { RecipeRegistry }] = await Promise.all([
+    const identity = await manifest.json();
+    captureCandidate = identity.gameSha;
+    const [{ startGameModules, createForgeaxSceneCaptureSource, createRgbCameraSession },
+      { StoreService }, { PlayerInputService }, { RecipeRegistry }, { CaptureService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
       import('./src/contracts/services/content.js'),
+      import('./src/contracts/services/capture.js'),
     ]);
-    moduleRuntime = await startGameModules();
+    moduleRuntime = await startGameModules({ sample(frame) {
+      if (changing || !scene?.capture || moduleRuntime.simTick !== frame.simTick ||
+          window.elsewhereObservation.revision !== frame.worldRevision) {
+        throw new Error('正式绘制与请求的模拟步或世界版本不一致。');
+      }
+      return scene.capture.sample(frame);
+    } });
     store = await moduleRuntime.read(StoreService).openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
+    captureService = moduleRuntime.read(CaptureService);
+    createCaptureSource = createForgeaxSceneCaptureSource;
+    createCaptureSession = createRgbCameraSession;
+    canvas.width = 1280;
+    canvas.height = 720;
+    canvas.classList.add('capture-frame-size');
+    window.elsewhereReadCapture = () => completedCapture;
     playerInput.bindMotion({
       move: pressed => scene?.move(pressed) ?? false,
       turn: (dx, dy) => scene?.turn(dx, dy),
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }
-  scene = await createPrairieScene(canvas);
+  scene = await createPrairieScene(canvas, createCaptureSource);
   await scene.apply(initialWorldState(), store.state);
   latestFrame = await scene.renderCommitted();
   if (store.listCheckpoints) await refreshCheckpoints();
