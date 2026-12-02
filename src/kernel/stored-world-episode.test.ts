@@ -171,3 +171,18 @@ test('stored world, checkpoint and later structure effects survive the archived 
   });
   await assert.rejects(replayStoredWorldEpisode(malformed), /Invalid persisted world snapshot/);
 });
+
+
+test('preserves overview input in the authoritative JSON envelope without adding it to world hashes', async () => {
+  const cameraInput: PlayerInputLog = {
+    ...playerInput,
+    initialCamera: { mode: 'overview', horizontalFovDegrees: 64, positionMeters: [-0, 27, -35], yawRadians: -0 },
+    samples: playerInput.samples.map((sample, index) => index === 1
+      ? { ...sample, overviewToggle: true, overviewWheel: -1 } : sample),
+  };
+  const withCamera = await createStoredWorldEpisodeRecorder(metadata, base()).finish(cameraInput);
+  const legacy = await createStoredWorldEpisodeRecorder(metadata, base()).finish(playerInput);
+  const archive = await decodeWorldEditEpisode<StoredWorldEpisodeSnapshot, StoredWorldEpisodePayload>(withCamera);
+  assert.deepEqual(archive.playerInput, cameraInput);
+  assert.deepEqual(await replayStoredWorldEpisode(withCamera), await replayStoredWorldEpisode(legacy));
+});
