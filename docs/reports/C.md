@@ -90,4 +90,4 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 
 1. [D2-03](../contract-requests/D2-03-player-input-episode.md) 通过 `startEpisodeRecording()` 开启独立实录，从下一 tick 开始包含首尾共 36,000 tick。H 在推进函数之外调用，保留返回的区间、候选 ID、seed 和开始前的权威世界快照。`readInputLog()` 继续提供最近 4,096 tick 的常规历史。
 2. 含末 tick 的推进成功返回后调用 `finishEpisodeRecording()`。未录满可继续。出现鼠标事件或固定步丢弃、频率偏离 60 Hz、tick 不连续时拒绝发布并释放。取消可显式释放实录。录满后新增 tick 继续进入普通历史，成功的实录日志与候选元数据可用 EWPI 编码和 `saveEpisode` 持久化。
-3. D2 `startReplay()` 单次仍最多接收 4,096 tick。离线宿主可在每段首 tick 的前一步装入该连续段。完整世界重放还需同一权威初态和命令日志中已接纳事务与 tick，包括真实模型产生并提交的事务。世界哈希须另跑两次全程比较，既有 Blob 证据只覆盖输入投影往返。
+3. D2-03 的 `startReplay()` 单次可接收完整的 36,000 tick 日志，起点仍须与下一 tick 对齐。完整世界重放还需同一权威初态和命令日志中已接纳事务与 tick，包括真实模型产生并提交的事务。世界哈希须另跑两次全程比较，既有 Blob 证据只覆盖输入投影往返。
