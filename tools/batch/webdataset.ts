@@ -17,11 +17,16 @@ interface ReplayEvidence {
   readonly receipts: string;
   readonly capturedHashes: readonly TickHash[];
   readonly replayedHashes: readonly TickHash[];
+  readonly hashWindow?: {
+    readonly firstInputTick: number;
+    readonly endTick: number;
+    readonly scope: 'authoritative-world';
+  };
 }
 
 export type { IdMap };
 
-interface ExportOptions {
+export interface WebDatasetExportOptions {
   readonly destination: string;
   readonly episode: CaptureEpisode;
   readonly idMap: IdMap;
@@ -64,7 +69,7 @@ async function closeShard(file: FileHandle): Promise<void> {
 }
 
 /** Stream one complete episode into deterministic, frame-keyed WebDataset shards. */
-export async function writeEpisodeWebDataset(options: ExportOptions) {
+export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
   const { episode, frames, idMap, replay, framesPerShard = 32 } = options;
   validateEpisode(episode);
   if (!Number.isSafeInteger(framesPerShard) || framesPerShard < 1) {
@@ -73,9 +78,21 @@ export async function writeEpisodeWebDataset(options: ExportOptions) {
   if (replay.snapshot.byteLength === 0 || replay.inputs.byteLength === 0) {
     throw new Error('Supply both the initial snapshot and the encoded tick input log');
   }
-  assertMatchingReplayHashes(replay.capturedHashes, replay.replayedHashes);
-  if (replay.capturedHashes.length <= tickForFrame(episode, episode.frameCount - 1)) {
-    throw new Error('Replay hashes do not cover the final frame tick');
+  const finalFrameTick = tickForFrame(episode, episode.frameCount - 1);
+  const hashWindow = replay.hashWindow;
+  if (hashWindow) {
+    if (hashWindow.scope !== 'authoritative-world' || !Number.isSafeInteger(hashWindow.firstInputTick) ||
+        hashWindow.firstInputTick < 1 || hashWindow.firstInputTick > episode.firstTick) {
+      throw new Error('Expected an authoritative-world initial hash before the first sampled tick');
+    }
+    if (!Number.isSafeInteger(hashWindow.endTick) || hashWindow.endTick < finalFrameTick) {
+      throw new Error('Replay hashes do not cover the final frame tick');
+    }
+    assertMatchingReplayHashes(replay.capturedHashes, replay.replayedHashes,
+      { initialTick: hashWindow.firstInputTick - 1, endTick: hashWindow.endTick });
+  } else {
+    assertMatchingReplayHashes(replay.capturedHashes, replay.replayedHashes);
+    if (replay.capturedHashes.length <= finalFrameTick) throw new Error('Replay hashes do not cover the final frame tick');
   }
 
   const destination = resolve(options.destination);
@@ -90,6 +107,8 @@ export async function writeEpisodeWebDataset(options: ExportOptions) {
     ...episode,
     channels: [...pixelChannels, 'camera'],
     dataUse: { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' },
+    ...(hashWindow ? { replayVerification: { ...hashWindow, initialTick: hashWindow.firstInputTick - 1,
+      physics: 'unverified', onlineOfflinePixels: 'unverified' } } : {}),
   };
   try {
     for await (const frame of frames) {
@@ -124,7 +143,7 @@ export async function writeEpisodeWebDataset(options: ExportOptions) {
       }
 
       const prefix = `${episode.episodeId}-${String(frameCount).padStart(8, '0')}.`;
-      const camera = jsonLine(frame.camera);
+      const camera = jsonLine(frame.provenance ? { ...frame.camera, renderer: frame.provenance.renderer } : frame.camera);
       const channelSha256: Record<string, string> = { camera: sha256(camera) };
       await writeTarEntry(file, prefix + 'camera.jsonl', camera);
       for (const channel of pixelChannels) {
@@ -132,7 +151,9 @@ export async function writeEpisodeWebDataset(options: ExportOptions) {
         channelSha256[channel] = sha256(bytes);
         await writeTarEntry(file, prefix + channel + '.' + metadata.encoding, bytes);
       }
-      await writeTarEntry(file, prefix + 'frame.json', jsonLine({ ...frame.camera, channelSha256 }));
+      await writeTarEntry(file, prefix + 'frame.json', jsonLine({ ...frame.camera, channelSha256,
+        ...(frame.provenance ? { provenance: frame.provenance } : {}),
+      }));
       previousRevision = frame.camera.worldRevision;
       frameCount += 1;
       shards[shards.length - 1].frameCount += 1;

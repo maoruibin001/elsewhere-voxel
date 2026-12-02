@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { open, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,6 +8,8 @@ import { test } from 'node:test';
 import type { FrameMetadata } from '../../src/contracts/capture.ts';
 import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame, type RawEpisodeProgress } from '../../src/capture/raw-episode.ts';
 import { encodeRawEpisode } from './encode-raw-episode.ts';
+import { encodeRawEpisodeFrames, writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
+import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 
 const plan = { candidateId: 'a'.repeat(40), episodeId: 'fixture', width: 4, height: 2, worldRevision: 7, startTick: 3, frameCount: 2 };
 const named = [{ entityKey: 21, instance: 'synthetic/house', part: 'synthetic/shell', semantic: 'structure/shell',
@@ -224,4 +228,65 @@ test('wrong attachment receipt aborts, and coverage or missing draw rejects offl
       assert.deepEqual(await readdir(dir), ['archive.tar']);
     });
   }
+});
+
+test('writes synthetic raw frames directly into shards without prefetch and preserves raw receipt provenance', async () => {
+  await temporary(async dir => {
+    const episode = {
+      episodeId: 'synthetic-direct', candidate: { candidateId: plan.candidateId, gameSha: plan.candidateId,
+        engineSha: 'b'.repeat(40), modelingGitlink: 'c'.repeat(40), lockDigest: 'd'.repeat(64), sdkDigest: 'e'.repeat(64),
+        cliIdentity: 'synthetic', wasmDigests: {}, packDigests: {}, browserBackend: 'synthetic' },
+      source: 'synthetic-fixture', kind: 'procedural', result: 'success', scene: {}, platformClass: 'test',
+      instructionCategory: 'test', seed: 0, profile: { width: 1280, height: 720, fps: 30 }, tickRateHz: 60,
+      firstTick: 28, frameCount: 2, planning: [],
+    } satisfies CaptureEpisode;
+    const fixture = (number: number) => rawFrame({ ...plan, episodeId: episode.episodeId, frameId: number,
+      simTick: 28 + 2 * number, width: 1280, height: 720 });
+    let pulled = 0;
+    async function* frames() {
+      pulled++;
+      yield fixture(0);
+      const [staged] = await readdir(dir);
+      assert.ok(staged.startsWith('.dataset-partial-'));
+      assert.deepEqual(await readdir(join(dir, staged)), ['shard-000000.tar']);
+      pulled++;
+      yield fixture(1);
+    }
+    const hashes = Array.from({ length: 5 }, (_, offset) => ({ simTick: 26 + offset,
+      sha256: createHash('sha256').update('synthetic:' + offset).digest('hex') }));
+    const replay = { snapshot: Uint8Array.of(1), inputs: Uint8Array.of(2), poses: Uint8Array.of(3), commands: '', receipts: '',
+      capturedHashes: hashes, replayedHashes: hashes.map(value => ({ ...value })),
+      hashWindow: { firstInputTick: 27, endTick: 30, scope: 'authoritative-world' as const } };
+    const destination = join(dir, 'dataset');
+    await assert.rejects(writeRawEpisodeWebDataset({ episode, idMap, frames: frames(), destination, framesPerShard: 1,
+      replay: { ...replay, replayedHashes: [] },
+    }), /Replay tick count mismatch/);
+    assert.equal(pulled, 0);
+    await writeRawEpisodeWebDataset({ episode, idMap, replay, frames: frames(), destination, framesPerShard: 1 });
+    assert.equal(pulled, 2);
+    assert.deepEqual(await readdir(dir), ['dataset']);
+    const read = (number: string, name: string) => execFileSync('tar', ['-xOf', join(destination, 'shard-00000' + number + '.tar'), name]);
+    const record = JSON.parse(read('1', 'synthetic-direct-00000001.frame.json').toString());
+    assert.equal(record.simTick, 30);
+    assert.equal(record.provenance.renderer.frameId, 21);
+    assert.equal(record.provenance.readbacks.depth.readbackIdentity, 2);
+    assert.equal(record.provenance.covered, 1);
+    assert.match(record.provenance.sourceSha256['rgb.bin'], /^[a-f0-9]{64}$/);
+    const flow = read('1', 'synthetic-direct-00000001.motionVector.exr');
+    const compression = Buffer.from('compression\0compression\0');
+    assert.equal(flow[flow.indexOf(compression) + compression.length + 4], 3);
+
+    const dropout = encodeRawEpisodeFrames({ episode, idMap, frames: (async function* () {
+      yield fixture(0);
+      const raw = fixture(1);
+      const receipt = { ...raw.receipt, frameId: 22 };
+      const visible = { ...raw.visible, metadata: { ...raw.visible.metadata, ...receipt } };
+      yield { ...raw, receipt, visible, bindings: { ...raw.bindings, receipt: visible.metadata },
+        rgb: { ...raw.rgb, metadata: { ...raw.rgb.metadata, ...receipt } },
+        depth: { ...raw.depth, metadata: { ...raw.depth.metadata, ...receipt } },
+        temporal: { ...raw.temporal, metadata: { ...raw.temporal.metadata, ...receipt } } };
+    })() });
+    assert.equal((await dropout.next()).done, false);
+    await assert.rejects(dropout.next(), /not the next renderer receipt/);
+  });
 });

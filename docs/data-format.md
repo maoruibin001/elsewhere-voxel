@@ -21,11 +21,17 @@
 ## 写入与验收
 
 1. 提交候选、平台类、场景参数、种子、试玩或程序化来源、命令类别和结果。完整记录可以保留澄清、拒绝和失败标签。规划记录含请求 ID、实际 Codex 模型与路由、提示和原始输出。清单按 D-29 标记 `internal-evaluation-only`，法务状态是 `pending`。
-2. 提供初始快照、已编码的逐 tick 输入、位姿备用流、命令、回执和两份独立生成的逐 tick 世界哈希。用 C 的 `replayInputLog` 生成重放哈希。快照和输入的序列化由采集适配器负责。打包器比对哈希从 tick 0 开始连续且覆盖末帧。
+2. 提供初始快照、已编码的逐 tick 输入、位姿备用流、命令、回执和两份独立生成的逐 tick 世界哈希。用 C 的重放系统生成重放哈希。快照和输入的序列化由采集适配器负责。打包器默认比对从 tick 0 连续至末帧的哈希。采用 C 单绝对时间窗时，提交 `replay.hashWindow`，下节定义其范围。
 3. 逐帧提交七个图像通道和相机。帧 ID 从 0 连续，tick 为 `firstTick + floor(frameId × tickRateHz / fps)`，世界版本单调不回退。各通道和相机共用候选、episode、帧、tick、世界版本和分辨率。默认产品规格为 1280×720@30，打包器也接受 1920×1080@30 的离线档。
 4. RGB、法线、整数 ID 使用非交错 RGB/RGBA 8 位或 16 位 PNG。深度使用非交错 16 位灰度 PNG，线性取值范围由同帧相机的 near/far 提供。运动矢量使用单部件 scanline EXR，`X`、`Y` 是原分辨率的两个半精度通道，data/display window 均从像素原点开始。相机每帧保存像素内参及列优先的 camera-to-world 矩阵。PNG 和 EXR 都检查格式头和尺寸，PNG 检查数据及终止块。
 5. 写入逐帧的 `frame.json`，保留候选、tick、版本和八通道 SHA-256。相同编码设置下，把同一帧两侧读回的记录交给 `assertMatchingFrameDigests`，字节不同时会指明帧号和通道。压缩器或元数据差异也会导致字节摘要不同。几何重投影、像素对齐、UI 污染和 ID 覆盖仍需在真实渲染适配器验收。
 6. 默认每 32 帧换一个分片，生产者可用异步迭代器保持逐帧背压。所有帧核验、归档和索引写完后才发布目标目录。漏帧、缺通道、回读异常或哈希分叉时调用失败，暂存目录会清理。
+
+### 指定固定步的离线原件流
+
+Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webdataset.ts) 提交 episode、`idMap`、真实重放证据及 `AsyncIterable<RawEpisodeFrame>`。生产者在每次拉取时推进到下一指定 tick、提交一次绘制，等待完整原件后交付。模拟时钟为 60 Hz，首帧及相邻双步间隔由 episode 定义。预热在首帧前完成。正式流中的渲染回执必须是同一设备上连续的 SDK 帧，以保留运动历史。归档校验后立即编码并写入分片，逐帧记录四个附件回执、五个原件摘要和覆盖像素数。输出不会保留中间原件 TAR 或媒体目录。运动矢量采用无损 ZIP。`encodeRawEpisodeFrames` 也可单独使用来检查和编码原件流。
+
+`replay.hashWindow` 支持 C 的 `{ firstInputTick, endTick, scope: 'authoritative-world' }`。两组哈希都从 `firstInputTick - 1` 的初始快照开始，连续、完全相同地覆盖每个绝对模拟 tick，直到声明的 `endTick`。初始 tick 必须早于首个采样 tick，末 tick 必须覆盖最终采样 tick。清单保存 `replayVerification` 的作用域、初始 tick、首输入 tick 及末 tick。该作用域覆盖权威世界读写与快照，`physics` 与 `onlineOfflinePixels` 仍标记为 `unverified`。D-29 内部试用限制适用于这类档案。
 
 ### 深度和运动矢量的离线编码
 
