@@ -117,11 +117,19 @@ export interface OpenWorldOptions {
   readonly seed?: number;
 }
 
+export interface EpisodePart {
+  /** A unique 1–128 character ASCII key matching [A-Za-z0-9][A-Za-z0-9_.-]*. */
+  readonly id: string;
+  readonly blob: Blob;
+}
+
 export interface StoreService {
   openWorld(options: OpenWorldOptions): Promise<BrowserWorldStore>;
   head(slot: string): Promise<StoredWorldHead | null>;
   loadEpisode(slot: string, episodeId: string): Promise<Blob | null>;
   saveEpisode(slot: string, episodeId: string, data: Blob): Promise<void>;
+  /** Atomically creates a nonempty group. Existing keys fail with EPISODE_PART_EXISTS; load parts by id. */
+  saveEpisodeParts(slot: string, parts: readonly EpisodePart[]): Promise<void>;
 }
 
 export const WorldService = defineService<WorldService>('world@1');

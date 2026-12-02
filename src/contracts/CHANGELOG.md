@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.13 · 2026-12-03
+
+- `store@1` 新增 `saveEpisodeParts(slot, parts)`。归档部件经预校验后在 v2 的 `episodes` 表以一条事务全部写入。冲突键返回 `EPISODE_PART_EXISTS` 并回滚整组。成功的部件由既有 `loadEpisode(slot, id)` 逐条读取，原单文件 `saveEpisode` 保留覆写行为。
+
 ## v1.12 · 2026-12-03
 
 - 发布 D1-02 的 `lgg-compiler@1`。`description.kind = 'grid-box-v1'` 显式选择 XYZ 世界整数格和半开包围盒，格长 0.25 m。现有 `LggPlan`、`LggModule` 和米制调用保留原义。未知描述返回 `INVALID_INPUT`。

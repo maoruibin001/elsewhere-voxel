@@ -1,6 +1,7 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
 import { StoreService } from '../contracts/services/world.ts';
 import { EPISODES, HEADS, openDatabase, requestResult, transact } from './internal/database.ts';
+import { saveEpisodeParts } from './internal/episode-parts.ts';
 import { checkHead } from './internal/records.ts';
 import { openWorld } from './internal/world-store.ts';
 
@@ -11,6 +12,7 @@ export const module: ModuleDef = {
   install(ctx) {
     ctx.provide(StoreService, {
       openWorld,
+      saveEpisodeParts,
 
       async head(slot) {
         const db = await openDatabase();
