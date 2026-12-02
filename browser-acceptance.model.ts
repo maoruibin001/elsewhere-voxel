@@ -51,6 +51,7 @@ try {
     assert.equal(status.model, expectedModel, 'MIMI Codex configured model does not match the approved model');
   } else {
     assert.equal(status.configured, false, 'Unconfigured-path test requires a disabled planner');
+    assert.equal(status.code, 'MODEL_PLAN_NOT_CONFIGURED', 'The E2 handler must be active');
   }
 
   const input = '造一间小屋';
@@ -91,9 +92,10 @@ try {
       { timeout: 5_000 },
     );
   } else {
-    assert.equal(posted.ok(), false);
+    assert.equal(posted.status(), 503);
     assert.equal(body.ok, false);
-    assert.equal(typeof body.code, 'string');
+    assert.equal(body.code, 'MODEL_PLAN_NOT_CONFIGURED');
+    assert.equal(body.requestId, submitted.requestId);
     await page.getByRole('log').locator('[data-kind="error"]').waitFor({ timeout: 8_000 });
   }
   const world = await page.evaluate(() => {
