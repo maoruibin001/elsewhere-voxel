@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { LegacyModelResult, ModelPlanResponse, ModelResult, ModelStructureResult } from './planner.ts';
+import type { LegacyModelResult, ModelPlanOptions, ModelPlanResponse, ModelResult, ModelStructureResult } from './planner.ts';
 
 function describe(result: ModelResult): string {
   switch (result.kind) {
@@ -8,6 +8,7 @@ function describe(result: ModelResult): string {
     case 'clarification': return result.message;
     case 'structure': return [result.plan.planId, ...result.modules.map(module => module.moduleId)].join('/');
     case 'edit': return `${result.edit.operation}/${result.edit.objectRef}`;
+    case 'image-analysis': return result.message;
   }
 }
 
@@ -20,6 +21,15 @@ test('legacy command and clarification still narrow to their existing payloads',
 
 test('an edit narrows to an operation carrying a host-issued reference', () => {
   assert.equal(describe({ kind: 'edit', edit: { operation: 'delete', objectRef: 'object-1' } }), 'delete/object-1');
+});
+
+test('image analysis has a separate read-only result and accepts an immutable attachment snapshot', () => {
+  const options: ModelPlanOptions = { imageInput: { mode: 'analyze', references: [new Blob()] } };
+  assert.equal(options.imageInput?.mode, 'analyze');
+  assert.equal(options.imageInput?.references.length, 1);
+  const analysis: ModelResult = { kind: 'image-analysis', message: 'An open frame is visible.' };
+  assert.equal(describe(analysis), 'An open frame is visible.');
+  assert.deepEqual(Object.keys(analysis), ['kind', 'message']);
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {

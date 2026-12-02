@@ -45,7 +45,9 @@ export interface ModelEditContext {
   readonly anchors: readonly { readonly ref: string; readonly label: string }[];
 }
 
-export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult;
+export type ModelImageAnalysisResult = { readonly kind: 'image-analysis'; readonly message: string };
+
+export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -80,11 +82,19 @@ export interface ModelPlanStatus {
   readonly code?: string;
 }
 
+export interface ModelImageInput {
+  /** Analyze requests accept only image-analysis or clarification. Author requires an explicit text request from the host. */
+  readonly mode: 'analyze' | 'author';
+  /** An ordered snapshot of up to four prepared static images, each at most 2048 px on its longest side and 1 MiB. */
+  readonly references: readonly Blob[];
+}
+
 export interface ModelPlanOptions {
   /** `structure-edit-v1` adds edit proposals to the `structure-v1` result set. */
   readonly accepts?: 'structure-v1' | 'structure-edit-v1';
   /** An edit proposal can reference only entries captured for this request. */
   readonly editContext?: ModelEditContext;
+  readonly imageInput?: ModelImageInput;
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }
@@ -92,8 +102,8 @@ export interface ModelPlanOptions {
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
   /**
-   * Produces a validated wire proposal or clarification. Omit accepts for the
-   * legacy result set. Caller cancellation returns MODEL_PLAN_CANCELLED with the
+   * Produces a validated wire result. Without accepts or imageInput the legacy
+   * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */
   plan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse>;
