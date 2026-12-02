@@ -1,13 +1,11 @@
-import type { AssetRegistry } from '@forgeax/engine/assets-runtime';
-import type { World } from '@forgeax/engine/ecs';
 import { createBoxGeometry } from '@forgeax/engine/geometry';
 import { editorAssistance, type EditorAssistanceColor, type EditorAssistancePrimitive } from '@forgeax/engine/render';
 import type { AssetHandle } from '@forgeax/engine/types';
-import type { ConstructionHandle } from '../../contracts/services/presenter.ts';
+import type { ConstructionPreviewHost, ConstructionPreviewRenderer } from '../../contracts/services/render.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { cellMeters } from './chunk-grid.ts';
 
-type PreviewView = Pick<ConstructionHandle, 'planId' | 'bounds' | 'modules' | 'phase' | 'tick'>;
+type PreviewView = Parameters<ConstructionPreviewRenderer['open']>[0];
 type MeshPrimitive = Extract<EditorAssistancePrimitive, { kind: 'mesh' }>;
 
 interface PreviewPart {
@@ -94,10 +92,7 @@ function metricPart({ min, max }: Aabb): PreviewPart {
 }
 
 /** Presentation contributions only. The engine receives no physics or gameplay entity writes. */
-export function createConstructionPreviewRenderer({ world, assets }: {
-  readonly world: World;
-  readonly assets: Pick<AssetRegistry, 'create' | 'release'>;
-}) {
+export function createConstructionPreviewRenderer({ world, assets }: ConstructionPreviewHost): ConstructionPreviewRenderer {
   let unitCube: AssetHandle<'mesh'> | undefined;
   let active: { close(): void } | undefined;
   let disposed = false;

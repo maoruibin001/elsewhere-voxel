@@ -2,7 +2,7 @@
 
 关联 BL-02、BL-04。E1 的 `ConstructionHandle` 控制固定步粗框、施工和取消。D3 用固定 SDK 的 `EditorAssistanceState` 提供按相机投影的世界空间预览。宿主提供已解析锚点及每模块的已编译占据盒，不需要把模型口令或事务句柄交给渲染。
 
-建议 C 在 `src/contracts/services/render.ts` 发布 `ConstructionPreviewRenderService`（`construction-preview-render@1`），使用固定 SDK 的 type-only 宿主入参。
+C 在 `85360e7` 已冻结以下 `ConstructionPreviewRenderService`（`construction-preview-render@1`）契约，路径为 `src/contracts/services/render.ts`。
 
 ```ts
 interface ConstructionPreviewHost {

@@ -6,7 +6,10 @@ import { PhysicsWorldResource } from '@forgeax/engine/physics';
 import { editorAssistance, readEditorAssistance, type EditorAssistancePrimitive } from '@forgeax/engine/render';
 import { Transform } from '@forgeax/engine/scene';
 import type { ConstructionPhase } from '../contracts/services/presenter.ts';
+import { ConstructionPreviewRenderService } from '../contracts/services/render.ts';
 import type { Aabb } from '../contracts/world.ts';
+import { bootstrap } from '../kernel/index.ts';
+import { module as renderModule } from './index.ts';
 import { createConstructionPreviewRenderer } from './internal/construction-preview.ts';
 
 const bounds: Aabb = { min: [-2, 0, -2], max: [6, 12, 2] };
@@ -15,6 +18,25 @@ const parts: readonly Aabb[] = [
   { min: [4, 0, -1], max: [6, 9, 0] },
   { min: [-2, 9, -1], max: [6, 12, 0] },
 ];
+
+test('the render ModuleDef provides the construction preview token', async () => {
+  const runtime = await bootstrap([renderModule]);
+  const assets = new AssetRegistry();
+  try {
+    const world = new World();
+    world.bindAssets(assets).unwrap();
+    const renderer = runtime.read(ConstructionPreviewRenderService).create({ world, assets });
+    const view = { planId: 'fixture', phase: 'preview' as const, tick: 0, bounds,
+      modules: [{ moduleId: 'arch', bounds, progress: 0, startTick: null, finishTick: null }] };
+    const lease = renderer.open(view, [0, 0, 0]);
+    assert.equal(readEditorAssistance(world)?.snapshot()?.primitives.length, 12);
+    lease.close();
+    renderer.dispose();
+  } finally {
+    runtime.dispose();
+    assets.dispose();
+  }
+});
 
 function fixture() {
   const world = new World();
