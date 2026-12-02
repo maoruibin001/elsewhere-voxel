@@ -1,0 +1,35 @@
+{
+  "scope": "actual on-screen player trace compared against two offline Rapier scene replays",
+  "candidate": "47fde2634f7c4fc861c5c074102032dacd87f3e4",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "sourcePoseSha256": "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf",
+  "sourceWorldSha256": "d527e6ba3ed72a2707d5a749624232b4230801bb3bd45acaf74744c3207f8748",
+  "hashRows": 36001,
+  "first": {
+    "comparison": {
+      "equal": true,
+      "comparedTicks": 36001
+    },
+    "traceSha256": "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf",
+    "finalRevision": 6,
+    "finalPosition": {
+      "x": 0.12493736296892166,
+      "y": 0.499454528093338,
+      "z": 5.276202201843262
+    }
+  },
+  "second": {
+    "comparison": {
+      "equal": true,
+      "comparedTicks": 36001
+    },
+    "traceSha256": "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf",
+    "finalRevision": 6,
+    "finalPosition": {
+      "x": 0.12493736296892166,
+      "y": 0.499454528093338,
+      "z": 5.276202201843262
+    }
+  }
+}

@@ -97,3 +97,7 @@ H 候选 `44bfff6` 的普通入口没有丢固定步，完成四次 GPU 回读�
 - `411cdd6` 提供 `writeRawEpisodeWebDataset`，逐帧拉取待渲染的指定 tick，验核同帧附件并以无损 ZIP 编码运动矢量，再直接写 WebDataset 分片。归档保留四个附件回执、五个原件摘要和覆盖像素数。原件短片 CLI 默认仍为无压缩运动 EXR，旧选项继续可用。20 项相关 Node 测试、TypeScript 和边界检查通过。用合成帧测试分片背压、跳过 SDK 回执、中断清理和合成归档验证。
 - 对根页正式候选 `69f598494aa5efe8e991aaef52d3a495560e7cbd` 的既有 Chrome 720p30 原件用 CPU 逐帧验证。8 帧的模拟 tick 28–42、SDK 连续帧 9–16、5 份逐帧原件摘要及 8 个逐帧输出摘要全部与原路径一致。原 TAR SHA-256 为 `31e358add9268d504d4820d9a0ade3ff31557080ca18c23b35c89f865a077273`，像素通道共 3,052,045 B，单次顺序读取、编码、摘要对照总耗时 3,108 ms。该值包含本地文件 I/O，无长片吞吐结论。原样本及其分阶段时延由 H 保存；本轮摘要证据和复核脚本位于 `test-results/I-data-encoders/stream-69f5984/`。
 - C 的 `authoritative-world` 时间窗要求从首输入前的实测初始 tick 到末帧所在或更晚的结束 tick 连续验证两份哈希。清单列出作用域、初始与结束的绝对 tick；物理和在线／离线逐帧摘要分别标记为 `unverified`。八帧原件没有对应独立重放输入和哈希，复核只做编码比对，正式 10 分钟重放归档仍待实际源接通并实测。本轮新增 GPU 和真实模型调用各 0 次。
+
+## H 实测完整十分钟 WebDataset
+
+驱动 `9ab2712` 从游戏候选 `b2190b3` 的 600.711 秒实际游玩日志重放，Chrome WebGPU 输出 18,000 个 1280×720、30 FPS 采样点与全部指定通道。H 独立读取 563 片，核对 144,000 个通道摘要、连续 GPU 回执、相机参数、原始输入和逐 tick 权威摘要。输出媒体文件共 3,491,875,304 B。完整证据以 `authoritative-world` 标记，十分钟原始在线像素与全物理状态未进入这批导出的核验范围。同次真实短录和两次离线重渲已有八帧八通道的全等对照。D-29 清单为内部试用，法务待确认。[长档清单](../../acceptance/infrastructure/b2190b3/webdataset-full/manifest.json) · [全量独立校验](../../acceptance/infrastructure/b2190b3/webdataset-full/wds-18000-check.json) · [同次在线短录对照](../../acceptance/infrastructure/b2190b3/full-capture-replay/readback.json)

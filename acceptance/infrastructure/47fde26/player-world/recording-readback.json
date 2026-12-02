@@ -1,0 +1,65 @@
+{
+  "scope": "normal local gameplay, durable world and checkpoints with two CPU replays",
+  "candidate": "47fde2634f7c4fc861c5c074102032dacd87f3e4",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "wallMs": 600722.406666,
+  "metadata": {
+    "candidateId": "47fde2634f7c4fc861c5c074102032dacd87f3e4",
+    "endTick": 36019,
+    "firstTick": 20,
+    "initialRevision": 2,
+    "projection": "authoritative-world",
+    "seed": 0,
+    "tickRateHz": 60
+  },
+  "activity": [
+    {
+      "kind": "commit",
+      "admittedTick": 23,
+      "worldRevision": 3,
+      "action": "add-floor"
+    },
+    {
+      "kind": "checkpoint",
+      "admittedTick": 28,
+      "worldRevision": 3,
+      "action": "二层"
+    },
+    {
+      "kind": "commit",
+      "admittedTick": 31,
+      "worldRevision": 4,
+      "action": "paint-door"
+    },
+    {
+      "kind": "commit",
+      "admittedTick": 38,
+      "worldRevision": 5,
+      "action": "restore-checkpoint"
+    },
+    {
+      "kind": "commit",
+      "admittedTick": 44,
+      "worldRevision": 6,
+      "action": "undo-checkpoint-restore"
+    }
+  ],
+  "hashRowsCompared": 36001,
+  "firstHash": {
+    "simTick": 19,
+    "sha256": "3b913652473b109913659d891afeb7501f1b7cd104557aac93f7390cf1b23f28"
+  },
+  "lastHash": {
+    "simTick": 36019,
+    "sha256": "47d9b7893fc9aacb5f936fac701100450727f2904286d7bc34eaf3c6c961f0f6"
+  },
+  "archiveBytes": 5346134,
+  "archiveSha256": "d527e6ba3ed72a2707d5a749624232b4230801bb3bd45acaf74744c3207f8748",
+  "pageErrors": [],
+  "playerTrace": {
+    "rows": 36001,
+    "byteLength": 2916105,
+    "sha256": "8270a2ef48845f82dbe4814d0ee4bfbecff104948b6bf524508ce7bff03f8cdf"
+  }
+}

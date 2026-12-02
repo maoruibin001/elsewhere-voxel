@@ -130,7 +130,8 @@ const summary = [...verdicts.map(verdict => verdict + ' ' + entries.filter(entry
   '待签收 ' + entries.filter(entry => !entry.verdict).length, '有体素侧记录 ' + entries.filter(entry => entry.hasVoxelEvidence).length,
   '共 ' + entries.length + ' 项'].join(' · ');
 const rows = entries.map(entry => '<tr data-group="' + entry.group + '" data-phase="' + entry.phase +
-  '" data-state="' + esc(entry.state) + '" data-verdict="' + (entry.verdict ?? '待签收') + '"><th scope="row">AC-' + entry.id + '</th><td>' + entry.owner +
+  '" data-state="' + esc(entry.state) + '" data-verdict="' + (entry.verdict ?? '待签收') + '"><th scope="row">AC-' + entry.id + '</th><td>' +
+  anchor(join(repo, 'docs/reports', entry.owner + '.md'), entry.owner) +
   '</td><td>' + entry.phase + '</td><td>' + (entry.original || '待取证') + '</td><td>' +
   (entry.evidence || '待取证') + '</td><td>' + entry.signoff + '</td></tr>').join('\n');
 const html = '<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">' +

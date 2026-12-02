@@ -281,7 +281,7 @@ E2 的成功回执可带同一次、已验证路由的 Codex 原文，H 把可�
 
 ### M5 与 Owner 待办
 
-逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E1、E2、E3、J、F、G1、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)
+索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。16 份工作单报告已归档。精确复制原版游戏的专有内容和关卡超出本次可执行范围。原创通用能力仍按实际范围继续验证。[覆盖与证据索引](../../acceptance/report/index.html)
 
 - 按 owner 安排在本轮合流验完后检查 UE。默认安装路径 `/Users/Shared/Epic Games/UE_5.8` 已有 Engine 目录、可执行 Mac 编辑器以及引擎记录的 5.8.4 版本。
 - 原版当前本地 HEAD `a4b6489`，固定验收提交 `537c21c` 在本地无提交对象。`elsewhere-assets` 子模块目录可读但没有素材，Git 记录为未初始化。原版参照基线仍需对应提交、素材可用和玩家入口实测。
@@ -305,7 +305,7 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 
 `759d619` 汇入 C 的下一世界快照冷读与取消，以及 W 的只读关卡公共契约。199 项 Node、1 项 Vitest、架构边界、固定 SDK 构建、有头 WebGPU、正常模块清单诊断通过。[实际模块清单](../../acceptance/infrastructure/759d619/module-services/readback.json)
 
-`111bdb0` 汇入 D3。H 在真实 Chrome 用原创双区块墙做一次固定步提交。D1 Worker 出压缩盒，C 提供隔离下一快照，D3 Worker 由相同版本生成两份网格和碰撞。原生 WebGPU 两个几何回执均为帧 2，Rapier 角色由 z=6.5 m 穿过开口到 z=1.609 m，沿墙横移到 x=1.963 m，再朝实墙走时停在 z=2.760 m。取消句柄无法读取或发布，旧快照仍空。首轮 12 个失效区块全部派发，Worker 合计 129.2 ms。改为仅派发有旧或新几何的两个区块后，同样路径为 23.4 ms，固定步接纳 0.2 ms。两轮都是单次实测，普通入口分位数待验。[首次原件](../../acceptance/infrastructure/111bdb0/chunk-admission/all-dirty.json) · [过滤后原件](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json)
+`111bdb0` 汇入 D3。H 在真实 Chrome 用原创双区块墙做一次固定步提交。D1 Worker 出压缩盒，C 提供隔离下一快照，D3 Worker 由相同版本生成两份网格和碰撞。原生 WebGPU 两个几何回执均为帧 2，Rapier 角色由 z=6.5 m 穿过开口到 z=1.609 m，沿墙横移到 x=1.963 m，再朝实墙走时停在 z=2.760 m。取消句柄无法读取或发布，旧快照仍空。首轮 12 个失效区块全部派发，Worker 合计 129.2 ms。改为仅派发有旧或新几何的两个区块后，准备合计 23.4 ms，固定步内入队与交换指针为 0.2 ms。真实 Rapier 在下一次引擎 step 消化队列，两轮均在此后查验画面和碰撞。普通入口的耐久确认时序和性能分位数仍待实测。[首次原件](../../acceptance/infrastructure/111bdb0/chunk-admission/all-dirty.json) · [过滤后原件](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json)
 
 206 项 Node、1 项 Vitest、边界、有头 WebGPU、17 项正式 Chrome 性能与普通交互通过。仅变更探针画布尺寸的 1080p WebGPU 空场景复测 240 次，60.0030 FPS，帧时 p95/p99 均为 16.8 ms。[时延与帧率总表](H-performance.md)
 
@@ -316,3 +316,19 @@ H 的 WebDataset 校验命令读取固定游戏候选的原始日志和实际分
 ### 结构耐久存档独立验收
 
 `e13cb2f` 汇入 C 的正式 `stored-structures@1` 服务和 `chunk-surface@1` 公共契约。H 用同一候选的真实 Chrome 和 IndexedDB 复跑，结构与旧房屋共用撤销顺序，旧栈越序写入失败，真实恢复检查点与撤销恢复可在关闭和重开后读回，旧档仍续读。30 次旧房屋持久确认 p50 1.2 ms、p95 2.2 ms。222 Node、1 Vitest、固定 SDK、边界和有头 WebGPU 通过。该场景以直接服务夹具驱动，普通玩家提交结构和渲染恢复还在装配。[集成复核](../../acceptance/infrastructure/e13cb2f/C-idb-store.json) · [C 单隔离读回](../../acceptance/infrastructure/e13cb2f/structures-cpu.json)
+
+### 十分钟 720p30 八通道完整导出
+
+使用 `b2190b3d3f9f890c99d7b322290b833bf00491ff` 的十分钟真实游玩和五笔操作原始日志，I 冻结的 `9ab2712` Chrome 驱动完成离线渲染。18,000 帧对应 tick 20–36018。目录含 563 个 WebDataset 分片和 3,491,875,304 B 媒体。导出总耗时 7,550.44 秒。H 独立解包全部分片，重新核对 144,000 个 RGB、深度、法线、实例、部件、语义、运动与相机通道记录。七个像素通道的尺寸及摘要正确，逐帧相机参数和世界版本正确，四个原始 GPU 读回同属各自帧。归档内 36,000 条固定输入、36,001 条权威摘要、完整事务和回执均与实录一致。[分片索引](../../acceptance/infrastructure/b2190b3/webdataset-full/index.json) · [清单](../../acceptance/infrastructure/b2190b3/webdataset-full/manifest.json) · [独立全量校验](../../acceptance/infrastructure/b2190b3/webdataset-full/wds-18000-check.json) · [完整导出日志](../../acceptance/infrastructure/b2190b3/webdataset-full/wds-18000.log)
+
+实际 TAR 分片保存在本机工作树 `test-results/H/b2190b3/wds-18000/`。完整导出证明范围为持久世界和输入的离线八通道。此前同次在线短录与两次离线的八帧八通道逐帧一致；完整在线十分钟像素对齐及全物理状态仍需另外验证。此次原日志走显式本地路径，清单保留模型字段为空。D-29 为内部试用与法务待确认。[在线短片对照](../../acceptance/infrastructure/b2190b3/full-capture-replay/readback.json)
+
+### 游戏清单的区块预备公开入口
+
+`47fde26` 装配 D3 的 `chunk-surface@1`。H 在固定候选的真实 Chrome 从游戏模块清单读取 D1 Worker、C 冷快照和 D3 服务。返回顺序与请求一致，缺块无网格与碰撞；有块返回 copper 网格和三个碰撞盒。两者均标记预备版本 8，当前权威世界仍为版本 7，取消成功。修复 H 门禁补充脚本的一处 TypeScript 类型推断后，构建、228 项 Node、1 项 Vitest、边界、有头 WebGPU和实际游戏服务诊断均通过。[公共接线读回](../../acceptance/infrastructure/47fde26/module-services/readback.json)
+
+### 十分钟同次实录的两次 Rapier 重放
+
+在独占机器的真实 Chrome 中，`47fde26` 从普通入口记录 600.722 秒。36,000 个输入 tick 覆盖 20–36019，含移动、加层、保存检查点、门色修改、恢复和撤销恢复。游戏正常下载世界日志和同次 EWPS 原件，两者由 IndexedDB 成组保存。两次独立权威世界重放各与录制的 36,001 条摘要一致。两次实际原生 Rapier 重放各比对 tick 19–36019 的 36,001 条玩家运动轨迹。位置、朝向、落地、速度等字段一致，完整 EWPS 字节摘要也与在线记录相同，最终世界版本为 6。[普通入口读回](../../acceptance/infrastructure/47fde26/player-world/recording-readback.json) · [两次实机重放](../../acceptance/infrastructure/47fde26/player-world/replay-readback.json) · [游戏保存画面](../../acceptance/infrastructure/47fde26/player-world/saved.png)
+
+两份源文件已无损压缩，可回取原始字节。该次证明覆盖当前草原、小屋和玩家原生运动，来自与先前完整 WebDataset 不同的一次实际游玩。[世界日志原件](../../acceptance/infrastructure/47fde26/player-world/world-episode.json.gz) · [玩家轨迹原件](../../acceptance/infrastructure/47fde26/player-world/player-state.ewps.gz)

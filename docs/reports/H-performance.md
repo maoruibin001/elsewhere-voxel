@@ -12,7 +12,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为集成代码候选 `111bdb05b8b1
 | 开放创作 | 粗框 p95 ≤ 3 s、首段 p95 ≤ 8 s、整体 p50 ≤ 15 s 与 p95 ≤ 30 s | 实际 Codex 成功样本 0。普通入口配置失败后无世界提交。[真实入口读回](../../acceptance/infrastructure/0e19161/model-unconfigured/readback.json) |
 | 澄清或拒绝 | 本地 p95 ≤ 350 ms、模型 p95 ≤ 3 s，零世界差分 | 拒绝有局部诊断，需按正式旅程实测本地和实际模型，现无完整样本。 |
 | 运行帧时 | 60 FPS、p95 ≤ 20 ms、p99 ≤ 33 ms；1280×720，1080p 复查 | 720p 和 1080p WebGPU 空场景各 240 样本，均为 **60.0030 FPS**，p95 分别 **16.7/16.8 ms**，p99 均为 **16.8 ms**。十条活跃规则及普通游戏复杂场景待测。[1080p 原样](../../acceptance/infrastructure/111bdb0/1080p-empty-webgpu.json) |
-| 区块编辑 | 入队到可见且可碰 p95 ≤ 120 ms，主线程每帧 ≤ 4 ms | 隔离的两个区块同一版本发布网格和原生碰撞，过滤空邻区后的 Worker 准备记录一次 **23.4 ms**，固定步接纳 **0.2 ms**。单次诊断样本，完整玩家入口分位数待测。[网格和碰撞读回](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json) |
+| 区块编辑 | 入队到可见且可碰 p95 ≤ 120 ms，主线程每帧 ≤ 4 ms | 隔离的两个区块同一版本生成网格和原生碰撞，过滤空邻区后的 Worker 准备记录一次 **23.4 ms**，固定步内的入队与世界指针交换 **0.2 ms**。原生接纳在下一次引擎 step 完成。完整玩家入口分位数待测。[网格和碰撞读回](../../acceptance/infrastructure/111bdb0/chunk-admission/occupied.json) |
 
 ## 集成场景原始样本
 
