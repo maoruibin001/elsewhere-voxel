@@ -1,0 +1,80 @@
+{
+  "candidate": "54a3371eaf3516d17b39c3929818cad68930aa35",
+  "feedback": "Raw capture queue full at tick 72",
+  "messages": "你可以说“造一间小屋”，再沿小路走进去。造一间小屋小屋 1已经建好，沿小路穿过门洞就能进去。",
+  "timings": [
+    {
+      "event": "raf",
+      "simTick": 67,
+      "timestamp": 4807.8,
+      "atMs": 4810.5,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-request",
+      "simTick": 68,
+      "frameId": 0,
+      "atMs": 4827.099999904633
+    },
+    {
+      "event": "raf",
+      "simTick": 68,
+      "timestamp": 4824.4,
+      "atMs": 4835.699999928474,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 69,
+      "timestamp": 4841.1,
+      "atMs": 4843.399999976158,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 68,
+      "frameId": 0,
+      "atMs": 4851
+    },
+    {
+      "event": "raw-request",
+      "simTick": 70,
+      "frameId": 1,
+      "atMs": 4860.099999904633
+    },
+    {
+      "event": "raf",
+      "simTick": 70,
+      "timestamp": 4857.7,
+      "atMs": 4868,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 71,
+      "timestamp": 4874.4,
+      "atMs": 4879.099999904633,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 70,
+      "frameId": 1,
+      "atMs": 4884.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 72,
+      "timestamp": 4891.1,
+      "atMs": 4894.699999928474,
+      "steps": 1,
+      "droppedSteps": 0
+    }
+  ],
+  "pageErrors": []
+}

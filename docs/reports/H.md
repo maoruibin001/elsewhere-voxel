@@ -207,6 +207,12 @@ Chrome 158、Apple M2 Pro。表中九个正式场景的逐样本数据见 [性�
 
 空场景 60.0015 FPS，帧时 p99 16.8 ms。本地改色 200/200。普通首页同帧样本最大 25.9 ms。全通道要接入普通游戏的稳定身份映射并跑齐逐 tick 世界状态和 720p30 十分钟端到端。[正式性能原件](../../acceptance/infrastructure/db34102/perf-report.json) · [首页逐帧计时](../../acceptance/infrastructure/db34102/capture/status.json)
 
+### 普通游戏八通道短录调试
+
+普通首页已接入八通道采集档。H 用真实 Chrome 打开首页、进入采集档、建造小屋并按住 W。`54a3371` 的前两次四附件 GPU 读回分别为 23.9 和 24.3 ms，第 72 tick 的写入队列达到上限。`44bfff6` 以独立 Worker 转存后，读回四次，耗时 24.8–49.2 ms。首个 29,492,864 B 附件批次开始写入后 86.8 ms 仍未确认，第 34 tick 达到存储队列上限。终止前两轮均无丢固定步与页面异常，也没有产出完整八通道短片。[首次原始时序](../../acceptance/infrastructure/54a3371/full-capture/status.json) · [独立队列复测](../../acceptance/infrastructure/44bfff6/full-capture/status.json)
+
+`54a3371` 构建、93 项 Node、1 项 Vitest、模块边界、有头 WebGPU、九项 Chrome 性能和普通 RGB 与相机回归通过。240 个 720p 空场景帧间隔记录 60.0030 FPS，p95 16.7 ms，p99 16.8 ms。200 次本地改色全部成功，提交 p50 26.2 ms、p95 29.6 ms，回显代理 p95 30.8 ms。`44bfff6` 构建、94 项 Node、1 项 Vitest 和边界通过。两批均为 H 的候选诊断。[性能原始样本](../../acceptance/infrastructure/54a3371/perf-report.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)

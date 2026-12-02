@@ -1,0 +1,193 @@
+{
+  "candidate": "44bfff6af94e95385d949aafa649ea758fd46281",
+  "feedback": "Raw storage queue full at tick 34",
+  "messages": "你可以说“造一间小屋”，再沿小路走进去。造一间小屋小屋 1已经建好，沿小路穿过门洞就能进去。",
+  "timings": [
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 26,
+      "gpuPending": 1,
+      "pending": 1,
+      "atMs": 2358.5
+    },
+    {
+      "event": "raw-request",
+      "simTick": 26,
+      "frameId": 0,
+      "atMs": 2358.5
+    },
+    {
+      "event": "raf",
+      "simTick": 27,
+      "timestamp": 2356.5,
+      "atMs": 2366.2999999523163,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raf",
+      "simTick": 27,
+      "timestamp": 2373.1,
+      "atMs": 2374.2000000476837,
+      "steps": 0,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 26,
+      "frameId": 0,
+      "atMs": 2387
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 26,
+      "gpuPending": 0,
+      "pending": 1,
+      "atMs": 2387
+    },
+    {
+      "event": "raw-write-start",
+      "stage": "write-start",
+      "simTick": 26,
+      "gpuPending": 0,
+      "pending": 1,
+      "bytes": 29492864,
+      "atMs": 2387.399999976158
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 28,
+      "gpuPending": 1,
+      "pending": 2,
+      "atMs": 2392.7000000476837
+    },
+    {
+      "event": "raw-request",
+      "simTick": 28,
+      "frameId": 1,
+      "atMs": 2392.7000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 28,
+      "timestamp": 2389.8,
+      "atMs": 2400.600000023842,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 30,
+      "gpuPending": 2,
+      "pending": 3,
+      "atMs": 2408
+    },
+    {
+      "event": "raw-request",
+      "simTick": 30,
+      "frameId": 2,
+      "atMs": 2408
+    },
+    {
+      "event": "raf",
+      "simTick": 30,
+      "timestamp": 2406.5,
+      "atMs": 2413.2999999523163,
+      "steps": 2,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 28,
+      "frameId": 1,
+      "atMs": 2420.600000023842
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 28,
+      "gpuPending": 1,
+      "pending": 3,
+      "atMs": 2420.600000023842
+    },
+    {
+      "event": "raf",
+      "simTick": 31,
+      "timestamp": 2423.2,
+      "atMs": 2425.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-gpu-start",
+      "stage": "gpu-start",
+      "simTick": 32,
+      "gpuPending": 2,
+      "pending": 4,
+      "atMs": 2441.399999976158
+    },
+    {
+      "event": "raw-request",
+      "simTick": 32,
+      "frameId": 3,
+      "atMs": 2441.399999976158
+    },
+    {
+      "event": "raf",
+      "simTick": 32,
+      "timestamp": 2439.9,
+      "atMs": 2446.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 30,
+      "frameId": 2,
+      "atMs": 2457.2000000476837
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 30,
+      "gpuPending": 1,
+      "pending": 4,
+      "atMs": 2457.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 33,
+      "timestamp": 2456.6,
+      "atMs": 2457.7000000476837,
+      "steps": 1,
+      "droppedSteps": 0
+    },
+    {
+      "event": "raw-settled",
+      "simTick": 32,
+      "frameId": 3,
+      "atMs": 2466.2000000476837
+    },
+    {
+      "event": "raw-gpu-settled",
+      "stage": "gpu-settled",
+      "simTick": 32,
+      "gpuPending": 0,
+      "pending": 4,
+      "atMs": 2466.2000000476837
+    },
+    {
+      "event": "raf",
+      "simTick": 34,
+      "timestamp": 2473.2,
+      "atMs": 2474.7999999523163,
+      "steps": 1,
+      "droppedSteps": 0
+    }
+  ],
+  "pageErrors": []
+}
