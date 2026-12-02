@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import type { ModuleDef } from '../../contracts/kernel.ts';
+import { StoredStructureService, StructureEditService, type StructureEditRequest } from '../../contracts/services/stored-structures.ts';
 import type { BrowserWorldState, StoredStructure, StoredStructureFill } from '../../contracts/services/world.ts';
 import type { Vec3 } from '../../contracts/world.ts';
-import { prepareStructureEdit } from './internal/structure-edit.ts';
+import { bootstrap } from '../../kernel/index.ts';
+import { module } from './index.ts';
+import { prepareStructureEdit as prepareCandidate } from './internal/structure-edit.ts';
+
+function prepareStructureEdit(state: BrowserWorldState, request: StructureEditRequest & { readonly pivotCells?: Vec3 }) {
+  return prepareCandidate(state, request, () => request.pivotCells);
+}
 
 function fill(min: Vec3, max: Vec3, materialId = 'stone'): StoredStructureFill {
   return { type: 'fillBox', materialId, aabb: { min, max } };
@@ -47,7 +55,7 @@ test('moves an asymmetric doorway and turns its ordered material boxes exactly, 
   assert.deepEqual(occupied(result.after.ops), occupied(item.ops, (x, y, z) => [-8 + z - 3, 4 + y, -6 - (x + 4) - 1]));
   assert.equal(occupied(result.after.ops).has('-8,4,-8'), false);
   assert.equal(JSON.stringify(state), snapshot);
-  assert.ok(Object.isFrozen(result) && Object.isFrozen(result.after.ops[0].aabb.min));
+  assert.ok(Object.isFrozen(result) && Object.isFrozen(result.after.ops[0]!.aabb.min));
   assert.notEqual(result.before.ops[0], item.ops[0]);
 });
 
@@ -106,10 +114,75 @@ test('guards player clearance, world range, overall chunk capacity and exhausted
   assert.ok(grazing.ok);
   const outOfRange = prepareStructureEdit(state, { ...translated, destination: { kind: 'absolute', positionMeters: [8192, 0, 0] } });
   assert.ok(!outOfRange.ok && outOfRange.reason === 'RESOURCE_LIMIT');
-  const upperLimit = world(state.structureState!.structures[0], structure(3, fill([-64, 0, 0], [-63, 1, 8160])));
+  const upperLimit = world(state.structureState!.structures[0]!, structure(3, fill([-64, 0, 0], [-63, 1, 8160])));
   const exceedsLayer = prepareStructureEdit(upperLimit, translated);
   assert.ok(!exceedsLayer.ok && exceedsLayer.reason === 'RESOURCE_LIMIT');
   const exhausted = prepareStructureEdit({ ...state, revision: Number.MAX_SAFE_INTEGER },
     { ...translated, expectedRevision: Number.MAX_SAFE_INTEGER });
   assert.ok(!exhausted.ok && exhausted.reason === 'REVISION_EXHAUSTED');
+});
+
+test('the registered editor passes resolved geometry and trusted pose to the authority', async () => {
+  const kept: StoredStructure = { ...structure(2, fill([3, 0, 4], [6, 1, 5])),
+    pose: { pivotCells: [4, 0, 4], yawQuarter: 2 } };
+  const state = world(kept, structure(3, fill([10, 0, 10], [11, 1, 11])));
+  const unavailable = () => { throw new Error('this editor can only prepare an edit'); };
+  const authority: ModuleDef = {
+    id: 'edit-authority-fixture', provides: [StoredStructureService],
+    install(ctx) {
+      ctx.provide(StoredStructureService, {
+        prepareLevelInitialState: unavailable, planAdd: unavailable, planUndo: unavailable,
+        projectPatch: unavailable, placeModelStructure: unavailable, prepareLayer: unavailable,
+        readPose(snapshot, id) {
+          assert.equal(snapshot, state);
+          assert.equal(id, kept.id);
+          return kept.pose!;
+        },
+        planEdit(snapshot, candidate) {
+          assert.equal(snapshot, state);
+          assert.deepEqual(candidate.before, kept);
+          if (candidate.kind === 'pose') {
+            assert.deepEqual(candidate.pivotBeforeCells, [4, 0, 4]);
+            assert.deepEqual(candidate.after.ops[0]?.aabb, { min: [4, 0, 2], max: [5, 1, 5] });
+          } else {
+            assert.equal(candidate.after, null);
+          }
+          return { ok: false, reason: 'AUTHORITY_FIXTURE', message: 'Authority output' };
+        },
+      });
+    },
+  };
+  const runtime = await bootstrap([module, authority]);
+  try {
+    const service = runtime.read(StructureEditService);
+    const request = {
+      kind: 'pose', expectedRevision: 8, selection: { kind: 'exact', id: kept.id },
+      quarterTurns: 1, playerBoundsMeters: { min: [40, 0, 50], max: [41, 2, 51] },
+    } as const;
+    const moved = service.prepare(state, request);
+    assert.ok(!moved.ok && moved.reason === 'AUTHORITY_FIXTURE');
+    assert.deepEqual(state.structureState?.structures[0], kept);
+    const ambiguous = service.prepare(state, { ...request, selection: { kind: 'matches', ids: ['structure-3', kept.id] } });
+    assert.ok(!ambiguous.ok && ambiguous.reason === 'AMBIGUOUS_TARGET');
+    assert.deepEqual(ambiguous.candidates, [kept.id, 'structure-3']);
+    const deleted = service.prepare(state, {
+      kind: 'delete', expectedRevision: 8, selection: { kind: 'exact', id: kept.id },
+    });
+    assert.ok(!deleted.ok && deleted.reason === 'AUTHORITY_FIXTURE');
+  } finally {
+    runtime.dispose();
+  }
+});
+
+test('the registered editor fails closed when the legacy parser is installed alone', async () => {
+  const runtime = await bootstrap([module]);
+  try {
+    const service = runtime.read(StructureEditService);
+    const result = service.prepare(world(structure(2, fill([0, 0, 0], [1, 1, 1]))), {
+      kind: 'delete', expectedRevision: 8, selection: { kind: 'exact', id: 'structure-2' },
+    });
+    assert.ok(!result.ok && result.reason === 'SERVICE_UNAVAILABLE');
+  } finally {
+    runtime.dispose();
+  }
 });

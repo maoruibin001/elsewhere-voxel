@@ -1,5 +1,10 @@
 // @deterministic
-import type { BrowserWorldState, StoredStructure, StoredStructureFill, WorldStoreFailure } from '../../../contracts/services/world.ts';
+import type {
+  StoredStructureEditCandidate, StructureEditDestination, StructureEditRequest,
+} from '../../../contracts/services/stored-structures.ts';
+import type {
+  BrowserWorldState, StoredStructure, StoredStructureFill, StoredStructurePose, WorldStoreFailure,
+} from '../../../contracts/services/world.ts';
 import type { Aabb, Vec3 } from '../../../contracts/world.ts';
 import { inspectStoredStructureLayer, isStructureRevision, StructureDataError } from '../../../kernel/index.ts';
 
@@ -8,42 +13,8 @@ const cellMeters = 0.25;
 const cellLimit = 32_768;
 const selectionLimit = 32;
 
-type Selection = { readonly kind: 'exact'; readonly id: string }
-  | { readonly kind: 'matches'; readonly ids: readonly string[] };
-
-type Destination = { readonly kind: 'absolute'; readonly positionMeters: Vec3 } | {
-  readonly kind: 'view-side';
-  readonly anchorMeters: Vec3;
-  readonly side: 'left' | 'right';
-  readonly distanceMeters: number;
-  /** Captured horizontal camera-right vector, in X/Z order. */
-  readonly viewRightXZ: readonly [number, number];
-};
-
-type StructureEdit = {
-  readonly expectedRevision: number;
-  readonly selection: Selection;
-} & ({ readonly kind: 'delete' } | {
-  readonly kind: 'pose';
-  /** Stable source pivot from the host, using integer voxel boundaries. */
-  readonly pivotCells: Vec3;
-  /** Signed 90° steps about +Y. Zero applies a translation only. */
-  readonly quarterTurns: -1 | 0 | 1;
-  readonly destination?: Destination;
-  readonly playerBoundsMeters: Aabb;
-});
-
-type StructureEditResult = {
-  readonly ok: true;
-  readonly expectedRevision: number;
-  readonly before: StoredStructure;
-} & ({ readonly kind: 'delete'; readonly after: null } | {
-  readonly kind: 'pose';
-  readonly after: StoredStructure;
-  readonly quarterTurns: -1 | 0 | 1;
-  readonly pivotBeforeCells: Vec3;
-  readonly pivotAfterCells: Vec3;
-}) | (WorldStoreFailure & { readonly candidates?: readonly StoredStructure['id'][] });
+type StructureEditResult = StoredStructureEditCandidate |
+  (WorldStoreFailure & { readonly candidates?: readonly StoredStructure['id'][] });
 
 function failure(reason: string, message: string): WorldStoreFailure {
   return { ok: false, reason, message };
@@ -61,15 +32,18 @@ function immutableBox(min: Vec3, max: Vec3): Aabb {
   return Object.freeze({ min: immutableVector(...min), max: immutableVector(...max) });
 }
 
-function immutableStructure(source: StoredStructure, ops: StoredStructureFill[]): StoredStructure {
-  return Object.freeze({ id: source.id, houseUndoDepth: source.houseUndoDepth, ops: Object.freeze(ops) });
+function immutableStructure(source: StoredStructure, ops: StoredStructureFill[], pose?: StoredStructurePose): StoredStructure {
+  return Object.freeze({ id: source.id, houseUndoDepth: source.houseUndoDepth, ops: Object.freeze(ops), ...(pose ? {
+    pose: Object.freeze({ pivotCells: immutableVector(...pose.pivotCells), yawQuarter: pose.yawQuarter }),
+  } : {}) });
 }
 
 function copyStructure(source: StoredStructure): StoredStructure {
-  return immutableStructure(source, source.ops.map(op => Object.freeze({ ...op, aabb: immutableBox(op.aabb.min, op.aabb.max) })));
+  return immutableStructure(source,
+    source.ops.map(op => Object.freeze({ ...op, aabb: immutableBox(op.aabb.min, op.aabb.max) })), source.pose);
 }
 
-function resolveDestination(destination: Destination): Vec3 | WorldStoreFailure {
+function resolveDestination(destination: StructureEditDestination): Vec3 | WorldStoreFailure {
   let metres: Vec3;
   if (destination.kind === 'view-side') {
     const { side, anchorMeters, distanceMeters, viewRightXZ } = destination;
@@ -114,8 +88,9 @@ function overlapsPlayer(box: Aabb, player: Aabb): boolean {
   return axes.every(axis => box.min[axis] * cellMeters < player.max[axis] && box.max[axis] * cellMeters > player.min[axis]);
 }
 
-function preparePose(request: Extract<StructureEdit, { kind: 'pose' }>, before: StoredStructure): StructureEditResult {
-  const { pivotCells, quarterTurns, destination, playerBoundsMeters, expectedRevision } = request;
+function preparePose(request: Extract<StructureEditRequest, { kind: 'pose' }>, before: StoredStructure,
+  pivotCells: Vec3 | undefined): StructureEditResult {
+  const { quarterTurns, destination, playerBoundsMeters, expectedRevision } = request;
   if (!finiteVector(pivotCells) || !pivotCells.every(cell => Number.isInteger(cell) && Math.abs(cell) <= cellLimit) ||
       (quarterTurns !== -1 && quarterTurns !== 0 && quarterTurns !== 1)) {
     return failure('INVALID_INPUT', '结构需要有效的格点锚点和九十度旋转。');
@@ -146,15 +121,17 @@ function preparePose(request: Extract<StructureEdit, { kind: 'pose' }>, before: 
 }
 
 /** Computes a version-locked, detached candidate. The host owns clearance rechecks, custody and commit. */
-export function prepareStructureEdit(state: BrowserWorldState, request: StructureEdit): StructureEditResult {
+export function prepareStructureEdit(state: BrowserWorldState, request: StructureEditRequest,
+  readPivot: (id: StoredStructure['id']) => Vec3 | undefined): StructureEditResult {
   const { expectedRevision, selection } = request;
-  if (state?.schemaVersion !== 1 || !isStructureRevision(state.revision) || !isStructureRevision(expectedRevision) ||
+  if ((request.kind !== 'delete' && request.kind !== 'pose') || state?.schemaVersion !== 1 ||
+      !isStructureRevision(state.revision) || !isStructureRevision(expectedRevision) ||
       !Array.isArray(state.undo) || state.undo.length > state.revision || !Array.isArray(state.houses)) {
     return failure('INVALID_INPUT', '缺少有效的世界快照或编辑版本。');
   }
   if (expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
   if (state.revision === Number.MAX_SAFE_INTEGER) return failure('REVISION_EXHAUSTED', '该世界无法再生成新的编辑版本。');
-  const candidateIds = selection?.kind === 'exact' ? [selection.id] : selection?.ids;
+  const candidateIds = selection?.kind === 'exact' ? [selection.id] : selection?.kind === 'matches' ? selection.ids : undefined;
   if (!Array.isArray(candidateIds)) return failure('INVALID_INPUT', '需要有效的结构选择。');
   if (candidateIds.length > selectionLimit) return failure('RESOURCE_LIMIT', '结构选择超出数量上限。');
   if (candidateIds.some(id => typeof id !== 'string' || id.length === 0 || id.length > 32)) {
@@ -169,10 +146,10 @@ export function prepareStructureEdit(state: BrowserWorldState, request: Structur
     if (matches.length !== 1) return { ok: false, reason: 'AMBIGUOUS_TARGET', message: '你想编辑哪一个结构？',
       candidates: Object.freeze(matches.map(match => match.id)) };
 
-    const before = copyStructure(matches[0]);
+    const before = copyStructure(matches[0]!);
     const result = request.kind === 'delete'
       ? Object.freeze({ ok: true, kind: 'delete', expectedRevision, before, after: null } as const)
-      : preparePose(request, before);
+      : preparePose(request, before, readPivot(before.id));
     if (!result.ok) return result;
     const { after } = result;
     const updated = after ? structures.map(structure => structure.id === before.id ? after : structure) :
