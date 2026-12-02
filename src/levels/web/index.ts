@@ -2,6 +2,7 @@ import type { ModuleDef } from '../../contracts/kernel.ts';
 import { Levels, LevelService } from '../../contracts/services/levels.ts';
 import { gravelCourt } from './internal/content/gravel-court.ts';
 import { createLevelService } from './internal/level-service.ts';
+import { createLevelSessions } from './internal/level-session.ts';
 import { normalizeLevelDef } from './internal/scene-catalog.ts';
 
 export const module: ModuleDef = {
@@ -12,6 +13,11 @@ export const module: ModuleDef = {
   install(ctx) {
     const level = normalizeLevelDef(gravelCourt);
     ctx.extend(Levels, `${level.id}@${level.revision}`, level);
-    ctx.provide(LevelService, createLevelService(ctx.registry(Levels)));
+    const levels = createLevelService(ctx.registry(Levels));
+    const sessions = createLevelSessions(levels);
+    const service = { ...levels, createSession: sessions.createSession };
+    ctx.provide(LevelService, service);
+    ctx.schedule({ id: 'web.level-switch', phase: 'admit', run({ simTick }) { sessions.admit(simTick); } });
+    return sessions.dispose;
   },
 };
