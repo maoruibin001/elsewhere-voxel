@@ -1,13 +1,15 @@
 import { AssetRegistry } from '@forgeax/engine/assets-runtime';
-import { createWorldContext, defineSystem, FixedTime, FixedUpdate, World } from '@forgeax/engine/ecs';
+import { createWorldContext, World } from '@forgeax/engine/ecs';
 import { PhysicsWorldResource } from '@forgeax/engine/physics';
 import { createRapier3DPhysicsWorld, loadRapier3D, registerPhysicsSystems } from '@forgeax/engine/physics-rapier3d';
 import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
 import { scenePlugin } from '@forgeax/engine/scene';
+import type { ModuleDef } from '../src/contracts/kernel.ts';
+import { bootstrap } from '../src/kernel/index.ts';
 
 const fixedDelta = 1 / 60;
 
-export async function createAppContext(canvas: HTMLCanvasElement) {
+export async function createBrowserRuntime(canvas: HTMLCanvasElement, modules: readonly ModuleDef[]) {
   const world = new World({ time: { fixedDeltaSeconds: fixedDelta, fixedCatchUp: 'substeps' } });
   await createWorldContext(world, [scenePlugin()]);
   const assets = new AssetRegistry();
@@ -27,28 +29,34 @@ export async function createAppContext(canvas: HTMLCanvasElement) {
   })).unwrap();
   const releasePhysics = registerPhysicsSystems(world);
 
-  const fixedUpdates = new Set<(tick: { simTick: number; deltaSeconds: number }) => void>();
-  world.addSystem(FixedUpdate, defineSystem({
-    name: 'runtime.FixedUpdate',
-    queries: [],
-    fn() {
-      const { tick, delta } = world.getResource(FixedTime);
-      for (const update of [...fixedUpdates]) update({ simTick: tick, deltaSeconds: delta });
-    },
-  })).unwrap();
-
-  return {
-    engine: { world, assets, renderer, physics },
-    logger: console,
-    onFixedUpdate(update: (tick: { simTick: number; deltaSeconds: number }) => void) {
-      fixedUpdates.add(update);
-      return () => { fixedUpdates.delete(update); };
-    },
-    stepFixed() { world.update(fixedDelta).unwrap(); },
-    dispose() {
-      fixedUpdates.clear();
-      releasePhysics();
-      renderer.dispose();
+  const forgeaxPhysics: ModuleDef = {
+    id: 'forgeax-runtime',
+    deterministic: true,
+    install(context) {
+      context.schedule({
+        id: 'forgeax-world-step',
+        phase: 'physics',
+        run({ deltaSeconds }) { world.update(deltaSeconds).unwrap(); },
+      });
     },
   };
+
+  try {
+    const kernel = await bootstrap([forgeaxPhysics, ...modules]);
+    return {
+      engine: { world, assets, renderer, physics },
+      kernel,
+      dispose() {
+        try { kernel.dispose(); }
+        finally {
+          releasePhysics();
+          renderer.dispose();
+        }
+      },
+    };
+  } catch (error) {
+    releasePhysics();
+    renderer.dispose();
+    throw error;
+  }
 }

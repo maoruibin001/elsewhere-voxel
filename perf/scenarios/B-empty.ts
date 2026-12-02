@@ -13,6 +13,7 @@ export const scenario: PerfScenario = {
     assert.equal(readback.backend, 'webgpu');
     assert.deepEqual(readback.resolution, [1280, 720]);
     assert.equal(readback.measuredFrameCount, readback.samplesMs.length);
+    assert.deepEqual(readback.kernelModuleIds, ['empty-probe', 'forgeax-runtime']);
     assert.equal(readback.lastFrameId - readback.firstFrameId, readback.warmupFrames + readback.measuredFrameCount);
     assert.deepEqual(readback.fixedTicks, Array.from(
       { length: readback.warmupFrames + readback.measuredFrameCount }, (_, index) => index + 1,
@@ -26,6 +27,7 @@ export const scenario: PerfScenario = {
         lastFrameId: readback.lastFrameId,
         warmupFrames: readback.warmupFrames,
         startupMs: readback.startupMs,
+        kernelModuleIds: readback.kernelModuleIds,
       },
     };
   },
