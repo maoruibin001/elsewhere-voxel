@@ -1,3 +1,4 @@
+import type { HouseRecipe, HouseRecipeRef, RecipeRegistry } from '../../contracts/services/content.ts';
 import { isRecipeRevision, makeRecipe, normalizeRecipeName, parseHouseAppearance, parseRecipeRef, parseStoredRecipe } from './recipe-record.ts';
 
 const DATABASE = 'elsewhere-voxel-recipes';
@@ -70,11 +71,11 @@ function rejected<Reason extends string>(reason: Reason, message: string) {
   return { ok: false as const, reason, message };
 }
 
-async function fetchVersion(transaction: IDBTransaction, { name, revision }: NonNullable<ReturnType<typeof parseRecipeRef>>) {
+async function fetchVersion(transaction: IDBTransaction, { name, revision }: HouseRecipeRef) {
   return parseStoredRecipe(await result(transaction.objectStore(VERSIONS).get([name, revision])));
 }
 
-async function write(transaction: IDBTransaction, recipe: ReturnType<typeof makeRecipe>) {
+async function write(transaction: IDBTransaction, recipe: HouseRecipe) {
   await Promise.all([
     result(transaction.objectStore(VERSIONS).add(recipe)),
     result(transaction.objectStore(HEADS).put(recipe)),
@@ -82,7 +83,7 @@ async function write(transaction: IDBTransaction, recipe: ReturnType<typeof make
   return { ok: true as const, recipe };
 }
 
-export function createRecipeLibrary(factory: IDBFactory | undefined = globalThis.indexedDB) {
+export function createRecipeLibrary(factory: IDBFactory | undefined = globalThis.indexedDB): RecipeRegistry {
   return {
     async list() {
       return transact(factory, [HEADS], 'readonly', async transaction => {
@@ -91,12 +92,12 @@ export function createRecipeLibrary(factory: IDBFactory | undefined = globalThis
       });
     },
 
-    async read(source: unknown) {
+    async read(source) {
       const ref = parseRecipeRef(source);
       return ref ? transact(factory, [VERSIONS], 'readonly', transaction => fetchVersion(transaction, ref)) : null;
     },
 
-    async save(requestedName: string, input: unknown, expectedRevision: number) {
+    async save(requestedName, input, expectedRevision) {
       const name = normalizeRecipeName(requestedName);
       if (!name) return rejected('INVALID_NAME', '请输入 1 至 40 个字符的配方名称。');
       const appearance = parseHouseAppearance(input);
@@ -114,7 +115,7 @@ export function createRecipeLibrary(factory: IDBFactory | undefined = globalThis
       });
     },
 
-    async copy(source: unknown, requestedName: string) {
+    async copy(source, requestedName) {
       const name = normalizeRecipeName(requestedName);
       if (!name) return rejected('INVALID_NAME', '请输入 1 至 40 个字符的配方名称。');
       const ref = parseRecipeRef(source);

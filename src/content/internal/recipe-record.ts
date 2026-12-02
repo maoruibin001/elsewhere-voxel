@@ -1,3 +1,5 @@
+import type { HouseAppearance, HouseRecipe, HouseRecipeRef } from '../../contracts/services/content.ts';
+
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
@@ -14,14 +16,14 @@ export function isRecipeRevision(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 }
 
-export function parseRecipeRef(value: unknown) {
+export function parseRecipeRef(value: unknown): HouseRecipeRef | null {
   const fields = record(value);
   const name = normalizeRecipeName(fields?.name);
   const revision = fields?.revision;
   return name && isRecipeRevision(revision) ? Object.freeze({ name, revision }) : null;
 }
 
-export function parseHouseAppearance(value: unknown) {
+export function parseHouseAppearance(value: unknown): HouseAppearance | null {
   const fields = record(value);
   const floors = fields?.floors;
   const doorColor = fields?.doorColor;
@@ -30,14 +32,11 @@ export function parseHouseAppearance(value: unknown) {
   return Object.freeze({ floors, doorColor: doorColor.toLowerCase() });
 }
 
-type RecipeRef = NonNullable<ReturnType<typeof parseRecipeRef>>;
-type Appearance = NonNullable<ReturnType<typeof parseHouseAppearance>>;
-
-export function makeRecipe(name: string, revision: number, appearance: Appearance, parent?: RecipeRef) {
-  return Object.freeze({ schemaVersion: 1 as const, name, revision, appearance, ...(parent && { parent }) });
+export function makeRecipe(name: string, revision: number, appearance: HouseAppearance, parent?: HouseRecipeRef): HouseRecipe {
+  return Object.freeze({ schemaVersion: 1, name, revision, appearance, ...(parent && { parent }) });
 }
 
-export function parseStoredRecipe(value: unknown): ReturnType<typeof makeRecipe> | null {
+export function parseStoredRecipe(value: unknown): HouseRecipe | null {
   if (value === undefined) return null;
   const fields = record(value);
   const ref = parseRecipeRef(fields);
