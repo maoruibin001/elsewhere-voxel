@@ -31,3 +31,20 @@
 | Chrome 所加载的其他字节 | 浏览器正常请求中的 shader、JS 和 WASM 逐个比对服务端文件，记录在候选的 `actualLoaded`；Renderer 的 ready receipt 报告 WebGPU |
 
 用 `npm ci` 重装固定归档，再对 `node_modules/@forgeax/engine/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm` 运行 `shasum -a 256` 可复验本机安装身份。CI 摘要复测读取固定 CI Core 解包目录对应文件。两份来源的重编译差异尚未定位，SDK 启动与 Chrome 证明使用本机固定包的字节。此单无模型请求、AC 对等签收或游戏功能实现。
+
+## v0.5 架构与性能门禁
+
+2026-12-02 · 工具链提交 `d257f40ce0cb6edadbb0a3147d5b50da144ff932`，C 内核接线提交 `87ece66894f22795bef1bafe5e157618109ca6a5`。
+
+- `npm run check:boundaries` 解析 TypeScript AST，并用项目 tsconfig 解析路径。检查本地静态导入、类型导入、再导出、动态导入和模块扩展声明。校验模块唯一的 `ModuleDef` 导出、目录标识和分配总表中的能力 ID。标记确定性的模块检查墙钟、全局计时器、非播种随机调用和 `for…in`。标记 `@hot` 的文件或 JSDoc 范围检查常见分配语法。单行例外用 `// @hot-allow 原因`，只覆盖该行或下一行。
+- `npm run new:module <id>` 只写新模块的入口、私有安装桩、类型和测试文件；目录已存在时先失败。测试确认脚手架没有改变契约文件。各场景导出 `scenario: PerfScenario`，通过 Playwright 的 `page` 操作真实 Chrome，返回逐次样本。默认 `npm run perf` 要求预算与场景文件一一对应，逐条应用最小样本数、百分位、均值或 FPS 阈值，任何缺失或超线都返回非零。JSON 报告记录候选、Chrome/GPU、原始样本和每条判据。
+- `runtime/bootstrap.ts` 接入 C 的 `bootstrap([...])`，ForgeaX 更新登记在 `physics` 阶段，空场景探针在 `record` 阶段读取实际 tick。删除 B 的 `onFixedUpdate` 包装。待合流后，B-empty 会验证真实内核安装的模块 ID 及顺序和连续 300 个 tick。
+
+| 检查 | 实际结果 |
+|---|---|
+| 新工具回归 | 8 项通过，覆盖正常边界、类型和路径别名跨界、非确定性与热路径文本误匹配、脚手架原地拒绝覆盖、零样本与超线 |
+| 实机性能 runner 诊断 | 以 C 的草案预算 `4fb35b7` 在隔离目录执行 `npm run perf -- --only B-empty`。Chrome 158.0.8127.89 headless，240 帧，60.003 FPS，p95 16.7 ms，p99 16.8 ms。使用内核接线前的工具提交，证明采样到预算判定链路 |
+| 缺场景反例 | 使用同一个草案预算运行默认全量时，C 场景尚未同时装入，命令实测返回 1，并写出缺场景的报告 |
+| 当前分支正式门禁 | 旧 `src/capture/index.ts`、旧 `src/engine/index.ts` 与 capture 对 engine 的跨模块导入触发静态检查。C 的内核和预算、I 的 capture 模块迁移与 H 的场景需同批到位，再对冻结联合候选跑 strict 构建与全量真实 Chrome 门禁 |
+
+[真实 Chrome 原始样本](../../runtime/evidence/w0/v05-perf-diagnostic.json) · [缺场景失败报告](../../runtime/evidence/w0/v05-perf-missing-scenario.json)
