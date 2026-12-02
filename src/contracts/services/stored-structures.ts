@@ -62,6 +62,38 @@ export type StoredStructureEditCandidate = {
     }
 );
 
+export type StructureEditSelection = { readonly kind: 'exact'; readonly id: string }
+  | { readonly kind: 'matches'; readonly ids: readonly string[] };
+
+export type StructureEditDestination = { readonly kind: 'absolute'; readonly positionMeters: Vec3 } | {
+  readonly kind: 'view-side';
+  readonly anchorMeters: Vec3;
+  readonly side: 'left' | 'right';
+  readonly distanceMeters: number;
+  /** Captured horizontal camera-right vector, in X/Z order. */
+  readonly viewRightXZ: readonly [number, number];
+};
+
+export type StructureEditRequest = {
+  readonly expectedRevision: number;
+  readonly selection: StructureEditSelection;
+} & ({ readonly kind: 'delete' } | {
+  readonly kind: 'pose';
+  readonly quarterTurns: -1 | 0 | 1;
+  readonly destination?: StructureEditDestination;
+  readonly playerBoundsMeters: Aabb;
+});
+
+export type StructureEditPreparation = Extract<CheckpointPlan, { ok: true }> |
+  (WorldStoreFailure & { readonly candidates?: readonly StoredStructure['id'][] });
+
+export interface StructureEditService {
+  /** Binds a trusted selection, prepares a durable plan and leaves confirmation and fixed admission to the host. */
+  prepare(state: BrowserWorldState, request: StructureEditRequest): StructureEditPreparation;
+}
+
+export const StructureEditService = defineService<StructureEditService>('structure-edit@1');
+
 export type PreparedStructureLayer =
   | {
       readonly ok: true;
