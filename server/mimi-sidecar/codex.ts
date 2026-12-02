@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelResult, type ModelRoute,
+  isRecord, maxModelProtocolBytes, parseModelOutput, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
 import { planCancelled, PlanningError } from './errors.ts';
@@ -64,7 +64,7 @@ interface CodexPlanReceipt {
 }
 
 export async function runCodexPlan(
-  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, acceptsStructure = false,
+  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
   cancellation?: AbortSignal,
 ): Promise<CodexPlanReceipt> {
   const deadline = AbortSignal.timeout(27_000);
@@ -78,7 +78,7 @@ export async function runCodexPlan(
   try {
     const cwd = await realpath(directory);
     if (signal.aborted) throw aborted();
-    const receipt = await runPrivateTurn(config, requestId, input, env, acceptsStructure, cwd, signal);
+    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -91,10 +91,11 @@ export async function runCodexPlan(
 }
 
 async function runPrivateTurn(
-  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, acceptsStructure: boolean,
+  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
   cwd: string, signal: AbortSignal,
 ): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(acceptsStructure);
+  const { instructions, outputSchema } = codexPlanningFormat(format);
+  const playerText = typeof format === 'object' ? JSON.stringify({ playerRequest: input, editContext: format.editContext }) : input;
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -163,7 +164,7 @@ async function runPrivateTurn(
     turnEvents = [];
     const { turn } = await rpc('turn/start', {
       threadId, clientUserMessageId: requestId, model: started.model, serviceTierForTurn: 'default',
-      effort: 'low', outputSchema, input: [{ type: 'text', text: input, text_elements: [] }],
+      effort: 'low', outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }],
     });
     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
     const turnId = turn.id;
@@ -186,7 +187,7 @@ async function runPrivateTurn(
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
-        const result = parseModelOutput(output, acceptsStructure);
+        const result = parseModelOutput(output, format);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }

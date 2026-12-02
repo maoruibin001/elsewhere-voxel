@@ -20,6 +20,14 @@ const structure = {
     },
   }],
 };
+const editContext = {
+  objects: [{ ref: 'object-lintel', label: '石架' }],
+  anchors: [{ ref: 'anchor-entry', label: '入口' }],
+};
+const relativeEdit = {
+  operation: 'pose', objectRef: 'object-lintel', quarterTurns: -1,
+  destination: { kind: 'view-relative', anchorRef: 'anchor-entry', side: 'right', offsetMeters: 2 },
+};
 
 async function fakeCodex(t: TestContext, variant: string) {
   const identityDirectory = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-test-')));
@@ -34,7 +42,10 @@ async function fakeCodex(t: TestContext, variant: string) {
     const variant = ${JSON.stringify(variant)};
     const identity = ${JSON.stringify(identityDirectory)};
     const structure = ${JSON.stringify(structure)};
-    const optedIn = variant.startsWith('structured-');
+    const relativeEdit = ${JSON.stringify(relativeEdit)};
+    const editContext = ${JSON.stringify(editContext)};
+    const edits = variant.startsWith('edit-');
+    const optedIn = edits || variant.startsWith('structured-');
     assert.equal(process.env.OPENAI_API_KEY, undefined);
     assert.equal(process.env.CODEX_HOME, identity);
     if (variant === 'stalled') setInterval(() => {}, 1_000);
@@ -69,8 +80,17 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.threadId,'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
-        assert.deepEqual(params.outputSchema.required, optedIn ? ['action','color','message','structure'] : ['action','color','message']);
+        const required = ['action','color','message'];
+        if (optedIn) required.push('structure');
+        if (edits) required.push('edit');
+        assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
+        assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
+        if (edits) {
+          const input = JSON.parse(params.input[0].text);
+          assert.ok(typeof input.playerRequest === 'string' && input.playerRequest.length > 0);
+          assert.deepEqual(input.editContext, variant === 'edit-no-context' ? undefined : editContext);
+        }
         const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
         if (variant === 'controlled') {
           respond({turn:{id:ref.turnId}});
@@ -82,7 +102,11 @@ async function fakeCodex(t: TestContext, variant: string) {
           send({method:'warning',params:{tail:'x'.repeat(250_000)}});
         }
         if (variant === 'structured-invalid') structure.modules[0].description.materialId = 'unsupported';
-        const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
+        if (variant === 'edit-unknown-anchor') relativeEdit.destination.anchorRef = 'wrong-anchor';
+        const plan = edits ? variant === 'edit-ambiguous'
+          ? {action:'clarify',color:null,message:'要把哪件结构移到哪里？',structure:null,edit:null}
+          : {action:'edit',color:null,message:null,structure:null,edit:relativeEdit}
+          : variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
           : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
           : variant === 'structured-clarify' ? {action:'clarify',color:null,message:'你想把石门建在哪里？',structure:null}
           : variant === 'structured-command' ? {action:'paint-door',color:'#cb9129',message:null,structure:null}
@@ -136,10 +160,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   return {
     origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal) => fetch(origin + '/api/model-plan', {
+    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts}),
+      body: JSON.stringify({requestId,input,accepts,editContext}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -340,3 +364,45 @@ test('negotiated schema accepts existing commands and clarification without geom
   assert.deepEqual((await commandReply.json()).result, { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } });
   assert.deepEqual((await clarificationReply.json()).result, { kind: 'clarification', message: '你想把石门建在哪里？' });
 });
+
+test('edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'edit-relative'));
+  const fetchHttp = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string | URL, options: RequestInit) =>
+    fetchHttp(new URL(url, site.origin), options));
+  const id = 'edit-relative';
+  const input = '把石架移到入口右边两米，再顺时针转九十度';
+  const options = { accepts: 'structure-edit-v1', editContext } as const;
+  const [first, duplicate] = await Promise.all([
+    requestModelPlan(id, input, options), requestModelPlan(id, input, options),
+  ]);
+  assert.deepEqual(first, {
+    ok: true, requestId: id,
+    route: { kind: 'codex', provider: 'openai', model: 'approved-fixture-model', threadId: 'fixture-thread', turnId: 'fixture-turn' },
+    result: { kind: 'edit', edit: relativeEdit },
+    rawOutput: '  ' + JSON.stringify({ action: 'edit', color: null, message: null, structure: null, edit: relativeEdit }, null, 2) + '\n',
+  });
+  assert.deepEqual(duplicate, first);
+  const wrong = await site.post(id, input, options.accepts, undefined, { ...editContext, anchors: [] });
+  assert.equal(wrong.status, 409);
+  assert.equal((await wrong.json()).code, 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('the edit schema returns an ambiguous request as clarification only', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'edit-ambiguous'));
+  const response = await site.post('edit-ambiguous', '把它挪到那边', 'structure-edit-v1', undefined, editContext);
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).result, { kind: 'clarification', message: '要把哪件结构移到哪里？' });
+});
+
+for (const [variant, context] of [['edit-unknown-anchor', editContext], ['edit-no-context', undefined]] as const) {
+  test(`the sidecar rejects ${variant} without an executable proposal`, async t => {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post(variant, '把石架移到右边两米', 'structure-edit-v1', undefined, context);
+    assert.equal(response.status, 502);
+    const body = await response.json();
+    assert.equal(body.code, 'MODEL_PLAN_INVALID_OUTPUT');
+    assert.equal(body.result, undefined);
+    assert.equal(body.rawOutput, undefined);
+  });
+}
