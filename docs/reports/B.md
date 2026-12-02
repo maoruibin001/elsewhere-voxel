@@ -58,3 +58,21 @@
 - 浏览器 esbuild 输入图拒绝 `server/` 源文件，静态服务器按实际文件路径拒绝 `.server/`、`serve.mjs` 和挂载配置。候选清单用 `serverDigests` 单列私有产物身份，Browser JS 摘要保留在 `jsDigests`。现有根页面和固定 SDK 无改动。
 
 严格 TypeScript 构建通过。测试套件通过 34 项 Node 测试、3 项 Vitest 测试和模块边界检查。实际生成的 SDK stage 中，根路径返回 200，缺 transport 时查询状态与同源提交均返回结构化 503，异源提交返回 403，静态访问 server 入口返回 404。4 项本地 HTTP 定向测试还覆盖错误 Host/方法、共享 transport 实例、静态符号链接拒绝和异常信息清理。实测模型调用为 0。E2 真实 bundle 采用以及 H 的普通页面入口需联合候选复验。
+
+## 空场景的无头与有头 Chrome 对照
+
+2026-12-03 · `npm run perf` 继续默认无头。显式传 `--headed` 时使用实际桌面窗口。两种模式运行同一场景脚本、同一预算和同一原始样本统计，报告记录 `browser.headless`。可加 `--only B-empty` 仅执行该场景的全部预算，报告标为诊断范围。
+
+| 冻结 stage | Chrome 模式 | 样本 | FPS | 帧时 p95 / p99 |
+|---|---|---:|---:|---:|
+| `a574399` | 有头 | 240 | 119.994 | 9.9 / 10.3 ms |
+| `a574399` | 无头，全量 | 240 | 60.003 | 16.7 / 16.8 ms |
+| `b774ea8` | 有头 | 240 | 119.504 | 10.0 / 10.3 ms |
+| `b774ea8` | 无头，全量 | 240 | 59.017 | 16.7 / 16.8 ms |
+| `b774ea8` | 无头，独立 | 240 | 59.506 | 16.7 / 16.8 ms |
+
+有头对照用同一 Chrome 158.0.8127.108 和 Apple M2 Pro，同一 GPU 窗口内顺序执行，每个 stage 只运行一次。两组都通过 FPS ≥60、p95 ≤20 ms 和 p99 ≤33 ms，原始间隔均未超过 20 ms。H 的两份无头失败分别在第 44 和 91 个间隔读到 83.4 和 49.9 ms，仍按原预算判失败。原始样本显示延迟集中于个别拍，当前证据未定位到造成掉拍的 Chrome、GPU 或宿主线程环节。
+
+两份 stage 的运行时 JS、SDK 和 npm lock 摘要一致。Shader JSON 的差异集中于 `ray-screen-probe-atlas.wgsl` 的绝对安装路径及由其派生的 program 键和 hash。对改名 program 单独比较后，内部只有 `engine.identifier` 的路径不同。对齐这些标识后，整份 shader JSON 深比较一致。shader 内容差异因此已排除。
+
+[旧候选有头原始样本](../../runtime/evidence/w0/frame-pacing/a574399-headed.json) · [失败候选有头原始样本](../../runtime/evidence/w0/frame-pacing/b774ea8-headed.json)
