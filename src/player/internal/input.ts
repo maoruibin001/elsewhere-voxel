@@ -76,6 +76,13 @@ export function createPlayerInput() {
     queuedLookOverflow = false;
   }
 
+  function resetForScene(): void {
+    clearLiveInput();
+    blockedActorButtons = 0;
+    camera.restore(undefined);
+    changed = true;
+  }
+
   /** @hot */
   function sample(step: FixedStep): void {
     tick = step.simTick;
@@ -291,7 +298,7 @@ export function createPlayerInput() {
     service.stopReplay();
   }
 
-  return { service, camera: camera.service, sample, control, applyMotion, record, observeFrame, dispose };
+  return { service, camera: { ...camera.service, resetForScene }, sample, control, applyMotion, record, observeFrame, dispose };
 }
 
 function createInputBuffer(capacity: number, keepCameraBaselines = false) {

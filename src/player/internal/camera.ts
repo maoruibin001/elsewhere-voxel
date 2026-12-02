@@ -95,7 +95,7 @@ export function createPlayerCamera() {
     setHeading(snapshot.yawRadians);
   }
 
-  const service: PlayerCameraService = {
+  const service: Pick<PlayerCameraService, 'mode' | 'readOverview'> = {
     mode: () => state.overview ? 'overview' : 'player',
     readOverview(out: PlayerOverviewPose): boolean {
       if (!state.overview) return false;

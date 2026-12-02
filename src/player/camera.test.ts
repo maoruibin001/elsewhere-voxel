@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ModuleDef } from '../contracts/kernel.ts';
 import { PlayerCameraService, type PlayerOverviewPose } from '../contracts/services/player-camera.ts';
 import { PlayerInputService, type PlayerInputLog } from '../contracts/services/player-input.ts';
 import { bootstrap } from '../kernel/index.ts';
@@ -11,8 +12,8 @@ function near(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-10, `${actual} differs from ${expected}`);
 }
 
-async function cameraFixture() {
-  const kernel = await bootstrap([playerModule], { clock: () => 0 });
+async function cameraFixture(host?: ModuleDef) {
+  const kernel = await bootstrap(host ? [playerModule, host] : [playerModule], { clock: () => 0 });
   const input = kernel.read(PlayerInputService);
   const camera = kernel.read(PlayerCameraService);
   const actor = { x: 4, y: 3, z: 8, yawRadians: Math.PI / 2, pitchRadians: 0 };
@@ -256,6 +257,63 @@ test('paused F6 is ignored and malformed replay controls are rejected', async ()
     kernel.stepTo(1);
     assert.equal(camera.mode(), 'player');
     assert.deepEqual(input.readInputLog().samples, [{ simTick: 1, buttons: 0, look: [], paused: true }]);
+  } finally {
+    kernel.dispose();
+  }
+});
+
+test('successful fixed scene admission clears the old view and queued controls before follow input resumes', async () => {
+  const fixture = await cameraFixture({
+    id: 'scene-admit-fixture', requires: [PlayerInputService, PlayerCameraService],
+    install(ctx) {
+      const input = ctx.use(PlayerInputService);
+      const camera = ctx.use(PlayerCameraService);
+      const resetForScene = camera.resetForScene;
+      assert.ok(resetForScene);
+      ctx.schedule({ id: 'scene-admit-fixture.publish', phase: 'admit', run({ simTick }) {
+        if (simTick === 7) resetForScene();
+        if (simTick !== 2) return;
+        input.setKey('F6', false);
+        input.setKey('F6', true);
+        input.setKey('KeyA', true);
+        input.addWheelSteps?.(5);
+        input.addLookDelta(10, 20);
+        resetForScene();
+      } });
+    },
+  });
+  const { kernel, input, actor, acts, view, camera, wheel, toggle } = fixture;
+  try {
+    const before = { ...actor };
+    toggle();
+    input.setKey('KeyW', true);
+    wheel(2);
+    kernel.stepTo(1);
+    near(view()!.horizontalFovRadians, 82 * degree);
+    kernel.stepTo(2);
+    assert.equal(camera.mode(), 'player');
+    assert.equal(view(), undefined);
+    assert.deepEqual(actor, before);
+    assert.equal(kernel.simTick, 2);
+    assert.equal(input.consumeMotionChange(), true);
+
+    kernel.stepTo(3);
+    assert.equal(camera.mode(), 'player');
+    assert.deepEqual(acts, []);
+    assert.deepEqual(input.readInputLog().samples.at(-1), { simTick: 3, buttons: 0, look: [], paused: false });
+
+    input.setKey('KeyW', true);
+    input.addLookDelta(2, 3);
+    kernel.stepTo(4);
+    assert.deepEqual(acts, ['turn', 'move']);
+    toggle();
+    kernel.stepTo(5);
+    near(view()!.horizontalFovRadians, 90 * degree);
+
+    input.setPaused(true);
+    kernel.stepTo(8);
+    assert.equal(camera.mode(), 'player');
+    assert.deepEqual(input.readInputLog().samples.at(-1), { simTick: 8, buttons: 0, look: [], paused: true });
   } finally {
     kernel.dispose();
   }
