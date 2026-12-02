@@ -20,6 +20,7 @@ import { createPrairieConstructionClock } from './game-construction-host.ts';
 import { createPrairieAdmissionClock } from './game-structure-host.ts';
 
 export { createPrairieStructureHost, describeStructureSurfaces } from './game-structure-host.ts';
+export { createPrairieConstructionEpisode } from './game-construction-episode.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';

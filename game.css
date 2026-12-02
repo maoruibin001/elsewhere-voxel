@@ -41,8 +41,9 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .input-episode-controls, .capture-profile-controls { border-top: 1px solid #45554b; margin-top: 9px; padding-top: 9px; }
 .input-episode-controls button, #full-capture-start { padding: 5px 6px; }
 #input-episode-status:not(:empty), #input-episode-download:not([hidden]), #player-episode-download:not([hidden]),
+#construction-episode-status:not(:empty), #construction-episode-download:not([hidden]),
 #full-capture-status:not(:empty), #full-capture-download:not([hidden]), #full-capture-controls:not([hidden]) { display: block; margin-top: 6px; }
-#input-episode-download, #player-episode-download, #capture-profile, #full-capture-download { color: #d1e299; }
+#input-episode-download, #player-episode-download, #construction-episode-download, #capture-profile, #full-capture-download { color: #d1e299; }
 #command-form { display: flex; gap: 8px; min-width: 0; }
 input, button { font: inherit; border-radius: 7px; padding: 9px 11px; }
 input { min-width: 0; flex: 1; border: 1px solid #637861; background: #19251d; color: #eef3e5; }

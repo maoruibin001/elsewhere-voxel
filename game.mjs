@@ -39,6 +39,8 @@ const episodeCancel = $('input-episode-cancel');
 const episodeStatus = $('input-episode-status');
 const episodeDownload = $('input-episode-download');
 const playerEpisodeDownload = $('player-episode-download');
+const constructionEpisodeDownload = $('construction-episode-download');
+const constructionEpisodeStatus = $('construction-episode-status');
 const mic = $('microphone');
 const voiceStatus = $('voice-status');
 const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };
@@ -82,11 +84,13 @@ let completedRawEpisode;
 let storeService;
 let encodeInputEpisode;
 let createWorldEpisodeRecorder;
+let createConstructionEpisodeRecorder;
 let simulationSeed;
 let activeInputEpisode;
 let savingInputEpisode = false;
 let episodeDownloadUrl;
 let playerEpisodeDownloadUrl;
+let constructionEpisodeDownloadUrl;
 let lastFrameTime;
 let running = true;
 const worldSlot = 'prairie';
@@ -197,18 +201,21 @@ function cancelModelPlanning() {
   activePlanning.abort();
 }
 
-function openConstruction(plan, anchor) {
+function openConstruction(plan, anchor, requestId) {
   const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
+  const firstTick = moduleRuntime.simTick + 1;
   const handle = presenter.open(plan, {
-    firstTick: moduleRuntime.simTick + 1, previewTicks: coarseDisplayTicks,
+    firstTick, previewTicks: coarseDisplayTicks,
     moduleTicks: plan.modules.length === 1 ? 300 : 180, mode: 'staged',
   });
   try {
     const lease = scene.constructionPreview.open(handle, anchorMeters);
     let confirmCoarse;
     const firstDraw = new Promise(resolve => { confirmCoarse = resolve; });
-    const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse,
-      dirty: true, drawnPhase: undefined, paint: undefined, error: undefined };
+    const recording = activeInputEpisode;
+    noteEpisodeConstruction(recording, recorder => recorder.open(requestId, anchorMeters, handle, firstTick));
+    const construction = { handle, lease, anchorMeters, firstDraw, confirmCoarse, recording,
+      dirty: true, drawnPhase: undefined, paint: undefined, error: undefined, outcome: undefined };
     constructionControls.hidden = false;
     constructionSkip.disabled = false;
     constructionCancel.disabled = false;
@@ -221,11 +228,12 @@ function openConstruction(plan, anchor) {
   }
 }
 
-function closeConstruction(construction) {
+function closeConstruction(construction, outcome = construction?.outcome ?? { kind: 'failed', reason: '施工未提交。' }) {
   if (!construction || activeConstruction !== construction) return false;
   activeConstruction = undefined;
   constructionControls.hidden = true;
   construction.confirmCoarse(null);
+  noteEpisodeConstruction(construction.recording, recorder => recorder.close(outcome));
   try { construction.lease.close(); }
   finally { presenter.close(construction.handle); }
   return true;
@@ -265,15 +273,16 @@ function skipConstruction() {
   constructionSkip.disabled = true;
 }
 
-function cancelConstruction() {
+function cancelConstruction(reason) {
   if (!activeConstruction?.handle.requestCancel()) return;
+  activeConstruction.outcome = { kind: 'cancelled', reason };
   constructionCancel.disabled = true;
   constructionSkip.disabled = true;
   constructionStatus.textContent = '正在取消建造。';
 }
 
 constructionSkip.addEventListener('click', skipConstruction);
-constructionCancel.addEventListener('click', cancelConstruction);
+constructionCancel.addEventListener('click', () => cancelConstruction('玩家取消建造。'));
 modelCancel.addEventListener('click', cancelModelPlanning);
 window.addEventListener('keydown', event => {
   if (event.code !== 'Escape' || !activeConstruction) return;
@@ -282,7 +291,7 @@ window.addEventListener('keydown', event => {
 });
 window.addEventListener('offline', () => {
   cancelModelPlanning();
-  cancelConstruction();
+  cancelConstruction('连接中断。');
 });
 
 function setChanging(value) {
@@ -365,7 +374,7 @@ async function submit(text, origin) {
     const player = scene.position();
     const anchor = scene.buildAnchor();
     const structureUndo = !checkpointUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
-    if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor);
+    if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
     const plan = structure
       ? await storedStructures.placeModelStructure(before, structure, anchor, {
         compiler: lggCompiler, allowedMaterials: new Set(['stone']),
@@ -397,6 +406,9 @@ async function submit(text, origin) {
         for (const { moduleId, occupiedLocalCells } of plan.preview.modules) {
           construction.lease.setModuleBoxes(moduleId, occupiedLocalCells);
         }
+        noteEpisodeConstruction(construction.recording, recorder => recorder.setGeometry({
+          availableTick: moduleRuntime.simTick + 1, modules: plan.preview.modules,
+        }));
         preparation = { readyAfterTick: coarseTick + coarseDisplayTicks, moduleIds: plan.preview.modules.map(module => module.moduleId) };
       }
       const allowed = await moduleRuntime.constructionClock.waitForAdmission(construction.handle, preparation);
@@ -412,7 +424,9 @@ async function submit(text, origin) {
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
       fingerprint: JSON.stringify({ command, structure, revision: before.revision }),
-      onSaved: construction ? () => { closeConstruction(construction); } : undefined,
+      onSaved: construction ? (admittedTick, worldRevision) => {
+        closeConstruction(construction, { kind: 'committed', admittedTick, worldRevision });
+      } : undefined,
     });
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
@@ -449,12 +463,12 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
         receipt: plan.receipt, admittedTick: scene.observe().tick,
       });
       if (!committed.ok) throw new Error(committed.message);
-      logWorldEpisodeAction((journal, admittedTick) => {
+      const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
       });
       lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
       if (planning) lastReceipt.modelRoute = planning.route;
-      onSaved?.();
+      onSaved?.(recordedTick ?? (moduleRuntime?.simTick ?? 0) + 1, committed.state.revision);
     });
     latestFrame = await scene.renderCommitted();
     refresh();
@@ -749,12 +763,17 @@ fullCaptureStart.addEventListener('click', async () => {
 function resetEpisodeDownload() {
   if (episodeDownloadUrl) URL.revokeObjectURL(episodeDownloadUrl);
   if (playerEpisodeDownloadUrl) URL.revokeObjectURL(playerEpisodeDownloadUrl);
+  if (constructionEpisodeDownloadUrl) URL.revokeObjectURL(constructionEpisodeDownloadUrl);
   episodeDownloadUrl = undefined;
   playerEpisodeDownloadUrl = undefined;
+  constructionEpisodeDownloadUrl = undefined;
   episodeDownload.hidden = true;
   episodeDownload.removeAttribute('href');
   playerEpisodeDownload.hidden = true;
   playerEpisodeDownload.removeAttribute('href');
+  constructionEpisodeDownload.hidden = true;
+  constructionEpisodeDownload.removeAttribute('href');
+  constructionEpisodeStatus.textContent = '';
 }
 
 function cancelInputEpisode(reason) {
@@ -769,10 +788,18 @@ function logWorldEpisodeAction(record) {
   const journal = activeInputEpisode?.journal;
   if (!journal) return;
   try {
-    record(journal, moduleRuntime.simTick + 1);
+    const admittedTick = moduleRuntime.simTick + 1;
+    record(journal, admittedTick);
+    return admittedTick;
   } catch (error) {
     cancelInputEpisode('世界记录已停止。' + error.message);
   }
+}
+
+function noteEpisodeConstruction(recording, operation) {
+  if (!recording?.construction || recording.constructionFailure) return;
+  try { operation(recording.construction); }
+  catch (error) { recording.constructionFailure = error.message; }
 }
 
 function recordPlayerKinematics(recording, simTick) {
@@ -780,8 +807,8 @@ function recordPlayerKinematics(recording, simTick) {
   recording.trace.append(simTick, recording.sample);
 }
 
-function showActiveInputEpisode(timing, journal, motion) {
-  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion };
+function showActiveInputEpisode(timing, journal, motion, construction) {
+  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion, construction };
   window.elsewhereInputEpisodeFailure = undefined;
   resetEpisodeDownload();
   if (motion) episodeStatus.textContent = '正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。';
@@ -814,7 +841,9 @@ worldEpisodeStart.addEventListener('click', async () => {
       motion = { trace: playerInput.createStateTrace(timing.firstTick - 1, timing.endTick), sample: {} };
       recordPlayerKinematics(motion, timing.firstTick - 1);
     }
-    showActiveInputEpisode(timing, journal, motion);
+    const construction = storeService.saveEpisodeParts && createConstructionEpisodeRecorder?.(
+      captureCandidate, timing.firstTick, timing.endTick);
+    showActiveInputEpisode(timing, journal, motion, construction);
   } catch (error) {
     if (timing) playerInput.cancelEpisodeRecording();
     episodeStatus.textContent = error.message;
@@ -825,7 +854,7 @@ worldEpisodeStart.addEventListener('click', async () => {
 episodeCancel.addEventListener('click', () => cancelInputEpisode('输入记录已取消。'));
 
 async function saveCompletedInputEpisode() {
-  const { episodeId, firstTick, endTick, tickRateHz, journal, motion } = activeInputEpisode;
+  const { episodeId, firstTick, endTick, tickRateHz, journal, motion, construction, constructionFailure } = activeInputEpisode;
   activeInputEpisode = undefined;
   savingInputEpisode = true;
   episodeStatus.textContent = journal ? '正在校验并保存世界和输入日志。' : '正在保存键鼠输入日志。';
@@ -836,17 +865,29 @@ async function saveCompletedInputEpisode() {
       encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
     const trace = motion?.trace.finish();
     const motionId = episodeId + '.ewps';
-    if (trace) {
-      await storeService.saveEpisodeParts(worldSlot, [{ id: episodeId, blob: bytes }, { id: motionId, blob: trace }]);
+    const constructionId = episodeId + '.construction.json';
+    let constructionFile;
+    let companionError = constructionFailure;
+    if (!companionError && construction) {
+      try { constructionFile = await construction.finish(bytes); }
+      catch (error) { companionError = error.message; }
+    }
+    if (trace || constructionFile) {
+      const parts = [{ id: episodeId, blob: bytes }];
+      if (trace) parts.push({ id: motionId, blob: trace });
+      if (constructionFile) parts.push({ id: constructionId, blob: constructionFile });
+      await storeService.saveEpisodeParts(worldSlot, parts);
     } else {
       await storeService.saveEpisode(worldSlot, episodeId, bytes);
     }
-    const [stored, storedMotion] = await Promise.all([
+    const [stored, storedMotion, storedConstruction] = await Promise.all([
       storeService.loadEpisode(worldSlot, episodeId),
       trace ? storeService.loadEpisode(worldSlot, motionId) : null,
+      constructionFile ? storeService.loadEpisode(worldSlot, constructionId) : null,
     ]);
     if (!stored || stored.size !== bytes.size) throw new Error('输入日志存档读回不完整。');
     if (trace && storedMotion?.size !== trace.size) throw new Error('玩家运动轨迹存档读回不完整。');
+    if (constructionFile && storedConstruction?.size !== constructionFile.size) throw new Error('施工轨迹存档读回不完整。');
     if (!running) return;
     episodeDownloadUrl = URL.createObjectURL(stored);
     episodeDownload.href = episodeDownloadUrl;
@@ -859,6 +900,13 @@ async function saveCompletedInputEpisode() {
       playerEpisodeDownload.download = 'world-' + motionId;
       playerEpisodeDownload.hidden = false;
     }
+    if (storedConstruction) {
+      constructionEpisodeDownloadUrl = URL.createObjectURL(storedConstruction);
+      constructionEpisodeDownload.href = constructionEpisodeDownloadUrl;
+      constructionEpisodeDownload.download = 'world-' + constructionId;
+      constructionEpisodeDownload.hidden = false;
+    }
+    if (companionError) constructionEpisodeStatus.textContent = '施工视觉轨迹未保存。' + companionError;
     episodeStatus.textContent = journal ? '已保存 36,000 个固定步输入与世界编辑。' : '已保存 36,000 个固定步输入。';
   } catch (error) {
     playerInput.cancelEpisodeRecording();
@@ -1033,7 +1081,8 @@ try {
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       bindPrairiePlayerCamera: bindPlayerCamera,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
-      createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
+      createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
+      createPrairieConstructionEpisode, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
       { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }] = await Promise.all([
       import('./game.js'),
@@ -1057,6 +1106,11 @@ try {
         trace.push({ event: 'gpu-settled', simTick, episodeId, frameId, atMs: performance.now() });
       });
     } }, (simTick) => {
+      const recording = activeInputEpisode;
+      if (recording?.construction && !recording.constructionFailure) {
+        try { recording.construction.record(simTick); }
+        catch (error) { recording.constructionFailure = error.message; }
+      }
       if (activeInputEpisode?.motion && simTick <= activeInputEpisode.endTick) {
         try {
           recordPlayerKinematics(activeInputEpisode.motion, simTick);
@@ -1097,6 +1151,7 @@ try {
     }
     encodeInputEpisode = encodePlayerInputEpisode;
     createWorldEpisodeRecorder = createStoredWorldEpisodeRecorder;
+    createConstructionEpisodeRecorder = createPrairieConstructionEpisode;
     simulationSeed = gameSeed;
     canvas.width = 1280;
     canvas.height = 720;

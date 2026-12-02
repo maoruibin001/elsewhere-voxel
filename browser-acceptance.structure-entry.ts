@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline';
 import { chromium, type Page } from 'playwright';
 import type { StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from './src/contracts/index.ts';
 import { decodeWorldEditEpisode } from './src/kernel/index.ts';
+import { decodeConstructionPresentationTrace } from './tools/batch/construction-presentation-trace.ts';
 
 interface Observation {
   readonly revision: number;
@@ -75,8 +76,9 @@ async function walkForward(page: Page, ticks: number) {
 }
 
 const [stageArg, outputArg, mode] = process.argv.slice(2);
-assert.ok(stageArg && outputArg && (!mode || ['--record-episode', '--with-construction', '--with-safe-spawn', '--cancel-planning'].includes(mode)),
-  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --with-construction | --with-safe-spawn | --cancel-planning]');
+assert.ok(stageArg && outputArg && (!mode || ['--record-episode', '--record-construction-episode',
+  '--with-construction', '--with-safe-spawn', '--cancel-planning'].includes(mode)),
+  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --record-construction-episode | --with-construction | --with-safe-spawn | --cancel-planning]');
 const stage = resolve(stageArg), out = resolve(outputArg);
 const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
 assert.equal(identity.trackedClean, true);
@@ -135,12 +137,21 @@ try {
   await page.getByText('已保存检查点「空地」。', { exact: true }).waitFor();
 
   async function recordEpisode() {
+    const withPresentation = mode === '--record-construction-episode';
     await page.getByText('RGB 与相机试采集', { exact: true }).click();
     await page.getByRole('button', { name: '记录 10 分钟世界与输入', exact: true }).click();
     await page.getByText('正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。', { exact: true }).waitFor();
     const started = performance.now();
     await lane.selectOption('codex');
-    await submit('在前方建一堵石墙');
+    if (withPresentation) {
+      await submit('在前方建一堵可以取消的石墙');
+      await page.getByText('正在逐段施工。', { exact: true }).waitFor();
+      await page.getByRole('button', { name: '取消建造', exact: true }).click();
+      await log.getByText('已取消建造。', { exact: true }).waitFor();
+      await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#send')?.disabled);
+      assert.equal((await observe(page)).revision, 0);
+    }
+    await submit(withPresentation ? '在前方建一个石门廊' : '在前方建一堵石墙');
     assert.deepEqual((await waitRevision(page, 1)).structures, ['structure-1']);
     await walkForward(page, 12);
     await lane.selectOption('local');
@@ -152,7 +163,7 @@ try {
     await submit('撤销刚才的操作');
     assert.deepEqual((await waitRevision(page, 4)).structures, []);
     await walkForward(page, 16);
-    assert.deepEqual(requests.map(request => request.accepts), ['structure-v1']);
+    assert.deepEqual(requests.map(request => request.accepts), withPresentation ? ['structure-v1', 'structure-v1'] : ['structure-v1']);
     await page.screenshot({ path: join(out, 'recording.png') });
     console.log('Recording 36,000 normal player ticks with public structure edits from ' + identity.gameSha);
     await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('#world-episode-start')?.disabled,
@@ -178,20 +189,37 @@ try {
     });
     assert.deepEqual(actions.map(action => action.type),
       ['build-structure', 'restore-checkpoint', 'undo-checkpoint-restore', 'undo-structure']);
-    assert.equal(actions[0]?.requestId, requests[0]?.requestId);
+    assert.equal(actions[0]?.requestId, requests.at(-1)?.requestId);
     assert.equal(episode.metadata.candidateId, identity.gameSha);
     assert.equal(episode.playerInput.samples.length, 36_000);
     assert.equal(episode.hashes.length, 36_001);
     assert.deepEqual(pageErrors, []);
+    let presentation;
+    if (withPresentation) {
+      const [download] = await Promise.all([
+        page.waitForEvent('download'), page.getByRole('link', { name: '下载施工视觉轨迹', exact: true }).click(),
+      ]);
+      const companionPath = join(out, 'construction-presentation.json');
+      await download.saveAs(companionPath);
+      const trace = decodeConstructionPresentationTrace(await readFile(companionPath), {
+        world: episode, worldSha256: createHash('sha256').update(source).digest('hex'),
+      });
+      presentation = trace.presentations.map(({ requestId, startTick, endTick, rows, outcome }) => ({
+        requestId, startTick, endTick, outcomes: outcome, ticks: rows.length, phases: [...new Set(rows.map(row => row.phase))],
+      }));
+      assert.deepEqual(presentation.map(run => run.outcomes.kind), ['cancelled', 'committed']);
+      assert.ok(presentation.every(run => run.phases.includes('building')));
+      assert.equal(presentation[1]?.requestId, actions[0]?.requestId);
+    }
     await page.screenshot({ path: join(out, 'saved.png') });
     await writeFile(join(out, 'readback.json'), JSON.stringify({
       scope: 'normal world episode with real inputs, WebGPU, Rapier and IndexedDB; design returned by local HTTP fixture',
       candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome,
-      elapsedMs, firstTick: episode.metadata.firstTick, endTick: episode.metadata.endTick, actions, pageErrors,
+      elapsedMs, firstTick: episode.metadata.firstTick, endTick: episode.metadata.endTick, actions, presentation, pageErrors,
     }, null, 2) + '\n');
   }
 
-  if (mode === '--record-episode') {
+  if (mode === '--record-episode' || mode === '--record-construction-episode') {
     await recordEpisode();
   } else if (mode === '--with-construction') {
     await verifyConstruction();
