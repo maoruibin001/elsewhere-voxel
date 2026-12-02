@@ -1,6 +1,7 @@
 import type { FixedStep } from '../../contracts/app.ts';
 import type { FrameInfo } from '../../contracts/kernel.ts';
 import type { PlayerInputLog, PlayerInputSample, PlayerInputService } from '../../contracts/services/player-input.ts';
+import { comparePlayerStateTraces, createPlayerStateTrace } from './state-trace.ts';
 
 const keys = new Map<string, number>([
   ['KeyW', 1], ['KeyA', 2], ['KeyS', 4], ['KeyD', 8], ['Space', 16],
@@ -118,6 +119,8 @@ export function createPlayerInput() {
   }
 
   const service = {
+    createStateTrace: createPlayerStateTrace,
+    compareStateTraces: comparePlayerStateTraces,
     bindMotion(port: Motion) {
       if (motion) throw new Error('Player motion is already bound');
       motion = port;
