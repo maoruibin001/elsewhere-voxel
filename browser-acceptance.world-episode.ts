@@ -9,8 +9,9 @@ import { chromium, type Page } from 'playwright';
 import type { StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from './src/contracts/index.ts';
 import { decodeWorldEditEpisode, replayStoredWorldEpisode } from './src/kernel/index.ts';
 
-const [stageArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg, 'Use: node browser-acceptance.world-episode.ts STAGE OUTPUT');
+const [stageArg, outArg, traceArg] = process.argv.slice(2);
+assert.ok(stageArg && outArg && (!traceArg || traceArg === '--with-player-trace'),
+  'Use: node browser-acceptance.world-episode.ts STAGE OUTPUT [--with-player-trace]');
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -60,7 +61,9 @@ try {
 
   const record = page.getByRole('button', { name: '记录 10 分钟世界与输入', exact: true });
   await record.click();
-  await page.getByText('正在记录 60 Hz 键鼠输入和已保存的世界编辑。', { exact: true }).waitFor();
+  const recordingMessage = traceArg ? '正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。' :
+    '正在记录 60 Hz 键鼠输入和已保存的世界编辑。';
+  await page.getByText(recordingMessage, { exact: true }).waitFor();
   started = performance.now();
   await submit(page, '给刚才那间加一层', 3);
   await saveCheckpoint(page, '二层');
@@ -93,6 +96,17 @@ try {
   ]);
   const archive = join(out, 'world-episode.json');
   await download.saveAs(archive);
+  let playerTraceBytes: Buffer | undefined;
+  if (traceArg) {
+    const [playerTrace] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: '下载玩家运动轨迹', exact: true }).click(),
+    ]);
+    const filename = join(out, 'player-state.ewps');
+    assert.equal(playerTrace.suggestedFilename(), download.suggestedFilename().replace(/\.json$/, '.ewps'));
+    await playerTrace.saveAs(filename);
+    playerTraceBytes = await readFile(filename);
+  }
   await page.screenshot({ path: join(out, 'saved.png') });
 
   const bytes = await readFile(archive);
@@ -105,6 +119,17 @@ try {
   assert.deepEqual(episode.initialState.checkpoints.map(entry => [entry.name, entry.state.revision]), [['开场', 1]]);
   assert.equal(episode.playerInput.samples.length, 36_000);
   assert.ok(episode.playerInput.samples.some(sample => (sample.buttons & 1) !== 0));
+  if (playerTraceBytes) {
+    const rowBytes = 81;
+    const headerBytes = 24;
+    assert.equal(playerTraceBytes.toString('ascii', 0, 4), 'EWPS');
+    assert.equal(playerTraceBytes.readUInt16LE(4), 1);
+    assert.equal(playerTraceBytes.readUInt16LE(6), rowBytes);
+    assert.equal(playerTraceBytes.readDoubleLE(8), episode.metadata.firstTick - 1);
+    assert.equal(playerTraceBytes.readDoubleLE(16), episode.metadata.endTick);
+    assert.equal(playerTraceBytes.length, headerBytes + rowBytes * 36_001);
+    assert.notEqual(playerTraceBytes.readDoubleLE(headerBytes + 16), playerTraceBytes.readDoubleLE(playerTraceBytes.length - rowBytes + 16));
+  }
   const activity = episode.transactions.map(({ kind, admittedTick, worldRevision, payload }) => ({
     kind, admittedTick, worldRevision, action: 'receipt' in payload ? payload.receipt.type : payload.checkpoint.name,
   }));
@@ -126,6 +151,8 @@ try {
     wallMs, metadata: episode.metadata, activity, hashRowsCompared: first.length,
     firstHash: first[0], lastHash: first.at(-1), archiveBytes: bytes.length,
     archiveSha256: createHash('sha256').update(bytes).digest('hex'), pageErrors,
+    ...(playerTraceBytes ? { playerTrace: { rows: 36_001, byteLength: playerTraceBytes.length,
+      sha256: createHash('sha256').update(playerTraceBytes).digest('hex') } } : {}),
   }, null, 2) + '\n');
 } finally {
   try {
