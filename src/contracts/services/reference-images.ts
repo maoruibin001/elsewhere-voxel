@@ -2,6 +2,8 @@ import { defineService } from '../kernel.ts';
 import type { ModelImageInput } from './planner.ts';
 
 export interface ReferenceImagesService {
+  /** Selects the in-memory image group for this durable storage slot. Issued submission snapshots stay scoped to their request. */
+  switchSlot?(slot: string): void;
   /** The image group cannot be submitted while preparation is pending or has a blocking error. */
   readonly blocked: boolean;
   /** A detached list of the prepared blobs for this submission. Later changes leave this list valid. */
