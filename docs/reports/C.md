@@ -91,3 +91,30 @@ D3 在固定 SDK 与真实 Chrome 158.0.8127.89、Apple M2 Pro 上测得 8 个�
 1. [D2-03](../contract-requests/D2-03-player-input-episode.md) 通过 `startEpisodeRecording()` 开启独立实录，从下一 tick 开始包含首尾共 36,000 tick。H 在推进函数之外调用，保留返回的区间、候选 ID、seed 和开始前的权威世界快照。`readInputLog()` 继续提供最近 4,096 tick 的常规历史。
 2. 含末 tick 的推进成功返回后调用 `finishEpisodeRecording()`。未录满可继续。出现鼠标事件或固定步丢弃、频率偏离 60 Hz、tick 不连续时拒绝发布并释放。取消可显式释放实录。录满后新增 tick 继续进入普通历史，成功的实录日志与候选元数据可用 EWPI 编码和 `saveEpisode` 持久化。
 3. D2-03 的 `startReplay()` 单次可接收完整的 36,000 tick 日志，起点仍须与下一 tick 对齐。完整世界重放还需同一权威初态和命令日志中已接纳事务与 tick，包括真实模型产生并提交的事务。世界哈希须另跑两次全程比较，既有 Blob 证据只覆盖输入投影往返。
+
+## 权威世界编辑日志与固定步重放
+
+[日志契约](../../src/contracts/world-edit-episode.ts) · [Kernel API](../../src/kernel/world-edit-episode.ts) · [定向测试](../../src/kernel/world-edit-episode.test.ts)
+
+- `world-edit-episode` v1 保存候选 ID、uint32 seed、逻辑 tick 范围、初态、原 `PlayerInputLog` v1、持久事务及全段 SHA-256。EWPI v1 解码得到的输入可直接复用，按键、暂停和有序指针值保持原样。投影摘要包含世界版本和适配器提供的完整权威状态及 RNG，tick 编号单独对齐。
+- 在线在 `store.commit` 持久确认后、下一次异步操作前登记非重复成功结果。登记时的 `moduleRuntime.simTick + 1` 为首个可观察该提交的逻辑 tick。SDK 物理时钟仅用于诊断。保存检查点在持久确认后单列登记并保持版本；恢复、撤销及其他编辑按持久版本逐次增加。失败、澄清及返回旧回执的重复请求没有新持久事务。日志和重放都校验唯一请求、严格记录序号及准确的基础版本。回放依据已持久的 payload，绝不重新调用模型。
+- 记录初始逻辑边界和后续变化点的不可变权威投影，结束后用 `hashWorldEditTimeline` 每个观察区间计算一次摘要并展开成逐 tick 行。同一接纳 tick 内保存每笔事务，观察区间使用最后一笔之后的投影。计划 provenance 仅包含产品已具备的实际 Codex 路由及已获许可的原文。
+- 离线在每 tick 消耗输入前，按记录顺序应用该 tick 的全部事务并等待完成。随后同步推进输入，核对实际持久版本及投影摘要后才推进下一 tick。开始前核验初态，遇摘要差异报告首个逻辑 tick。
+- 当前投影限定于已持久权威状态。在线 `scene.apply` 可在存档确认前暂存画面和碰撞，RAF 仍可能产生暂停输入 tick；这些阶段、失败恢复、物理位姿和绘制像素需等等价时间线接入后验证。要声称完整的持久检查点投影，适配器还需获取录制开始前已存在的所有检查点状态。D1 配方库版本等其他持久化来源须由提供方明确纳入初态或用已解析的持久效果作重放。H 装配、真实游戏事务日志、模型、GPU 和归档导出均需独立证据。
+- 严格 TypeScript 和 Node 定向测试 17/17 通过。覆盖同 tick 持久编辑和检查点顺序、旧 EWPI 往返、重复与版本冲突、失序拒绝、事务变化导致首次摘要差异、初态损坏和逐区间展开。付费调用和 GPU 样本均为 0。
+
+## 回放基线的一致存档读回
+
+`BrowserWorldStore.readAuthoritativeReplayBase()` 返回 `{ state, head, checkpoints }`。同一槽位的世界、head、每个检查点的名称及完整存档均来自一条经会话校验的只读 IndexedDB 事务。检查点按名称键排序；异常 slot 索引、未来版本或丢失的 head 引用会阻止返回快照。闭合或失效 writer 拒绝读取。数据库 schema 保持 v2，v1 世界仍走现有迁移，已有事务和检查点接口照常使用。[StoreService](../../src/contracts/services/world.ts)
+
+装配方可用该基线初始化权威世界和录制前已有的检查点集合。返回的 slot 与 writerEpoch 只提供来源标识；重开会分配新的 writerEpoch，世界语义摘要排除它们。立即撤销恢复的历史日志与其他持久库不在这个读回范围内；回放仍应用已持久效果。
+
+严格 TypeScript、91 项 Node、1 项 Vitest 和模块边界检查通过。[C-idb-store](../../perf/scenarios/C-idb-store.ts) 增加 v1 迁移读回、并发入队读写、v2 重开后完整检查点、事务中止和 writer 失效断言。固定候选的实际 CPU Chrome 回执路径为本工作树 `test-results/C-authoritative-replay-base/readback.json`。
+
+## 存档世界日志适配器
+
+`createStoredWorldEpisodeRecorder(metadata, base)` 收取一次已校验的权威存档读回，校验 seed 与初始版本。它在持久确认后接收 `recordCommit` 或 `recordCheckpoint`，保留同逻辑 tick 的完整顺序，忽略存档重复回执和末 tick 之后的确认。保存检查点要求与当时的持久版本完全相符，并复制该版本的世界。区间投影在同 tick 取最后一次持久结果，`finish(playerInput)` 封存后再计算 SHA-256 并返回 Blob。旧有检查点和后续保存的检查点都按稳定名称键序投影。[契约](../../src/contracts/stored-world-episode.ts) · [Kernel API](../../src/kernel/stored-world-episode.ts)
+
+`replayStoredWorldEpisode(blob)` 核验 `{world, checkpoints}`，其中 `world` 包含存档已有的撤销数据。适配器按已持久效果推进，逐 tick 对齐输入并暴露首个权威摘要分歧。当前 head 的检查点指针、logTail、slot 与 writerEpoch 属于此投影之外的存档元数据，立即撤销恢复的事务历史也单独保留。玩家运动、Rapier 位姿、暂存 scene 和绘制像素需要各自的确定性回放和比对。
+
+严格 TypeScript、95 项 Node、1 项 Vitest 和模块边界检查通过。[适配器测试](../../src/kernel/stored-world-episode.test.ts) 覆盖两个旧检查点、同 tick 的两次持久编辑和中间检查点、重复回执、末帧之后确认及首个分歧 tick。在单次 Node CPU 合成运行中，36,000 个输入 tick 加初态展开 36,001 条哈希，归档为 5,342,922 字节，封存 285.6 ms，权威验证 1,708.7 ms。此次没有 GPU 或模型请求。普通入口录制、实际十分钟事务轨迹和完整物理仍等待 H 的合流验收。

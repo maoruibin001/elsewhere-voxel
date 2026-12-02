@@ -1,12 +1,7 @@
+import type { PlayerInputEpisodeMetadata } from '../contracts/replay.ts';
 import type { PlayerInputLog, PlayerInputSample } from '../contracts/services/player-input.ts';
 
-export interface PlayerInputEpisodeMetadata {
-  readonly candidateId: string;
-  readonly seed: number;
-  readonly tickRateHz: number;
-  readonly firstTick: number;
-  readonly endTick: number;
-}
+export type { PlayerInputEpisodeMetadata } from '../contracts/replay.ts';
 
 export interface PlayerInputEpisode {
   readonly metadata: PlayerInputEpisodeMetadata;
@@ -25,7 +20,7 @@ const maxLookValues = 128;
 const validButtons = 127;
 const pausedFlag = 128;
 
-function validateMetadata(value: unknown): PlayerInputEpisodeMetadata {
+export function validatePlayerInputEpisodeMetadata(value: unknown): PlayerInputEpisodeMetadata {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     throw new TypeError('Invalid player input episode metadata');
   }
@@ -55,19 +50,22 @@ function validateSample(sample: PlayerInputSample, expectedTick: number): void {
   }
 }
 
-export function encodePlayerInputEpisode(metadata: PlayerInputEpisodeMetadata, log: PlayerInputLog): Blob {
-  const header = validateMetadata(metadata);
-  if (log.schemaVersion !== 1 || log.discardedTicks !== 0 || log.discardedLookEvents !== 0 ||
+export function validatePlayerInputEpisode(metadata: PlayerInputEpisodeMetadata, log: PlayerInputLog): PlayerInputEpisodeMetadata {
+  const header = validatePlayerInputEpisodeMetadata(metadata);
+  if (!log || log.schemaVersion !== 1 || log.discardedTicks !== 0 || log.discardedLookEvents !== 0 ||
       !Array.isArray(log.samples) || log.samples.length !== header.endTick - header.firstTick + 1) {
     throw new RangeError('Player input episode does not cover the declared ticks without data loss');
   }
 
+  for (const [index, sample] of log.samples.entries()) validateSample(sample, header.firstTick + index);
+  return header;
+}
+
+export function encodePlayerInputEpisode(metadata: PlayerInputEpisodeMetadata, log: PlayerInputLog): Blob {
+  const header = validatePlayerInputEpisode(metadata, log);
   const headerBytes = new TextEncoder().encode(JSON.stringify(header));
   let size = prefixBytes + headerBytes.length;
-  for (const [index, sample] of log.samples.entries()) {
-    validateSample(sample, header.firstTick + index);
-    size += rowBytes + sample.look.length * floatBytes;
-  }
+  for (const sample of log.samples) size += rowBytes + sample.look.length * floatBytes;
   const bytes = new Uint8Array(size);
   const data = new DataView(bytes.buffer);
   data.setUint32(0, magic);
@@ -105,7 +103,7 @@ export async function decodePlayerInputEpisode(blob: Blob): Promise<PlayerInputE
   } catch (error) {
     throw new TypeError('Malformed player input episode metadata', { cause: error });
   }
-  const metadata = validateMetadata(parsed);
+  const metadata = validatePlayerInputEpisodeMetadata(parsed);
   const sampleCount = metadata.endTick - metadata.firstTick + 1;
   if (sampleCount > Math.floor((data.byteLength - offset) / rowBytes)) {
     throw new RangeError('Truncated player input episode samples');

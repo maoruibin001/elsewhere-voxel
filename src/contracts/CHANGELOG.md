@@ -1,5 +1,18 @@
 # 契约变更记录
 
+## v1.10 · 2026-12-03
+
+- 新增存档世界的录制和验证适配器。它将现有权威初态、持久编辑和检查点保存统一为 `world-edit-episode` v1 的 `{world, checkpoints}` 投影。既有存档和 EWPI 版本保持不变。
+
+## v1.9 · 2026-12-03
+
+- `store@1` 增加 `readAuthoritativeReplayBase()`。绑定同一写入会话的只读事务返回世界、head 与此槽全部检查点快照。slot 和 writerEpoch 用于识别源会话，世界语义哈希排除它们。数据库继续采用现有 schema v2。
+
+## v1.8 · 2026-12-03
+
+- 增加 `world-edit-episode` v1 日志，由候选、种子、初始权威快照、原 `PlayerInputLog` v1、顺序持久事务和逐 tick 权威投影摘要组成。可以读取 EWPI v1 后组合新日志，旧 EWPI 编码和持久存档格式保留。
+- 事务接纳使用逻辑时钟。普通编辑增加 revision，保存检查点维持 revision，两者均校验准确的基础版本与唯一请求。模型路由及已许可保留的原文可随持久事务记录。
+
 ## v1.7 · 2026-12-03
 
 - `player-input@1` 追加 D2-03 的 `startEpisodeRecording`、`finishEpisodeRecording` 和 `cancelEpisodeRecording`。一次从下一 tick 开始，按 60 Hz 实录包含首尾的 36,000 tick。成功推进完末帧后方可取出，末帧追帧丢弃也会使实录失败。旧按键位、日志 schema v1 和 4,096 tick 的常规历史继续适用。

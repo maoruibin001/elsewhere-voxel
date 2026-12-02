@@ -105,8 +105,13 @@ export const scenario: PerfScenario = {
         assert(JSON.stringify(world.state) === JSON.stringify(build.nextState), 'legacy world state changed during migration');
         assert(JSON.stringify(await world.lookup(legacyRequest.requestId)) === JSON.stringify(legacyRequest),
           'legacy request receipt not preserved');
+        const migratedBase = await world.readAuthoritativeReplayBase();
+        assert(JSON.stringify(migratedBase.state) === JSON.stringify(build.nextState) &&
+          JSON.stringify(migratedBase.head) === JSON.stringify(head) && migratedBase.checkpoints.length === 0,
+        'replay base differs from the migrated v1 state and v2 head');
         await expectError(store.openWorld(options), 'WORLD_IN_USE');
-        checks.push('legacy save and request preserved', 'second writer rejected by Web Locks');
+        checks.push('legacy save and request preserved', 'migrated v1 replay base reads the v2 head',
+          'second writer rejected by Web Locks');
 
         const legacyAttempt = { ...legacyRequest, expectedRevision: 0, nextState: build.nextState };
         const duplicate = await world.commit(legacyAttempt);
@@ -133,7 +138,24 @@ export const scenario: PerfScenario = {
         assert(checkpoints.length === 1 && checkpoints[0]?.name === '小屋', 'checkpoint list differs from saved data');
         expectFailure(await world.planCheckpointRestore('不存在'), 'CHECKPOINT_NOT_FOUND');
         const floor = stateApi.planWorldCommand(world.state, { type: 'add-floor' });
-        assert((await edit(world, floor, 'add-floor', 20)).ok, 'failed to add a second floor');
+        const snapshotBeforeFloor = world.readAuthoritativeReplayBase();
+        const floorCommit = edit(world, floor, 'add-floor', 20);
+        const secondCheckpoint = world.saveCheckpoint('二层');
+        const snapshotAfterFloor = world.readAuthoritativeReplayBase();
+        const [beforeFloorBase, floorResult, secondSaved, afterFloorBase] = await Promise.all([
+          snapshotBeforeFloor, floorCommit, secondCheckpoint, snapshotAfterFloor,
+        ]);
+        assert(floorResult.ok && secondSaved.ok && secondSaved.checkpoint.revision === 2,
+          'queued floor commit or second checkpoint failed');
+        assert(beforeFloorBase.state.revision === 1 && beforeFloorBase.head.worldRevision === 1 &&
+          beforeFloorBase.checkpoints.length === 1 && beforeFloorBase.checkpoints[0]?.state.revision === 1,
+          'replay base before a queued commit mixed future authority');
+        assert(afterFloorBase.state.revision === 2 && afterFloorBase.head.worldRevision === 2 &&
+          afterFloorBase.head.logTail === 2 &&
+          JSON.stringify(afterFloorBase.checkpoints) === JSON.stringify([
+            { name: '二层', state: floorResult.state }, { name: '小屋', state: build.nextState },
+          ]), 'replay base after a queued commit and checkpoint lost durable snapshots or mixed revisions');
+        checks.push('queued replay base reads bracket an atomic v2 commit and checkpoint save');
         expectFailure(await world.planCheckpointRestore('小屋', { x: 8, z: 8 }), 'UNSAFE_PLAYER_POSITION');
         const restored = await edit(world, await world.planCheckpointRestore('小屋', { x: 0, z: 0 }), 'restore', 21);
         assert(restored.ok && restored.state.revision === 3 && restored.state.houses[0]?.floors === 1,
@@ -141,7 +163,15 @@ export const scenario: PerfScenario = {
         assert((await store.head(slot))?.checkpointId === '小屋', 'restore did not advance checkpoint head');
 
         await world.close();
+        await expectError(world.readAuthoritativeReplayBase(), 'STORE_CLOSED');
         world = await store.openWorld(options);
+        const reopenedBase = await world.readAuthoritativeReplayBase();
+        assert(reopenedBase.head.checkpointId === '小屋' && reopenedBase.head.worldRevision === 3 &&
+          reopenedBase.head.writerEpoch > afterFloorBase.head.writerEpoch &&
+          JSON.stringify(reopenedBase.state) === JSON.stringify(restored.state) &&
+          JSON.stringify(reopenedBase.checkpoints) === JSON.stringify(afterFloorBase.checkpoints),
+          'reopened replay base lost checkpoint contents or persisted head identity');
+        checks.push('reopened v2 replay base preserves both checkpoint snapshots and restored head');
         const restoreUndo = await world.planUndoCheckpointRestore({ x: 0, z: 0 });
         assert(restoreUndo !== null, 'restore undo was missing after reopen');
         const undone = await edit(world, restoreUndo, 'undo-restore', 22);
@@ -168,6 +198,10 @@ export const scenario: PerfScenario = {
           const readback = await request(fixture.transaction('worlds').objectStore('worlds').get(slot)) as { state: BrowserWorldState };
           assert(readback.state.revision === world.state.revision && readback.state.houses[0]?.doorColor !== '#112233',
             'aborted transaction persisted a world edit');
+          const abortedBase = await world.readAuthoritativeReplayBase();
+          assert(abortedBase.head.worldRevision === blockedRevision - 1 &&
+            JSON.stringify(abortedBase.state) === JSON.stringify(readback.state) && abortedBase.checkpoints.length === 2,
+            'replay base published a partial aborted commit');
           const clearConflict = fixture.transaction('log', 'readwrite');
           const clearConflictDone = finished(clearConflict);
           clearConflict.objectStore('log').delete([slot, blockedRevision]);
@@ -198,7 +232,8 @@ export const scenario: PerfScenario = {
           const stalePaint = stateApi.planWorldCommand(world.state, { type: 'paint-door', color: '#112233' });
           expectFailure(await edit(world, stalePaint, 'stale-writer'), 'STALE_WRITER');
           await expectError(world.lookup('paint-0'), 'STALE_WRITER');
-          checks.push('stale writer and stale lookup rejected by writer epoch');
+          await expectError(world.readAuthoritativeReplayBase(), 'STALE_WRITER');
+          checks.push('stale writer, lookup and replay base rejected by writer epoch');
         } finally {
           fixture.close();
         }
