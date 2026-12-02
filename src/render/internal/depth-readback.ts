@@ -17,14 +17,14 @@ const schema = SCENE_DATA_STANDARD_SURFACE_DEPTH_V1_SCHEMA;
 
 const copyDepthWgsl = `
 @group(0) @binding(0) var sceneDepth: texture_depth_2d;
-@group(0) @binding(1) var target: texture_storage_2d<r32float, write>;
+@group(0) @binding(1) var depthOutput: texture_storage_2d<r32float, write>;
 
 @compute @workgroup_size(${groupSize}, ${groupSize})
 fn copyDepth(@builtin(global_invocation_id) id: vec3u) {
-  if (any(id.xy >= textureDimensions(target))) { return; }
+  if (any(id.xy >= textureDimensions(depthOutput))) { return; }
   let pixel = vec2i(id.xy);
-  let raw = textureLoad(sceneDepth, pixel, 0);
-  textureStore(target, pixel, vec4f(raw, 0.0, 0.0, 1.0));
+  let deviceDepth = textureLoad(sceneDepth, pixel, 0);
+  textureStore(depthOutput, pixel, vec4f(deviceDepth, 0.0, 0.0, 1.0));
 }`;
 
 /** Capture profile feature. It reads only the current view's authorized Standard surface. */
