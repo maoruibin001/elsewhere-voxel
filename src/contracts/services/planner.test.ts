@@ -7,6 +7,7 @@ function describe(result: ModelResult): string {
     case 'command': return result.command.type;
     case 'clarification': return result.message;
     case 'structure': return [result.plan.planId, ...result.modules.map(module => module.moduleId)].join('/');
+    case 'edit': return `${result.edit.operation}/${result.edit.objectRef}`;
   }
 }
 
@@ -15,6 +16,10 @@ test('legacy command and clarification still narrow to their existing payloads',
   const clarification: LegacyModelResult = { kind: 'clarification', message: 'How high?' };
   assert.equal(describe(command), 'add-floor');
   assert.equal(describe(clarification), 'How high?');
+});
+
+test('an edit narrows to an operation carrying a host-issued reference', () => {
+  assert.equal(describe({ kind: 'edit', edit: { operation: 'delete', objectRef: 'object-1' } }), 'delete/object-1');
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {
