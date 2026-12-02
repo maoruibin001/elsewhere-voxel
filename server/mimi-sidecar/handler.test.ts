@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { chmod, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { runCodexPlan } from './codex.ts';
+import { readCodexConfig } from './config.ts';
+import { createModelPlanHandler } from './handler.ts';
+
+async function fakeCodex(t: TestContext, variant: string) {
+  const identityDirectory = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-mimi-test-')));
+  t.after(() => rm(identityDirectory, { recursive: true, force: true }));
+  const binary = join(identityDirectory, 'codex-fixture.mjs');
+  await writeFile(binary, '#!' + process.execPath + '\n' + `
+    import { createInterface } from 'node:readline';
+    import assert from 'node:assert/strict';
+    const variant = ${JSON.stringify(variant)};
+    const identity = ${JSON.stringify(identityDirectory)};
+    assert.equal(process.env.OPENAI_API_KEY, undefined);
+    assert.equal(process.env.CODEX_HOME, identity);
+    if (variant === 'stalled') setInterval(() => {}, 1_000);
+    const send = value => process.stdout.write(JSON.stringify(value) + '\\n');
+    for await (const line of createInterface({ input: process.stdin })) {
+      const {id, method, params} = JSON.parse(line);
+      if (variant === 'stalled') continue;
+      const respond = result => send({ id, result });
+      if (method === 'initialize') respond({userAgent:'fixture'});
+      if (method === 'account/read') {
+        assert.equal(params.refreshToken, false);
+        respond({ account: variant === 'not-logged-in' ? null : { type:'chatgpt', email:'hidden-for-fixture' } });
+      }
+      if (method === 'thread/start') {
+        assert.equal(params.ephemeral, true);
+        assert.equal(params.sandbox, 'read-only');
+        assert.equal(params.approvalPolicy, 'never');
+        respond({
+          model: variant === 'different-model' ? 'incorrect-model' : params.model,
+          modelProvider: 'openai',
+          cwd: params.cwd,
+          approvalPolicy: 'never',
+          sandbox: {type:'readOnly', networkAccess:false},
+          thread: {id:'fixture-thread', ephemeral:true},
+        });
+      }
+      if (method === 'turn/start') {
+        assert.notEqual(variant, 'not-logged-in');
+        assert.notEqual(variant, 'different-model');
+        assert.equal(params.threadId,'fixture-thread');
+        assert.ok(params.clientUserMessageId);
+        assert.equal(params.effort,'low');
+        assert.ok(params.outputSchema.required.includes('action'));
+        const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
+        if (variant === 'rerouted') {
+          send({method:'model/rerouted',params:{...ref, fromModel:params.model, toModel:'expensive-model'}});
+        }
+        const plan = variant === 'invalid' ? {action:'undo',color:null,message:null,position:[0,0,0]}
+          : variant === 'clarify' ? {action:'clarify',color:null,message:'你想修改哪个部位？'}
+          : {action:'paint-door',color:'#cb9129',message:null};
+        send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text:JSON.stringify(plan)}}});
+        respond({turn:{id:ref.turnId}});
+        send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
+      }
+    }`, 'utf8');
+  await chmod(binary, 0o700);
+  return {
+    EW_MIMI_CODEX_HOME: identityDirectory,
+    EW_MIMI_CODEX_BIN: binary,
+    EW_MIMI_MODEL: 'approved-fixture-model',
+    EW_MIMI_REQUEST_LIMIT: '1',
+    OPENAI_API_KEY: 'do-not-inherit',
+  };
+}
+
+async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
+  const handler = createModelPlanHandler(config);
+  const server = createServer(async (req, res) => {
+    if (!await handler(req, res)) res.writeHead(404).end();
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string');
+  const origin = 'http://127.0.0.1:' + address.port;
+  return {
+    status: () => fetch(origin + '/api/model-plan/status'),
+    post: (requestId: string, input: string) => fetch(origin + '/api/model-plan', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({requestId,input}),
+    }),
+  };
+}
+
+test('disabled configuration is diagnosed and never falls back to local intent handling', async t => {
+  const site = await startHandler(t, {});
+  assert.deepEqual(await (await site.status()).json(), {configured:false, code:'MODEL_PLAN_NOT_CONFIGURED'});
+  const response = await site.post('case-1', '造一间小屋');
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, 'MODEL_PLAN_NOT_CONFIGURED');
+  assert.equal((await site.post('case-1', 'x'.repeat(4_200))).status, 413);
+});
+
+test('one routed turn serves duplicate request IDs and uses the existing palette', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'success'));
+  const status = await (await site.status()).json();
+  assert.deepEqual(status, {configured:true, provider:'openai', model:'approved-fixture-model'});
+  const duplicate = await Promise.all([
+    site.post('case-2', '帮我把门换成黄色'),
+    site.post('case-2', '帮我把门换成黄色'),
+  ]);
+  assert.equal(duplicate[0].status, 200);
+  const [first, second] = await Promise.all(duplicate.map(response => response.json()));
+  assert.deepEqual(first, {
+    ok: true,
+    requestId: 'case-2',
+    route: {kind:'codex', provider:'openai', model:'approved-fixture-model', threadId:'fixture-thread', turnId:'fixture-turn'},
+    result: {kind:'command',command:{type:'paint-door',color:'#cb9129'}},
+  });
+  assert.deepEqual(second, first);
+  assert.equal((await site.post('case-2', '撤销')).status, 409);
+  assert.equal((await site.post('case-3', '撤销')).status, 429);
+});
+
+for (const [variant, code, status] of [
+  ['not-logged-in', 'MODEL_PLAN_LOGIN_REQUIRED', 503],
+  ['different-model', 'MODEL_PLAN_ROUTE_UNVERIFIED', 502],
+  ['rerouted', 'MODEL_PLAN_ROUTE_UNVERIFIED', 502],
+  ['invalid', 'MODEL_PLAN_INVALID_OUTPUT', 502],
+] as const) {
+  test(`rejects ${variant} without a command result`, async t => {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post('case-4', '造个小屋');
+    assert.equal(response.status, status);
+    const data = await response.json();
+    assert.equal(data.ok, false);
+    assert.equal(data.code, code);
+    assert.equal(data.requestId, 'case-4');
+    assert.equal(data.route, undefined);
+    assert.equal(data.result, undefined);
+    assert.equal(JSON.stringify(data).includes('hidden-for-fixture'), false);
+  });
+}
+
+test('ambiguous language yields a structured clarification without a command', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'clarify'));
+  const response = await site.post('case-5', '把那个变一变');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(data.result, {kind:'clarification', message:'你想修改哪个部位？'});
+});
+
+test('deadline aborts an app-server that is stuck before login', async t => {
+  const env = await fakeCodex(t, 'stalled');
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  t.mock.method(AbortSignal, 'timeout', () => timeout(100));
+  await assert.rejects(runCodexPlan(readCodexConfig(env), 'timeout-1', '造一间小屋', env),
+    { code:'MODEL_PLAN_TIMEOUT', status:504 });
+});
