@@ -43,6 +43,14 @@ function fixtureOpening() {
   };
 }
 
+function fixtureSpawnBlock(relativeZ: number) {
+  const bounds = { min: [-4, 0, relativeZ - 4], max: [4, 8, relativeZ + 4] };
+  return {
+    plan: { planId: 'spawn-block', bounds, modules: [{ moduleId: 'block', bounds, dependsOn: [] }] },
+    modules: [{ moduleId: 'block', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } }],
+  };
+}
+
 function observe(page: Page) {
   return page.evaluate(() => (window as unknown as { elsewhereObservation: Observation }).elsewhereObservation);
 }
@@ -67,8 +75,8 @@ async function walkForward(page: Page, ticks: number) {
 }
 
 const [stageArg, outputArg, mode] = process.argv.slice(2);
-assert.ok(stageArg && outputArg && (!mode || mode === '--record-episode' || mode === '--with-construction'),
-  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --with-construction]');
+assert.ok(stageArg && outputArg && (!mode || ['--record-episode', '--with-construction', '--with-safe-spawn', '--cancel-planning'].includes(mode)),
+  'Use: node browser-acceptance.structure-entry.ts STAGE OUTPUT [--record-episode | --with-construction | --with-safe-spawn | --cancel-planning]');
 const stage = resolve(stageArg), out = resolve(outputArg);
 const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
 assert.equal(identity.trackedClean, true);
@@ -87,16 +95,28 @@ try {
   const page = await browser.newPage({ viewport: { width: 1320, height: 900 }, acceptDownloads: true });
   const pageErrors: string[] = [];
   const requests: { requestId: string; input: string; accepts: string }[] = [];
+  let releasePlan!: () => void;
+  const heldPlan = new Promise<void>(resolve => { releasePlan = resolve; });
+  let relativeSpawn = 0;
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route(origin + '/api/model-plan', async route => {
     const request = route.request().postDataJSON();
     requests.push(request);
     const routeIdentity = { kind: 'codex', provider: 'openai', model: 'local-acceptance-fixture',
       threadId: 'fixture-thread', turnId: 'fixture-turn-' + requests.length };
-    const structure = request.input.includes('石门廊') ? fixtureOpening() : fixtureWall(request.input.includes('不可放置') ? 26 : 0);
+    let structure;
+    if (request.input.includes('出生点')) structure = fixtureSpawnBlock(relativeSpawn);
+    else if (request.input.includes('石门廊')) structure = fixtureOpening();
+    else structure = fixtureWall(request.input.includes('不可放置') ? 26 : 0);
     const result = { kind: 'structure', ...structure };
     const rawOutput = JSON.stringify({ action: 'structure', color: null, message: null, structure });
-    await route.fulfill({ json: { ok: true, requestId: request.requestId, route: routeIdentity, result, rawOutput } });
+    const response = { json: { ok: true, requestId: request.requestId, route: routeIdentity, result, rawOutput } };
+    if (mode === '--cancel-planning') {
+      await heldPlan;
+      await route.fulfill(response).catch(() => {});
+    } else {
+      await route.fulfill(response);
+    }
   });
 
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -175,8 +195,66 @@ try {
     await recordEpisode();
   } else if (mode === '--with-construction') {
     await verifyConstruction();
+  } else if (mode === '--with-safe-spawn') {
+    await verifySpawn();
+  } else if (mode === '--cancel-planning') {
+    await verifyPlanningCancellation();
   } else {
     await verifyStructureEntry();
+  }
+
+  async function verifySpawn() {
+    const moved = await walkForward(page, 46);
+    const buildAnchorZ = Math.round((moved.player.z - 6.5) / 0.25) * 0.25;
+    relativeSpawn = Math.round((blank.player.z - buildAnchorZ) / 0.25);
+    await lane.selectOption('codex');
+    await submit('在出生点做一个平顶石台');
+    await page.getByText('施工范围已显示。', { exact: true }).waitFor({ timeout: 5_000 });
+    await page.keyboard.press('Escape');
+    const built = await waitRevision(page, 1);
+    assert.deepEqual(built.structures, ['structure-1']);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const first = await waitRevision(page, 1);
+    assert.equal(first.player.x, blank.player.x);
+    assert.equal(first.player.z, blank.player.z);
+    assert.ok(first.player.y > 2.53 && first.player.y < 2.56, JSON.stringify(first.player));
+    await page.screenshot({ path: join(out, '01-safe-reopen.png') });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const second = await waitRevision(page, 1);
+    assert.deepEqual(second.player, first.player);
+    const rooftop = await walkForward(page, 5);
+    assert.ok(rooftop.player.y > 2.48 && rooftop.player.y <= first.player.y, JSON.stringify(rooftop));
+    assert.deepEqual(pageErrors, []);
+    await writeFile(join(out, 'readback.json'), JSON.stringify({
+      scope: 'ordinary Chrome reopen with persisted native solid at the default origin; local design fixture',
+      candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome, blank, moved, built, first, second, rooftop, pageErrors,
+    }, null, 2) + '\n');
+  }
+
+  async function verifyPlanningCancellation() {
+    assert.equal(await lane.inputValue(), 'codex');
+    const matching = (request: { url(): string; method(): string }) =>
+      request.url() === origin + '/api/model-plan' && request.method() === 'POST';
+    const activeRequest = page.waitForRequest(matching);
+    await submit('建一堵等待结果的石墙');
+    await activeRequest;
+    const networkCancel = page.waitForEvent('requestfailed', { predicate: matching, timeout: 5_000 });
+    try {
+      await page.getByRole('button', { name: '取消规划', exact: true }).click();
+      const cancelled = await networkCancel;
+      await log.getByText('已取消规划。', { exact: true }).waitFor();
+      assert.equal(cancelled.failure()?.errorText, 'net::ERR_ABORTED');
+      assert.equal(requests.length, 1);
+      assert.equal((await observe(page)).revision, 0);
+      assert.deepEqual(pageErrors, []);
+      await writeFile(join(out, 'readback.json'), JSON.stringify({
+        scope: 'ordinary real-model default UI cancelling an in-flight local HTTP fixture response',
+        candidate: identity.gameSha, sdkSha256: identity.sdkDigest, chrome, requests,
+        failure: cancelled.failure(), world: await observe(page), pageErrors,
+      }, null, 2) + '\n');
+    } finally {
+      releasePlan();
+    }
   }
 
   async function verifyConstruction() {
@@ -280,6 +358,8 @@ try {
     const blocked = await walkForward(page, 150);
     assert.ok(blocked.player.z > 0.35 && blocked.player.z < 0.85, JSON.stringify(blocked.player));
     await page.screenshot({ path: join(out, '02-blocked-after-reopen.png') });
+
+    await lane.selectOption('local');
 
     await page.getByText('世界检查点', { exact: true }).click();
     await page.getByLabel('恢复目标').selectOption('空地');

@@ -37,6 +37,7 @@ export async function measureTextEdits(page: Page, origin: string) {
   });
 
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  await page.getByLabel('指令处理').selectOption('local');
   const field = page.getByRole('textbox', { name: '世界指令' });
   const send = page.getByRole('button', { name: '发送', exact: true });
   await field.fill('造一间小屋', { timeout: 20_000 });

@@ -15,6 +15,7 @@ import { drawReadyFrame } from './ready-render-frame.mjs';
 const cell = 0.25;
 const floorCells = 9;
 const start = [0.125, 0.54, 6.5];
+const playerCapsule = { radiusMeters: 0.23, halfSegmentMeters: 0.26 };
 const placeholder = [[-1, -100, -1, 0, -99, 0]];
 function regionsForHouse(floors) {
   const height = floorCells * floors;
@@ -139,7 +140,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
   const player = spawnVisual(box(0.38, 0.88, 0.32), [clothes], start, [
     { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
-    { component: Collider, data: { shape: ColliderShapeValue.capsule, radius: 0.23, halfHeight: 0.26 } },
+    { component: Collider, data: { shape: ColliderShapeValue.capsule,
+      radius: playerCapsule.radiusMeters, halfHeight: playerCapsule.halfSegmentMeters } },
     { component: CharacterController, data: {} },
   ], 'prairie/player', 'prairie/player/body', 'player/body');
   const camera = world.spawn(
@@ -202,6 +204,22 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   function position() {
     const [x, y, z] = world.get(player, Transform).unwrap().pos;
     return { x, y, z };
+  }
+
+  function prepareInitialPlayer(service) {
+    const excludeEntities = [player];
+    const result = service.choose({ originMeters: start, capsule: playerCapsule }, {
+      sweepCapsule({ centerMeters, motionMeters, capsule }) {
+        const query = physics.sweepShape({ origin: centerMeters, motion: motionMeters, maxHits: 16,
+          shape: { kind: 'capsule', radius: capsule.radiusMeters, halfHeight: capsule.halfSegmentMeters },
+          excludeEntities, includeSensors: false });
+        if (!query.ok) return { ok: false };
+        return { ok: true, truncated: query.value.truncated,
+          hits: query.value.hits.map(hit => ({ fraction: hit.fraction, upNormal: hit.normal[1] })) };
+      },
+    });
+    if (!result.ok) throw new Error(result.code === 'SPAWN_NO_SAFE_POSITION' ? '找不到可站立的出生点。' : '无法确认出生点的碰撞。');
+    if (result.relocated) physics.synchronizeCharacter(player, { position: vec3.create(...result.centerMeters), grounded: true });
   }
 
   function readPlayerKinematics(target) {
@@ -416,6 +434,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       return drawScene(renderer);
     },
     position,
+    prepareInitialPlayer,
     readPlayerKinematics,
     setPending(value) { pending = value; },
     turn(dx, dy) {

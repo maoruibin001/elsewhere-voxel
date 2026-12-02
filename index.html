@@ -38,8 +38,8 @@
               <div class="model-route">
                 <label for="command-route">指令处理</label>
                 <select id="command-route" disabled>
+                  <option value="codex" selected>真实模型</option>
                   <option value="local">本地快道</option>
-                  <option value="codex">真实模型</option>
                 </select>
               </div>
               <form id="command-form">
@@ -51,6 +51,7 @@
           </div>
         </details>
         <output id="model-status" aria-live="polite" hidden></output>
+        <button id="model-cancel" type="button" hidden>取消规划</button>
         <div id="construction-controls" hidden>
           <output id="construction-status" aria-live="polite"></output>
           <button id="construction-skip" type="button" title="Esc">跳过演出</button>

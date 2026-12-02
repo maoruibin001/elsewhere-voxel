@@ -59,6 +59,8 @@ async function waitForRevision(page: Page, revision: number) {
 }
 
 async function submit(page: Page, text: string, revision: number) {
+  const lane = page.getByLabel('指令处理');
+  if (await lane.count()) await lane.selectOption('local');
   await page.getByRole('textbox', { name: '世界指令' }).fill(text);
   await page.getByRole('button', { name: '发送', exact: true }).click();
   return waitForRevision(page, revision);

@@ -9,6 +9,7 @@ const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
 const modelStatus = $('model-status');
+const modelCancel = $('model-cancel');
 const constructionControls = $('construction-controls');
 const constructionStatus = $('construction-status');
 const constructionSkip = $('construction-skip');
@@ -52,9 +53,11 @@ let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
+let activePlanning;
 let moduleRuntime;
 let localCommandRouter;
 let createPrairieStructureHost;
+let restorePrairiePlayerSpawn;
 let storedStructures;
 let lggCompiler;
 let presenter;
@@ -183,6 +186,12 @@ async function openPrairieScene() {
   }
 }
 
+function cancelModelPlanning() {
+  if (!activePlanning || activePlanning.signal.aborted) return;
+  modelCancel.disabled = true;
+  activePlanning.abort();
+}
+
 function openConstruction(plan, anchor) {
   const anchorMeters = [anchor.x, anchor.y ?? 0, anchor.z];
   const handle = presenter.open(plan, {
@@ -260,12 +269,16 @@ function cancelConstruction() {
 
 constructionSkip.addEventListener('click', skipConstruction);
 constructionCancel.addEventListener('click', cancelConstruction);
+modelCancel.addEventListener('click', cancelModelPlanning);
 window.addEventListener('keydown', event => {
   if (event.code !== 'Escape' || !activeConstruction) return;
   event.preventDefault();
   skipConstruction();
 });
-window.addEventListener('offline', cancelConstruction);
+window.addEventListener('offline', () => {
+  cancelModelPlanning();
+  cancelConstruction();
+});
 
 function setChanging(value) {
   changing = value;
@@ -284,16 +297,22 @@ async function submit(text, origin) {
   message('player', input);
   let command, structure, requestId, planning;
   if (origin === 'text' && commandRoute.value === 'codex') {
+    const cancellation = new AbortController();
+    activePlanning = cancellation;
     requestId = crypto.randomUUID();
     modelStatusVersion++;
     modelStatus.hidden = false;
     modelStatus.textContent = '正在等待真实模型';
+    modelCancel.hidden = false;
+    modelCancel.disabled = false;
     setChanging(true);
     try {
       const planner = await planningService();
       if (!running) return;
-      const plan = await planner.plan(requestId, input, storedStructures ? { accepts: 'structure-v1' } : undefined);
-      if (!running) return;
+      const plan = await planner.plan(requestId, input, {
+        ...(storedStructures ? { accepts: 'structure-v1' } : {}), signal: cancellation.signal,
+      });
+      if (!running || cancellation.signal.aborted) return;
       if (!plan.ok) {
         modelStatus.textContent = '真实模型未完成规划';
         message('error', plan.message);
@@ -309,12 +328,20 @@ async function submit(text, origin) {
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
-      if (!running) return;
+      if (!running || cancellation.signal.aborted) return;
       modelStatus.textContent = '真实模型连接失败';
       message('error', '未能连接真实模型，请检查 MIMI Codex 配置后重试。');
       return;
     } finally {
-      if (running) setChanging(false);
+      activePlanning = undefined;
+      modelCancel.hidden = true;
+      if (running) {
+        if (cancellation.signal.aborted) {
+          modelStatus.textContent = '已取消规划';
+          message('mimi', '已取消规划。');
+        }
+        setChanging(false);
+      }
     }
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
@@ -435,6 +462,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       scene = await openPrairieScene();
       scene.setPending(changing);
       await scene.apply(initialWorldState(), authoritative);
+      restorePrairiePlayerSpawn?.(moduleRuntime, scene);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
         ? '操作未保存，已恢复上次提交。' + error.message
@@ -969,6 +997,7 @@ window.addEventListener('pagehide', () => {
   resetInput();
   resetEpisodeDownload();
   void releaseRawEpisode().catch(() => {});
+  cancelModelPlanning();
   closeConstruction(activeConstruction);
   moduleRuntime?.dispose();
   scene?.close();
@@ -982,12 +1011,14 @@ try {
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
   const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
   if (manifest.status === 404) {
+    commandRoute.value = 'local';
     store = await openWorldStore(options);
   } else {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
-    const [{ startGameModules, createPrairieStructureHost: createStructureHost, createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
+    const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
+      createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService }, { RouterService },
       { StoredStructureService }, { PresenterService }, { ConstructionPreviewRenderService }] = await Promise.all([
@@ -1030,6 +1061,7 @@ try {
     storeService = moduleRuntime.read(StoreService);
     localCommandRouter = moduleRuntime.read(RouterService);
     createPrairieStructureHost = createStructureHost;
+    restorePrairiePlayerSpawn = restorePlayer;
     storedStructures = moduleRuntime.read(StoredStructureService);
     lggCompiler = moduleRuntime.read(LggCompiler);
     presenter = moduleRuntime.read(PresenterService);
@@ -1064,6 +1096,7 @@ try {
   }
   scene = await openPrairieScene();
   await scene.apply(initialWorldState(), store.state);
+  restorePrairiePlayerSpawn?.(moduleRuntime, scene);
   latestFrame = await scene.renderCommitted();
   if (store.listCheckpoints) await refreshCheckpoints();
   refresh();
@@ -1073,6 +1106,8 @@ try {
   canvas.focus();
   requestAnimationFrame(animate);
 } catch (error) {
+  try { scene?.close(); }
+  catch (cleanupError) { console.error('清理未打开的草原场景失败', cleanupError); }
   await store?.close();
   store = null;
   $('save-status').textContent = '未打开存档';

@@ -32,6 +32,7 @@ async function worldRevision(page: Page, revision: number) {
 }
 
 async function submit(page: Page, words: string, revision: number) {
+  await page.getByLabel('指令处理').selectOption('local');
   await page.getByLabel('世界指令', { exact: true }).fill(words);
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await worldRevision(page, revision);

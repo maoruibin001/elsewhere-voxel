@@ -36,6 +36,7 @@ async function revision(page: Page, expected: number) {
   return observe(page);
 }
 async function emulateCommand(page: Page, text: string, expected: number) {
+  await page.getByLabel('指令处理').selectOption('local');
   await page.getByRole('textbox', { name: '世界指令' }).fill(text);
   await page.getByRole('button', { name: '发送', exact: true }).click();
   return revision(page, expected);

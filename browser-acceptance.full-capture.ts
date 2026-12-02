@@ -52,6 +52,7 @@ try {
 
   // The authored doorway supplies two real draw parts in the same moving sample.
   // This local fixture exercises capture only and does not make a model request.
+  await page.getByLabel('指令处理').selectOption('local');
   await page.getByLabel('世界指令', { exact: true }).fill('造一间小屋');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await page.getByText('已保存 · 版本 1', { exact: true }).waitFor({ timeout: 25_000 });

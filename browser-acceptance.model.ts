@@ -58,7 +58,7 @@ try {
   const lane = page.getByLabel('指令处理');
   const field = page.getByRole('textbox', { name: '世界指令' });
   const send = page.getByRole('button', { name: '发送', exact: true });
-  await lane.selectOption('codex');
+  assert.equal(await lane.inputValue(), 'codex', 'The ordinary text entry must start on the real model route');
   await field.fill(input);
   const [posted] = await Promise.all([
     page.waitForResponse((response) => {
