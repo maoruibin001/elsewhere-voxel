@@ -1,9 +1,11 @@
 import { AssetRegistry } from '@forgeax/engine/assets-runtime';
 import { createWorldContext, World } from '@forgeax/engine/ecs';
 import { createBoxGeometry } from '@forgeax/engine/geometry';
+import { mat4 } from '@forgeax/engine/math';
 import { Camera, DEFAULT_STANDARD_PROFILE, DirectionalLight, Materials, MeshFilter, MeshRenderer, type RenderProfile } from '@forgeax/engine/render';
 import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
 import { propagateTransforms, scenePlugin, Transform } from '@forgeax/engine/scene';
+import { createDepthReadbackFeature, readLinearDepth } from './depth-readback.ts';
 import { createMotionReadbackFeature, readTemporalMotion } from './motion-readback.ts';
 
 function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
@@ -18,7 +20,7 @@ function expectMotion(sample: ReturnType<ReturnType<typeof readTemporalMotion>['
 }
 
 /** Isolated fixed-SDK proof using one moving box, one static box, and uncovered background. */
-export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa0' = 'taa') {
+export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa0' | 'gtao-all-aa0' = 'taa') {
   const canvas = document.createElement('canvas');
   canvas.width = 480;
   canvas.height = 270;
@@ -31,8 +33,16 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
   }
   world.bindAssets(assets).unwrap();
   const unjittered = mode !== 'taa';
-  const retainSurfaceHistory = mode === 'gtao-visible-aa0';
+  const captureAll = mode === 'gtao-all-aa0';
+  const retainSurfaceHistory = captureAll || mode === 'gtao-visible-aa0';
   const cameraAntialias = unjittered ? 0 : 3;
+  const motionFeature = createMotionReadbackFeature();
+  const depthFeature = captureAll ? createDepthReadbackFeature(() => true) : undefined;
+  const featureTextureReadbackBudgetBytes = (captureAll ? 4 : 3) * 1024 * 1024;
+  // Only the declared TemporalV1 and depth texture copies count against this SDK budget.
+  const paddedRow = (pixelBytes: number) => Math.ceil(canvas.width * pixelBytes / 256) * 256;
+  const featureCopyBytesPerFrame = canvas.height * (paddedRow(8) + (captureAll ? paddedRow(4) : 0));
+  if (featureCopyBytesPerFrame * 2 > featureTextureReadbackBudgetBytes) throw new Error('Fixture feature readbacks exceed the declared buffer budget');
   const standardProfile: RenderProfile = {
     ...DEFAULT_STANDARD_PROFILE,
     renderPath: 'deferred',
@@ -44,8 +54,8 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
   const renderer = unwrap(await createRenderer(canvas, {
     renderBackend: 'webgpu',
     standardProfile,
-    features: [createMotionReadbackFeature()],
-    featureTextureReadbackBudgetBytes: 3 * 1024 * 1024,
+    features: depthFeature ? [motionFeature, depthFeature] : [motionFeature],
+    featureTextureReadbackBudgetBytes,
   }, { shaderManifestUrl: '/shaders/manifest.json' }));
   const events: object[] = [];
   const warmup: object[] = [];
@@ -75,7 +85,7 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
       { component: MeshRenderer, data: { materials: [material] } },
     ).unwrap();
     const moved = box(before, left);
-    box([.85, 0, -.6], right);
+    const staticBox = box([.85, 0, -.6], right);
     world.spawn({ component: DirectionalLight, data: { direction: [-.2, -.8, -.6], intensity: 3 } }).unwrap();
     propagateTransforms(world).unwrap();
     const source = unwrap(renderer.attach(world));
@@ -101,7 +111,9 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
         return null;
       }
       const observed = unwrap(await renderer.observe(receipt, { include: available }));
-      const temporal = observed.observations?.find(value => value.domain === 'feature-texture');
+      const featureTextures = observed.observations?.filter(value => value.domain === 'feature-texture');
+      const temporal = featureTextures?.find(value => value.featureIdentity === motionFeature.identity);
+      const depth = featureTextures?.find(value => value.featureIdentity === depthFeature?.identity);
       const rgb = observed.observations?.find(value => value.domain === 'final-display');
       const visible = observed.observations?.find(value => value.domain === 'visible-surface');
       if (!temporal || !rgb || rgb.metadata.frameId !== receipt.frameId || rgb.metadata.deviceGeneration !== receipt.deviceGeneration ||
@@ -109,7 +121,7 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
         throw new Error('RGB does not match the accepted motion receipt and resolution');
       }
       const readbackMs = performance.now() - started;
-      return { receipt, rgb, temporal, visible, readbackMs, sampler: readTemporalMotion(temporal, receipt) };
+      return { receipt, rgb, temporal, visible, depth, readbackMs, sampler: readTemporalMotion(temporal, receipt) };
     }
 
     let baseline = null;
@@ -133,12 +145,13 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
     const movedFrame = await submit();
     if (!movedFrame) throw new Error('The first moving frame did not provide a ready temporal attachment');
     if (movedFrame.receipt.frameId !== baseline.receipt.frameId + 1) throw new Error('Moving frame directly follows the accepted baseline');
-    const projection = movedFrame.receipt.barrelDistortion?.camera?.projectionMatrix;
-    if (!projection) throw new Error('The same receipt does not identify the projection');
-    const depth = 3;
+    const submittedCamera = movedFrame.receipt.barrelDistortion?.camera;
+    if (!submittedCamera) throw new Error('The same receipt does not identify the projection');
+    const projection = submittedCamera.projectionMatrix;
+    const movingSurfaceDistance = 3;
     const expected = {
-      u: (after[0] - before[0]) * projection[0] / (2 * depth),
-      v: -(after[1] - before[1]) * projection[5] / (2 * depth),
+      u: (after[0] - before[0]) * projection[0] / (2 * movingSurfaceDistance),
+      v: -(after[1] - before[1]) * projection[5] / (2 * movingSurfaceDistance),
     };
     const moving = movedFrame.sampler.sample(202, 123);
     const stationary = movedFrame.sampler.sample(284, 135);
@@ -147,6 +160,8 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
     const diagnostics = renderer.inspect({ fields: ['temporal', 'temporalTarget', 'perFramePassNames'] });
     const proof = {
       mode, cameraAntialias: world.get(camera, Camera).unwrap().antialias, standardProfile, diagnostics,
+      fixtureEntities: { moved, staticBox },
+      captureBudget: { featureCopyBytesPerFrame, featureTextureReadbackBudgetBytes },
       fromFrameId: baseline.receipt.frameId, toFrameId: movedFrame.receipt.frameId, before, after, expected,
       pixelExpected: { x: expected.u * canvas.width, y: expected.v * canvas.height },
       coordinates: { baseline: [184, 135], moving: [202, 123], stationary: [284, 135], background: [8, 8] },
@@ -177,8 +192,40 @@ export async function runMotionProbe(mode: 'taa' | 'gtao-aa0' | 'gtao-visible-aa
       pixels: Array.from(visible.bytes),
       rowWords: Array.from(visible.records),
     } : { status: 'missing-or-unmatched' as const, metadata: visible?.metadata };
+    let fullSample;
+    if (captureAll) {
+      if (!movedFrame.depth || !visibleMatches || movedFrame.rgb.metadata.format !== 'bgra8unorm' ||
+          movedFrame.rgb.colorSpace !== 'srgb') {
+        return { status: 'mismatch' as const, error: 'A same-receipt depth, visible surface, or BGRA attachment is missing',
+          proof, depthMetadata: movedFrame.depth?.metadata, visibleMetadata: visible?.metadata, warmup, events };
+      }
+      const rawDepth = movedFrame.depth;
+      const linear = readLinearDepth(rawDepth, movedFrame.receipt);
+      const depthSamples = [linear.metres[123 * canvas.width + 202], linear.metres[135 * canvas.width + 284],
+        linear.metres[8 * canvas.width + 8]];
+      if (depthSamples.some((metres, i) => Math.abs(metres - [3, 4.5, 0][i]) > .005)) {
+        return { status: 'mismatch' as const, error: 'The same-frame depth does not match the fixture', proof, depthSamples, warmup, events };
+      }
+      const cameraToWorld = mat4.invert(mat4.create(), new Float32Array(submittedCamera.viewMatrix));
+      const near = -(projection[14] - projection[15]) / (projection[11] - projection[10]);
+      if (!Number.isFinite(near) || Math.abs(near - world.get(camera, Camera).unwrap().near) > 1e-6 ||
+          Math.abs(projection[8]) > 1e-8 || Math.abs(projection[9]) > 1e-8) {
+        throw new Error('The submitted camera did not preserve the expected centered pinhole projection');
+      }
+      fullSample = {
+        rgb: { metadata: movedFrame.rgb.metadata, colorSpace: movedFrame.rgb.colorSpace, bytes: Array.from(movedFrame.rgb.bytes) },
+        depth: { metadata: rawDepth.metadata, bytes: Array.from(rawDepth.bytes), depthSamples,
+          linearMetresF32: Array.from(new Uint8Array(linear.metres.buffer)) },
+        camera: { frameId: movedFrame.receipt.frameId, graphGeneration: movedFrame.receipt.graphGeneration,
+          deviceGeneration: movedFrame.receipt.deviceGeneration, width: canvas.width, height: canvas.height,
+          cameraToWorld: Array.from(cameraToWorld), projection: Array.from(projection),
+          near, far: submittedCamera.far,
+          fx: projection[0] * canvas.width / 2, fy: projection[5] * canvas.height / 2,
+          cx: canvas.width / 2, cy: canvas.height / 2 },
+      };
+    }
     return { status: 'observed-same-draw' as const, proof, packed: Array.from(movedFrame.temporal.bytes),
-      visibleSurface, warmup, events };
+      visibleSurface, fullSample, warmup, events };
   } catch (error) {
     const reported = error as { message?: string; detail?: unknown; code?: string };
     return { status: 'failed' as const, error: { message: reported.message ?? String(error), code: reported.code,
