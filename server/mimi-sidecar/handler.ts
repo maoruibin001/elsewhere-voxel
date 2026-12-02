@@ -1,17 +1,19 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { ModelCatalogStatus } from '../../src/contracts/services/planner.ts';
 import {
-  isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
+  isModelId, isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
-import { runCodexPlan } from './codex.ts';
+import { runCodexCatalog, runCodexPlan } from './codex.ts';
+import { unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import { readReferenceImages, type ReferenceImage } from './reference-images.ts';
 
 const MAX_REQUEST_BYTES = 4_096;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
-const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query']);
+const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model']);
 
 interface PlanRequest {
   requestId: string;
@@ -19,6 +21,7 @@ interface PlanRequest {
   format: ModelWireFormat;
   formatKey: string;
   query?: ModelQueryMode;
+  model?: string;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
@@ -29,6 +32,7 @@ interface Reply {
 
 interface SharedPlan {
   readonly input: string;
+  readonly model: string;
   readonly formatKey: string;
   readonly controller: AbortController;
   readonly reply: Promise<Reply>;
@@ -36,7 +40,7 @@ interface SharedPlan {
   settled: boolean;
 }
 
-function send(res: ServerResponse, status: number, body: ModelPlanStatus | ModelPlanResponse): void {
+function send(res: ServerResponse, status: number, body: ModelPlanStatus | ModelPlanResponse | ModelCatalogStatus): void {
   if (res.destroyed) return;
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -120,19 +124,20 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > 140) throw invalidRequest();
-  const { requestId, imageMode, query } = data;
+  const { requestId, imageMode, query, model } = data;
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
   if (format === undefined || (!input && imageMode !== 'analyze') ||
-      (query !== undefined && (!isModelQueryMode(query) || multipart))) throw invalidRequest();
+      (query !== undefined && (!isModelQueryMode(query) || multipart)) ||
+      (model !== undefined && !isModelId(model))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, formatKey: JSON.stringify({ format, query }) };
+    return { requestId, input, format, query, model, formatKey: JSON.stringify({ format, query }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
   const formatKey = JSON.stringify({ format, imageMode, references: references.map(({ mime, digest }) => [mime, digest]) });
-  return { requestId, input, format, formatKey, image: { mode: imageMode, references } };
+  return { requestId, input, format, formatKey, model, image: { mode: imageMode, references } };
 }
 
 export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
@@ -150,12 +155,36 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
   let launched = 0;
   let active = false;
   const calls = new Map<string, SharedPlan>();
+  let catalog: { expires: number; result: Promise<{ status: number; body: ModelCatalogStatus }> } | undefined;
+
+  async function readCatalog() {
+    if (!config) {
+      const fault = configError instanceof PlanningError ? configError :
+        new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '真实模型配置无效。');
+      return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
+    }
+    if (catalog && catalog.expires > performance.now()) return catalog.result;
+    const next = { expires: Infinity, result: runCodexCatalog(config, env).then(body => ({ status: 200, body }), error => {
+      const fault = error instanceof PlanningError ? error :
+        new PlanningError('MODEL_PLAN_CATALOG_UNAVAILABLE', 503, '无法读取当前 Codex 模型目录。');
+      return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
+    }) };
+    catalog = next;
+    const reply = await next.result;
+    next.expires = performance.now() + (reply.body.ok ? 15_000 : 3_000);
+    return reply;
+  }
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
-    const pathname = (req.url ?? '').split('?', 1)[0];
+    const [pathname, params] = (req.url ?? '').split('?', 2);
     if (pathname !== '/api/model-plan' && pathname !== '/api/model-plan/status') return false;
     if (pathname === '/api/model-plan/status' && req.method === 'GET') {
-      send(res, 200, readiness);
+      if (params === 'models=1') {
+        const reply = await readCatalog();
+        send(res, reply.status, reply.body);
+      } else {
+        send(res, 200, readiness);
+      }
       return true;
     }
 
@@ -168,12 +197,14 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
       if (res.destroyed || req.socket.destroyed) return true;
       requestId = plan.requestId;
       if (!config) throw configError;
+      const model = plan.model ?? config.model;
 
       let call = calls.get(requestId);
-      if (call && (call.input !== plan.input || call.formatKey !== plan.formatKey)) {
+      if (call && (call.input !== plan.input || call.formatKey !== plan.formatKey || call.model !== model)) {
         throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已用于另一条指令。');
       }
       if (!call) {
+        if (!config.approvedModels.has(model)) throw unapprovedModel();
         if (active) throw new PlanningError('MODEL_PLAN_BUSY', 503, '正在处理另一条真实模型指令。');
         if (launched >= config.requestLimit) {
           throw new PlanningError('MODEL_PLAN_BUDGET_EXHAUSTED', 429, '本次运行的真实模型请求上限已用完。');
@@ -183,8 +214,8 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         launched++;
         const controller = new AbortController();
         const started: SharedPlan = {
-          input: plan.input, formatKey: plan.formatKey, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query)
+          input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
+          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query, plan.model)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))

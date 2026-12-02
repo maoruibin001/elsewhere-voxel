@@ -21,6 +21,10 @@ export type ModelWireFormat = boolean | { readonly editContext?: ModelEditContex
 export type ModelImageMode = ModelImageInput['mode'];
 export type ModelQueryMode = NonNullable<ModelPlanOptions['query']>;
 
+export function isModelId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(value);
+}
+
 export function isModelImageMode(value: unknown): value is ModelImageMode {
   return value === 'analyze' || value === 'author';
 }

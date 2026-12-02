@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { requestModelPlan } from './client.ts';
+import { getModelCatalog, requestModelPlan } from './client.ts';
 import { maxModelProtocolBytes } from './protocol.ts';
 
 const requestId = 'receipt-1';
@@ -26,6 +26,33 @@ const structure = {
 };
 const structureRaw = '\t' + JSON.stringify({ action: 'structure', color: null, message: null, structure }, null, 2) + '\n';
 const structureSuccess = { ...success, result: { kind: 'structure', ...structure }, rawOutput: structureRaw };
+
+test('model catalog preserves an unavailable default separately from actually selectable models', async t => {
+  const catalog = { ok: true, defaultModel: 'fixture-default', models: [
+    { model: 'fixture-alternate', label: '可选模型', supportsImages: false },
+  ] };
+  const fetch = t.mock.method(globalThis, 'fetch', async (url: string) => {
+    assert.equal(url, '/api/model-plan/status?models=1');
+    return Response.json(catalog);
+  });
+  assert.deepEqual(await getModelCatalog(), catalog);
+  fetch.mock.mockImplementation(async () => Response.json({ ...catalog, models: [...catalog.models, ...catalog.models] }));
+  assert.equal((await getModelCatalog()).ok, false);
+});
+
+test('explicit model selection cannot accept a different actual route or a model ID with extra URL syntax', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(options.body)), { requestId, input, model: 'fixture-selected' });
+    return Response.json({ ...success, rawOutput });
+  });
+  const mismatch = await requestModelPlan(requestId, input, { model: 'fixture-selected' });
+  assert.ok(!mismatch.ok && mismatch.code === 'MODEL_PLAN_ROUTE_UNVERIFIED');
+  const invalid = await requestModelPlan(requestId, input, { model: 'fixture/selected' });
+  assert.ok(!invalid.ok && invalid.code === 'MODEL_PLAN_INVALID_REQUEST');
+  assert.equal(fetch.mock.callCount(), 1);
+  fetch.mock.mockImplementation(async () => Response.json({ ...success, route: { ...success.route, model: 'fixture-selected' }, rawOutput }));
+  assert.equal((await requestModelPlan(requestId, input, { model: 'fixture-selected' })).ok, true);
+});
 
 test('edit client verifies the returned references and the exact same-turn edit against its caller snapshot', async t => {
   const edit = { operation: 'delete', objectRef: 'object-1' };

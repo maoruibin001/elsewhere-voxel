@@ -3,10 +3,12 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
+import type { ModelCatalogStatus } from '../../src/contracts/services/planner.ts';
 import {
   isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import type { CodexConfig } from './config.ts';
+import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import { codexPlanningFormat } from './output-format.ts';
 import type { ReferenceImage } from './reference-images.ts';
@@ -71,9 +73,12 @@ interface ImageTurn {
 
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
-  cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode,
+  cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode, selectedModel?: string,
 ): Promise<CodexPlanReceipt> {
   if (image && query) throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
+  const model = selectedModel ?? config.model;
+  if (!config.approvedModels.has(model)) throw unapprovedModel();
+  const verifyCatalog = config.verifyCatalog || selectedModel !== undefined;
   const deadline = AbortSignal.timeout(27_000);
   const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
   function aborted(): PlanningError {
@@ -94,7 +99,8 @@ export async function runCodexPlan(
       }
     }
     if (signal.aborted) throw aborted();
-    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query);
+    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
+      model, verifyCatalog);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -106,16 +112,14 @@ export async function runCodexPlan(
   }
 }
 
-async function runPrivateTurn(
-  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
-  cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
-  attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
-  query: ModelQueryMode | undefined,
-): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query);
-  const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
-  const playerText = typeof format === 'object' && !imageMode && query !== 'only'
-    ? JSON.stringify({ playerRequest: userText, editContext: format.editContext }) : userText;
+interface CodexProtocol {
+  rpc(method: string, params: object): Promise<Record<string, unknown>>;
+  read(): Promise<Record<string, unknown>>;
+  captureEvents(): Record<string, unknown>[];
+}
+
+async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
+  action: (protocol: CodexProtocol) => Promise<T>): Promise<T> {
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -167,20 +171,69 @@ async function runPrivateTurn(
     if (!isRecord(account) || account.type !== 'chatgpt') {
       throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
     }
+    return await action({ rpc, read, captureEvents() { return turnEvents = []; } });
+  } finally {
+    turnEvents = undefined;
+    child.stdin.end();
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+    child.stdout.destroy();
+    await packets.return(undefined);
+    await closed;
+  }
+}
 
-    if (imageMode) {
-      const { data } = await rpc('model/list', { limit: 100 });
-      const selected = Array.isArray(data) && data.find(item => isRecord(item) && item.model === config.model);
-      if (isRecord(selected) && Array.isArray(selected.inputModalities) && !selected.inputModalities.includes('image')) {
+export async function runCodexCatalog(config: CodexConfig, env: NodeJS.ProcessEnv): Promise<ModelCatalogStatus> {
+  const signal = AbortSignal.timeout(5_000);
+  const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-models-'));
+  try {
+    const cwd = await realpath(directory);
+    return await withCodexProtocol(config, env, cwd, signal, async ({ rpc }) => {
+      const available = await readCodexModels(rpc, config.approvedModels);
+      const models = Array.from(config.approvedModels).flatMap(model => {
+        const entry = available.get(model);
+        return entry?.supportsText && entry.supportsLowEffort
+          ? [{ model, label: entry.label, supportsImages: entry.supportsImages === true }] : [];
+      });
+      if (!models.length) throw unavailableModel();
+      return { ok: true, defaultModel: config.model, models };
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
+
+function verifyTurnRoute(event: Record<string, unknown>, model: string): void {
+  if ((Object.hasOwn(event, 'model') && event.model !== model) ||
+      (Object.hasOwn(event, 'modelProvider') && event.modelProvider !== 'openai')) throw unverifiedRoute();
+}
+
+async function runPrivateTurn(
+  config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
+  cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
+  attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
+  query: ModelQueryMode | undefined, model: string, verifyCatalog: boolean,
+): Promise<CodexPlanReceipt> {
+  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query);
+  const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
+  const playerText = typeof format === 'object' && !imageMode && query !== 'only'
+    ? JSON.stringify({ playerRequest: userText, editContext: format.editContext }) : userText;
+
+  return withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
+    if (verifyCatalog || imageMode) {
+      const models = await readCodexModels(rpc, new Set([model]));
+      const selected = models.get(model);
+      if (verifyCatalog && (!selected?.supportsText || !selected.supportsLowEffort)) throw unavailableModel();
+      if (imageMode && (selected?.supportsImages === false || (verifyCatalog && selected?.supportsImages !== true))) {
         throw new PlanningError('MODEL_PLAN_IMAGE_UNSUPPORTED', 422, '当前模型不支持参考图，请更换模型或清空参考图。');
       }
     }
 
     const started = await rpc('thread/start', {
-      cwd, model: config.model, modelProvider: 'openai', sandbox: 'read-only',
+      cwd, model, modelProvider: 'openai', allowProviderModelFallback: false, sandbox: 'read-only',
       approvalPolicy: 'never', ephemeral: true, developerInstructions: instructions, serviceTier: 'default',
     });
-    if (started.model !== config.model || started.modelProvider !== 'openai') throw unverifiedRoute();
+    if (started.model !== model || started.modelProvider !== 'openai' ||
+        (started.serviceTier !== undefined && started.serviceTier !== null && started.serviceTier !== 'default')) throw unverifiedRoute();
     const sandbox = started.sandbox;
     if (!isRecord(sandbox) || sandbox.type !== 'readOnly' || sandbox.networkAccess !== false ||
         started.approvalPolicy !== 'never' || started.cwd !== cwd || !isRecord(started.thread) ||
@@ -189,12 +242,13 @@ async function runPrivateTurn(
     }
 
     const threadId = started.thread.id;
-    turnEvents = [];
+    const turnEvents = captureEvents();
     const { turn } = await rpc('turn/start', {
-      threadId, clientUserMessageId: requestId, model: started.model, serviceTierForTurn: 'default',
+      threadId, clientUserMessageId: requestId, model, serviceTierForTurn: 'default',
       effort: 'low', outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
     });
     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
+    verifyTurnRoute(turn, model);
     const turnId = turn.id;
     let output: string | undefined;
     let cursor = 0;
@@ -214,6 +268,7 @@ async function runPrivateTurn(
         }
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
+        verifyTurnRoute(params.turn, model);
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
         const result = parseModelOutput(output, format, imageMode, query);
         if (!result) {
@@ -226,12 +281,5 @@ async function runPrivateTurn(
         };
       }
     }
-  } finally {
-    turnEvents = undefined;
-    child.stdin.end();
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-    child.stdout.destroy();
-    await packets.return(undefined);
-    await closed;
-  }
+  });
 }

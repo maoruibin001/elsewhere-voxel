@@ -1,11 +1,13 @@
+import type { ModelCatalogStatus } from '../../contracts/services/planner.ts';
 import {
-  isModelImageMode, isModelOutputFor, isModelQueryMode, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
+  isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
 const maxHttpReplyBytes = 2 * maxModelProtocolBytes;
+const catalogUnavailable = { ok: false, code: 'MODEL_PLAN_CATALOG_UNAVAILABLE', message: '无法读取当前 Codex 模型目录。' } as const;
 
 async function readPlanResponse(response: Response): Promise<unknown> {
   if (!response.body) return undefined;
@@ -46,6 +48,31 @@ export async function getModelPlanStatus(): Promise<ModelPlanStatus> {
   }
 }
 
+export async function getModelCatalog(): Promise<ModelCatalogStatus> {
+  try {
+    const response = await fetch('/api/model-plan/status?models=1', { cache: 'no-store', signal: AbortSignal.timeout(6_000) });
+    const data = await readPlanResponse(response);
+    if (!isRecord(data)) return catalogUnavailable;
+    if (data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
+      return { ok: false, code: data.code, message: data.message };
+    }
+    if (!response.ok || data.ok !== true || !isModelId(data.defaultModel) ||
+        !Array.isArray(data.models) || !data.models.length || data.models.length > 16) return catalogUnavailable;
+    const models: Extract<ModelCatalogStatus, { ok: true }>['models'][number][] = [];
+    const seen = new Set<string>();
+    for (const item of data.models) {
+      if (!isRecord(item) || !isModelId(item.model) || seen.has(item.model) ||
+          typeof item.label !== 'string' || !item.label.trim() || item.label.length > 80 ||
+          /[\p{Cc}\p{Cf}\p{Cs}]/u.test(item.label) || typeof item.supportsImages !== 'boolean') return catalogUnavailable;
+      seen.add(item.model);
+      models.push({ model: item.model, label: item.label, supportsImages: item.supportsImages });
+    }
+    return { ok: true, defaultModel: data.defaultModel, models };
+  } catch {
+    return catalogUnavailable;
+  }
+}
+
 export async function requestModelPlan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse> {
   const failure = { ok: false, requestId, code: 'MODEL_PLAN_UNAVAILABLE', message: '未能取得真实模型规划。' } as const;
   const cancelled = { ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。' } as const;
@@ -54,12 +81,14 @@ export async function requestModelPlan(requestId: string, input: string, options
   const format = readModelWireFormat(options?.accepts, options?.editContext);
   const image = options?.imageInput;
   const query = options?.query;
-  if (format === undefined || (query !== undefined && (!isModelQueryMode(query) || image))) {
+  const model = options?.model;
+  if (format === undefined || (query !== undefined && (!isModelQueryMode(query) || image)) ||
+      (model !== undefined && !isModelId(model))) {
     return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_REQUEST', message: '规划请求格式不正确。' };
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
-    imageMode: image?.mode, query,
+    imageMode: image?.mode, query, model,
   };
   let body: string | FormData;
   if (image) {
@@ -92,10 +121,13 @@ export async function requestModelPlan(requestId: string, input: string, options
       return { ok: false, requestId, code: data.code, message: data.message };
     }
     if (!response.ok || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
+    if (model && data.route.model !== model) {
+      return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
+    }
     const result = readModelResult(data.result, format, image?.mode, query);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
-    if (!Object.hasOwn(data, 'rawOutput')) return image || query || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+    if (!Object.hasOwn(data, 'rawOutput')) return image || query || model || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
     return isModelOutputFor(data.rawOutput, result, format, image?.mode, query) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return cancellation?.aborted ? cancelled : failure;

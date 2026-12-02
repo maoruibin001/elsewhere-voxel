@@ -9,7 +9,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { runCodexPlan } from './codex.ts';
 import { readCodexConfig } from './config.ts';
 import { createModelPlanHandler } from './handler.ts';
-import { requestModelPlan } from '../../src/command/planner/client.ts';
+import { getModelCatalog, requestModelPlan } from '../../src/command/planner/client.ts';
 
 const gatewayBounds = { min: [-4, 0, -1], max: [4, 4, 1] };
 const structure = {
@@ -30,6 +30,8 @@ const relativeEdit = {
 };
 const queryPayload = { filters: { name: null, role: 'wall', area: 'courtyard', source: null }, order: 'distance', limit: 2 };
 const queryResult = { kind: 'query', query: { filters: { role: 'wall', area: 'courtyard' }, order: 'distance', limit: 2 } };
+const defaultFixtureModel = 'approved-fixture-model';
+const alternateFixtureModel = 'alternate-low-fixture-model';
 const fixturePngs = [
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4ICIJAAMVAR7BHnUbAAAAAElFTkSuQmCC',
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQOVEBAAJIAVUvAXatAAAAAElFTkSuQmCC',
@@ -41,13 +43,16 @@ async function fakeCodex(t: TestContext, variant: string) {
   t.after(() => rm(identityDirectory, { recursive: true, force: true }));
   const binary = join(identityDirectory, 'codex-fixture.mjs');
   await writeFile(binary, '#!' + process.execPath + '\n' + `
-    import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+    import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
     import { join } from 'node:path';
     import { createInterface } from 'node:readline';
     import { setTimeout } from 'node:timers/promises';
     import assert from 'node:assert/strict';
     const variant = ${JSON.stringify(variant)};
     const identity = ${JSON.stringify(identityDirectory)};
+    const modelSelection = variant === 'model-selection';
+    const defaultModel = ${JSON.stringify(defaultFixtureModel)};
+    const alternateModel = ${JSON.stringify(alternateFixtureModel)};
     const structure = ${JSON.stringify(structure)};
     const relativeEdit = ${JSON.stringify(relativeEdit)};
     const editContext = ${JSON.stringify(editContext)};
@@ -74,13 +79,33 @@ async function fakeCodex(t: TestContext, variant: string) {
         respond({ account: variant === 'not-logged-in' ? null : { type:'chatgpt', email:'hidden-for-fixture' } });
       }
       if (method === 'model/list') {
-        assert.equal(images, true);
-        respond({data:[{model:'approved-fixture-model',inputModalities:variant==='image-unsupported' ? ['text'] : ['text','image']}]});
+        assert.equal(params.includeHidden,false);
+        assert.equal(params.modelProvider,'openai');
+        if (modelSelection) {
+          appendFileSync(join(identity,'catalog-rpc.log'),String(params.cursor)+'\\n');
+          if (!params.cursor) respond({nextCursor:'next-page',data:[
+            {model:defaultModel,displayName:'默认低成本模型',inputModalities:['text','image'],supportedReasoningEfforts:[{reasoningEffort:'low'}]},
+            {model:'extra-expensive-fixture-model',inputModalities:['text','image']},
+            {model:'metadata-hidden-fixture-model',hidden:true,inputModalities:['text']},
+            {model:'high-effort-fixture-model',inputModalities:['text'],supportedReasoningEfforts:[{reasoningEffort:'high'}]},
+          ]});
+          else {
+            assert.equal(params.cursor,'next-page');
+            respond({nextCursor:null,data:existsSync(join(identity,'remove-alternate'))?[]:[
+              {model:alternateModel,displayName:'第二个低成本模型',inputModalities:['text'],supportedReasoningEfforts:[{reasoningEffort:'low'}]},
+            ]});
+          }
+        } else {
+          assert.equal(images, true);
+          respond({data:[{model:defaultModel,inputModalities:variant==='image-unsupported' ? ['text'] : ['text','image']}]});
+        }
       }
       if (method === 'thread/start') {
         assert.equal(params.ephemeral, true);
         assert.equal(params.sandbox, 'read-only');
         assert.equal(params.approvalPolicy, 'never');
+        assert.equal(params.allowProviderModelFallback, false);
+        assert.equal(params.serviceTier, 'default');
         assert.equal(params.developerInstructions.includes('One cell is 0.25 m'), optedIn);
         assert.equal(params.developerInstructions.includes('find, list or count'), query);
         respond({
@@ -89,14 +114,14 @@ async function fakeCodex(t: TestContext, variant: string) {
           cwd: params.cwd,
           approvalPolicy: 'never',
           sandbox: {type:'readOnly', networkAccess:false},
-          thread: {id:'fixture-thread', ephemeral:true},
+          thread: {id:modelSelection ? 'fixture-thread-'+params.model : 'fixture-thread', ephemeral:true},
         });
       }
       if (method === 'turn/start') {
         assert.notEqual(variant, 'not-logged-in');
         assert.notEqual(variant, 'different-model');
         assert.notEqual(variant, 'different-provider');
-        assert.equal(params.threadId,'fixture-thread');
+        assert.equal(params.threadId,modelSelection?'fixture-thread-'+params.model:'fixture-thread');
         assert.ok(params.clientUserMessageId);
         assert.equal(params.effort,'low');
         const required = queryOnly || (images && !imageAuthor) ? ['action','message'] : ['action','color','message'];
@@ -134,7 +159,14 @@ async function fakeCodex(t: TestContext, variant: string) {
           assert.ok(typeof input.playerRequest === 'string' && input.playerRequest.length > 0);
           assert.deepEqual(input.editContext, variant === 'edit-no-context' ? undefined : editContext);
         }
-        const ref = {threadId:'fixture-thread', turnId:'fixture-turn'};
+        const ref = {threadId:params.threadId, turnId:modelSelection?'fixture-turn-'+params.clientUserMessageId:'fixture-turn'};
+        if (modelSelection) {
+          assert.equal(params.serviceTierForTurn,'default');
+          appendFileSync(join(identity,'selected-turns.jsonl'),JSON.stringify({id:params.clientUserMessageId,model:params.model,effort:params.effort})+'\\n');
+          if(params.clientUserMessageId==='model-reroute'){
+            send({method:'model/rerouted',params:{...ref,fromModel:params.model,toModel:'extra-expensive-fixture-model'}});
+          }
+        }
         if (controlled) {
           respond({turn:{id:ref.turnId}});
           writeFileSync(join(identity, 'turn-started.json'), JSON.stringify({pid:process.pid,cwd:process.cwd()}));
@@ -173,7 +205,8 @@ async function fakeCodex(t: TestContext, variant: string) {
         }}});
         if (variant !== 'query-other-turn') send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
         if (!controlled) respond({turn:{id:ref.turnId}});
-        send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed'}}});
+        const actualModel=params.clientUserMessageId==='model-wrong-final' ? 'extra-expensive-fixture-model' : params.model;
+        send({method:'turn/completed',params:{threadId:ref.threadId,turn:{id:ref.turnId,status:'completed',model:actualModel}}});
       }
     }`, 'utf8');
   await chmod(binary, 0o700);
@@ -213,10 +246,12 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
   return {
     origin,
     status: () => fetch(origin + '/api/model-plan/status'),
-    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown) => fetch(origin + '/api/model-plan', {
+    models: () => fetch(origin + '/api/model-plan/status?models=1'),
+    post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown,
+      model?: string) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts,editContext,query}),
+      body: JSON.stringify({requestId,input,accepts,editContext,query,model}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -293,6 +328,95 @@ test('malformed query negotiation and image plus query requests fail before taki
   form.append('reference', referenceBlobs()[0]!, 'reference.png');
   assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
   assert.equal((await site.post('query-not-charged', queryInput, undefined, undefined, undefined, 'only')).status, 200);
+});
+
+const approvedSelections = [defaultFixtureModel, alternateFixtureModel, 'metadata-hidden-fixture-model',
+  'high-effort-fixture-model', 'removed-fixture-model'].join(',');
+
+test('the model catalog intersects owner approval with current Codex capabilities without starting a turn', async t => {
+  const config = await fakeCodex(t, 'model-selection');
+  const site = await startHandler(t, { ...config, EW_MIMI_ALLOWED_MODELS: approvedSelections });
+  assert.deepEqual(await (await site.status()).json(), { configured: true, model: defaultFixtureModel, provider: 'openai' });
+  await assert.rejects(readFile(join(config.EW_MIMI_CODEX_HOME, 'catalog-rpc.log')), { code: 'ENOENT' });
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const [first, second] = await Promise.all([getModelCatalog(), getModelCatalog()]);
+  assert.deepEqual(first, { ok: true, defaultModel: defaultFixtureModel, models: [
+    { model: defaultFixtureModel, label: '默认低成本模型', supportsImages: true },
+    { model: alternateFixtureModel, label: '第二个低成本模型', supportsImages: false },
+  ] });
+  assert.deepEqual(second, first);
+  assert.equal(await readFile(join(config.EW_MIMI_CODEX_HOME, 'catalog-rpc.log'), 'utf8'), 'undefined\nnext-page\n');
+  await assert.rejects(readFile(join(config.EW_MIMI_CODEX_HOME, 'selected-turns.jsonl')), { code: 'ENOENT' });
+});
+
+test('each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs', async t => {
+  const config = await fakeCodex(t, 'model-selection');
+  const site = await startHandler(t, { ...config, EW_MIMI_ALLOWED_MODELS: approvedSelections, EW_MIMI_REQUEST_LIMIT: '2' });
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const text = '把门涂成黄色';
+  const selected = await requestModelPlan('model-selected', text, { model: alternateFixtureModel });
+  assert.ok(selected.ok);
+  assert.deepEqual(selected.route, { kind: 'codex', provider: 'openai', model: alternateFixtureModel,
+    threadId: `fixture-thread-${alternateFixtureModel}`, turnId: 'fixture-turn-model-selected' });
+  const same = await requestModelPlan('model-selected', text, { model: alternateFixtureModel });
+  assert.deepEqual(same, selected);
+  const changed = await requestModelPlan('model-selected', text, { model: defaultFixtureModel });
+  assert.ok(!changed.ok && changed.code === 'MODEL_PLAN_REQUEST_CONFLICT');
+  const second = await requestModelPlan('model-new-turn', text);
+  assert.ok(second.ok);
+  assert.equal(second.route.model, defaultFixtureModel);
+  assert.equal(second.route.turnId, 'fixture-turn-model-new-turn');
+  const calls = (await readFile(join(config.EW_MIMI_CODEX_HOME, 'selected-turns.jsonl'), 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(calls, [{ id: 'model-selected', model: alternateFixtureModel, effort: 'low' },
+    { id: 'model-new-turn', model: defaultFixtureModel, effort: 'low' }]);
+});
+
+test('an unapproved, removed or incompatible selection never starts a fallback turn', async t => {
+  const config = await fakeCodex(t, 'model-selection');
+  const site = await startHandler(t, { ...config, EW_MIMI_ALLOWED_MODELS: approvedSelections, EW_MIMI_REQUEST_LIMIT: '3' });
+  const denied = await site.post('model-unapproved', '把门涂成黄色', undefined, undefined, undefined, undefined, 'extra-expensive-fixture-model');
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).code, 'MODEL_PLAN_MODEL_NOT_APPROVED');
+  const invalid = await site.post('model-malformed', '把门涂成黄色', undefined, undefined, undefined, undefined, 'model/expensive');
+  assert.equal(invalid.status, 400);
+  await assert.rejects(readFile(join(config.EW_MIMI_CODEX_HOME, 'catalog-rpc.log')), { code: 'ENOENT' });
+  assert.equal((await site.models()).status, 200);
+  await writeFile(join(config.EW_MIMI_CODEX_HOME, 'remove-alternate'), 'fixture');
+  const removed = await site.post('model-disappeared', '把门涂成黄色', undefined, undefined, undefined, undefined, alternateFixtureModel);
+  assert.equal(removed.status, 422);
+  assert.equal((await removed.json()).code, 'MODEL_PLAN_MODEL_UNAVAILABLE');
+  await rm(join(config.EW_MIMI_CODEX_HOME, 'remove-alternate'));
+  const form = new FormData();
+  form.append('plan', JSON.stringify({ requestId: 'model-no-images', input: '', imageMode: 'analyze', model: alternateFixtureModel }));
+  form.append('reference', referenceBlobs()[0]!, 'reference.png');
+  const incompatible = await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form });
+  assert.equal(incompatible.status, 422);
+  assert.equal((await incompatible.json()).code, 'MODEL_PLAN_IMAGE_UNSUPPORTED');
+  await assert.rejects(readFile(join(config.EW_MIMI_CODEX_HOME, 'selected-turns.jsonl')), { code: 'ENOENT' });
+});
+
+test('actual reroute evidence or another completed model produces no planner proposal', async t => {
+  const config = await fakeCodex(t, 'model-selection');
+  const site = await startHandler(t, { ...config, EW_MIMI_ALLOWED_MODELS: approvedSelections, EW_MIMI_REQUEST_LIMIT: '2' });
+  for (const id of ['model-reroute', 'model-wrong-final']) {
+    const response = await site.post(id, '把门涂成黄色', undefined, undefined, undefined, undefined, alternateFixtureModel);
+    assert.equal(response.status, 502);
+    const receipt = await response.json();
+    assert.equal(receipt.code, 'MODEL_PLAN_ROUTE_UNVERIFIED');
+    assert.deepEqual(Object.keys(receipt).sort(), ['code', 'message', 'ok', 'requestId']);
+  }
+});
+
+test('an invalid approved-model configuration cannot enable the existing default or the model catalog', async t => {
+  const config = await fakeCodex(t, 'model-selection');
+  const site = await startHandler(t, { ...config, EW_MIMI_ALLOWED_MODELS: alternateFixtureModel });
+  assert.deepEqual(await (await site.status()).json(), { configured: false, code: 'MODEL_PLAN_BAD_CONFIG' });
+  const catalog = await site.models();
+  assert.equal(catalog.status, 503);
+  assert.equal((await catalog.json()).code, 'MODEL_PLAN_BAD_CONFIG');
+  await assert.rejects(readFile(join(config.EW_MIMI_CODEX_HOME, 'catalog-rpc.log')), { code: 'ENOENT' });
 });
 
 test('disabled configuration is diagnosed and never falls back to local intent handling', async t => {
