@@ -80,6 +80,14 @@ Chrome 158.0.8127.89。上表为 runner 的正式无头门禁，原始 JSON 记�
 
 在 `9d46ed4` 上，普通文字入口提交仍由 `game.mjs` 的本地解析处理，仓库未有规划客户端、MIMI sidecar 或其产品接线。本机计划所用的 18859、19450 均未监听。当前真实模型调用和正常入口成功验收均为 0；门框改色的 200 次记录可复核本地时延。真实调用的前置仍为可运行的产品入口、获授权的 MIMI Codex 会话和一次低成本真实路由确认。
 
+### 真实模型接线候选
+
+B 的私有同源端点、C 的 `planner@1`、E2 的 Codex app-server 适配以及 H 的普通入口已合入候选 `110120d`。模型路线目前覆盖现有建屋、加层、门框改色、撤销以及澄清。游戏以同一请求 ID 经过既有世界事务核验再提交。E2 的首个真实探针准备为单进程限一次调用，显式指定获授权的 MIMI 会话与低成本型号。[E2 报告](E2.md)
+
+H 用真实 Chrome 在普通面板选「真实模型」，输入「造一间小屋」并点击发送。浏览器到达候选中实际编译的 E2 处理器，返回 HTTP 503 和 `MODEL_PLAN_NOT_CONFIGURED`，页面显示「真实模型尚未配置」，世界版本为 0、对象数为 0。空身份下的实际 Codex CLI 检查另证实未登录会中止。真模型回合及成功实机验收目前均为 0。现有入口的 9 步本地文字旅程全过。[普通入口失败读回](../../acceptance/infrastructure/110120d/model-unavailable/readback.json) · [画面](../../acceptance/infrastructure/110120d/model-unavailable/result.png) · [文字旅程](../../acceptance/infrastructure/110120d/legacy-text-journey.json)
+
+首轮候选 `9fb3413` 的正式 B 空场景有一个 33.3 ms 间隔，平均 59.7535 FPS，保留红色证据。B 预分配采样并复用每帧回调，阈值及计时方法保留。新候选的全量 Chrome 性能门禁四项通过，B 空场景 60.0015 FPS。严格构建、43 项 Node 测试、1 项 Vitest、边界及有头 WebGPU 检查通过，H 快进实测候选至 `integration`。[首轮原样本](../../acceptance/infrastructure/9fb3413/perf-report.json) · [新候选原样本](../../acceptance/infrastructure/110120d/perf-report.json) · [测试日志](../../acceptance/infrastructure/110120d/test.log)
+
 ## M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。对照签收 0/90，90 项没有正式判定。M5 对照报告和成对截图未交付。D1、D2、D3、E1、E2、E3、J、F、G1、G2、W、O 未派发；B、C、I 和 H 的报告已归档。

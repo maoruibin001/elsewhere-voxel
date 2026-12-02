@@ -1,0 +1,18 @@
+{
+  "candidate": "110120ddee7b79e160299404beaad179acd6ff75",
+  "status": {
+    "configured": false,
+    "code": "MODEL_PLAN_NOT_CONFIGURED"
+  },
+  "httpStatus": 503,
+  "submitted": {
+    "requestId": "d345b20f-a03a-44c1-bc25-71737fced24f",
+    "input": "造一间小屋"
+  },
+  "response": {
+    "ok": false,
+    "requestId": "d345b20f-a03a-44c1-bc25-71737fced24f",
+    "code": "MODEL_PLAN_NOT_CONFIGURED",
+    "message": "真实模型尚未配置。"
+  }
+}
