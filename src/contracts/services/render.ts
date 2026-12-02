@@ -3,8 +3,9 @@ import type { World } from '@forgeax/engine/ecs';
 import type { Renderer } from '@forgeax/engine/render';
 import type { AssetHandle, MeshAsset } from '@forgeax/engine/types';
 import { defineService } from '../kernel.ts';
-import type { ChunkKey, MaterialId, Vec3 } from '../world.ts';
+import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../world.ts';
 import type { ChunkPatchSnapshot } from './chunk-patch.ts';
+import type { ConstructionHandle } from './presenter.ts';
 
 export const maxChunkSurfaceKeys = 1_792;
 
@@ -106,3 +107,33 @@ export interface ChunkSurfaceAdmissionService {
 }
 
 export const ChunkSurfaceAdmissionService = defineService<ChunkSurfaceAdmissionService>('chunk-surface-admission@1');
+
+export interface ConstructionPreviewHost {
+  readonly world: World;
+  readonly assets: Pick<AssetRegistry, 'create' | 'release'>;
+}
+
+export interface ConstructionPreviewLease {
+  /** Supplies same-compile solid boxes in anchor-relative, half-open quarter-metre cells. */
+  setModuleBoxes(moduleId: string, occupiedLocalCells: readonly Aabb[]): void;
+  /** Reflects the live presenter view at render preparation. True means the contribution changed. */
+  sync(): boolean;
+  close(): void;
+}
+
+export interface ConstructionPreviewRenderer {
+  /**
+   * Opens one visual preview using the snapped world anchor in metres and the
+   * presenter's anchor-relative integer bounds. Close the active lease before opening another.
+   */
+  open(view: Pick<ConstructionHandle, 'planId' | 'bounds' | 'modules' | 'phase' | 'tick'>,
+    anchorMeters: Vec3): ConstructionPreviewLease;
+  dispose(): void;
+}
+
+export interface ConstructionPreviewRenderService {
+  create(host: ConstructionPreviewHost): ConstructionPreviewRenderer;
+}
+
+export const ConstructionPreviewRenderService =
+  defineService<ConstructionPreviewRenderService>('construction-preview-render@1');
