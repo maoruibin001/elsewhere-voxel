@@ -1,7 +1,6 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
 import { CaptureChannels, CaptureService } from '../contracts/services/capture.ts';
-
-const frameFields = ['candidateId', 'episodeId', 'frameId', 'simTick', 'worldRevision', 'width', 'height'] as const;
+import { frameMismatch } from './internal/frame-identity.ts';
 
 export const module: ModuleDef = {
   id: 'capture',
@@ -23,11 +22,8 @@ export const module: ModuleDef = {
         if (result.metadata.channel !== channel || result.bytes.byteLength === 0) {
           throw new Error(`Invalid capture result for channel ${channel}`);
         }
-        for (const field of frameFields) {
-          if (result.metadata[field] !== frame[field]) {
-            throw new Error(`Capture channel ${channel}: mismatched ${field}`);
-          }
-        }
+        const mismatch = frameMismatch(frame, result.metadata);
+        if (mismatch) throw new Error(`Capture channel ${channel}: mismatched ${mismatch}`);
         return result;
       },
     });

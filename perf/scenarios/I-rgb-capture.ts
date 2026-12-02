@@ -1,17 +1,6 @@
-import type { FrameMetadata } from '../../src/contracts/capture.ts';
-import type { WorkerRequest, WorkerResponse } from '../../src/contracts/workers.ts';
+import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.ts';
+import type { SceneRaster } from '../../src/capture/internal/scene-frames.ts';
 import type { PerfScenario } from '../runner/scenario.ts';
-
-// The DOM type library includes WebGPU resources without the flag namespace values.
-declare const GPUTextureUsage: { readonly RENDER_ATTACHMENT: number; readonly COPY_SRC: number };
-declare const GPUBufferUsage: { readonly COPY_DST: number; readonly MAP_READ: number };
-declare const GPUMapMode: { readonly READ: number };
-
-interface Pixels {
-  readonly rgba: ArrayBuffer;
-  readonly width: number;
-  readonly height: number;
-}
 
 export const scenario: PerfScenario = {
   id: 'I-rgb-capture',
@@ -20,153 +9,217 @@ export const scenario: PerfScenario = {
   async run({ page, origin }) {
     await page.goto(origin + '/perf/runner/browser.html');
     return page.evaluate(async () => {
-      const kernelPath = '/src/kernel/index.js';
+      const runtimePath = '/runtime/bootstrap.js';
+      const readyPath = '/runtime/ready-render-frame.js';
       const servicesPath = '/src/contracts/services/capture.js';
       const capturePath = '/src/capture/index.js';
-      const { bootstrap } = await import(kernelPath) as typeof import('../../src/kernel/index.ts');
+      const encoderPath = '/src/capture/internal/scene-frames.js';
+      const workerPath = '/src/capture/internal/scene-png-worker.js';
+      const renderPath = '@forgeax/engine/render';
+      const scenePath = '@forgeax/engine/scene';
+      const geometryPath = '@forgeax/engine/geometry';
+      const mathPath = '@forgeax/engine/math';
+      const { createBrowserRuntime } = await import(runtimePath) as typeof import('../../runtime/bootstrap.ts');
+      const { drawReadyFrame } = await import(readyPath) as typeof import('../../runtime/ready-render-frame.ts');
       const { CaptureChannels, CaptureService } =
         await import(servicesPath) as typeof import('../../src/contracts/services/capture.ts');
       const { module: captureModule } = await import(capturePath) as typeof import('../../src/capture/index.ts');
-      const manifestResponse = await fetch('/candidate-manifest.json');
-      if (!manifestResponse.ok) throw new Error('Capture fixture could not read the staged candidate');
-      const { gameSha } = await manifestResponse.json() as { gameSha?: string };
-      if (!gameSha) throw new Error('Capture fixture has no staged candidate');
+      const { createSceneEncoder } = await import(encoderPath) as typeof import('../../src/capture/internal/scene-frames.ts');
+      const { Camera, DirectionalLight, Materials, MeshFilter, MeshRenderer } =
+        await import(renderPath) as typeof import('@forgeax/engine/render');
+      const { Transform, propagateTransforms, readPresentationWorldMatrix } =
+        await import(scenePath) as typeof import('@forgeax/engine/scene');
+      const { createBoxGeometry } = await import(geometryPath) as typeof import('@forgeax/engine/geometry');
+      const { mat4 } = await import(mathPath) as typeof import('@forgeax/engine/math');
+      const response = await fetch('/candidate-manifest.json');
+      if (!response.ok) throw new Error('Capture fixture could not read the staged candidate');
+      const { gameSha, trackedClean } = await response.json() as { gameSha?: string; trackedClean?: boolean };
+      if (!gameSha || !trackedClean) throw new Error('Capture fixture requires a clean staged candidate');
 
-      const adapter = await navigator.gpu?.requestAdapter();
-      if (!adapter) throw new Error('Chrome did not expose a WebGPU adapter to the capture scene');
-      const device = await adapter.requestDevice();
       const width = 1280;
       const height = 720;
-      const bytesPerRow = width * 4;
-      const target = device.createTexture({
-        size: [width, height],
-        format: 'rgba8unorm',
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
-      });
-      const view = target.createView();
-      const readback = device.createBuffer({
-        size: bytesPerRow * height,
-        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-      });
-
-      function encodingWorker() {
-        const worker = globalThis as unknown as Pick<Worker, 'addEventListener' | 'postMessage'>;
-        let canvas: OffscreenCanvas | undefined;
-        worker.addEventListener('message', async (event: MessageEvent<WorkerRequest<Pixels>>) => {
-          const { id, payload } = event.data;
-          try {
-            canvas ??= new OffscreenCanvas(payload.width, payload.height);
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('PNG worker lacks a 2D OffscreenCanvas context');
-            const rgba = new Uint8ClampedArray(payload.rgba);
-            context.putImageData(new ImageData(rgba, payload.width, payload.height), 0, 0);
-            const png = await canvas.convertToBlob({ type: 'image/png' });
-            const value = await png.arrayBuffer();
-            const reply: WorkerResponse<ArrayBuffer> = { id, ok: true, value };
-            worker.postMessage(reply, [value]);
-          } catch (error) {
-            const reply: WorkerResponse = { id, ok: false, message: String(error) };
-            worker.postMessage(reply);
-          }
-        });
-      }
-
-      // Keep the isolated fixture's encoder out of the game manifest and main thread.
-      const workerSource = '(' + encodingWorker.toString() + ')();';
-      const workerUrl = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
-      let host: Awaited<ReturnType<typeof bootstrap>> | undefined;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      document.body.append(canvas);
+      let captureDraw = (frame: FrameMetadata): Promise<SceneRaster> => {
+        throw new Error('Capture draw is not ready at frame ' + frame.frameId);
+      };
+      const app = await createBrowserRuntime(canvas, [captureModule, {
+        id: 'render-capture-fixture',
+        requires: [CaptureService],
+        install(ctx) {
+          const encoder = createSceneEncoder(ctx.workers, new URL(workerPath, location.href));
+          const { rgb, camera } = encoder.pair({ sample: frame => captureDraw(frame) });
+          ctx.extend(CaptureChannels, 'rgb', rgb);
+          ctx.extend(CaptureChannels, 'camera', camera);
+        },
+      }]);
       try {
-        host = await bootstrap([captureModule, {
-          id: 'rgb-capture-fixture',
-          requires: [CaptureService],
-          install(ctx) {
-            const script = new URL(workerUrl);
-            ctx.extend(CaptureChannels, 'rgb', {
-              async capture(frame) {
-                const encoder = device.createCommandEncoder();
-                const pass = encoder.beginRenderPass({
-                  colorAttachments: [{
-                    view,
-                    loadOp: 'clear',
-                    storeOp: 'store',
-                    clearValue: { r: frame.frameId % 2, g: 1, b: 0, a: 1 },
-                  }],
-                });
-                pass.end();
-                encoder.copyTextureToBuffer({ texture: target }, { buffer: readback, bytesPerRow }, [width, height]);
-                device.queue.submit([encoder.finish()]);
-                await readback.mapAsync(GPUMapMode.READ);
-                let rgba: ArrayBuffer;
-                try { rgba = readback.getMappedRange().slice(0); }
-                finally { readback.unmap(); }
-                const png = await ctx.workers.submit<Pixels, ArrayBuffer>({
-                  script, payload: { rgba, width, height }, transfer: [rgba],
-                });
-                if (rgba.byteLength !== 0) throw new Error('Capture pixel memory was not transferred to the encoder');
-                return { metadata: { ...frame, channel: 'rgb', encoding: 'png' }, bytes: new Uint8Array(png) };
-              },
-            });
-          },
-        }], { workerConcurrency: 1 });
+        const { renderer, world, assets } = app.engine;
+        const { kernel } = app;
+        const camera = world.spawn(
+          { component: Transform, data: { pos: [0, 0, 4] } },
+          { component: Camera, data: { fov: Math.PI / 3, aspect: width / height,
+            near: .1, far: 50, clearColor: [.12, .34, .61, 1] } },
+        ).unwrap();
+        const geometry = assets.create(createBoxGeometry(1.2, 1.2, 1.2).unwrap()).unwrap();
+        const material = assets.create(Materials.standard({ baseColor: [.85, .19, .09, 1], roughness: .8 })).unwrap();
+        world.spawn(
+          { component: Transform, data: { pos: [0, 0, 0] } },
+          { component: MeshFilter, data: { assetHandle: geometry } },
+          { component: MeshRenderer, data: { materials: [material] } },
+        ).unwrap();
+        world.spawn({ component: DirectionalLight, data: { direction: [-.2, -.8, -.6], intensity: 3 } }).unwrap();
+        propagateTransforms(world).unwrap();
+        const attached = renderer.attach(world);
+        if (!attached.ok) throw attached.error;
+        const draw = { source: attached.value, camera: { entityKey: camera } };
+        const warm = await drawReadyFrame(renderer, draw);
+        if (warm.backendId !== 'webgpu' || !renderer.requestObservation) throw new Error('SDK WebGPU observations are unavailable');
+        const adapter = await navigator.gpu?.requestAdapter();
 
-        const service = host.read(CaptureService);
-        if (service.channels().join(',') !== 'rgb') throw new Error('RGB provider was not registered');
+        // Pair a known simulation tick with the camera copied before submission, then
+        // request bytes from that exact SDK receipt without advancing the simulation.
+        const domains = ['final-display'] as const;
+        const submittedCameraToWorld = mat4.create();
+        let renderSubmissions = 0;
+        captureDraw = async (frame) => {
+          if (frame.simTick !== kernel.simTick || frame.worldRevision !== 0 ||
+              frame.width !== canvas.width || frame.height !== canvas.height) {
+            throw new Error('Simulation state cannot supply the requested frame');
+          }
+          const settings = world.get(camera, Camera).unwrap();
+          const matrix = readPresentationWorldMatrix(world, camera);
+          if (!matrix || matrix.length !== 16 || settings.projection !== 0 || settings.antialias !== 0 ||
+              Math.abs(settings.aspect - width / height) > .00001) {
+            throw new Error('Scene capture requires an unjittered perspective camera at the output size');
+          }
+          const focalY = height / (2 * Math.tan(settings.fov / 2));
+          const cameraMetadata: CameraMetadata = {
+            ...frame,
+            intrinsics: { fx: width / height / settings.aspect * focalY, fy: focalY, cx: width / 2, cy: height / 2 },
+            cameraToWorld: Array.from(matrix) as unknown as CameraMetadata['cameraToWorld'],
+            nearMeters: settings.near, farMeters: settings.far,
+          };
+          const armed = renderer.requestObservation!(domains);
+          if (!armed.ok) throw armed.error;
+          const submitted = renderer.draw(draw);
+          if (!submitted.ok) throw submitted.error;
+          const receipt = submitted.value;
+          renderSubmissions++;
+          if (receipt.presentation !== 'ready' || receipt.backendId !== 'webgpu' || receipt.graphGeneration === undefined) {
+            throw new Error('Captured frame was not a ready WebGPU scene submission');
+          }
+          const mapping = receipt.barrelDistortion;
+          const receiptCamera = mapping?.camera;
+          if (!mapping || mapping.strength !== 0 || mapping.width !== frame.width || mapping.height !== frame.height ||
+              !receiptCamera || receiptCamera.projection !== 'perspective' || !mat4.equals(
+                mat4.invert(submittedCameraToWorld, receiptCamera.viewMatrix), matrix, .00001,
+              ) || Math.abs(receiptCamera.projectionMatrix[0] * width / 2 - cameraMetadata.intrinsics.fx) > .001 ||
+              Math.abs(receiptCamera.projectionMatrix[5] * height / 2 - cameraMetadata.intrinsics.fy) > .001) {
+            throw new Error('SDK draw receipt did not confirm the same unwarped pinhole camera');
+          }
+          const output = await renderer.observe(receipt, { include: domains });
+          if (!output.ok) throw output.error;
+          const sample = output.value.observations?.find(value => value.domain === 'final-display');
+          if (!sample || sample.domain !== 'final-display' ||
+              sample.metadata.frameId !== receipt.frameId || sample.metadata.deviceGeneration !== receipt.deviceGeneration ||
+              sample.metadata.graphGeneration !== receipt.graphGeneration || sample.metadata.backendId !== 'webgpu' ||
+              sample.metadata.width !== frame.width || sample.metadata.height !== frame.height ||
+              sample.colorSpace !== 'srgb' || !(sample.bytes.buffer instanceof ArrayBuffer)) {
+            throw new Error('Final-display readback did not match its capture receipt');
+          }
+          const format = sample.metadata.format;
+          if (format !== 'rgba8unorm' && format !== 'rgba8unorm-srgb' && format !== 'bgra8unorm' && format !== 'bgra8unorm-srgb') {
+            throw new Error('Unsupported display attachment format: ' + format);
+          }
+          return {
+            camera: cameraMetadata, rendererFrameId: receipt.frameId,
+            deviceGeneration: receipt.deviceGeneration, graphGeneration: receipt.graphGeneration,
+            colorSpace: sample.colorSpace, format, bytesPerRow: sample.metadata.bytesPerRow,
+            bytes: new Uint8Array(sample.bytes.buffer, sample.bytes.byteOffset, sample.bytes.byteLength),
+          };
+        };
+
+        const service = kernel.read(CaptureService);
+        if (service.channels().join(',') !== 'camera,rgb') throw new Error('Expected paired SDK capture channels');
         const warmupFrames = 6;
         const measuredFrames = 60;
         const captureMs: number[] = [];
+        const frameStamps: (CameraMetadata & { renderer: { frameId: number; deviceGeneration: number; graphGeneration: number } })[] = [];
         const samples: { frameId: number; bytes: Uint8Array }[] = [];
         let encodedBytes = 0;
+        const decode = new TextDecoder();
         for (let frameId = 0; frameId < warmupFrames + measuredFrames; frameId++) {
-          host.stepTo(frameId * 2);
+          kernel.stepTo(frameId * 2);
+          const cameraX = (frameId - 33) / 90;
+          world.set(camera, Transform, { pos: [cameraX, 0, 4] }).unwrap();
+          propagateTransforms(world).unwrap();
           const frame: FrameMetadata = {
-            candidateId: gameSha, episodeId: 'rgb-capture-perf', frameId,
-            simTick: host.simTick, worldRevision: 0, width, height,
+            candidateId: gameSha, episodeId: 'renderer-rgb-capture', frameId,
+            simTick: kernel.simTick, worldRevision: 0, width, height,
           };
           const started = performance.now();
-          const result = await service.capture('rgb', frame);
+          const [png, row] = await Promise.all([service.capture('rgb', frame), service.capture('camera', frame)]);
           const elapsed = performance.now() - started;
-          if (!result || result.metadata.encoding !== 'png') throw new Error('Missing RGB PNG capture');
-          const header = new DataView(result.bytes.buffer, result.bytes.byteOffset, result.bytes.byteLength);
-          if (header.getUint32(0) !== 0x89504e47 || header.getUint32(16) !== width || header.getUint32(20) !== height) {
-            throw new Error('Capture returned an invalid PNG header or changed the frame size');
+          if (!png || png.metadata.encoding !== 'png' || !row || row.metadata.encoding !== 'jsonl') {
+            throw new Error('Missing paired capture result');
+          }
+          const stamp = JSON.parse(decode.decode(row.bytes)) as typeof frameStamps[number];
+          if (stamp.frameId !== frameId || stamp.simTick !== frameId * 2 ||
+              Math.abs(stamp.cameraToWorld[12] - cameraX) > .00001 || stamp.worldRevision !== 0) {
+            throw new Error('RGB/camera alignment or camera transform differed from the submitted fixed tick');
           }
           if (frameId >= warmupFrames) {
             captureMs.push(elapsed);
-            encodedBytes += result.bytes.byteLength;
-            if (samples.length < 2) samples.push({ frameId, bytes: result.bytes });
+            encodedBytes += png.bytes.byteLength;
+            frameStamps.push(stamp);
+            if (frameId === warmupFrames || frameId === warmupFrames + measuredFrames - 1) {
+              samples.push({ frameId, bytes: png.bytes });
+            }
           }
         }
+        if (renderSubmissions !== warmupFrames + measuredFrames || !frameStamps.every(
+          (frame, index) => frame.renderer.frameId === frameStamps[0].renderer.frameId + index,
+        )) throw new Error('Capture skipped or submitted duplicate SDK draws');
 
-        const pixel = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-        if (!pixel) throw new Error('Capture evidence could not decode the RGB pixel');
-        const decodedPixels = [];
-        for (const sample of samples) {
-          const image = await createImageBitmap(new Blob([Uint8Array.from(sample.bytes)], { type: 'image/png' }));
+        const decodedSamples = [];
+        const decodeCanvas = new OffscreenCanvas(width, height);
+        const pixels = decodeCanvas.getContext('2d', { willReadFrequently: true });
+        if (!pixels) throw new Error('Evidence could not decode the exported PNG');
+        for (const { frameId, bytes } of samples) {
+          const image = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
           try {
-            pixel.drawImage(image, 0, 0, 1, 1, 0, 0, 1, 1);
-            const rgba = Array.from(pixel.getImageData(0, 0, 1, 1).data);
-            if (rgba.join(',') !== [sample.frameId % 2 * 255, 255, 0, 255].join(',')) {
-              throw new Error('Decoded pixels do not match the captured GPU frame');
+            if (image.width !== width || image.height !== height) throw new Error('PNG has unexpected resolution');
+            pixels.drawImage(image, 0, 0);
+            const decoded = pixels.getImageData(0, 0, width, height).data;
+            const sky = Array.from(decoded.subarray(0, 4));
+            const centerIndex = ((height / 2) * width + width / 2) * 4;
+            const center = Array.from(decoded.subarray(centerIndex, centerIndex + 4));
+            if (sky[2] <= sky[0] || center[0] <= center[2] || sky[3] !== 255 || center[3] !== 255) {
+              throw new Error('Decoded color does not contain the rendered blue background and red object');
             }
-            decodedPixels.push({ frameId: sample.frameId, rgba });
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', decoded));
+            const sha256 = Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('');
+            const pngBase64 = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+            decodedSamples.push({ frameId, sha256, sky, center, pngBase64 });
           } finally {
             image.close();
           }
         }
+        if (decodedSamples[0].sha256 === decodedSamples[1].sha256) throw new Error('Camera movement did not change the captured image');
         return {
           samples: { captureMs },
           details: {
-            width, height, warmupFrames, encodedBytes, decodedPixels,
-            backend: 'WebGPU', adapter: adapter.info.description, fallbackAdapter: adapter.info.isFallbackAdapter,
-            encoder: 'PNG via OffscreenCanvas in C WorkerPool', source: 'isolated procedural RGB fixture',
+            width, height, warmupFrames, encodedBytes, frameStamps, decodedSamples, renderSubmissions,
+            backend: warm.backendId, adapter: adapter?.info.description,
+            fallbackAdapter: adapter?.info.isFallbackAdapter, encoder: 'PNG via OffscreenCanvas in C WorkerPool',
+            source: 'isolated fixed SDK 3D scene', simTickRate: 60, captureFps: 30,
           },
         };
       } finally {
-        host?.dispose();
-        URL.revokeObjectURL(workerUrl);
-        readback.destroy();
-        target.destroy();
-        device.destroy();
+        app.dispose();
       }
     });
   },
