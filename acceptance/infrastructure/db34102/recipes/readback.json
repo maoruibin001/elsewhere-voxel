@@ -1,0 +1,413 @@
+{
+  "scope": "normal player root, named recipe save, copy, occupied placement, independent versions, undo and reopen",
+  "candidate": "db34102927fcb2d5b69400607e5c9a7c3fae090f",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "statuses": {
+    "saved": "已保存「双层蓝门」第 1 版。",
+    "duplicated": "配方名称已使用或版本有变化，请刷新配方列表。",
+    "copied": "已复制「双层副本」第 1 版。",
+    "occupied": "这里离已有房屋太近，请换一处空地。",
+    "published": "已发布「双层蓝门」第 2 版。"
+  },
+  "steps": {
+    "source": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 1,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "paint-door",
+        "houseId": "house-1",
+        "revision": 3,
+        "requestId": "50677ebf-3ad3-4b66-8fe9-ef5f1e046f5f",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 6,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 18,
+      "tick": 7,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "first": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 4,
+      "house": {
+        "id": "house-4",
+        "x": 6.5,
+        "z": 6.5,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 2,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-4",
+        "revision": 4,
+        "requestId": "e1595b40-03ec-4902-9323-3132d449b3a4",
+        "origin": "recipe",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 15,
+        "geometry": [
+          15
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 53,
+      "tick": 10,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "red": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 5,
+      "house": {
+        "id": "house-4",
+        "x": 6.5,
+        "z": 6.5,
+        "floors": 2,
+        "doorColor": "#aa3a2b"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        }
+      ],
+      "count": 2,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "paint-door",
+        "houseId": "house-4",
+        "revision": 5,
+        "requestId": "68e1124e-355f-428f-84be-9f1f6462fa16",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 16,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 58,
+      "tick": 11,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "oldCopy": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 6,
+      "house": {
+        "id": "house-6",
+        "x": 0,
+        "z": 13,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        },
+        {
+          "id": "house-6",
+          "x": 0,
+          "z": 13,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 3,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-6",
+        "revision": 6,
+        "requestId": "630f0a2b-6a38-4a58-9c87-dd659c486480",
+        "origin": "recipe",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 25,
+        "geometry": [
+          25
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 76,
+      "tick": 14,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "newest": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 7,
+      "house": {
+        "id": "house-7",
+        "x": -6.25,
+        "z": 6.5,
+        "floors": 2,
+        "doorColor": "#aa3a2b"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        },
+        {
+          "id": "house-6",
+          "x": 0,
+          "z": 13,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-7",
+          "x": -6.25,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        }
+      ],
+      "count": 4,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "build",
+        "houseId": "house-7",
+        "revision": 7,
+        "requestId": "ad7af3b6-74c4-4dbb-8f64-aa7fcf033f75",
+        "origin": "recipe",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 34,
+        "geometry": [
+          34
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 90,
+      "tick": 17,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "undone": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 8,
+      "house": {
+        "id": "house-6",
+        "x": 0,
+        "z": 13,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        },
+        {
+          "id": "house-6",
+          "x": 0,
+          "z": 13,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 3,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": {
+        "type": "undo",
+        "houseId": "house-7",
+        "revision": 8,
+        "requestId": "2b0c80d5-e9af-4416-bfb5-9b59026f73c8",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 35,
+        "geometry": [
+          null
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 96,
+      "tick": 19,
+      "renderError": null,
+      "pendingCandidates": 0
+    },
+    "reopened": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 8,
+      "house": {
+        "id": "house-6",
+        "x": 0,
+        "z": 13,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        },
+        {
+          "id": "house-4",
+          "x": 6.5,
+          "z": 6.5,
+          "floors": 2,
+          "doorColor": "#aa3a2b"
+        },
+        {
+          "id": "house-6",
+          "x": 0,
+          "z": 13,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 3,
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": [
+          2,
+          2,
+          2
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "tick": 4,
+      "renderError": null,
+      "pendingCandidates": 0
+    }
+  },
+  "pageErrors": []
+}

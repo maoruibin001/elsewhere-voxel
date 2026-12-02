@@ -1,0 +1,467 @@
+{
+  "scope": "one real fixed-SDK D3 draw at 480x270; fixture-local application IDs and frame label",
+  "encoderCandidate": "fc5b5ce49890b84c8c56b914b864a0f76dddbf47",
+  "verificationCheckout": "4e5c9fc1569a272cdd91dee73ffa42a939c11a0c",
+  "sourceCandidate": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "raw": [
+    {
+      "name": "visible-surface-rgba32uint.bin",
+      "bytes": 2073600,
+      "sha256": "dcdb30247a2cff70b6a97e8bed446b64b78900e7622df04cd9c3681e60bf7ff1"
+    },
+    {
+      "name": "visible-surface-records-u32le.bin",
+      "bytes": 128,
+      "sha256": "0f69d7c290c96ce21b534c6066d754d5d4f5d3025fc4254e704b0b8ded89fe2d"
+    },
+    {
+      "name": "temporal-v1-gtao-visible-aa0-rgba16f.bin",
+      "bytes": 1036800,
+      "sha256": "fa6e8de03d31eebeef15115701a9ec69cc84ee1fda8a49f935667b3595f2b514"
+    },
+    {
+      "name": "final-display-bgra8.bin",
+      "bytes": 552960,
+      "sha256": "57bc4f2c400c13a6b5770e531f535aba733bd736af1493d529900b716738bcfe",
+      "identity": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "bgra8unorm",
+        "graphGeneration": 2,
+        "textureIdentity": 22,
+        "readbackIdentity": 23,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 2048,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      }
+    },
+    {
+      "name": "device-depth-r32float.bin",
+      "bytes": 552960,
+      "sha256": "b0e5cab8f29142d29928d22a4dd565c653bb57ac59f379a0cc83c0083dc36895",
+      "identity": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "r32float",
+        "graphGeneration": 2,
+        "textureIdentity": 3,
+        "readbackIdentity": 20,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 2048,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      }
+    },
+    {
+      "name": "depth-metres-f32le.bin",
+      "bytes": 518400,
+      "sha256": "2c200a9dcb81879d99e6654a558f526b2ebf608bb83c5f5a28b4b44b01d109c7",
+      "identity": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "r32float",
+        "graphGeneration": 2,
+        "textureIdentity": 3,
+        "readbackIdentity": 20,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 1920,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      }
+    },
+    {
+      "name": "camera.json",
+      "bytes": 571,
+      "sha256": "15c94541dbe33196b832e54c65ceffa7a27533411f7e4eabcdbfd94ae008e756",
+      "identity": {
+        "frameId": 8,
+        "graphGeneration": 2,
+        "deviceGeneration": 0,
+        "width": 480,
+        "height": 270,
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          4,
+          1
+        ],
+        "projection": [
+          0.9742785096168518,
+          0,
+          0,
+          0,
+          0,
+          1.7320507764816284,
+          0,
+          0,
+          0,
+          0,
+          0.0020040080416947603,
+          -1,
+          0,
+          0,
+          0.10020039975643158,
+          0
+        ],
+        "near": 0.09999999895435759,
+        "far": 50,
+        "fx": 233.82684230804443,
+        "fy": 233.82685482501984,
+        "cx": 240,
+        "cy": 135
+      }
+    }
+  ],
+  "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/D3/test-results/D3/df577af",
+  "sdkReceipt": {
+    "visible": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "rgba32uint",
+      "graphGeneration": 2,
+      "textureIdentity": 1,
+      "readbackIdentity": 19,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 7680,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "motion": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "rgba16float",
+      "graphGeneration": 2,
+      "textureIdentity": 5,
+      "readbackIdentity": 21,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 3840,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "rgb": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "bgra8unorm",
+      "graphGeneration": 2,
+      "textureIdentity": 22,
+      "readbackIdentity": 23,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 2048,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "depth": {
+      "frameId": 8,
+      "deviceGeneration": 0,
+      "backendId": "webgpu",
+      "format": "r32float",
+      "graphGeneration": 2,
+      "textureIdentity": 3,
+      "readbackIdentity": 20,
+      "width": 480,
+      "height": 270,
+      "bytesPerRow": 2048,
+      "footprint": {
+        "resourceCount": 1,
+        "bindGroupCount": 0
+      }
+    },
+    "camera": {
+      "frameId": 8,
+      "graphGeneration": 2,
+      "deviceGeneration": 0,
+      "width": 480,
+      "height": 270,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        4,
+        1
+      ],
+      "projection": [
+        0.9742785096168518,
+        0,
+        0,
+        0,
+        0,
+        1.7320507764816284,
+        0,
+        0,
+        0,
+        0,
+        0.0020040080416947603,
+        -1,
+        0,
+        0,
+        0.10020039975643158,
+        0
+      ],
+      "near": 0.09999999895435759,
+      "far": 50,
+      "fx": 233.82684230804443,
+      "fy": 233.82685482501984,
+      "cx": 240,
+      "cy": 135
+    }
+  },
+  "frameLabelOnly": {
+    "candidateId": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+    "episodeId": "d3-df577af-diagnostic",
+    "frameId": 0,
+    "simTick": 0,
+    "worldRevision": 0,
+    "width": 480,
+    "height": 270
+  },
+  "fixtureBindings": [
+    {
+      "name": "moving-cube",
+      "x": 202,
+      "y": 123,
+      "row": 1,
+      "primitive": 8,
+      "normalWord": 8390656,
+      "flags": 3,
+      "origin": {
+        "slot": 0,
+        "generation": 0,
+        "entityKey": 1,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 2,
+        "assetHandle": 1,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "ids": {
+        "instance": 285212673,
+        "part": 570425345,
+        "semantic": 66305
+      }
+    },
+    {
+      "name": "stationary-cube",
+      "x": 284,
+      "y": 135,
+      "row": 2,
+      "primitive": 8,
+      "normalWord": 8390656,
+      "flags": 3,
+      "origin": {
+        "slot": 1,
+        "generation": 0,
+        "entityKey": 2,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 3,
+        "assetHandle": 1,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      },
+      "ids": {
+        "instance": 285212674,
+        "part": 570425346,
+        "semantic": 66306
+      }
+    }
+  ],
+  "aboutIdMap": "Validated against the host-supplied mapping for these two authored fixture objects only",
+  "idMapSha256": "457b1553f4d7b9cd1167978fa3299cfc56c62a16b54f3fa2e8abb5668fcc4b85",
+  "independentPngDecoder": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "outputs": [
+    {
+      "name": "rgb.png",
+      "bytes": 3328,
+      "sha256": "400c48b045e37da266e258f20e9ca585fab4aa5faadf80c0a80b7d42586be53c"
+    },
+    {
+      "name": "depth.png",
+      "bytes": 612,
+      "sha256": "37d8196f1dd57660ae3da8a32d3cdbe5642e26fbd246aa6481600222be14cdc2"
+    },
+    {
+      "name": "normal.png",
+      "bytes": 1480,
+      "sha256": "b5d86bf8ca57ec07a495f1f849c1a29bd51750b9344122443e3773266dc2d370"
+    },
+    {
+      "name": "instanceId.png",
+      "bytes": 1226,
+      "sha256": "1e7064f72c12d0f1c1732ee38fa95a97434654a75f599c54764854f2b7409d7f"
+    },
+    {
+      "name": "partId.png",
+      "bytes": 1226,
+      "sha256": "3d30e3f6917cdc3eb30fddebaa98bf330840cc6e7c1f754e63f77399ed42b23d"
+    },
+    {
+      "name": "semanticId.png",
+      "bytes": 1223,
+      "sha256": "4c808a48af61f2ff9e18b76670ab38ba38a9578533bdb348916b5f42baec68f1"
+    },
+    {
+      "name": "motionVector.exr",
+      "bytes": 523015,
+      "sha256": "be5cd0cfcaa6065e81a7adcea3a7a1fc63aea81dd42ed5fddedbcc6d6bdc657f"
+    },
+    {
+      "name": "camera.jsonl",
+      "bytes": 407,
+      "sha256": "73bf49e76da7deb9714c9ebc9c4c3ac9d2d36008fd62c407e2024ff03fe2856d"
+    }
+  ],
+  "pixelsChecked": 129600,
+  "counters": {
+    "background": 122442,
+    "moving": 4958,
+    "stationary": 2200
+  },
+  "maximumDepthErrorMetres": 0.000342855441012091,
+  "maxNativeProjectionErrorMetres": 2.101983227476012e-7,
+  "maximumNormalComponentError": 0.000015083816830217497,
+  "temporalCoverageDisagreements": 0,
+  "depthCoverageDisagreements": 0,
+  "samples": [
+    {
+      "x": 8,
+      "y": 8,
+      "row": 0,
+      "flags": 0,
+      "normalWord": 0,
+      "normalRgb16": [
+        0,
+        0,
+        0
+      ],
+      "normalWorld": null,
+      "ids": {
+        "instance": 0,
+        "part": 0,
+        "semantic": 0
+      },
+      "rgb": [
+        80,
+        105,
+        139
+      ],
+      "depthCode": 0,
+      "rawMetres": 0,
+      "decodedMetres": null
+    },
+    {
+      "x": 202,
+      "y": 123,
+      "row": 1,
+      "flags": 3,
+      "normalWord": 8390656,
+      "normalRgb16": [
+        32776,
+        32776,
+        65535
+      ],
+      "normalWorld": [
+        0.00025940337224383825,
+        0.00025940337224383825,
+        1
+      ],
+      "ids": {
+        "instance": 285212673,
+        "part": 570425345,
+        "semantic": 66305
+      },
+      "rgb": [
+        177,
+        88,
+        47
+      ],
+      "depthCode": 3810,
+      "rawMetres": 3,
+      "decodedMetres": 3.0003128137372617
+    },
+    {
+      "x": 284,
+      "y": 135,
+      "row": 2,
+      "flags": 3,
+      "normalWord": 8390656,
+      "normalRgb16": [
+        32776,
+        32776,
+        65535
+      ],
+      "normalWorld": [
+        0.00025940337224383825,
+        0.00025940337224383825,
+        1
+      ],
+      "ids": {
+        "instance": 285212674,
+        "part": 570425346,
+        "semantic": 66306
+      },
+      "rgb": [
+        57,
+        92,
+        181
+      ],
+      "depthCode": 5780,
+      "rawMetres": 4.500000476837158,
+      "decodedMetres": 4.50034333227817
+    }
+  ],
+  "missingBindingFailureVerified": true
+}

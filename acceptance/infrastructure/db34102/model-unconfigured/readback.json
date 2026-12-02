@@ -1,0 +1,40 @@
+{
+  "scope": "normal text UI with unconfigured model",
+  "candidate": "db34102927fcb2d5b69400607e5c9a7c3fae090f",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "checkedModel": null,
+  "input": "造一间小屋",
+  "httpStatus": 503,
+  "requestId": "cb3df7dd-1955-4a15-acf2-49321398478b",
+  "response": {
+    "ok": false,
+    "requestId": "cb3df7dd-1955-4a15-acf2-49321398478b",
+    "code": "MODEL_PLAN_NOT_CONFIGURED",
+    "message": "真实模型尚未配置。"
+  },
+  "world": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 0,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0
+  },
+  "pageErrors": []
+}

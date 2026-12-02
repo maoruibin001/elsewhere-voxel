@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "source": "D3 isolated fixture",
+  "sourceCandidate": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "width": 480,
+  "height": 270,
+  "scope": "one real fixed-SDK D3 draw at 480x270; fixture-local application IDs and frame label",
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  },
+  "rendererReceipt": {
+    "frameId": 8,
+    "graphGeneration": 2,
+    "deviceGeneration": 0
+  },
+  "files": [
+    {
+      "name": "rgb.png",
+      "bytes": 3328,
+      "sha256": "400c48b045e37da266e258f20e9ca585fab4aa5faadf80c0a80b7d42586be53c"
+    },
+    {
+      "name": "depth.png",
+      "bytes": 612,
+      "sha256": "37d8196f1dd57660ae3da8a32d3cdbe5642e26fbd246aa6481600222be14cdc2"
+    },
+    {
+      "name": "normal.png",
+      "bytes": 1480,
+      "sha256": "b5d86bf8ca57ec07a495f1f849c1a29bd51750b9344122443e3773266dc2d370"
+    },
+    {
+      "name": "instanceId.png",
+      "bytes": 1226,
+      "sha256": "1e7064f72c12d0f1c1732ee38fa95a97434654a75f599c54764854f2b7409d7f"
+    },
+    {
+      "name": "partId.png",
+      "bytes": 1226,
+      "sha256": "3d30e3f6917cdc3eb30fddebaa98bf330840cc6e7c1f754e63f77399ed42b23d"
+    },
+    {
+      "name": "semanticId.png",
+      "bytes": 1223,
+      "sha256": "4c808a48af61f2ff9e18b76670ab38ba38a9578533bdb348916b5f42baec68f1"
+    },
+    {
+      "name": "motionVector.exr",
+      "bytes": 523015,
+      "sha256": "be5cd0cfcaa6065e81a7adcea3a7a1fc63aea81dd42ed5fddedbcc6d6bdc657f"
+    },
+    {
+      "name": "camera.jsonl",
+      "bytes": 407,
+      "sha256": "73bf49e76da7deb9714c9ebc9c4c3ac9d2d36008fd62c407e2024ff03fe2856d"
+    }
+  ],
+  "idMap": {
+    "name": "id-map.json",
+    "sha256": "457b1553f4d7b9cd1167978fa3299cfc56c62a16b54f3fa2e8abb5668fcc4b85"
+  }
+}

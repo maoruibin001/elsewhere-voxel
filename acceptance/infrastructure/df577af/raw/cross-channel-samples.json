@@ -1,0 +1,82 @@
+{
+  "candidate": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+  "frameId": 8,
+  "graphGeneration": 2,
+  "deviceGeneration": 0,
+  "width": 480,
+  "height": 270,
+  "coverage": {
+    "covered": 7158,
+    "background": 122442,
+    "temporalDepthMismatch": 0,
+    "visibleDepthMismatch": 0
+  },
+  "samples": [
+    {
+      "x": 202,
+      "y": 123,
+      "bgra": [
+        47,
+        88,
+        177,
+        255
+      ],
+      "depthMetres": 3,
+      "row": 1,
+      "primitive": 8,
+      "identity": {
+        "slot": 0,
+        "generation": 0,
+        "entityKey": 1,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 2,
+        "assetHandle": 1,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      }
+    },
+    {
+      "x": 284,
+      "y": 135,
+      "bgra": [
+        181,
+        92,
+        57,
+        255
+      ],
+      "depthMetres": 4.500000476837158,
+      "row": 2,
+      "primitive": 8,
+      "identity": {
+        "slot": 1,
+        "generation": 0,
+        "entityKey": 2,
+        "instanceOrdinal": 0,
+        "instanceGeneration": 0,
+        "drawItemIndex": 0,
+        "materialHandle": 3,
+        "assetHandle": 1,
+        "firstElement": 24,
+        "baseVertex": 0,
+        "indexed": true
+      }
+    },
+    {
+      "x": 8,
+      "y": 8,
+      "bgra": [
+        139,
+        105,
+        80,
+        255
+      ],
+      "depthMetres": 0,
+      "row": 0,
+      "primitive": 0,
+      "identity": null
+    }
+  ]
+}

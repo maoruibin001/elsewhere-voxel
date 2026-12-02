@@ -1,0 +1,14 @@
+{
+  "instance": {
+    "285212673": "D3-fixture/moving-cube",
+    "285212674": "D3-fixture/stationary-cube"
+  },
+  "part": {
+    "570425345": "D3-fixture/moving-cube/whole-mesh",
+    "570425346": "D3-fixture/stationary-cube/whole-mesh"
+  },
+  "semantic": {
+    "66305": "D3-fixture/moving-cube/probe-role",
+    "66306": "D3-fixture/stationary-cube/probe-role"
+  }
+}

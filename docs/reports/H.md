@@ -184,6 +184,29 @@ Chrome 158、Apple M2 Pro。表中九个正式场景的逐样本数据见 [性�
 
 空场景 60.0030 FPS，帧时 p99 16.8 ms。本地改色 200/200。普通首页同帧样本最大 23.7 ms。[正式性能原件](../../acceptance/infrastructure/2240c9d/perf-report.json) · [1 秒视频](../../acceptance/infrastructure/2240c9d/capture/preview.mp4) · [首页逐帧计时](../../acceptance/infrastructure/2240c9d/capture/status.json)
 
+## 无抖动同帧八通道
+
+`db34102927fcb2d5b69400607e5c9a7c3fae090f` 为包含 D3 无抖动读回探针与 I 编码器的冻结候选。固定 SDK 安装、构建、85 项 Node、1 项 Vitest、边界、9 项 Chrome 性能、有头 WebGPU 和普通入口回归全部通过。同一运行提交已快进至 `integration`。本批新增渲染内容为隔离探针，I 编码器属于离线工具。十分钟实录的独立验收仍以 `2240c9d` 原件为准。[候选](../../acceptance/infrastructure/db34102/candidate-manifest.json) · [完整测试](../../acceptance/infrastructure/db34102/test.log)
+
+- D3 的 `df577af` 使用固定 SDK 的 Standard Deferred，开启 GTAO 时域过滤和 `visibleSurface`，相机 AA=0。真实 WebGPU frame 8、graph 2、device 0 内，四个源附件及相机相互对应，四附件回读单次为 9.9 ms。I 从它们生成了 **480×270 的同一帧八通道**，含 RGB、深度、几何法线、实例、部件、语义、运动矢量和相机。[真实回执与原始附件](../../acceptance/infrastructure/df577af/raw/readback.json) · [八通道清单](../../acceptance/infrastructure/df577af/channels/manifest.json)
+- H 复核了八个输出和七个原件的 SHA-256，执行 FFmpeg 独立解码 129,600 像素。颜色逐字节与 GPU BGRA 一致，深度与可见面覆盖一致，前景 7,158，背景 122,442。深度量化最大误差 0.343 mm，单位法线和三个 ID 归属通过，两个 ID 绑定对应隔离夹具。I 另用 OpenEXR 验证 X/Y half 运动量化值和无效标记。清单保有 `internal-evaluation-only` 及法务待确认标记。[H 复核读回](../../acceptance/infrastructure/df577af/h-check.json) · [ID 映射](../../acceptance/infrastructure/df577af/channels/id-map.json) · [EXR 核验](../../acceptance/infrastructure/df577af/channels/flow-readback.json)
+
+| 最新候选 Chrome 测量 | 样本数 | p50 ms | p95 ms |
+|---|---:|---:|---:|
+| 1280×720 空场景帧间隔 | 240 | 16.7 | 16.8 |
+| 独立 IndexedDB 提交 | 30 | 0.5 | 0.8 |
+| 内核调度 | 300 | 0 | 0.1 |
+| 配方版本复制 | 30 | 0.3 | 0.5 |
+| 固定输入处理 | 240 | 0.1 | 0.2 |
+| 480×270 RGB 与可见面双附件 | 8 | 9.0 | 10.4 |
+| 对话回显代理 | 24 | 33.3 | 33.5 |
+| 普通本地文字门框改色 | 200 | 26.2 | 30.9 |
+| 同批输入回显代理 | 200 | 29.1 | 30.1 |
+| 隔离 720p RGB 与相机 | 60 | 15.7 | 18.4 |
+| 普通首页 720p RGB 与相机 | 30 | 20.1 | 25.2 |
+
+空场景 60.0015 FPS，帧时 p99 16.8 ms。本地改色 200/200。普通首页同帧样本最大 25.9 ms。全通道要接入普通游戏的稳定身份映射并跑齐逐 tick 世界状态和 720p30 十分钟端到端。[正式性能原件](../../acceptance/infrastructure/db34102/perf-report.json) · [首页逐帧计时](../../acceptance/infrastructure/db34102/capture/status.json)
+
 ### M5 与 Owner 待办
 
 逐项复制原版游戏的关卡、内容和行为超出本次可执行范围。索引覆盖 90 项、13 组，有 13 项体素侧局部实现或诊断记录，正式判定仍为 0。现有工作单报告为 B、C、D1、D2、D3、E2、E3、I、H。原版配对、完整功能与 10 分钟八通道 WebDataset 尚未签收。[覆盖与证据索引](../../acceptance/report/index.html)

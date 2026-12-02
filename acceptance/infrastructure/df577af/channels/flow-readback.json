@@ -1,0 +1,62 @@
+{
+  "sourceCandidate": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+  "sdkReceipt": {
+    "frameId": 8,
+    "deviceGeneration": 0,
+    "backendId": "webgpu",
+    "format": "rgba16float",
+    "graphGeneration": 2,
+    "textureIdentity": 5,
+    "readbackIdentity": 21,
+    "width": 480,
+    "height": 270,
+    "bytesPerRow": 3840,
+    "footprint": {
+      "resourceCount": 1,
+      "bindGroupCount": 0
+    }
+  },
+  "decoder": "exrmetrics (OpenEXR) 3.4.4 https://openexr.com",
+  "independentRoundTripSha256": "62d6398da2006b68855c37ab5ebd9c65c258b74de76f8cf9303d09dca75e5a91",
+  "halfFloatMismatches": 0,
+  "hits": 7158,
+  "invalid": 0,
+  "background": 122442,
+  "maxXAbsoluteError": 0.0029296875,
+  "maxYAbsoluteError": 0.00201416015625,
+  "samples": [
+    {
+      "x": 8,
+      "y": 8,
+      "motion": null,
+      "halfWords": [
+        32256,
+        32256
+      ]
+    },
+    {
+      "x": 202,
+      "y": 123,
+      "motion": [
+        18.703125,
+        -12.46875
+      ],
+      "halfWords": [
+        19629,
+        51772
+      ]
+    },
+    {
+      "x": 284,
+      "y": 135,
+      "motion": [
+        0,
+        0
+      ],
+      "halfWords": [
+        0,
+        0
+      ]
+    }
+  ]
+}

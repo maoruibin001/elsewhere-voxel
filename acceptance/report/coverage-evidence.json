@@ -45,13 +45,15 @@
     ]
   },
   "QS-06": {
-    "summary": "隔离场景读回真实可见面实体、几何法线、米制深度和运动矢量，游戏根页有 30 对颜色与相机。评审面板、机位 A/B 和性能报告待测。",
+    "summary": "隔离场景从同一真实绘制导出八通道单帧，游戏根页的 30 帧 RGB 与相机完成在线和离线配对。评审面板、机位 A/B 和性能报告待测。",
     "files": [
       "acceptance/infrastructure/0b97e6e/perf-report.json",
       "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
       "acceptance/infrastructure/0b97e6e/capture/readback.json",
       "acceptance/infrastructure/2240c9d/capture/preview.mp4",
       "acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json",
+      "acceptance/infrastructure/df577af/channels/manifest.json",
+      "acceptance/infrastructure/df577af/h-check.json",
       "docs/reports/D3.md"
     ]
   },

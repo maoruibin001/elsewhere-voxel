@@ -1,0 +1,22 @@
+{
+  "width": 480,
+  "height": 270,
+  "pixels": 129600,
+  "hits": 7158,
+  "background": 122442,
+  "maxDepthErrorMetres": 0.00034285544101297916,
+  "maxNormalLengthError": 6.729010726402862e-8,
+  "sharedReceipt": {
+    "frameId": 8,
+    "graphGeneration": 2,
+    "deviceGeneration": 0
+  },
+  "checks": [
+    "raw BGRA equals decoded RGB",
+    "depth mask matches native visible records",
+    "quantization error within half step",
+    "geometric world normals have unit length and zero background",
+    "decoded fixture IDs match same-frame surface assignments",
+    "OpenEXR signature and separate typed roundtrip recorded"
+  ]
+}

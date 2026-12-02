@@ -1,0 +1,714 @@
+{
+  "candidate": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "sdkVersion": "0.0.0-dev.aca315b7e93a",
+    "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+    "cliIdentity": "362c873ad3f287e29c18a2f58d4f14e656fbea6e7b95ea38262e61ce28cd59c8",
+    "wasmDigests": {
+      "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier.wasm": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+      "/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+      "/sdk/node_modules/@forgeax/modeling-kernel-wasm/pkg/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+      "/sdk/node_modules/@forgeax/engine-render-kernel/dist/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+      "/sdk/node_modules/@forgeax/engine-render-kernel/wasm/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+      "/sdk/node_modules/@forgeax/engine-wgpu-wasm/pkg/wgpu_wasm_bg.wasm": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8"
+    },
+    "sdkJsDigests": {
+      "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier-simd.mjs": "6831f5e4b55a1e682b3f395b1f1308e607ada69d4da62006681eb7260f3eeec9"
+    },
+    "gameSha": "df577af3b031d5d1a021c9d45e0962d155d7bea1",
+    "trackedClean": true,
+    "nodeVersion": "v24.14.1",
+    "browserBackend": "unverified",
+    "shaderProducer": "buildEngineShaderTemplateManifest({ hdrpSsao: true })",
+    "shaderDigest": "bf6a3924345b8a07ef5515241340981fe3fe6fd69e9a20f85a142de9bb491923",
+    "importMapDigest": "9399ebaba45228ad3723b5bbc5ca83481cc1c9d03290a3a6b018fe4d031a3195",
+    "packDigests": {
+      "/doorway.meshbin": "61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774"
+    },
+    "jsDigests": {
+      "/chunks/chunk-2KVCW5LI.js": "454d7c308f6ac80c8d466b9cb86fe21b9f42569eb67933c152f4343bcf8b153c",
+      "/chunks/chunk-2ZLWDFHB.js": "37a55d0f19e9b39293cded88d5dd3f0aab647ff61721086f760fee75c1d560d7",
+      "/chunks/chunk-3FUOGG73.js": "972a0eba8b134c5605f4c9d48fa70dc1ecdaa182e38d9f90cb62bd7eb8f39483",
+      "/chunks/chunk-4MQUHXUT.js": "4106e76913734a7968ab09686e38565cdf7270abf4157e52192f814241742cc1",
+      "/chunks/chunk-4Q6H3MCP.js": "c3bbc60c451da08f60f51d3a823278c68ff508a86a4040c5b627a94677e5eb0c",
+      "/chunks/chunk-5RTIIKPP.js": "31a7bee766a54a6a94279af6c2e3accc63064bfa76e3236de8e6109ae62c901a",
+      "/chunks/chunk-6FYIYNM7.js": "73e852fc125e6f6bdd016b8aeeae3a2c81b09f7b1b0d1af4d081b2b7d0843ac8",
+      "/chunks/chunk-6P4VOT4D.js": "74d4d13c6d1a52910b69e4cacc71d8dd6b38a5f7ad993099d99872d6358c1342",
+      "/chunks/chunk-B7LNEP3J.js": "0c0486d4e6b0ccbc2d4877156663f226f7ecdd2c1c275992ef31c8b2d56aca6c",
+      "/chunks/chunk-C2KO7DZP.js": "75bbb51d5025f62fe0caf9179da0cb095bfc3e847b17aed59b76ed0300fdeadb",
+      "/chunks/chunk-C7HLO6VC.js": "7c3fe4b7c8ab03c3b4ff73d54073c61c00db88006dc79b7d040b267377fa148f",
+      "/chunks/chunk-DYVWCL5K.js": "b68997ea0181c7a70f7d121bcc6a01d28d6f2d9b325294d10b5f926f185d1327",
+      "/chunks/chunk-EMEJN4YQ.js": "166e3ba2890d3c725b049faa3c78556d4b892373a3961720e898a25a8a38d4a6",
+      "/chunks/chunk-FRRE2OSG.js": "28dfc86a2152e1e131bc3609feba540e2d709545b44e4aa111800aa38962b4eb",
+      "/chunks/chunk-HL4RWOWH.js": "1e5e4cf952acd641addd69cb85001ab472e14979a0bfbe2826d0fefe2e159a6c",
+      "/chunks/chunk-HVA3YU3R.js": "45a4631e30153c82ee2d70e3af6daab411619ec76331764cb486a46bb993a27a",
+      "/chunks/chunk-IOSZUEXM.js": "423f53a8a59ae55eecf1d8a73a3017e08535f092d786348a894e60faa8c646a0",
+      "/chunks/chunk-IPJWXG6E.js": "b59fce7cdea0334414471d6a4237b2c4f14fbe026894bc95a10083f3ff2e180c",
+      "/chunks/chunk-ISQUBSXZ.js": "bea39d88798128051b4b3f2edc8c8ece331b5c863cd2f6573b19c08140dedbe0",
+      "/chunks/chunk-L5W7IASJ.js": "e3027e68f41e8fb56e652451eda63c37a0a2ad3e6b6e797bca843875600cfcc7",
+      "/chunks/chunk-LDZ6SJ5Z.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/chunks/chunk-LG3SYEE4.js": "0cf68ca6ef44176a456078fbbeb143354d39abd4873c4a8dc78b950ad8139a5e",
+      "/chunks/chunk-LHTQDSTC.js": "ce29e5403a775c8429992b8d9503375f6022d079e604f50c16f305c22214ae66",
+      "/chunks/chunk-MJFNQUX7.js": "813ef8854e637c427adf5106b8197e18c7970c2ec9acad311c77a8b07bba8108",
+      "/chunks/chunk-P2EFWIUO.js": "d380b0cba528041addae7194151e9416b22af8716c4d933162ccf43286b95bfe",
+      "/chunks/chunk-PVM63JYE.js": "e08b84c6781b05853dcf525caa82bd1ea2d51d25ecea103c83b992044d72c7dd",
+      "/chunks/chunk-Q7F36MDG.js": "c02ad60ecc6010497406006cddea70992a103326c700e8b53fc7c40893249fed",
+      "/chunks/chunk-QZISMKY4.js": "cdd67f9f919f5d49f5cd32cc61e80a3cdb06664e6fd0be384ac9046f4b776854",
+      "/chunks/chunk-RHUJNOYW.js": "da829796f9e4e0116947dba9f8843511e6098c9ff1b2c02fc467d354ed9f6e54",
+      "/chunks/chunk-RICJWAGE.js": "f72fcb9d8402f2c31f4a74c9b53b58732980b1b1b55b198627fda63576886319",
+      "/chunks/chunk-TPGXVLKY.js": "7bfd0a8d2710f2570ee90f83998a851d57b1ad2cac9950007f263a824b54e9e0",
+      "/chunks/chunk-UIWZRGLN.js": "0b7356f39aafc23f83f9a3717e34298e4ecc327c088820376fbf94f1e8ab12de",
+      "/chunks/chunk-UUPOAVRL.js": "6c49168e3675218ecc35b58a5b8f91f9036e69c7916b7516ae63b06071e338b2",
+      "/chunks/chunk-WLX46NYZ.js": "44fd8397e7d4169affbb52e73033b0a993f3e87c2e5b3d054720dfc2e48ea99f",
+      "/chunks/chunk-WPRV7KFQ.js": "c3411985a08d654904db5b1985361e816be24c80a9822ad212a06b0b6fa01fe4",
+      "/chunks/chunk-WQUUJBME.js": "01b3b4ae341c043d11f37a72980276f313d2108d2b2542158fd277570c0acb43",
+      "/chunks/chunk-WS5CW6CH.js": "0664de305477ea92c3eff76b9f4609275230dc3e7bfac65b946e7f5dc61e13ed",
+      "/chunks/chunk-XFVASJYG.js": "a16a3436f1968b35f51fef96555fcdf04592817d645cb42435894d69c6beb840",
+      "/cordis.mjs": "f2c2069ac186eeb42a4a36d5987889e378817fc6428bc8fed94bdff51a5682dd",
+      "/game.js": "cf1097452cb0f768ab78574f85cad0c7c8bbdd726664ac4cff7fe49060f4a512",
+      "/game.mjs": "58c7f2b095b9e89db81bf685ef709b3aaf66e603f630c54f18967f0c165a18e8",
+      "/pako.mjs": "767bd9fb5edc7b964b6e0b0c01dced9e55fb19a194bad89638f7be9daaa327a9",
+      "/ready-render-frame.mjs": "ae85ef670720bbeb2d0cb4b8f36409f3ea63b67d197f4602f1f71c74218fdc8a",
+      "/runtime/bootstrap.js": "c611bcace96ae471cd204897787b251a7c7553a955a5ca854a22d5c85c4c92f0",
+      "/runtime/doorway.pack.js": "41fef6429bc3c6797195a08643f2e756624a30e4402e44fd8d191c4d41d67140",
+      "/runtime/empty.js": "128ae54c3c47bd5cb913235f095d7e87283615ec11297a549a4cef8cdd0bd05f",
+      "/runtime/ready-render-frame.js": "ae85ef670720bbeb2d0cb4b8f36409f3ea63b67d197f4602f1f71c74218fdc8a",
+      "/scene.mjs": "1bdfe1d28a2dc1d9da9c0a184455a6cbbdba904ae2b6afe77885fe20e0dc6987",
+      "/src/capture/forgeax-source.js": "4f577365f4d3e2a62bf1f569137fac14212c562c368d2786b20e08446932e38d",
+      "/src/capture/index.js": "911cc7468d002d083f39f295eca28ad4a6cd1a71c6d7e145e93e4490baad1486",
+      "/src/capture/internal/episode.js": "dedd3894e8374cf13e7949124c75f093f7da485acda31d3f30c14e7081cef123",
+      "/src/capture/internal/frame-identity.js": "f7bcfd1d53d189741e63e432dbcda9d97349d2557db1e8eea139a7c202d26a84",
+      "/src/capture/internal/scene-frames.js": "8d57cdab082e4ad05b04273d939e41b03234a6e358e0f022c43e97cb614b5218",
+      "/src/capture/internal/scene-png-worker.js": "6e349021a8f1f4efd1e60e5557ad9d61e93007a75f18ca1442a30b88fe4170f6",
+      "/src/capture/rgb-camera-session.js": "47628dfe1cb4c7025cbe0fdff565939f4a93b3c4939477418dc39f7e5e8db3d6",
+      "/src/command/planner/client.js": "e86a0f3d0b7b7a4cb9cfa92b240b5f224433849e35a4a433d52410c24db76917",
+      "/src/command/planner/index.js": "15f0f5ad77b9a628e6cdf03a9b9f96e7c0f3824fc8cd5deabc5a89cec384013e",
+      "/src/command/planner/protocol.js": "ab1b8aefad4ec434d978a8b3a8247bf9a12106d62fb9f8a7f1c547f80972c68a",
+      "/src/content/index.js": "6d3bb6cff7a409fb0198e449592e934daff5ee87863c809815934182bd566ebe",
+      "/src/content/internal/recipe-library.js": "3f61f41279d333c4e7db6c9689bf2dc1e88f432f61011266a2bdee434ddb6e86",
+      "/src/content/internal/recipe-record.js": "26f62f680380012aa30a0cfb2097f9ec4a643cbfde64d1c9963d823d91747f00",
+      "/src/contracts/app.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/contracts/capture.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/contracts/command.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/contracts/events.js": "0cb3916cf4df4220f700e114d92271e1e6b8902129d51ea4ffef9eaad8fed711",
+      "/src/contracts/index.js": "1260abdeb9385251daff39ef45bf11cba0c3d0395898183b366318b0412538ae",
+      "/src/contracts/kernel.js": "ab6f8282669aac88e21dd735461666daf75ac787a85397931697dde833e84b3a",
+      "/src/contracts/replay.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/contracts/services/capture.js": "75bbb41a970b04ce865d4b18c56224c9c347227b5c5c495ee0bbb1019891dfa9",
+      "/src/contracts/services/content.js": "816d9799ed32e16cfedb38316b5975781296d2e25d3d8923bdf7d2a157ff0e55",
+      "/src/contracts/services/planner.js": "e54aacd56b9d56ac3c9b6ca74f4347dd70a26f10fdf103fd3573bc1d0f2e626a",
+      "/src/contracts/services/player-input.js": "5b747f5bc8ac0fcaf8c76364a1bd30e7bf750523df26ba124882b0ddf40d41dd",
+      "/src/contracts/services/world.js": "dfbd690ca65f85ab1ab15cb530100497a526f00107a3b016bf9aa3a419ce3206",
+      "/src/contracts/workers.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/contracts/world.js": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "/src/kernel/bootstrap.js": "9f1fcb10967d13cd3e439d5f4bab5ad43b8ab31ff7e91efb2c0a48fb63a85987",
+      "/src/kernel/event-bus.js": "8b3024cee2bb4db46b1c35aa7bdfb8dffeb10e4ba4d426d52268faead4d6e85b",
+      "/src/kernel/fixed-loop.js": "c79307de949aedfb98e214eff4fd6f0a9aa50cb2cc9857c7d0bcc94578f88eb9",
+      "/src/kernel/index.js": "fe2e6c299dd6824726e8a95d4ef59b817481a16b8d68453536363469c8c50da5",
+      "/src/kernel/player-input-episode.js": "2521efcec0aeac462946f7e32c87448c576dfe7b343ce8692ecf5141dfc144b8",
+      "/src/kernel/replay.js": "64c9752590ce94bb83dd960fec4d40cd199f6e4d05603cc4b727ae4752ecfaca",
+      "/src/kernel/seeded-random.js": "7b49d672c5c1173e4f9a152a6a52217ff25df644cba885e780d2895fae7bce10",
+      "/src/kernel/telemetry.js": "3271864d1b1e6952949c30f2b29bbee5448407a5783b8f87ea04ad9a70a3bfbc",
+      "/src/kernel/worker-pool.js": "889f161e3de2d4720d2102aada72c4191569fa7b809b2cd916f0b567a5b5b59d",
+      "/src/player/index.js": "e9b69a83419d1285f7ebe9afe29a3d9a7ecf67386d23c039ec067c462e711aa3",
+      "/src/player/internal/input.js": "df6b510e3595988307d71c528e2ffc98c6b9ce08df79599b3834612f6aa91a40",
+      "/src/render/index.js": "a08154a98beef2c15ad596211b40b063da0c2baf2bb955e7e74ef9d16cc3c1b1",
+      "/src/render/internal/depth-probe.js": "c16b5fe80c9dc55e86cd0893f3c79b489540e23b769afaef3b667cb5bd8183ce",
+      "/src/render/internal/depth-readback.js": "30d90f42efa5b8817372552c46f3cad3eb47f65587fed3703e73c1a865f014d1",
+      "/src/render/internal/motion-probe.js": "fa3d323118ca018a135bdb38c24d9a835659f21a5948aa5e999e7951d537e1d3",
+      "/src/render/internal/motion-readback.js": "0f92d91919e01e9b4c806dee36cd73b86fb793316d1a8ad42f24237f615fba06",
+      "/src/store/index.js": "bf795e8bf3e82db990edb2fffb7826880b6459af5a32b9fee533d99b31bd40bd",
+      "/src/store/internal/database.js": "8401e54877846a85ab3a532ab857a7551df461f512a301177f7c7dd182a83b45",
+      "/src/store/internal/records.js": "fce51243b0e219ff8908295d6bb099b52f2977a7e03cd1f1a14de7a7b53e7b4e",
+      "/src/store/internal/world-store.js": "73c394d407469c36560faa091dcba9e52322f91f6ea757af8a8bb895699684d6",
+      "/src/ui/chat/index.js": "55f37c8e642ddfc060af56155bf6a01c8f6b43608448de3df1472ef6932f52f4",
+      "/voice-worklet.mjs": "a22bcdab9879b3e2455b3f128d2f8966b23cd3ed8ea74642b04f26792952a8eb",
+      "/voice.mjs": "8ca8dcaded4d9e2d08e0131ac9a08c2a8244b691dc7bc67599c78d6126e46806",
+      "/world-state.mjs": "6eb0769a02feffec6fc9e3de36bcb136a10bab983fd47e4e2bb4f9b3dd431e4f",
+      "/world-store.mjs": "f0a8d67b3745f39659a7bf148814cd326f6c9833fe41a4854d4442f42839ab13"
+    },
+    "serverDigests": {
+      "serve.mjs": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489",
+      ".server/model-plan.mjs": "25fddd8899cfb152197831b256c24f9c883bfdc5b06c455df4bf0d6762cd1736"
+    }
+  },
+  "browser": "158.0.8127.108",
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 4203,
+        "deviceId": 0,
+        "vendorString": "Google Inc. (Apple)",
+        "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))",
+        "driverVendor": "Apple",
+        "driverVersion": "27.2"
+      }
+    ],
+    "auxAttributes": {
+      "amdSwitchable": false,
+      "canSupportThreadedTextureMailbox": false,
+      "directRenderingVersion": "",
+      "displayType": "ANGLE_METAL",
+      "glExtensions": "GL_AMD_performance_monitor GL_ANGLE_base_vertex_base_instance_shader_builtin GL_ANGLE_blob_cache GL_ANGLE_client_arrays GL_ANGLE_clip_cull_distance GL_ANGLE_compressed_texture_etc GL_ANGLE_depth_texture GL_ANGLE_framebuffer_blit GL_ANGLE_framebuffer_multisample GL_ANGLE_get_serialized_context_string GL_ANGLE_get_tex_level_parameter GL_ANGLE_instanced_arrays GL_ANGLE_memory_size GL_ANGLE_pack_reverse_row_order GL_ANGLE_polygon_mode GL_ANGLE_program_binary_readiness_query GL_ANGLE_program_cache_control GL_ANGLE_provoking_vertex GL_ANGLE_renderability_validation GL_ANGLE_request_extension GL_ANGLE_rgbx_internal_format GL_ANGLE_robust_client_memory GL_ANGLE_shader_pixel_local_storage GL_ANGLE_shader_pixel_local_storage_coherent GL_ANGLE_stencil_texturing GL_ANGLE_texture_compression_dxt3 GL_ANGLE_texture_compression_dxt5 GL_ANGLE_texture_multisample GL_ANGLE_translated_shader_source GL_ANGLE_trim_memory GL_APPLE_clip_distance GL_ARM_rgba8 GL_CHROMIUM_bind_generates_resource GL_CHROMIUM_bind_uniform_location GL_CHROMIUM_copy_texture GL_CHROMIUM_lose_context GL_EXT_base_instance GL_EXT_blend_func_extended GL_EXT_blend_minmax GL_EXT_clip_control GL_EXT_color_buffer_float GL_EXT_color_buffer_half_float GL_EXT_compressed_ETC1_RGB8_sub_texture GL_EXT_conservative_depth GL_EXT_debug_label GL_EXT_debug_marker GL_EXT_depth_clamp GL_EXT_discard_framebuffer GL_EXT_disjoint_timer_query GL_EXT_draw_buffers GL_EXT_draw_buffers_indexed GL_EXT_draw_elements_base_vertex GL_EXT_float_blend GL_EXT_frag_depth GL_EXT_instanced_arrays GL_EXT_map_buffer_range GL_EXT_multisampled_render_to_texture GL_EXT_occlusion_query_boolean GL_EXT_polygon_offset_clamp GL_EXT_pvrtc_sRGB GL_EXT_read_format_bgra GL_EXT_render_snorm GL_EXT_robustness GL_EXT_sRGB GL_EXT_shader_texture_lod GL_EXT_texture_compression_bptc GL_EXT_texture_compression_dxt1 GL_EXT_texture_compression_rgtc GL_EXT_texture_compression_s3tc_srgb GL_EXT_texture_filter_anisotropic GL_EXT_texture_format_BGRA8888 GL_EXT_texture_mirror_clamp_to_edge GL_EXT_texture_norm16 GL_EXT_texture_rg GL_EXT_texture_sRGB_R8 GL_EXT_texture_sRGB_RG8 GL_EXT_texture_shadow_lod GL_EXT_texture_storage GL_IMG_texture_compression_pvrtc GL_KHR_debug GL_KHR_parallel_shader_compile GL_KHR_robustness GL_KHR_texture_compression_astc_hdr GL_KHR_texture_compression_astc_ldr GL_KHR_texture_compression_astc_sliced_3d GL_MESA_framebuffer_flip_y GL_NV_fence GL_NV_framebuffer_blit GL_NV_pixel_buffer_object GL_NV_shader_noperspective_interpolation GL_OES_EGL_image GL_OES_EGL_sync GL_OES_compressed_ETC1_RGB8_texture GL_OES_depth24 GL_OES_depth32 GL_OES_depth_texture GL_OES_draw_buffers_indexed GL_OES_draw_elements_base_vertex GL_OES_element_index_uint GL_OES_fbo_render_mipmap GL_OES_get_program_binary GL_OES_mapbuffer GL_OES_packed_depth_stencil GL_OES_required_internalformat GL_OES_rgb8_rgba8 GL_OES_sample_variables GL_OES_shader_multisample_interpolation GL_OES_standard_derivatives GL_OES_surfaceless_context GL_OES_texture_3D GL_OES_texture_float GL_OES_texture_float_linear GL_OES_texture_half_float GL_OES_texture_half_float_linear GL_OES_texture_npot GL_OES_texture_stencil8 GL_OES_vertex_array_object GL_QCOM_render_shared_exponent ",
+      "glImplementationParts": "(gl=egl-angle,angle=metal)",
+      "glRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Version 27.2 (Build 26B123))",
+      "glResetNotificationStrategy": 33362,
+      "glVendor": "Google Inc. (Apple)",
+      "glVersion": "OpenGL ES 3.0 (ANGLE 2.1.29279 git hash: 5325970247c1)",
+      "glWsExtensions": "",
+      "glWsVendor": "",
+      "glWsVersion": "",
+      "inProcessGpu": false,
+      "initializationTime": 0.082728,
+      "isAsan": false,
+      "isClangCoverage": false,
+      "jpegDecodeAcceleratorSupported": false,
+      "maxMsaaSamples": "4",
+      "optimus": false,
+      "passthroughCmdDecoder": true,
+      "pixelShaderVersion": "3.00",
+      "processCrashCount": 0,
+      "sandboxed": false,
+      "skiaBackendType": "GraphiteDawnMetal",
+      "subpixelFontRendering": true,
+      "targetCpuBits": 64,
+      "vertexShaderVersion": "3.00",
+      "visibilityCallbackCallCount": 0
+    },
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    },
+    "driverBugWorkarounds": [
+      "enable_webgl_timer_query_extensions",
+      "disabled_extension_GL_KHR_blend_equation_advanced",
+      "disabled_extension_GL_KHR_blend_equation_advanced_coherent"
+    ],
+    "videoDecoding": [],
+    "videoEncoding": []
+  },
+  "problems": [],
+  "observation": {
+    "status": "observed-same-draw",
+    "proof": {
+      "mode": "gtao-all-aa0",
+      "cameraAntialias": 0,
+      "standardProfile": {
+        "forwardPrepass": true,
+        "directOutput": false,
+        "featureReadOnlyDepthBatching": true,
+        "roughRefraction": false,
+        "pipelineId": "forgeax::standard",
+        "lightCount": 1024,
+        "renderPath": "deferred",
+        "outputContract": "standard-output-v2",
+        "pbr": true,
+        "ibl": true,
+        "contactShadows": true,
+        "ambientOcclusion": {
+          "enabled": true,
+          "method": "gtao",
+          "gtao": {
+            "temporalFilter": true
+          }
+        },
+        "postStages": [
+          "transparent-blend",
+          "bloom",
+          "output-transform",
+          "fxaa",
+          "post-effect",
+          "present"
+        ],
+        "visibleSurface": true
+      },
+      "diagnostics": {
+        "temporal": {
+          "mode": "none",
+          "status": "off",
+          "historyAttempt": "none",
+          "epoch": 0,
+          "viewIdentity": "camera:0",
+          "historyValid": false,
+          "frameIndex": 0,
+          "historyBytes": 0,
+          "coverage": {
+            "width": 0,
+            "height": 0
+          },
+          "deviceGeneration": 0,
+          "resources": {
+            "active": 0,
+            "candidate": 0,
+            "retiring": 0,
+            "activeBytes": 0,
+            "candidateBytes": 0,
+            "retiringBytes": 0
+          }
+        },
+        "temporalTarget": {
+          "identity": "standard-scene-temporal",
+          "producerId": "forgeax::standard::scene-data",
+          "schema": "forgeax::scene-data::temporal-v1",
+          "targetCount": 1,
+          "descriptor": {
+            "format": "rgba16float",
+            "width": 480,
+            "height": 270,
+            "sampleCount": 1,
+            "bytes": 1036800
+          }
+        },
+        "perFramePassNames": [
+          "gpu-driven.view-selection",
+          "skybox",
+          "g-buffer",
+          "occlusion-hzb-seed",
+          "occlusion-hzb-reduce-chain",
+          "gpu-driven.occlusion-cull",
+          "gpu-driven.occlusion-finalize-indirect",
+          "gpu-driven.lod-selection-readback",
+          "g-buffer-late",
+          "visible-surface-observation",
+          "hzb-seed",
+          "hzb-reduce-chain",
+          "gtao-parameters",
+          "gtao-calc-compute",
+          "gtao-spatial",
+          "gtao-temporal",
+          "gtao-resolve",
+          "deferred-lighting-prepare",
+          "lighting",
+          "forward",
+          "copy-current-depth",
+          "read-current-depth",
+          "copy-current-temporal",
+          "read-current-temporal",
+          "linear-hdr-observation",
+          "standard-output-prepare",
+          "standard-grade",
+          "final-display-observation"
+        ]
+      },
+      "fixtureEntities": {
+        "moved": 1,
+        "staticBox": 2
+      },
+      "captureBudget": {
+        "featureCopyBytesPerFrame": 1589760,
+        "featureTextureReadbackBudgetBytes": 4194304
+      },
+      "fromFrameId": 7,
+      "toFrameId": 8,
+      "before": [
+        -0.72,
+        0,
+        0.9
+      ],
+      "after": [
+        -0.48,
+        0.16,
+        0.9
+      ],
+      "expected": {
+        "u": 0.03897114038467407,
+        "v": -0.04618802070617676
+      },
+      "pixelExpected": {
+        "x": 18.706147384643554,
+        "y": -12.470765590667725
+      },
+      "coordinates": {
+        "baseline": [
+          184,
+          135
+        ],
+        "moving": [
+          202,
+          123
+        ],
+        "stationary": [
+          284,
+          135
+        ],
+        "background": [
+          8,
+          8
+        ]
+      },
+      "samples": {
+        "baseline": {
+          "status": "valid",
+          "u": 0,
+          "v": 0,
+          "xPixels": 0,
+          "yPixels": 0,
+          "logDepth": 2,
+          "packedReactive": 0
+        },
+        "moving": {
+          "status": "valid",
+          "u": 0.038970947265625,
+          "v": -0.046173095703125,
+          "xPixels": 18.7060546875,
+          "yPixels": -12.46673583984375,
+          "logDepth": 2,
+          "packedReactive": 0
+        },
+        "stationary": {
+          "status": "valid",
+          "u": 0,
+          "v": 0,
+          "xPixels": 0,
+          "yPixels": 0,
+          "logDepth": 2.458984375,
+          "packedReactive": 0
+        },
+        "background": {
+          "status": "background",
+          "logDepth": -1,
+          "packedReactive": 1
+        }
+      },
+      "readbackMs": 9.900000095367432,
+      "temporal": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "rgba16float",
+        "graphGeneration": 2,
+        "textureIdentity": 5,
+        "readbackIdentity": 21,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 3840,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      },
+      "rgb": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "bgra8unorm",
+        "graphGeneration": 2,
+        "textureIdentity": 22,
+        "readbackIdentity": 23,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 2048,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      }
+    },
+    "warmup": [
+      {
+        "frameId": 1,
+        "presentation": "pending",
+        "pending": {
+          "code": "feature-preparation",
+          "featureIdentity": "elsewhere-motion-readback",
+          "preparationStage": "resource-preparation",
+          "resource": "[\"view:camera:0\",\"copy-temporal-program\"]",
+          "operation": "prepare-gpu-program",
+          "reason": "rhi-not-available:shader module '[\"view:camera:0\",\"copy-temporal-program\"]' is still pending; await registry.loadManifest() fini"
+        },
+        "domains": []
+      },
+      {
+        "frameId": 2,
+        "presentation": "pending",
+        "pending": {
+          "code": "feature-preparation",
+          "featureIdentity": "elsewhere-motion-readback",
+          "preparationStage": "resource-preparation",
+          "resource": "[\"view:camera:0\",\"copy-temporal-program\"]",
+          "operation": "prepare-gpu-program",
+          "reason": "rhi-not-available:pipeline-pending"
+        },
+        "domains": []
+      },
+      {
+        "frameId": 3,
+        "presentation": "pending",
+        "pending": {
+          "code": "scene-pipeline-preparation"
+        },
+        "domains": []
+      },
+      {
+        "frameId": 4,
+        "presentation": "pending",
+        "pending": {
+          "code": "scene-pipeline-preparation"
+        },
+        "domains": []
+      }
+    ],
+    "events": [],
+    "packed": {
+      "bytes": 1036800,
+      "sha256": "fa6e8de03d31eebeef15115701a9ec69cc84ee1fda8a49f935667b3595f2b514"
+    },
+    "visibleSurface": {
+      "status": "observed-same-draw",
+      "metadata": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "backendId": "webgpu",
+        "format": "rgba32uint",
+        "graphGeneration": 2,
+        "textureIdentity": 1,
+        "readbackIdentity": 19,
+        "width": 480,
+        "height": 270,
+        "bytesPerRow": 7680,
+        "footprint": {
+          "resourceCount": 1,
+          "bindGroupCount": 0
+        }
+      },
+      "recordCount": 2,
+      "artifacts": [
+        {
+          "name": "visible-surface-rgba32uint.bin",
+          "bytes": 2073600,
+          "sha256": "dcdb30247a2cff70b6a97e8bed446b64b78900e7622df04cd9c3681e60bf7ff1"
+        },
+        {
+          "name": "visible-surface-records-u32le.bin",
+          "bytes": 128,
+          "sha256": "0f69d7c290c96ce21b534c6066d754d5d4f5d3025fc4254e704b0b8ded89fe2d"
+        }
+      ]
+    },
+    "fullSample": {
+      "rgb": {
+        "metadata": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "bgra8unorm",
+          "graphGeneration": 2,
+          "textureIdentity": 22,
+          "readbackIdentity": 23,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "colorSpace": "srgb"
+      },
+      "depth": {
+        "metadata": {
+          "frameId": 8,
+          "deviceGeneration": 0,
+          "backendId": "webgpu",
+          "format": "r32float",
+          "graphGeneration": 2,
+          "textureIdentity": 3,
+          "readbackIdentity": 20,
+          "width": 480,
+          "height": 270,
+          "bytesPerRow": 2048,
+          "footprint": {
+            "resourceCount": 1,
+            "bindGroupCount": 0
+          }
+        },
+        "samplesMetres": [
+          3,
+          4.500000476837158,
+          0
+        ]
+      },
+      "camera": {
+        "frameId": 8,
+        "graphGeneration": 2,
+        "deviceGeneration": 0,
+        "width": 480,
+        "height": 270,
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          4,
+          1
+        ],
+        "projection": [
+          0.9742785096168518,
+          0,
+          0,
+          0,
+          0,
+          1.7320507764816284,
+          0,
+          0,
+          0,
+          0,
+          0.0020040080416947603,
+          -1,
+          0,
+          0,
+          0.10020039975643158,
+          0
+        ],
+        "near": 0.09999999895435759,
+        "far": 50,
+        "fx": 233.82684230804443,
+        "fy": 233.82685482501984,
+        "cx": 240,
+        "cy": 135
+      },
+      "artifacts": [
+        {
+          "name": "final-display-bgra8.bin",
+          "bytes": 552960,
+          "sha256": "57bc4f2c400c13a6b5770e531f535aba733bd736af1493d529900b716738bcfe",
+          "identity": {
+            "frameId": 8,
+            "deviceGeneration": 0,
+            "backendId": "webgpu",
+            "format": "bgra8unorm",
+            "graphGeneration": 2,
+            "textureIdentity": 22,
+            "readbackIdentity": 23,
+            "width": 480,
+            "height": 270,
+            "bytesPerRow": 2048,
+            "footprint": {
+              "resourceCount": 1,
+              "bindGroupCount": 0
+            }
+          }
+        },
+        {
+          "name": "device-depth-r32float.bin",
+          "bytes": 552960,
+          "sha256": "b0e5cab8f29142d29928d22a4dd565c653bb57ac59f379a0cc83c0083dc36895",
+          "identity": {
+            "frameId": 8,
+            "deviceGeneration": 0,
+            "backendId": "webgpu",
+            "format": "r32float",
+            "graphGeneration": 2,
+            "textureIdentity": 3,
+            "readbackIdentity": 20,
+            "width": 480,
+            "height": 270,
+            "bytesPerRow": 2048,
+            "footprint": {
+              "resourceCount": 1,
+              "bindGroupCount": 0
+            }
+          }
+        },
+        {
+          "name": "depth-metres-f32le.bin",
+          "bytes": 518400,
+          "sha256": "2c200a9dcb81879d99e6654a558f526b2ebf608bb83c5f5a28b4b44b01d109c7",
+          "identity": {
+            "frameId": 8,
+            "deviceGeneration": 0,
+            "backendId": "webgpu",
+            "format": "r32float",
+            "graphGeneration": 2,
+            "textureIdentity": 3,
+            "readbackIdentity": 20,
+            "width": 480,
+            "height": 270,
+            "bytesPerRow": 1920,
+            "footprint": {
+              "resourceCount": 1,
+              "bindGroupCount": 0
+            }
+          }
+        },
+        {
+          "name": "camera.json",
+          "bytes": 571,
+          "sha256": "15c94541dbe33196b832e54c65ceffa7a27533411f7e4eabcdbfd94ae008e756",
+          "identity": {
+            "frameId": 8,
+            "graphGeneration": 2,
+            "deviceGeneration": 0,
+            "width": 480,
+            "height": 270,
+            "cameraToWorld": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              4,
+              1
+            ],
+            "projection": [
+              0.9742785096168518,
+              0,
+              0,
+              0,
+              0,
+              1.7320507764816284,
+              0,
+              0,
+              0,
+              0,
+              0.0020040080416947603,
+              -1,
+              0,
+              0,
+              0.10020039975643158,
+              0
+            ],
+            "near": 0.09999999895435759,
+            "far": 50,
+            "fx": 233.82684230804443,
+            "fy": 233.82685482501984,
+            "cx": 240,
+            "cy": 135
+          }
+        }
+      ]
+    }
+  }
+}
