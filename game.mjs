@@ -246,7 +246,9 @@ async function enterSelectedLevel() {
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
-      switchLevelConversation(worldSlot);
+      switchLevelConversation(worldSlot, prepared.state.houses.length
+        ? '已打开这个存档。你可以继续修改原来的小屋。'
+        : '你可以说“造一间小屋”，再沿小路走进去。');
       latestFrame = preparedFrame;
       lastReceipt = null;
       drag = undefined;
