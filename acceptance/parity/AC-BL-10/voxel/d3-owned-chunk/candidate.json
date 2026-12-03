@@ -1,0 +1,41 @@
+{
+  "gameSha": "fc1b576c4c88f4d1ae592b7c1fa6d138f465aeb6",
+  "trackedClean": true,
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+  "shaderDigest": "bf6a3924345b8a07ef5515241340981fe3fe6fd69e9a20f85a142de9bb491923",
+  "wasmDigests": {
+    "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier.wasm": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/pkg/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/dist/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/wasm/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-wgpu-wasm/pkg/wgpu_wasm_bg.wasm": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8"
+  },
+  "scope": "isolated real native two-column probe",
+  "chrome": "158.0.8127.108",
+  "backend": "webgpu",
+  "realModelCalls": 0,
+  "jsDigests": {
+    "/src/render/chunk-surface.js": "5615a02aa398074c5858847419d7683f0a396265099a945e53fffaf9b123d9bd",
+    "/src/render/forgeax-chunk-mesh.js": "7f350c3a676057af9d02c478950662899a27e6a5c60e891cc5c3a4d4d6de452f",
+    "/src/render/internal/chunk-owned-surface-fixture.js": "7c46af7ee1c1d041b413a05677bfc415335b713ecc1c01625e99ffa35f5765de",
+    "/src/render/internal/chunk-owned-surface-probe.js": "f0abc101b9ab25fbd971dd717fd075cc6a3e5904913a6f49b6db72b1b449826e",
+    "/src/render/internal/chunk-surface-owners.js": "bd601920d98cf14f051a033217a6f0f2182c6fdd8e8a1429066eeafb939b8822"
+  },
+  "artifactSha256": {
+    "01-baseline.png": "a4568d6c130451bf4510db6d94b8cd56e8279a19dc0c4f232c0c0066a4362634",
+    "02-left-brass.png": "76cc3010e6c2ff7d0f6106e8069adce0e9e66ad3a933e50988d52dfb50e07727",
+    "03-cancelled.png": "a4568d6c130451bf4510db6d94b8cd56e8279a19dc0c4f232c0c0066a4362634",
+    "benchmark.ts": "fe1337009eefeb5c66919d72d6ae1f57ea6e76d172ea24974eaa5af82fa8eeaf",
+    "cpu-readback.json": "9b81af4455e62170cb4a6c4a332d817fea932ce76d3fe7aecfe01548e31f3b34",
+    "first-attach-error.json": "0aca9150e3b54974a1d2bd192ad99a948febfe99dd543a5a1ecc7e6dc3399ce1",
+    "first-raster-demand-error.json": "d5efe59a6135e8fdaa01f9cac56009092857e71a2c7ed02846f2cf5c3f125bb2",
+    "first-receipt-assertion-error.json": "4aa13627db1a8f32f8d17f009e03f912024eb1b08ae3c684a633f92975db0d26",
+    "readback.json": "b69f4d79beac9d3c34898b35f3efd3b4b2bbeb301770ffbef1602f220d7b4a4f",
+    "run.ts": "94a3f8400e3f198d175639877cd32c6f734722192ed995f0bdc462dd54ae77fe"
+  }
+}

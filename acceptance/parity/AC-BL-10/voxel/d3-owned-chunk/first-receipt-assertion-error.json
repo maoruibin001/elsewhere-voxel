@@ -1,0 +1,4 @@
+{
+  "errors": [],
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n9 !== 6\n\n    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/D3/test-results/D3/owned-chunk/run.ts:56:12"
+}
