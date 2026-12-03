@@ -1,0 +1,12 @@
+{
+  "gameSha": "79bf8473a5ac0d3d33bf2ae5a621680f54a691b3",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "nodeVersion": "v24.14.1",
+  "chrome": "158.0.8127.108",
+  "serverDigests": {
+    "serve.mjs": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489",
+    ".server/model-plan.mjs": "045913dbb6b7b65242f4bd4c9a389ceded8478daea02836f289e8cebf71305c7"
+  },
+  "plannerDigest": "0c94e25991cbb3bff66fa1b256e6886bb876b4cfe1429eeba816d8a69bedc1f2"
+}
