@@ -138,7 +138,7 @@ try {
     const unresolved = await shot('08-model-unresolved');
     assert.equal(unresolved, baseline);
 
-    const words = '把南墙改成黄铜，粗糙度0.27，地面用石灰石';
+    const words = '把南墙改成青铜，粗糙度0.27，地面用石灰石';
     forgePair = true;
     await wish(words, '未能取得真实模型规划。');
     const refused = await shot('09-model-refused');
@@ -151,7 +151,7 @@ try {
     assert.notEqual(proposed, baseline);
     await observe(3);
     const expected = { pairs: [
-      { targetRef: 's1', presetRef: 'p1', targetLabel: '小屋 1 · 南墙', presetLabel: '黄铜' },
+      { targetRef: 's1', presetRef: 'p1', targetLabel: '小屋 1 · 南墙', presetLabel: '青铜' },
       { targetRef: 's2', presetRef: 'p2', targetLabel: '地面', presetLabel: '石灰石' },
     ] };
     assert.deepEqual(modelRequests[1]?.surface, expected);
