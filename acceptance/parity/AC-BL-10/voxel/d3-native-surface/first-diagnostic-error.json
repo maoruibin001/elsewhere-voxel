@@ -1,0 +1,6 @@
+{
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "error": "page.evaluate: Error: The exact native materials did not reach a ready frame\n    at ready (http://127.0.0.1:55441/src/render/internal/surface-render-probe.js:161:13)\n    at async startSurfaceRenderProbe (http://127.0.0.1:55441/src/render/internal/surface-render-probe.js:163:19)\n    at async eval (eval at evaluate (:311:30), <anonymous>:3:21)\n    at async <anonymous>:337:30\n    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/D3/test-results/D3/surface-render/run.ts:30:28"
+}

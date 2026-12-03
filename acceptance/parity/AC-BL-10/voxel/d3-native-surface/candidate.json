@@ -1,0 +1,48 @@
+{
+  "gameSha": "b3e6faabd19757dddd4bba831f64253e4c449196",
+  "trackedClean": true,
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+  "wasmDigests": {
+    "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier.wasm": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/pkg/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/dist/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/wasm/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-wgpu-wasm/pkg/wgpu_wasm_bg.wasm": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8"
+  },
+  "shaderDigest": "bf6a3924345b8a07ef5515241340981fe3fe6fd69e9a20f85a142de9bb491923",
+  "importMapDigest": "9399ebaba45228ad3723b5bbc5ca83481cc1c9d03290a3a6b018fe4d031a3195",
+  "nodeVersion": "v24.14.1",
+  "browserBackend": "webgpu",
+  "browserVersion": "158.0.8127.108",
+  "scope": "isolated native WebGPU two-slot rendering diagnostic",
+  "realModelCalls": 0,
+  "videoDurationSeconds": 17.52,
+  "previousProbe": {
+    "gameSha": "d78944421be678ab6381143329f493a68ada643e",
+    "identicalFullFrameDigests": 14
+  },
+  "jsDigests": {
+    "/src/render/index.js": "f822a76da780b025be04f1873e93bc4b4c26d9a0426e9b082e2bff602308cebb",
+    "/src/render/internal/surface-material.js": "cde45bbb7f13cac8a4de37d7911dec9b23ba5505404aca9235b14eb151b4efde",
+    "/src/render/internal/surface-render.js": "b48f33347c8b3aca9ae500b1e74b745ea5902398d8edaa4d72c8eeed30664d8d",
+    "/src/render/internal/surface-render-probe.js": "32ac9df18d4d9683ec0798912c6d80e4dd29cdb875f304b207efa25d0caa1e9d"
+  },
+  "artifactSha256": {
+    "01-base.png": "1d230dbdc913f9f2bdaf520edd94681ef5450f63180863bd5343c167d0f8ee0d",
+    "02-preview-brass.png": "e07a8a73c400df82f50ab907b58223c6dd9d28598a9abad5de1dde8efb821f05",
+    "04-cancel.png": "1d230dbdc913f9f2bdaf520edd94681ef5450f63180863bd5343c167d0f8ee0d",
+    "05-commit-brass.png": "e07a8a73c400df82f50ab907b58223c6dd9d28598a9abad5de1dde8efb821f05",
+    "06-root-and-part.png": "07e4129060ff2dbe00ece6383d3d6fc99cfd8ead25d85717e8c83162b2d1ca5a",
+    "07-rebased-commit.png": "e07a8a73c400df82f50ab907b58223c6dd9d28598a9abad5de1dde8efb821f05",
+    "08-restore-new-base.png": "626c349e8175e8590463c1c037625bd237b113049134ccfd148f14df13da2b01",
+    "first-diagnostic-error.json": "aa0f41a6079d690c1af2a2892fc739945c80cf1fe8dea76cbe779c8b93e33096",
+    "readback.json": "8a96d8d6d96c8c702d6e9d1405028a7b40b24a91b8f95aea7dce076177d337d5",
+    "run.ts": "11547f60cf868d9b7dd74a5e49a0a40a62297e08b336e2de13c9da2ca2a4862d",
+    "session.webm": "017152147cf3a868a8cd6b4b5179e33251f06bf32cbac7d60f077046c43ff245"
+  }
+}

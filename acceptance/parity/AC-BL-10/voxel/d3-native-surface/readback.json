@@ -1,0 +1,363 @@
+{
+  "candidate": "b3e6faabd19757dddd4bba831f64253e4c449196",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "isolated native WebGPU two-slot rendering diagnostic",
+  "realModelCalls": 0,
+  "summary": {
+    "n": 12,
+    "p50": 0.7999999523162842,
+    "p95": 2.799999952316284
+  },
+  "errors": [],
+  "nativeMs": [
+    2.799999952316284,
+    0.10000002384185791,
+    1.899999976158142,
+    1.7999999523162842,
+    0.7999999523162842,
+    0.7000000476837158,
+    0.7999999523162842,
+    0.8000000715255737,
+    0.7000000476837158,
+    0.8000000715255737,
+    0,
+    0.09999990463256836
+  ],
+  "dimensions": {
+    "width": 480,
+    "height": 270
+  },
+  "firstFrame": 2,
+  "dynamic": {
+    "frameId": 4,
+    "materialSlots": [
+      "left",
+      "right"
+    ],
+    "submeshes": [
+      0,
+      1
+    ]
+  },
+  "stages": [
+    {
+      "name": "01-base",
+      "frameId": 6,
+      "left": "d0c805fa4fb8f3243f26a22d8f9b9d2911247ef637f9c676edb99f8ee56f1335",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "e141176d808234c51011e561fa4ebf119498021aedc7f3e0c26b34d664b9b156",
+      "binding": [
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "02-preview-brass",
+      "frameId": 9,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "ba7f3bc607898e965ed29bcc7c7013735a8416cd189ed4eea2ab833f8931e852",
+      "binding": [
+        {
+          "handle": 7,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "03-rejected-keeps-preview",
+      "frameId": 11,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "ba7f3bc607898e965ed29bcc7c7013735a8416cd189ed4eea2ab833f8931e852",
+      "binding": [
+        {
+          "handle": 7,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "04-cancel",
+      "frameId": 13,
+      "left": "d0c805fa4fb8f3243f26a22d8f9b9d2911247ef637f9c676edb99f8ee56f1335",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "e141176d808234c51011e561fa4ebf119498021aedc7f3e0c26b34d664b9b156",
+      "binding": [
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "05-commit-brass",
+      "frameId": 15,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "ba7f3bc607898e965ed29bcc7c7013735a8416cd189ed4eea2ab833f8931e852",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "06-root-and-part",
+      "frameId": 17,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "3b564274f2e0a17623884af62716d46418dfd166a166d86ae2e936b23c89478c",
+      "rgba": "2b1b0bceee8bfc9a237f9760c4ca193074ea36534c85bf86a7599a9bdeee337e",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 10,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "tint",
+      "frameId": 19,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "da3ee14aabdfb2a8c21dfc7c23eb965fbcbb12fbd5d5cd62f94ef64e20d48317",
+      "rgba": "f02461162d68d7162eeb23b8e79818f3afb8bcfb838550c80f81ba960b77fc9d",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 11,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "roughness",
+      "frameId": 21,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "c37957ccbcac757fbcbcd5e3ec81c36e086dd1a2ed55614548030003cd453f45",
+      "rgba": "c5f0b3d5ee54aff0c63d54a180ed0ee1898546b4363f7522aa5a6986c9affb90",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 12,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "metallic",
+      "frameId": 23,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "9c65fe1de2fe8bfea62c0716829181d38e6c0d8007e047e3bbc84c68f6527563",
+      "rgba": "656cc573a8f0910655a24d0a7189a538f008a7c5caf4d0ceb2334cd29948e7b9",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 13,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "emissive",
+      "frameId": 25,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "f1c48483a80cb916c1d6a541ed5ec83e824a51c283a103272a08ff4b514b0628",
+      "rgba": "8b5f292c4359b1826f05a10085ea90a3e8a544b2214fdd6e725ba0304e63115c",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 14,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "normalStrength",
+      "frameId": 27,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "da84fb4fe68f744d6fd206bb0baf65f2139d2a52fb84bfde60ed51ba8419735d",
+      "rgba": "c63548eb3893c4a343f1090263b8240932e4e3d77a2b4238b2c3936cfa1e46b0",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 15,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "wetness",
+      "frameId": 29,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "893c5d936133974998e16e0ee85b4b23eae3f4b2154a8fd1553403c9f00ac480",
+      "rgba": "88cf3f4d9f830f23c4321a4fc914f34ded73bc04167a1bf5fb14289a88c95929",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 16,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "07-rebased-commit",
+      "frameId": 31,
+      "left": "4883892e9166257d5c86590873c0ea20cd630114c40617f30d1f7cebf311685c",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "ba7f3bc607898e965ed29bcc7c7013735a8416cd189ed4eea2ab833f8931e852",
+      "binding": [
+        {
+          "handle": 8,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    },
+    {
+      "name": "08-restore-new-base",
+      "frameId": 33,
+      "left": "488280b433502a85ebf028d6720466654d67c6aebc4844b408910279d50bf654",
+      "right": "caa789313ba50bec196a67c1c520c5677fb8aea597682fc402c1fb62a202c317",
+      "rgba": "111e933c583b1258e5bf6a0cda22b463ec2695722f3a6084092fa7bd24a323ec",
+      "binding": [
+        {
+          "handle": 2,
+          "source": "renderer-override"
+        },
+        {
+          "handle": 1,
+          "source": "renderer-override"
+        }
+      ],
+      "draws": {
+        "status": "unavailable",
+        "reason": "unsupported-lane",
+        "draws": []
+      }
+    }
+  ],
+  "stale": {
+    "ok": false,
+    "reason": "STALE_SCOPE",
+    "message": "当前场景版本与材质展示范围不一致。"
+  },
+  "invalid": {
+    "ok": false,
+    "reason": "INVALID_BINDING",
+    "message": "材质预览包含重复目标或非法参数。"
+  }
+}
