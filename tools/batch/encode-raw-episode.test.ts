@@ -315,12 +315,13 @@ test('writes synthetic raw frames directly into shards without prefetch and pres
     const compression = Buffer.from('compression\0compression\0');
     assert.equal(flow[flow.indexOf(compression) + compression.length + 4], 3);
 
-    async function* framesWithGap(structurePreparationFrames?: ReplayRawFrame['structurePreparationFrames']) {
+    async function* framesWithGap(structurePreparationFrames?: ReplayRawFrame['structurePreparationFrames'],
+      materialPreparationFrames?: ReplayRawFrame['materialPreparationFrames']) {
       yield fixture(0);
       const raw = fixture(1);
       const receipt = { ...raw.receipt, frameId: 22 };
       const visible = { ...raw.visible, metadata: { ...raw.visible.metadata, ...receipt } };
-      yield { ...raw, receipt, visible, structurePreparationFrames, bindings: { ...raw.bindings, receipt: visible.metadata },
+      yield { ...raw, receipt, visible, structurePreparationFrames, materialPreparationFrames, bindings: { ...raw.bindings, receipt: visible.metadata },
         rgb: { ...raw.rgb, metadata: { ...raw.rgb.metadata, ...receipt } },
         depth: { ...raw.depth, metadata: { ...raw.depth.metadata, ...receipt } },
         temporal: { ...raw.temporal, metadata: { ...raw.temporal.metadata, ...receipt } } };
@@ -348,6 +349,21 @@ test('writes synthetic raw frames directly into shards without prefetch and pres
     assert.equal(structureRecord.simTick, 30);
     assert.equal(structureRecord.provenance.renderer.frameId, 22);
     assert.deepEqual(structureRecord.provenance.structurePreparationFrames, preparations);
+    const surface = { ...transition, requestId: 'fixture-material' };
+    const materialFrames = [{ frameId: 21, graphGeneration: 2, deviceGeneration: 0, presentation: 'ready' as const, ...surface }];
+    const materialReplay = { preRoll: structureReplay.preRoll, initialTick: 26, transitions: new Map([[surface.transitionRevision, surface]]) };
+    async function* materialWire() {
+      for await (const sample of framesWithGap(undefined, materialFrames)) {
+        yield unpackReplayFrame(new Uint8Array(await packReplayFrame(sample).arrayBuffer()));
+      }
+    }
+    const painted = join(dir, 'painted');
+    await assert.rejects(writeRawEpisodeWebDataset({ episode, idMap, replay, frames: materialWire(),
+      structureReplay, destination: painted }), /unexpected preparation source/);
+    await writeRawEpisodeWebDataset({ episode, idMap, replay, frames: materialWire(), materialReplay, destination: painted });
+    const materialRecord = JSON.parse(execFileSync('tar', ['-xOf', join(painted, 'shard-000000.tar'),
+      'synthetic-direct-00000001.frame.json']).toString());
+    assert.deepEqual(materialRecord.provenance.materialPreparationFrames, materialFrames);
   });
 });
 
