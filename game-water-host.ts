@@ -79,6 +79,7 @@ export function createPrairieWaterHost(world: WaterWorldService, stored: StoredW
 
   return {
     account: () => active?.field.account() ?? null,
+    sampler: () => active?.field,
     captureText(scene: WaterScene, state: BrowserWorldState, worldSeed: number) {
       const playerFeetMeters = scene.readPlayerFeet();
       const activeRegion = active?.scene === scene ? active.region : undefined;

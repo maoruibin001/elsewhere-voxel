@@ -91,7 +91,6 @@ let sceneReview;
 let environmentRenderer;
 let environmentStore;
 let waterHost;
-let gameSeedForWorld;
 let lastWaterRefresh;
 let waterPreparing = false;
 let waterRedraw = false;
@@ -926,7 +925,7 @@ async function submit(text, origin, companionRequest) {
       const queryStamp = queryPosition ? queryService?.readStamp() : null;
       if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       if (waterHost && !imageInput) waterContext = {
-        ...waterHost.captureText(scene, store.state, gameSeedForWorld),
+        ...waterHost.captureText(scene, store.state, simulationSeed),
         scene, slot: worldSlot, writerEpoch: activeWriterEpoch, revision: store.state.revision,
       };
       const planner = await planningService();
@@ -1900,7 +1899,6 @@ try {
     environmentStore = moduleRuntime.read(StoredEnvironmentService);
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
-    gameSeedForWorld = gameSeed;
     window.elsewhereWaterView = () => ({
       account: waterHost.account(),
       sources: store?.state.waterState?.sources.map(({ id }) => id) ?? [],
@@ -1957,9 +1955,11 @@ try {
     window.elsewhereReadCapture = () => completedCapture;
     window.elsewhereCaptureTiming = () => captureTrace;
     playerInput.bindMotion({
-      move: pressed => scene?.move(pressed) ?? false,
+      move: (pressed, scale) => scene?.move(pressed, scale) ?? false,
       turn: (dx, dy) => scene?.turn(dx, dy),
       readCameraAnchor: out => scene?.readCameraAnchor(out) ?? false,
+      readWaterBody: out => scene?.readWaterBody(out) ?? 0,
+      readWaterWorld: () => waterHost?.sampler(),
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }

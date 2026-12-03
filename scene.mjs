@@ -477,7 +477,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     };
   }
 
-  function move(keys) {
+  function move(keys, horizontalSpeedScale = 1) {
     if (pending || renderError) return;
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
     const lateral = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
@@ -488,7 +488,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
     if (grounded) verticalSpeed = Math.max(verticalSpeed, -0.4);
     const slowing = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const speed = (slowing ? 0.051 * 0.24 : 0.051) / magnitude;
+    const speed = (slowing ? 0.051 * 0.24 : 0.051) * horizontalSpeedScale / magnitude;
     const dx = (lateral * Math.cos(lookingYaw) - forward * Math.sin(lookingYaw)) * speed;
     const dz = (-forward * Math.cos(lookingYaw) - lateral * Math.sin(lookingYaw)) * speed;
     physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz));
@@ -569,6 +569,15 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return { cellX, cellZ, floorUnits, blocked: false };
   }
 
+  function readWaterBody(feet) {
+    const { pos } = world.get(player, Transform).unwrap();
+    const halfHeight = playerCapsule.radiusMeters + playerCapsule.halfSegmentMeters;
+    feet[0] = pos[0];
+    feet[1] = pos[1] - halfHeight;
+    feet[2] = pos[2];
+    return halfHeight * 2;
+  }
+
   function bindWaterSurface(service, region, field) {
     waterSurface?.dispose();
     waterSurface = undefined;
@@ -607,9 +616,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     readEnvironment,
     readWaterColumn,
     readPlayerFeet() {
-      const { x, y, z } = position();
-      return [x, y - playerCapsule.radiusMeters - playerCapsule.halfSegmentMeters, z];
+      const feet = [0, 0, 0];
+      readWaterBody(feet);
+      return feet;
     },
+    readWaterBody,
     bindWaterSurface,
     refreshWaterSurface() { return waterSurface?.refresh(); },
     readWaterSurfaceBindings() { return waterSurface?.bindings() ?? []; },
