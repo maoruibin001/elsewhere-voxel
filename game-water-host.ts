@@ -4,7 +4,7 @@ import type { Vec3 } from './src/contracts/world.ts';
 import type { StoredWaterRegion, StoredWaterService } from './src/contracts/services/stored-water.ts';
 import type { WaterSurfaceRenderService, WaterSurfaceUpdate } from './src/contracts/services/water-surface-render.ts';
 import type {
-  WaterPreparedChange, WaterTerrainChange, WaterWorldArchive, WaterWorldConfig, WaterWorldService, WaterWorldSession,
+  WaterColumnSample, WaterPreparedChange, WaterTerrainChange, WaterWorldArchive, WaterWorldConfig, WaterWorldService, WaterWorldSession,
 } from './src/contracts/services/water-world.ts';
 import type { BrowserWorldState, StoredWaterArchiveReadback } from './src/contracts/services/world.ts';
 
@@ -57,6 +57,7 @@ function fieldConfig(scene: WaterScene, region: StoredWaterRegion, revision: num
 export function createPrairieWaterHost(world: WaterWorldService, stored: StoredWaterService, renderer: WaterSurfaceRenderService,
   authoring: WaterAuthoringService) {
   let active: ActiveWater | undefined;
+  const surfaceSample = {} as WaterColumnSample;
 
   function close() {
     const previous = active;
@@ -80,6 +81,13 @@ export function createPrairieWaterHost(world: WaterWorldService, stored: StoredW
   return {
     account: () => active?.field.account() ?? null,
     sampler: () => active?.field,
+    /** @hot */
+    readSurfaceMeters(xMeters: number, zMeters: number): number {
+      if (!active) return -Infinity;
+      const scale = active.region.metersPerCell;
+      const present = active.field.sampleColumn(Math.floor(xMeters / scale), Math.floor(zMeters / scale), surfaceSample);
+      return present && surfaceSample.wet ? surfaceSample.surfaceMeters : -Infinity;
+    },
     captureText(scene: WaterScene, state: BrowserWorldState, worldSeed: number) {
       const playerFeetMeters = scene.readPlayerFeet();
       const activeRegion = active?.scene === scene ? active.region : undefined;

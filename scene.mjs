@@ -661,14 +661,19 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return false;
   }
 
-  function readWaterColumn(region, cellX, cellZ) {
-    const scale = region.metersPerCell;
-    const origin = vec3.create((cellX + 0.5) * scale, 8193, (cellZ + 0.5) * scale);
+  function readGroundHeight(xMeters, zMeters) {
+    const origin = vec3.create(xMeters, 8193, zMeters);
     const hit = physics.raycast(origin, vec3.create(0, -1, 0), 16386, undefined, {
       excludeEntities: [player], includeSensors: false,
     });
-    if (!hit || !Number.isFinite(hit.point[1])) return null;
-    const floorUnits = Math.round(hit.point[1] / region.metersPerHeightUnit);
+    return hit && Number.isFinite(hit.point[1]) ? hit.point[1] : null;
+  }
+
+  function readWaterColumn(region, cellX, cellZ) {
+    const scale = region.metersPerCell;
+    const ground = readGroundHeight((cellX + 0.5) * scale, (cellZ + 0.5) * scale);
+    if (ground === null) return null;
+    const floorUnits = Math.round(ground / region.metersPerHeightUnit);
     return { cellX, cellZ, floorUnits, blocked: false };
   }
 
@@ -738,6 +743,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     async prepareSurfacePresentation(onFrame) { await paintPreparation(onFrame); },
     readEnvironment,
     readWaterColumn,
+    readGroundHeight,
     readPlayerFeet() {
       const feet = [0, 0, 0];
       readWaterBody(feet);
