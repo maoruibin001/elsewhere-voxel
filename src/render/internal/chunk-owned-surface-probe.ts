@@ -67,13 +67,21 @@ export async function openOwnedChunkProbe() {
     world.update(1 / 60).unwrap();
     propagateTransforms(world).unwrap();
     const source = native(renderer.attach(world));
+    const frame = { source, camera: { entityKey: camera } };
+    let readyView = false;
+    for (let iteration = 0; iteration < 12 && !readyView; iteration++) {
+      const submitted = native(renderer.draw(frame));
+      native(await submitted.completed);
+      if (submitted.preparationCompleted) native(await submitted.preparationCompleted);
+      readyView = submitted.presentation === 'ready';
+    }
+    if (!readyView) throw new Error('The native owned-chunk viewport did not establish raster demand');
     const physicsCandidates = physics.prepareDerivedShapeCandidates([{ worldIdentity: world, entity: body,
       sourceKey: 'd3-owned-chunk', revision: chunk.worldRevision, bodyType: 'static',
       shapes: [{ id: 'solid', revision: chunk.worldRevision, kind: 'voxels',
         voxelSize: [...chunk.voxelSize], regions: chunk.collisionRegions }] }]).unwrap();
     const geometry = renderer.prepareDynamicGeometryCandidates([{ world, entity: visual, physicsEntity: body,
       meshHandle, revision: chunk.worldRevision }]).unwrap();
-    const frame = { source, camera: { entityKey: camera } };
     let preparing = true;
     const pipelines = renderer.prepareDynamicGeometryPipelines(geometry).finally(() => { preparing = false; });
     for (let iteration = 0; iteration < 12 && preparing; iteration++) {
