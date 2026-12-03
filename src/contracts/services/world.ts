@@ -1,6 +1,7 @@
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
+import type { StoredSurfaceState } from './stored-surface.ts';
 import type { StoredWaterState } from './stored-water.ts';
 import type { WaterWorldArchive } from './water-world.ts';
 
@@ -41,6 +42,8 @@ export interface BrowserWorldState {
   readonly environmentState?: StoredEnvironmentState;
   /** Authored sources and terrain; elapsed solver arrays are retained separately. */
   readonly waterState?: StoredWaterState;
+  /** Versioned, stable-reference surface overrides. Absent from saves with no surface edits. */
+  readonly surfaceState?: StoredSurfaceState;
 }
 
 export interface StoredEnvironmentPreset {
