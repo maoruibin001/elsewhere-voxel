@@ -93,11 +93,11 @@ export async function startSurfaceRenderProbe() {
       for (let attempt = 0; attempt < 8; attempt++) {
         const receipt = native(renderer.draw(frameInput));
         if (receipt.presentation !== 'ready') {
-          (await receipt.completed).unwrap();
-          if (receipt.preparationCompleted) (await receipt.preparationCompleted).unwrap();
+          native(await receipt.completed);
+          if (receipt.preparationCompleted) native(await receipt.preparationCompleted);
           continue;
         }
-        (await receipt.completed).unwrap();
+        native(await receipt.completed);
         const binding = renderer.inspect().meshMaterialBindings.find(row => row.entityKey === visual);
         const expected = world.get(visual, MeshRenderer).unwrap().materials;
         if (binding && expected.every((handle, index) => binding.bindings[index]?.handle === handle &&
