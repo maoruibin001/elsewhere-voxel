@@ -253,3 +253,9 @@ H 从已确认的活动存档读取一次 `state`，并在同一版本取得 `ob
 `stored-water@1` 在同一存档版本下保存稳定水源、定域参数和地形列投影，采用原有去重、版本校验与一次 IndexedDB 写入。水场历史记录有界变更，可精确逆恢复上一份来源与地形配置。四类编辑共用按版本排序的撤销，现有检查点恢复保持优先。普通撤销只恢复来源和地形配置，场中的残水由 F 继续求解。`projectDelta` 生成一次固定接纳要用的最小 F 变更，清除覆写时由宿主提供同一真实底图列。 [公开契约](../../src/contracts/services/stored-water.ts)
 
 23 项定向 Node、严格 TypeScript 和架构边界通过。旧 `b2190b3` 的原字节摘要及 36,001 条权威摘要依然全部吻合。新权威 episode 保存水源/地形配置和精确撤销，场的瞬时水量与队列尚未接入单独的保存伴随项。本轮未启动 Chrome 或模型，尚无游戏入口证据。 [持久回归](../../src/world/stored-water.test.ts)
+
+### FX-02 已求解水场的运行快照
+
+`BrowserWorldStore` 可保存已求解的同版本 F 快照，保留水量、首达 tick 和真实活跃前沿。新世界提交后仍保存上一快照作为陈旧读回，等待调用方完成对应固定步并保存新快照。检查点或需要逆恢复的事务会拒绝使用陈旧快照。恢复和撤销恢复通过原 IndexedDB 事务将快照与新世界版本一并发布。运行数组不进入编辑权威摘要，也不会增加旧档字段；采集的 `.water.json` 是可与权威日志原子归档的独立候选伴随项。 [运行快照校验](../../src/kernel/stored-water.ts) · [世界存储 API](../../src/contracts/services/world.ts)
+
+Chrome `158.0.8127.108` 的无 GPU 隔离诊断使用 C `1960b5c7d5d8e796da873324083d8063d793ecf0` 和 F `8a0e63890bf8d97a93ce78ef0f9f26423e565c84`。真实 IndexedDB 与 Web Locks 验证了版本 0–4 的建源、采集同版本检查点、删除水源、实际关闭重开、恢复和撤销恢复。删除后复开的真实固定场保有 160 单位残水。前后完整快照、7 条权威摘要和候选绑定的独立运行伴随项均通过校验。4 笔单次 IndexedDB 提交各耗 2.7、3.2、1.8 和 3.0 ms，样本量只用于诊断，正式性能门槛由 H 核验。另有 24 项定向 Node、严格 TypeScript 和架构边界通过。尚未从普通入口验收。 [浏览器原件](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/C/test-results/C-water-companion/1960b5c/readback.json)
