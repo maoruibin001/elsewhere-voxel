@@ -1,5 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ModelCatalogStatus, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
+import type {
+  ModelCatalogStatus, ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+} from '../../src/contracts/services/planner.ts';
+import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
 import {
   isModelId, isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
@@ -17,7 +20,10 @@ import { readReferenceImages, type ReferenceImage } from './reference-images.ts'
 const MAX_REQUEST_BYTES = 4_096;
 const MAX_WORLD_ACTION_REQUEST_BYTES = 24_576;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
-const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model', 'water', 'teleport', 'surface']);
+const requestFields = new Set([
+  'requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model',
+  'water', 'teleport', 'surface', 'fireWeather',
+]);
 
 interface PlanRequest {
   requestId: string;
@@ -29,6 +35,7 @@ interface PlanRequest {
   water?: ModelWaterContext;
   teleport?: ModelTeleportContext;
   surface?: ModelSurfaceContext;
+  fireWeather?: ModelFireWeatherContext;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
@@ -104,7 +111,7 @@ async function readRequestBytes(req: IncomingMessage, limit: number): Promise<Bu
 
 async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   const contentType = req.headers['content-type'] ?? '';
-  const type = contentType.split(';', 1)[0].trim().toLowerCase();
+  const type = contentType.split(';', 1)[0]!.trim().toLowerCase();
   const multipart = type === 'multipart/form-data';
   if (!multipart && type !== 'application/json') {
     throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 415, '请发送 JSON 或参考图规划请求。');
@@ -133,7 +140,9 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
     throw !multipart && bytes.length > MAX_REQUEST_BYTES ? requestTooLarge() : invalidRequest();
   }
   if (!multipart && bytes.length > MAX_REQUEST_BYTES && (!isRecord(data) ||
-      (data.water === undefined && data.teleport === undefined && data.surface === undefined))) throw requestTooLarge();
+      (data.water === undefined && data.teleport === undefined && data.surface === undefined && data.fireWeather === undefined))) {
+    throw requestTooLarge();
+  }
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > maxSurfaceRequestCharacters) throw invalidRequest();
@@ -143,6 +152,11 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   const water = data.water === undefined ? undefined : readModelWaterContext(data.water);
   const teleport = data.teleport === undefined ? undefined : readModelTeleportContext(data.teleport, input);
   const surface = readModelSurfaceContext(data.surface, input);
+  const fireWeather = readModelFireWeatherContext(data.fireWeather, input);
+  if ((data.fireWeather !== undefined && !fireWeather) || (fireWeather && (multipart || query === 'only' ||
+      data.water !== undefined || data.teleport !== undefined || data.surface !== undefined || data.editContext !== undefined))) {
+    throw new PlanningError(fireWeatherAuthorizationFailure.code, 400, fireWeatherAuthorizationFailure.message);
+  }
   if ((data.surface !== undefined && !surface) || (surface && (multipart || query === 'only' || data.water !== undefined ||
       data.teleport !== undefined || data.editContext !== undefined))) {
     throw new PlanningError(surfaceAuthorizationFailure.code, 400, surfaceAuthorizationFailure.message);
@@ -156,8 +170,8 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
       (data.water !== undefined && (!water || multipart || query === 'only'))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, model, water, teleport, surface,
-      formatKey: JSON.stringify({ format, query, water, teleport, surface }) };
+    return { requestId, input, format, query, model, water, teleport, surface, fireWeather,
+      formatKey: JSON.stringify({ format, query, water, teleport, surface, fireWeather }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
@@ -241,7 +255,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const started: SharedPlan = {
           input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
           reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query,
-            plan.model, plan.water, plan.teleport, plan.surface)
+            plan.model, plan.water, plan.teleport, plan.surface, plan.fireWeather)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))

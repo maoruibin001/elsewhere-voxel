@@ -1,4 +1,5 @@
 import type { ModelCatalogStatus } from '../../contracts/services/planner.ts';
+import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from './fire-weather-candidate.ts';
 import {
   isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
@@ -88,6 +89,12 @@ export async function requestModelPlan(requestId: string, input: string, options
   const water = options?.water === undefined ? undefined : readModelWaterContext(options.water);
   const teleport = options?.teleport === undefined ? undefined : readModelTeleportContext(options.teleport, input);
   const surface = readModelSurfaceContext(options?.surface, input);
+  const fireWeather = readModelFireWeatherContext(options?.fireWeather, input);
+  if ((options?.fireWeather !== undefined && !fireWeather) || (fireWeather && (image || query === 'only' ||
+      options?.water !== undefined || options?.teleport !== undefined || options?.surface !== undefined ||
+      options?.editContext !== undefined))) {
+    return { ok: false, requestId, ...fireWeatherAuthorizationFailure };
+  }
   if ((options?.surface !== undefined && !surface) || (surface && (image || query === 'only' ||
       options?.water !== undefined || options?.teleport !== undefined || options?.editContext !== undefined))) {
     return { ok: false, requestId, ...surfaceAuthorizationFailure };
@@ -102,7 +109,7 @@ export async function requestModelPlan(requestId: string, input: string, options
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
-    imageMode: image?.mode, query, model, water, teleport, surface,
+    imageMode: image?.mode, query, model, water, teleport, surface, fireWeather,
   };
   let body: string | FormData;
   if (image) {
@@ -138,13 +145,14 @@ export async function requestModelPlan(requestId: string, input: string, options
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }
-    const result = readModelResult(data.result, format, image?.mode, query, water, teleport, surface);
+    const result = readModelResult(data.result, format, image?.mode, query, water, teleport, surface, fireWeather);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
     if (!Object.hasOwn(data, 'rawOutput')) {
-      return image || query || model || water || teleport || surface || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+      return image || query || model || water || teleport || surface || fireWeather ||
+        result.kind === 'structure' || result.kind === 'edit' ? failure : success;
     }
-    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport, surface)
+    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport, surface, fireWeather)
       ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return cancellation?.aborted ? cancelled : failure;

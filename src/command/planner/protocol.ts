@@ -1,7 +1,8 @@
 import type {
-  DoorColor, ModelEditContext, ModelImageInput, ModelPlanOptions, ModelResult, ModelRoute, ModelSurfaceContext,
-  ModelTeleportContext, ModelWaterContext,
+  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelResult,
+  ModelRoute, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
+import { readModelFireWeather } from './fire-weather-candidate.ts';
 import { isRecord } from './json.ts';
 import { readModelEntityQuery } from './query-candidate.ts';
 import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
@@ -12,8 +13,8 @@ import { readModelWaterIntent } from './water-candidate.ts';
 
 export { isRecord } from './json.ts';
 export type {
-  DoorColor, ModelCommand, ModelPlanFailure, ModelPlanOptions, ModelPlanResponse, ModelPlanStatus, ModelPlanSuccess,
-  ModelResult, ModelRoute,
+  DoorColor, ModelCommand, ModelFireWeatherContext, ModelPlanFailure, ModelPlanOptions, ModelPlanResponse,
+  ModelPlanStatus, ModelPlanSuccess, ModelResult, ModelRoute,
 } from '../../contracts/services/planner.ts';
 
 export const maxModelProtocolBytes = 1_048_576;
@@ -66,10 +67,26 @@ function imageAnalysis(kind: unknown, message: unknown): ModelResult | undefined
   return undefined;
 }
 
-export function readModelResult(value: unknown, format: ModelWireFormat, imageMode?: ModelImageMode, queryMode?: ModelQueryMode,
-  waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext, surfaceContext?: ModelSurfaceContext): ModelResult | undefined {
-  const hasWorldAction = waterContext || teleportContext || surfaceContext;
+export function readModelResult(
+  value: unknown,
+  format: ModelWireFormat,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext || fireWeatherContext;
   if (!isRecord(value) || (imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
+  if (fireWeatherContext) {
+    if (waterContext || teleportContext || surfaceContext || (typeof format === 'object' && format.editContext) ||
+        Object.keys(value).length !== 2) return undefined;
+    if (value.kind === 'clarification') return imageAnalysis(value.kind, value.message);
+    if (value.kind !== 'fire-weather') return undefined;
+    const fireWeather = readModelFireWeather(value.fireWeather, fireWeatherContext);
+    return fireWeather ? { kind: 'fire-weather', fireWeather } : undefined;
+  }
   if (surfaceContext) {
     if (waterContext || teleportContext || (typeof format === 'object' && format.editContext) || Object.keys(value).length !== 2) return;
     if (value.kind === 'clarification') return imageAnalysis(value.kind, value.message);
@@ -132,12 +149,21 @@ function readStructure(value: unknown): ModelResult | undefined {
 }
 
 /** Interpret the final assistant text without rewriting the text used as provenance. */
-export function parseModelOutput(output: string, format: ModelWireFormat = false, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext,
-  surfaceContext?: ModelSurfaceContext): ModelResult | undefined {
-  const hasWorldAction = waterContext || teleportContext || surfaceContext;
+export function parseModelOutput(
+  output: string,
+  format: ModelWireFormat = false,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext || fireWeatherContext;
   if ((imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
-  const byteLimit = queryMode === 'only' || surfaceContext ? 8_192 : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
+  const byteLimit = queryMode === 'only' || surfaceContext || fireWeatherContext
+    ? 8_192
+    : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
   if (output.length > byteLimit || encoder.encode(output).byteLength > byteLimit) return undefined;
   let value: unknown;
   try {
@@ -159,8 +185,17 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
   }
   const editNegotiated = typeof format === 'object';
   const fieldCount = 3 + Number(format !== false) + Number(editNegotiated) + Number(queryMode === 'allow') +
-    Number(!!waterContext) + Number(!!teleportContext) + Number(!!surfaceContext);
+    Number(!!waterContext) + Number(!!teleportContext) + Number(!!surfaceContext) + Number(!!fireWeatherContext);
   if (!isRecord(value) || Object.keys(value).length !== fieldCount) return undefined;
+  if (fireWeatherContext) {
+    if (waterContext || teleportContext || surfaceContext || (editNegotiated && format.editContext) ||
+        value.color !== null || (format !== false && value.structure !== null) ||
+        (editNegotiated && value.edit !== null) || (queryMode === 'allow' && value.query !== null)) return undefined;
+    if (value.action === 'clarify' && value.fireWeather === null) return imageAnalysis('clarification', value.message);
+    if (value.action !== 'fire-weather' || value.message !== null) return undefined;
+    const fireWeather = readModelFireWeather(value.fireWeather, fireWeatherContext);
+    return fireWeather ? { kind: 'fire-weather', fireWeather } : undefined;
+  }
   if (surfaceContext) {
     if (waterContext || teleportContext || (editNegotiated && format.editContext) || value.color !== null ||
         (format !== false && value.structure !== null) || (editNegotiated && value.edit !== null) ||
@@ -228,11 +263,19 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
   return undefined;
 }
 
-export function isModelOutputFor(output: unknown, result: ModelResult, format: ModelWireFormat, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext,
-  surfaceContext?: ModelSurfaceContext): output is string {
+export function isModelOutputFor(
+  output: unknown,
+  result: ModelResult,
+  format: ModelWireFormat,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): output is string {
   if (typeof output !== 'string') return false;
-  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext, teleportContext, surfaceContext);
+  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext, teleportContext, surfaceContext, fireWeatherContext);
   if (!parsed || parsed.kind !== result.kind) return false;
   if (parsed.kind === 'clarification') {
     return result.kind === 'clarification' && parsed.message === result.message;
@@ -248,7 +291,10 @@ export function isModelOutputFor(output: unknown, result: ModelResult, format: M
   if (parsed.kind === 'water') return result.kind === 'water' && JSON.stringify(parsed.water) === JSON.stringify(result.water);
   if (parsed.kind === 'teleport') return result.kind === 'teleport' && parsed.teleport.targetRef === result.teleport.targetRef;
   if (parsed.kind === 'surface') return result.kind === 'surface' && JSON.stringify(parsed.surface) === JSON.stringify(result.surface);
-  return result.kind === 'command' && parsed.command.type === result.command.type &&
+  if (parsed.kind === 'fire-weather') {
+    return result.kind === 'fire-weather' && JSON.stringify(parsed.fireWeather) === JSON.stringify(result.fireWeather);
+  }
+  return parsed.kind === 'command' && result.kind === 'command' && parsed.command.type === result.command.type &&
     (parsed.command.type !== 'paint-door' ||
       (result.command.type === 'paint-door' && parsed.command.color === result.command.color));
 }

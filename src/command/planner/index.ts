@@ -5,6 +5,7 @@ import { HelpService } from '../../contracts/services/help.ts';
 import { PlannerService } from '../../contracts/services/planner.ts';
 import { RuleKinds, RuleService } from '../../contracts/services/rules.ts';
 import { getModelCatalog, getModelPlanStatus, requestModelPlan } from './client.ts';
+import { fireWeatherAuthorization } from './fire-weather-candidate.ts';
 import { createHelpCatalog } from './help/catalog.ts';
 import { connectHelpPanel } from './help/panel.ts';
 import { surfaceAuthorization } from './surface-candidate.ts';
@@ -13,12 +14,17 @@ import { teleportAuthorization } from './teleport-candidate.ts';
 export const module: ModuleDef = {
   id: 'planner',
   provides: [PlannerService, HelpService],
-  capabilities: ['AI-04', 'QS-07'],
+  capabilities: ['BL-02', 'AI-04', 'AI-06', 'QS-07'],
   deterministic: false,
 
   install(ctx) {
     ctx.provide(PlannerService, {
-      status: getModelPlanStatus, models: getModelCatalog, plan: requestModelPlan, teleportAuthorization, surfaceAuthorization,
+      status: getModelPlanStatus,
+      models: getModelCatalog,
+      plan: requestModelPlan,
+      teleportAuthorization,
+      surfaceAuthorization,
+      fireWeatherAuthorization,
     });
     const registry = ctx.registry(RuleKinds);
     let catalog: ReturnType<typeof createHelpCatalog> | undefined;
