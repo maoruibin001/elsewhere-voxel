@@ -1,0 +1,8 @@
+{
+  "candidate": "c0e5c063b6b31dacda3b097d62355a0b0f15e27d",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "entry": "/",
+  "realModelCalls": 0,
+  "fixtureHttpCalls": 3
+}

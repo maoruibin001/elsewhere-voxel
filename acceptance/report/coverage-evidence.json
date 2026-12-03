@@ -1,12 +1,15 @@
 {
   "RL-01": {
-    "summary": "真实普通对话明确点名小屋后移动 3.30 米并落脚，未知地点澄清、越权引用和条件请求均留原位。隔离原生探针另核对固体和无支撑拒绝。普通回包用本地夹具，真实模型和原版待配对。",
+    "summary": "真实普通对话明确点名小屋后移动 3.30 米并落脚，未知地点澄清、越权引用和条件请求均留原位。隔离原生探针另核对固体和无支撑拒绝。普通回包用本地夹具，真实模型和原版待配对。 普通入口一次实际落脚进入十分钟记录。两次离线 Rapier 与 36,001 个本地轨迹逐 tick 一致，同一旅程前 12 帧的 96 个通道文件及传送伴随原字节已验。",
     "files": [
       "acceptance/infrastructure/66828e8/native/readback.json",
       "acceptance/infrastructure/66828e8/native/landed.png",
       "docs/reports/J.md",
       "acceptance/parity/AC-RL-01/voxel/game-command-readback.json",
-      "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm"
+      "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm",
+      "acceptance/infrastructure/0a675e0/episode/readback.json",
+      "acceptance/infrastructure/0a675e0/episode/rapier-proof.json",
+      "acceptance/infrastructure/0a675e0/episode/H-wds-check.json"
     ]
   },
   "PL-01": {
@@ -271,13 +274,16 @@
     ]
   },
   "BL-10": {
-    "summary": "普通入口给小屋南墙预览黄铜并设置粗糙度，非法值和取消保持原帧，应用与重开都与预览同帧，撤销恢复基线。隔离原生六参数双槽和持久事务已过，原版同句双编辑、真实模型及训练重放待验。",
+    "summary": "普通菜单通过非法值、取消、提交、重开和撤销。普通对话用本地 Codex 回执夹具，把南墙黄铜和地面石灰石一次预览、一次提交，未知预设与越权保持原帧。隔离原生六参数双槽、持久事务及中段材质八通道重放已过。原版柱身、真实模型及配对待验。",
     "files": [
       "acceptance/parity/AC-BL-10/voxel/ordinary/readback.json",
       "acceptance/parity/AC-BL-10/voxel/ordinary/05-applied.png",
       "acceptance/parity/AC-BL-10/voxel/ordinary/journey.webm",
       "acceptance/parity/AC-BL-10/voxel/d3-native-surface/readback.json",
-      "acceptance/infrastructure/c40f874/stored-surface/readback.json"
+      "acceptance/infrastructure/c40f874/stored-surface/readback.json",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/readback.json",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
+      "acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json"
     ]
   }
 }

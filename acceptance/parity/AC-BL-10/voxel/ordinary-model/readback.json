@@ -1,0 +1,103 @@
+{
+  "candidate": "c0e5c063b6b31dacda3b097d62355a0b0f15e27d",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary material menu in the native game, local setup and undo",
+  "realModelCalls": 0,
+  "target": "小屋 1 · 南墙",
+  "preset": "黄铜 v1",
+  "roughness": 0.32,
+  "committed": {
+    "type": "edit-surface",
+    "revision": 2,
+    "requestId": "fd46977a-0959-465c-ad1b-63d2b0f60939",
+    "origin": "menu",
+    "status": "committed"
+  },
+  "undone": {
+    "type": "undo-surface",
+    "revision": 3,
+    "requestId": "abb8acca-fedd-4a2e-af41-904e22ae3f33",
+    "origin": "text",
+    "status": "committed"
+  },
+  "pngSha256": {
+    "baseline": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "invalid": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "transient": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "cancelled": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "applied": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "reopened": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "restored": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b"
+  },
+  "modelFixture": {
+    "requests": [
+      {
+        "requestId": "22a99782-f7ff-45ba-a801-a1ef75578adc",
+        "input": "把南墙改成未知青铜，地面用石灰石",
+        "surface": {
+          "pairs": []
+        }
+      },
+      {
+        "requestId": "2eb53e14-944e-48b4-be10-9f08803a08b1",
+        "input": "把南墙改成黄铜，粗糙度0.27，地面用石灰石",
+        "surface": {
+          "pairs": [
+            {
+              "targetRef": "s1",
+              "targetLabel": "小屋 1 · 南墙",
+              "presetRef": "p1",
+              "presetLabel": "黄铜"
+            },
+            {
+              "targetRef": "s2",
+              "targetLabel": "地面",
+              "presetRef": "p2",
+              "presetLabel": "石灰石"
+            }
+          ]
+        }
+      },
+      {
+        "requestId": "7ad80822-5969-4379-b31c-868717d22b4b",
+        "input": "把南墙改成黄铜，粗糙度0.27，地面用石灰石",
+        "surface": {
+          "pairs": [
+            {
+              "targetRef": "s1",
+              "targetLabel": "小屋 1 · 南墙",
+              "presetRef": "p1",
+              "presetLabel": "黄铜"
+            },
+            {
+              "targetRef": "s2",
+              "targetLabel": "地面",
+              "presetRef": "p2",
+              "presetLabel": "石灰石"
+            }
+          ]
+        }
+      }
+    ],
+    "receipt": {
+      "type": "edit-surface",
+      "revision": 4,
+      "requestId": "7ad80822-5969-4379-b31c-868717d22b4b",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-surface",
+        "threadId": "fixture-surface-thread",
+        "turnId": "fixture-surface-3"
+      }
+    },
+    "unresolved": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "refused": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "proposed": "5e2f0efec113887d37191f032ca714cbf499e237c254563128cd15e91fc6331b",
+    "applied": "5e2f0efec113887d37191f032ca714cbf499e237c254563128cd15e91fc6331b"
+  },
+  "errors": []
+}

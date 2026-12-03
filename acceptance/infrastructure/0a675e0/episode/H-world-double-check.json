@@ -1,0 +1,43 @@
+{
+  "candidate": "0a675e08d8a01c11f0e87016a8e875d18a981441",
+  "scopedWorldId": "prairie",
+  "sessionEpoch": 1,
+  "wallMs": 600822.9745,
+  "events": [
+    {
+      "simTick": 42,
+      "requestId": "e81c6028-bd66-43fc-9052-168b45590b32",
+      "worldRevision": 1,
+      "target": {
+        "worldId": "prairie",
+        "entityId": "house-1"
+      },
+      "centerMeters": [
+        0.125,
+        0.5,
+        3.200000047683716
+      ],
+      "landedFeetMeters": [
+        0.125,
+        0.010000000000000009,
+        3.200000047683716
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "grounded": true
+    }
+  ],
+  "realModelCalls": 0,
+  "hashRows": 36001,
+  "inputRows": 36000,
+  "firstTick": 38,
+  "endTick": 36037,
+  "distinctWorldVersions": [
+    1
+  ],
+  "error": null
+}

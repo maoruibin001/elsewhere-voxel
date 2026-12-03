@@ -1,0 +1,216 @@
+{
+  "worldId": "prairie",
+  "sessionEpoch": 1,
+  "candidateId": "0a675e08d8a01c11f0e87016a8e875d18a981441",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "scope": "ordinary capture and ordinary text entry with local Codex response fixture",
+  "wallMs": 600822.9745,
+  "before": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "da514435-cf9e-48fa-88d6-37a09706a224",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 33,
+    "writerEpoch": 1,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "landed": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5,
+      "z": 3.200000047683716
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "da514435-cf9e-48fa-88d6-37a09706a224",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 42,
+    "writerEpoch": 1,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "requests": [
+    {
+      "requestId": "e81c6028-bd66-43fc-9052-168b45590b32",
+      "input": "现在把我送到小屋 1 边",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      },
+      "teleport": {
+        "targets": [
+          {
+            "ref": "t1",
+            "label": "小屋 1"
+          }
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "candidateId": "0a675e08d8a01c11f0e87016a8e875d18a981441",
+    "seed": 0,
+    "tickRateHz": 60,
+    "firstTick": 38,
+    "endTick": 36037,
+    "worldId": "prairie",
+    "sessionEpoch": 1,
+    "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "sourceWorldSha256": "67d29460aa4c99021c995bfe4f115aa7049ae6ec69edcdd777da45b585ce438b",
+    "sourcePoseSha256": "d7df4da295bc445fe5638590fc0f98dc3184a0f2334255afa95bd4c4c8c272c7"
+  },
+  "events": [
+    {
+      "simTick": 42,
+      "requestId": "e81c6028-bd66-43fc-9052-168b45590b32",
+      "worldRevision": 1,
+      "target": {
+        "worldId": "prairie",
+        "entityId": "house-1"
+      },
+      "centerMeters": [
+        0.125,
+        0.5,
+        3.200000047683716
+      ],
+      "landedFeetMeters": [
+        0.125,
+        0.010000000000000009,
+        3.200000047683716
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "grounded": true
+    }
+  ],
+  "teleportTraceSha256": "232c210c480086671cd6ad2be749f5a896d6defb0a75cc613842326e9e817bb2",
+  "worldSha256": "67d29460aa4c99021c995bfe4f115aa7049ae6ec69edcdd777da45b585ce438b",
+  "posesSha256": "d7df4da295bc445fe5638590fc0f98dc3184a0f2334255afa95bd4c4c8c272c7"
+}

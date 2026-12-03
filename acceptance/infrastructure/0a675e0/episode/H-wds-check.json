@@ -1,0 +1,203 @@
+{
+  "candidate": "0a675e08d8a01c11f0e87016a8e875d18a981441",
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  },
+  "profile": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "frames": [
+    {
+      "simTick": 38,
+      "rendererFrameId": 8,
+      "cameraZ": 9.75,
+      "sha256": {
+        "camera": "c195a2abb92205b6ff7e8df2a028fe92f3265d5aaf4cf124b038c7c68a4cfe07",
+        "rgb": "e4f9e827d811b3bf5f148644df7fe265bf537df5e9435df94cd6f640b5a25006",
+        "depth": "e3afe97cdc2269512da1ebf943ef3df7c66e7942bc81311843bbdb1f35561426",
+        "normal": "813836f7d2ba2dc9e1f1719ec9376835a06f97ed40b4e62429feaf9e700439c7",
+        "instanceId": "1da70585d99ccb3ec84cd4f0f57fda307634db702dcf4e856ed061108a5154f9",
+        "partId": "6da47086a684ea797e76884ce11cf0090b4a9311e56ac7d9617074b81529f907",
+        "semanticId": "a33a83cb18da9b08db567df3f2b0b0ca627668d4dea3637969d3c8f6ebcd13ee",
+        "motionVector": "b26c88b6f9fb31032e0334aff22a0427ffe05587b7df778291ad162f6cc3b610"
+      }
+    },
+    {
+      "simTick": 40,
+      "rendererFrameId": 9,
+      "cameraZ": 9.75,
+      "sha256": {
+        "camera": "5db3fbf39e3be28113b4785f1995c39d520f923ec54259b9e131d620b1ca998d",
+        "rgb": "e4f9e827d811b3bf5f148644df7fe265bf537df5e9435df94cd6f640b5a25006",
+        "depth": "e3afe97cdc2269512da1ebf943ef3df7c66e7942bc81311843bbdb1f35561426",
+        "normal": "813836f7d2ba2dc9e1f1719ec9376835a06f97ed40b4e62429feaf9e700439c7",
+        "instanceId": "1da70585d99ccb3ec84cd4f0f57fda307634db702dcf4e856ed061108a5154f9",
+        "partId": "6da47086a684ea797e76884ce11cf0090b4a9311e56ac7d9617074b81529f907",
+        "semanticId": "a33a83cb18da9b08db567df3f2b0b0ca627668d4dea3637969d3c8f6ebcd13ee",
+        "motionVector": "b26c88b6f9fb31032e0334aff22a0427ffe05587b7df778291ad162f6cc3b610"
+      }
+    },
+    {
+      "simTick": 42,
+      "rendererFrameId": 10,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "713277b241e3511f94eadbc6a7eb0cd40630746da268930c08a3de8a84bdb010",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "e3355aacdcaf95b95b6e578b24e91bf0ac798c3af6d9be0624ad11149d727a46"
+      }
+    },
+    {
+      "simTick": 44,
+      "rendererFrameId": 11,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "8995e6356aac3351c4bd1fb13275abe92582d3f2f49ddc0a433dd4cf376b875f",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 46,
+      "rendererFrameId": 12,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "cd0f4517bed11739450b08186c2c6cd7b90cb538af253c004285ae3b35f34ff5",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 48,
+      "rendererFrameId": 13,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "3cf8efd84ec41942db3ef45990df045cf19d1e1a213da064401368bf36ecd535",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 50,
+      "rendererFrameId": 14,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "e24903dd91a6a6143d168b5aaff2ab27912b17e7b3233193edf83f6908b09355",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 52,
+      "rendererFrameId": 15,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "be81d5dbc87451599d84ee259dc151243b55c97560a9b478850ea4a06eeafda9",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 54,
+      "rendererFrameId": 16,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "9c4b05a221ae3da126e092d533f43fb769210a3e21e692eb721ce66210324114",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 56,
+      "rendererFrameId": 17,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "f601f89c76f9737201b5b12583ab61d5b585c51551614dd2c24a80517509e413",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 58,
+      "rendererFrameId": 18,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "4421a61fc5a751eaf35d8e14fee00b3f9a01d9427abd85a3b770ce6df957ce17",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    },
+    {
+      "simTick": 60,
+      "rendererFrameId": 19,
+      "cameraZ": 6.449999809265137,
+      "sha256": {
+        "camera": "42c9344a08e04cec090372b47b4ae77068114964f30010c043f7ca82cc14eea6",
+        "rgb": "20ded9c1f5c89f1abca7704a8e7f9a6e80206ad2b773fd0d7ea63a12ec1ef251",
+        "depth": "a84b216293c2b221c61401d398c31b7e84e53c8bee84d725843dd6ec107615c1",
+        "normal": "d0b5862c4edd528d22e6e125a26f409cdb37eaffb2005f9a0a81665eb9e560df",
+        "instanceId": "0a6a66b89a5849c6909cc4a02b7d6d8f1581fa7681539372c1d7f32455d06b54",
+        "partId": "a690a50da0439bb43535cf68e50656c8c9deb454d4fa0bc580778b7326f082a7",
+        "semanticId": "eb6ead7b7f0eafe2db2d34c2bfe67f33cfa340477906df2f675ba5943662930b",
+        "motionVector": "6a3386a0b2ba980d3d65672c870d137db20d477485b635a8dd99e20c146d9615"
+      }
+    }
+  ],
+  "channelFilesVerified": 96,
+  "shardSha256": "6b410a89929ee286346950751ef5d71e4390e0ef27f26c47e4bb9761b76603f4",
+  "teleportTick": 42,
+  "metadataByteMatches": {
+    "replay.poses.bin": "d7df4da295bc445fe5638590fc0f98dc3184a0f2334255afa95bd4c4c8c272c7",
+    "replay.poses-evidence.json": "4e6d399b70a482d6fcab7590de2d2715081f8b34d417ba12560ebd46547f956a",
+    "replay.teleport.json": "232c210c480086671cd6ad2be749f5a896d6defb0a75cc613842326e9e817bb2"
+  }
+}

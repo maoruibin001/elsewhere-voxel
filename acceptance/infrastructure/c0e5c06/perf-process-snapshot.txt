@@ -1,0 +1,20 @@
+67160 60429       01:11 136.3 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+37271 36359    10:07:59 114.2 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+57877     1    11:59:24  98.1 /Applications/Gemini.app/Contents/MacOS/Gemini
+72037 71955       00:07  92.8 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+  729     1 11-10:24:00  91.4 /usr/libexec/sysmond
+96521 96509 07-13:04:10  81.8 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+  336     1 11-10:24:13  45.9 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+  406     1 11-10:24:13  33.4 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+13079     1       10:04  19.5 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+23087   580 01-17:10:57  18.6 /Applications/.QQPCMgrModules/.QQPCPolicyMgr.app/Contents/MacOS/QQPCPolicyMgr
+80607     1 03-02:43:06  18.4 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+30379     1       06:15  14.1 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/XPCServices/iOABizVMScan.xpc/Contents/MacOS/iOABizVMScan
+70269 68996 08-22:23:43  10.3 /Applications/Visual Studio Code 4.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper
+78490 78411 01-14:00:11   8.6 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+ 2977     1    11:53:27   7.7 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/MacOS/iOABiz
+71652     1       00:13   6.9 /System/Library/PrivateFrameworks/VoiceShortcuts.framework/Versions/A/Support/siriactionsd
+78442 78411 01-14:00:12   6.6 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)
+  566     1 11-10:24:08   6.5 /usr/sbin/coreaudiod
+ 2545 67133    09:24:00   6.3 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/claude
+63222 78411    23:16:54   5.9 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
