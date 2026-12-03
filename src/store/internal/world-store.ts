@@ -1,8 +1,9 @@
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
+import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import {
-  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredWaterSnapshot, sameStoredLevelBase,
+  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredWaterSnapshot, normalizeStoredWaterArchive, sameStoredLevelBase,
   validStoredEnvironmentTransition, validStoredStructureTransition, validStoredWaterTransition,
 } from '../../kernel/index.ts';
 import {
@@ -10,7 +11,7 @@ import {
 } from './database.ts';
 import {
   type CheckpointRecord, type LogRecord, type WorldRecord, checkHead, checkWorld, fail, isRecord, mapStorageFailure,
-  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, unsigned, validateState,
+  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledWater, unsigned, validateState,
 } from './records.ts';
 
 type PlayerPosition = Parameters<BrowserWorldStore['planUndoCheckpointRestore']>[0];
@@ -25,7 +26,7 @@ function checkpointName(name: unknown): string {
 
 function restorePlan(
   state: BrowserWorldState, snapshot: BrowserWorldState, type: string,
-  player: PlayerPosition, name?: string,
+  player: PlayerPosition, settledWater?: WaterWorldArchive, name?: string,
 ): CheckpointPlan {
   if (!sameStoredLevelBase(state, snapshot)) {
     return fail('CORRUPT_CHECKPOINT', '检查点的关卡底图与当前存档不同。原档已保留。');
@@ -57,7 +58,29 @@ function restorePlan(
     ok: true,
     nextState: { ...snapshot, revision },
     receipt: { type, houseId: snapshot.lastHouseId, revision, ...(name ? { checkpointName: name } : {}) },
+    ...(settledWater ? { restoredWater: { ...settledWater, worldRevision: revision } } : {}),
   };
+}
+
+function currentWater(world: WorldRecord, input?: WaterWorldArchive): WaterWorldArchive | undefined {
+  const previous = world.settledWater?.worldRevision === world.state.revision
+    ? readSettledWater(world.settledWater, world.state) : undefined;
+  if (!input) return previous;
+  const archive = normalizeStoredWaterArchive(input, world.state);
+  if (!archive) throw storageError('WATER_SNAPSHOT_MISMATCH', '水场快照与当前已保存的世界不匹配。');
+  if (previous && (archive.localTick < previous.localTick ||
+      (archive.localTick === previous.localTick && JSON.stringify(archive) !== JSON.stringify(previous)))) {
+    throw storageError('STALE_WATER_SNAPSHOT', '已保存了更新的水场状态。');
+  }
+  return archive;
+}
+
+function requireCurrentWater(world: WorldRecord, input?: WaterWorldArchive): WaterWorldArchive | undefined {
+  const archive = currentWater(world, input);
+  if (!archive && (world.state.waterState || world.settledWater)) {
+    throw storageError('WATER_SNAPSHOT_REQUIRED', '请先等水场应用当前世界变更。');
+  }
+  return archive;
 }
 
 async function claimWorld(
@@ -121,7 +144,7 @@ function createWorldStore(
   db.onversionchange = () => { void close().catch(() => {}); };
 
   async function write(request: WorldStoreCommit) {
-    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt } = request;
+    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt, waterBeforeRestore } = request;
     return transact(db, [...ownedStores, REQUESTS, LOG, CHECKPOINTS], 'readwrite', async transaction => {
       const { world, head } = await readOwnedWorld(transaction, slot, epoch, validate);
       const requests = transaction.objectStore(REQUESTS);
@@ -142,19 +165,27 @@ function createWorldStore(
       if (!isRecord(accepted) || accepted.revision !== nextState.revision) {
         return fail('INVALID_RECEIPT', '提交回执与世界版本不匹配。');
       }
+      if (waterBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
+        return fail('INVALID_WATER_SNAPSHOT', '恢复前的水场快照只随恢复检查点提交。');
+      }
 
       let checkpointId = head.checkpointId;
       let restoreBefore: LogRecord['restoreBefore'];
       let targetState: BrowserWorldState | undefined;
+      let targetWater: WaterWorldArchive | undefined;
       if (accepted.type === 'restore-checkpoint') {
         const name = checkpointName(accepted.checkpointName);
-        targetState = (await readCheckpoint(transaction, slot, name, validate)).state;
-        restoreBefore = { state: world.state, checkpointId };
+        const target = await readCheckpoint(transaction, slot, name, validate);
+        targetState = target.state;
+        targetWater = target.settledWater;
+        const settledWater = requireCurrentWater(world, waterBeforeRestore);
+        restoreBefore = { state: world.state, checkpointId, ...(settledWater ? { settledWater } : {}) };
         checkpointId = name;
       } else if (accepted.type === 'undo-checkpoint-restore') {
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
         if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');
         targetState = previous.state;
+        targetWater = previous.settledWater;
         checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
           accepted.type === 'undo-environment' || accepted.type === 'undo-water') &&
@@ -170,7 +201,10 @@ function createWorldStore(
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
-      await requestResult(transaction.objectStore(WORLDS).put({ ...world, state: nextState }, slot));
+      const { settledWater: previousWater, ...worldRecord } = world;
+      const nextWater = targetState ? targetWater && { ...targetWater, worldRevision: nextState.revision } : previousWater;
+      const savedWorld: WorldRecord = { ...worldRecord, state: nextState, ...(nextWater ? { settledWater: nextWater } : {}) };
+      await requestResult(transaction.objectStore(WORLDS).put(savedWorld, slot));
       await requestResult(requests.add({ requestId, fingerprint, revision: nextState.revision, receipt: accepted }, key));
       const log: LogRecord = { revision: nextState.revision, requestId, admittedTick: admittedTick ?? null,
         receipt: accepted, ...(restoreBefore ? { restoreBefore } : {}) };
@@ -200,7 +234,7 @@ function createWorldStore(
           if (checkpoint.state.revision > head.worldRevision || !sameStoredLevelBase(world.state, checkpoint.state)) {
             throw storageError('CORRUPT_CHECKPOINT', '检查点版本或关卡底图与存档头不一致。原档已保留。');
           }
-          checkpoints.push(checkpoint);
+          checkpoints.push({ name: checkpoint.name, state: checkpoint.state });
         }
         if (head.checkpointId !== null && !checkpoints.some(checkpoint => checkpoint.name === head.checkpointId)) {
           throw storageError('CORRUPT_CHECKPOINT', '找不到存档头引用的检查点。原档已保留。');
@@ -254,7 +288,9 @@ function createWorldStore(
       }));
     },
 
-    saveCheckpoint(name) {
+    saveCheckpoint(name, water) {
+      const detached = water === undefined ? undefined : normalizeStoredWaterArchive(water);
+      if (detached === null) return Promise.resolve(fail('INVALID_WATER_SNAPSHOT', '水场快照无效。'));
       return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readwrite', async transaction => {
         const normal = checkpointName(name);
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
@@ -263,7 +299,8 @@ function createWorldStore(
         if (await requestResult(rows.getKey(key)) !== undefined) {
           return fail('CHECKPOINT_EXISTS', '已存在同名检查点。');
         }
-        const checkpoint: CheckpointRecord = { name: normal, state: world.state };
+        const settledWater = requireCurrentWater(world, detached);
+        const checkpoint: CheckpointRecord = { name: normal, state: world.state, ...(settledWater ? { settledWater } : {}) };
         await requestResult(rows.add(checkpoint, key));
         return { ok: true as const, checkpoint: { name: normal, revision: world.state.revision } };
       })).catch(mapStorageFailure);
@@ -273,7 +310,7 @@ function createWorldStore(
       return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readonly', async transaction => {
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
         const checkpoint = await readCheckpoint(transaction, slot, checkpointName(name), validate);
-        return restorePlan(world.state, checkpoint.state, 'restore-checkpoint', player, checkpoint.name);
+        return restorePlan(world.state, checkpoint.state, 'restore-checkpoint', player, checkpoint.settledWater, checkpoint.name);
       })).catch(mapStorageFailure);
     },
 
@@ -281,8 +318,30 @@ function createWorldStore(
       return enqueue(() => transact(db, [...ownedStores, LOG], 'readonly', async transaction => {
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
-        return previous ? restorePlan(world.state, previous.state, 'undo-checkpoint-restore', player) : null;
+        return previous ? restorePlan(world.state, previous.state, 'undo-checkpoint-restore', player, previous.settledWater) : null;
       })).catch(mapStorageFailure);
+    },
+
+    saveSettledWater(archive) {
+      const detached = normalizeStoredWaterArchive(archive);
+      if (!detached) return Promise.resolve(fail('INVALID_WATER_SNAPSHOT', '水场快照无效。'));
+      return enqueue(() => transact(db, ownedStores, 'readwrite', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const settledWater = currentWater(world, detached)!;
+        await requestResult(transaction.objectStore(WORLDS).put({ ...world, settledWater }, slot));
+        return { ok: true as const };
+      })).catch(mapStorageFailure);
+    },
+
+    loadSettledWater() {
+      return enqueue(() => transact(db, ownedStores, 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const worldRevision = world.state.revision;
+        if (!world.settledWater) return { status: 'missing', worldRevision } as const;
+        const stale = world.settledWater.worldRevision !== worldRevision;
+        const archive = readSettledWater(world.settledWater, stale ? undefined : world.state)!;
+        return { status: stale ? 'stale' : 'settled', worldRevision, archive };
+      }));
     },
 
     close,

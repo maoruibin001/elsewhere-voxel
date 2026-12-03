@@ -3,9 +3,11 @@ import test from 'node:test';
 import { StoredEnvironmentService } from '../contracts/services/environment.ts';
 import { StoredStructureService } from '../contracts/services/stored-structures.ts';
 import { StoredWaterService, type StoredWaterRegion } from '../contracts/services/stored-water.ts';
+import type { WaterWorldArchive } from '../contracts/services/water-world.ts';
 import type { BrowserWorldState, CheckpointPlan } from '../contracts/services/world.ts';
 import {
-  bootstrap, createStoredWorldEpisodeRecorder, isStoredWaterSnapshot, replayStoredWorldEpisode,
+  bootstrap, createStoredWorldEpisodeRecorder, decodeStoredWaterEpisodeCompanion, encodeStoredWaterEpisodeCompanion,
+  isStoredWaterSnapshot, normalizeStoredWaterArchive, replayStoredWorldEpisode,
   validStoredEnvironmentTransition, validStoredStructureTransition, validStoredWaterTransition,
 } from '../kernel/index.ts';
 import { module } from './index.ts';
@@ -117,5 +119,32 @@ test('water configuration is hashed by authoritative episodes; prior water check
     const rows = await replayStoredWorldEpisode(blob);
     assert.deepEqual(await replayStoredWorldEpisode(blob), rows);
     assert.equal(new Set(rows.map(row => row.sha256)).size, 3);
+  } finally { runtime.dispose(); }
+});
+
+test('settled water archives verify the durable roster and terrain, and encode as a separate candidate-bound part', async () => {
+  const runtime = await bootstrap([module]);
+  try {
+    const service = runtime.read(StoredWaterService);
+    const added = checked(initial, service.planEdit(initial, { expectedRevision: 0, region: garden,
+      sources: [{ kind: 'set', source: spring }], terrain: [lowered] }));
+    const floor = new Array<number>(64).fill(0);
+    floor[27] = lowered.floorUnits;
+    const archive: WaterWorldArchive = { schemaVersion: 1, ...garden, worldRevision: 1, localTick: 12, edgesPerTick: 5,
+      unitsPerEdge: 2, sources: [spring], floor, barriers: new Array<number>(64).fill(0), depth: new Array<number>(64).fill(0),
+      firstWetTicks: new Array<number>(64).fill(-1), pendingEdges: [0, 3] };
+    const exact = normalizeStoredWaterArchive(archive, added.nextState);
+    assert.ok(exact);
+    floor[27] = 17;
+    assert.equal(exact.floor[27], lowered.floorUnits);
+    assert.equal(normalizeStoredWaterArchive(archive, added.nextState), null);
+    assert.equal(normalizeStoredWaterArchive(exact, initial), null);
+    assert.equal(normalizeStoredWaterArchive({ ...exact, pendingEdges: [0, 0] }, added.nextState), null);
+    assert.equal(normalizeStoredWaterArchive({ ...exact, pendingEdges: [14] }, added.nextState), null);
+    assert.equal(normalizeStoredWaterArchive({ ...exact, sources: [{ ...spring, targetDepthUnits: 5 }] }, added.nextState), null);
+    const companion = { schemaVersion: 1 as const, episodeId: 'session-042', candidateId: 'game-cut', firstTick: 1, endTick: 6000,
+      initial: null, final: exact };
+    assert.deepEqual(await decodeStoredWaterEpisodeCompanion(encodeStoredWaterEpisodeCompanion(companion)), companion);
+    assert.throws(() => encodeStoredWaterEpisodeCompanion({ ...companion, final: null }), /Invalid water episode endpoints/u);
   } finally { runtime.dispose(); }
 });

@@ -1,6 +1,6 @@
-import type { StoredWaterEdit, StoredWaterRegion, StoredWaterService, StoredWaterState,
+import type { StoredWaterEdit, StoredWaterEpisodeCompanion, StoredWaterRegion, StoredWaterService, StoredWaterState,
   StoredWaterTerrainEdit } from '../contracts/services/stored-water.ts';
-import type { WaterSourceChange, WaterSourceSeed, WaterTerrainChange } from '../contracts/services/water-world.ts';
+import type { WaterSourceChange, WaterSourceSeed, WaterTerrainChange, WaterWorldArchive } from '../contracts/services/water-world.ts';
 import type { BrowserWorldState, StoredEditReceipt, WorldStoreFailure } from '../contracts/services/world.ts';
 import type { JsonValue } from '../contracts/world.ts';
 import { canonicalJson } from './replay.ts';
@@ -268,4 +268,75 @@ export function validStoredWaterTransition(before: BrowserWorldState, after: Bro
   const expected = storedWater.planEdit(before, { expectedRevision: before.revision, region: target.region,
     sources: latest.sources, terrain: latest.terrain });
   return expected.ok && equal(expected.nextState, after) && equal(expected.receipt, receipt);
+}
+
+function arrayOf(value: unknown, count: number): value is number[] {
+  return Array.isArray(value) && value.length === count && Object.getPrototypeOf(value) === Array.prototype;
+}
+
+/** Validates a detached, settled F snapshot; the durable head and authored columns are optional checks. */
+export function normalizeStoredWaterArchive(value: unknown, state?: BrowserWorldState): WaterWorldArchive | null {
+  if (!object(value, ['schemaVersion', 'regionId', 'worldRevision', 'seed', 'localTick', 'originCellX', 'originCellZ', 'width', 'height',
+    'metersPerCell', 'metersPerHeightUnit', 'edgesPerTick', 'unitsPerEdge', 'sources', 'floor', 'barriers', 'depth', 'firstWetTicks', 'pendingEdges']) ||
+      value.schemaVersion !== 1 || !isStructureRevision(value.worldRevision) ||
+      !integer(value.localTick, 0, Number.MAX_SAFE_INTEGER - 1) || !integer(value.edgesPerTick, 1, 16_384) ||
+      !integer(value.unitsPerEdge, 1, maxDepthUnits) || !dense(value.sources, maxSources)) return null;
+  const { regionId, seed, worldRevision, localTick, originCellX, originCellZ, width, height, metersPerCell, metersPerHeightUnit,
+    edgesPerTick, unitsPerEdge } = value;
+  const region = regionOf({ regionId, seed, originCellX, originCellZ, width, height, metersPerCell, metersPerHeightUnit });
+  if (!region || (state && worldRevision !== state.revision) ||
+      (state?.waterState && !equal(region, state.waterState.region))) return null;
+  const sources: WaterSourceSeed[] = [];
+  for (const row of value.sources) {
+    const source = sourceOf(row, region);
+    const previous = sources.at(-1);
+    if (!source || (previous && previous.id >= source.id)) return null;
+    sources.push(source);
+  }
+  if (state && !equal(sources, state.waterState?.sources ?? [])) return null;
+  const cells = region.width * region.height;
+  const { floor, barriers, depth, firstWetTicks, pendingEdges } = value;
+  if (!arrayOf(floor, cells) || !arrayOf(barriers, cells) || !arrayOf(depth, cells) || !arrayOf(firstWetTicks, cells) ||
+      !Array.isArray(pendingEdges) || pendingEdges.length > 2 * cells || !arrayOf(pendingEdges, pendingEdges.length)) return null;
+  for (let cell = 0; cell < cells; cell++) {
+    if (!integer(floor[cell], minFloor, maxFloor) || !integer(barriers[cell], 0, 1) || !integer(depth[cell], 0, maxDepthUnits) ||
+        !integer(firstWetTicks[cell], -1, localTick) || (barriers[cell] === 0 && depth[cell] > 0 && firstWetTicks[cell] === -1)) return null;
+  }
+  for (const column of state?.waterState?.terrain ?? []) {
+    const cell = cellOf(region, column.cellX, column.cellZ);
+    if (floor[cell] !== column.floorUnits || (barriers[cell] === 1) !== column.blocked) return null;
+  }
+  const edgeSeen = new Uint8Array(cells * 2);
+  for (const edge of pendingEdges) {
+    const cell = Math.floor(edge / 2);
+    if (!integer(edge, 0, edgeSeen.length - 1) || edgeSeen[edge] ||
+        ((edge & 1) ? cell + region.width >= cells : cell % region.width === region.width - 1)) return null;
+    edgeSeen[edge] = 1;
+  }
+  return { schemaVersion: 1, ...region, worldRevision, localTick, edgesPerTick, unitsPerEdge, sources,
+    floor: [...floor], barriers: [...barriers], depth: [...depth], firstWetTicks: [...firstWetTicks], pendingEdges: [...pendingEdges] };
+}
+
+function parseCompanion(value: unknown): StoredWaterEpisodeCompanion {
+  if (!object(value, ['schemaVersion', 'episodeId', 'candidateId', 'firstTick', 'endTick', 'initial', 'final']) ||
+      value.schemaVersion !== 1 || !id(value.episodeId) || !id(value.candidateId) ||
+      !integer(value.firstTick, 1, Number.MAX_SAFE_INTEGER) || !integer(value.endTick, value.firstTick, Number.MAX_SAFE_INTEGER)) {
+    throw new TypeError('Invalid water episode companion');
+  }
+  const initial = normalizeStoredWaterArchive(value.initial);
+  const final = normalizeStoredWaterArchive(value.final);
+  if ((value.initial !== null && !initial) || (value.final !== null && !final) || (!initial && !final)) {
+    throw new TypeError('Invalid water episode endpoints');
+  }
+  return { schemaVersion: 1, episodeId: value.episodeId, candidateId: value.candidateId,
+    firstTick: value.firstTick, endTick: value.endTick, initial, final };
+}
+
+export function encodeStoredWaterEpisodeCompanion(value: StoredWaterEpisodeCompanion): Blob {
+  return new Blob([canonicalJson(parseCompanion(value) as unknown as JsonValue)], { type: 'application/json' });
+}
+
+export async function decodeStoredWaterEpisodeCompanion(blob: Blob): Promise<StoredWaterEpisodeCompanion> {
+  if (!(blob instanceof Blob) || blob.size > 16 * 1024 * 1024) throw new RangeError('Water episode companion exceeds its size limit');
+  return parseCompanion(JSON.parse(await blob.text()));
 }

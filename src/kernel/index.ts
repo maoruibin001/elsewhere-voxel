@@ -22,4 +22,5 @@ export { resolveStoredStructurePose, samePivot, sameStructureGeometry, transform
 export { normalizeStructureScale, scaleStoredStructure } from './structure-scale.ts';
 export { environmentFogDensityAtZero, environmentFogFalloff, normalizeEnvironmentState } from './environment-state.ts';
 export { isStoredEnvironmentSnapshot, storedEnvironment, validStoredEnvironmentTransition } from './stored-environment.ts';
-export { isStoredWaterSnapshot, storedWater, validStoredWaterTransition } from './stored-water.ts';
+export { decodeStoredWaterEpisodeCompanion, encodeStoredWaterEpisodeCompanion, isStoredWaterSnapshot,
+  normalizeStoredWaterArchive, storedWater, validStoredWaterTransition } from './stored-water.ts';
