@@ -1,0 +1,12 @@
+{
+  "candidate": "f4977164c991658910246248d6760368ebd23626",
+  "base": "2ab18a1465b1922c1566bdecde69ab2a4071f0df",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "scope": "fixed-phase Node domain, actual water solver coupling and scalar water performance fixture",
+  "acIds": [
+    "AC-FX-03",
+    "AC-FX-04"
+  ],
+  "realModelCalls": 0,
+  "nativeBrowserRuns": 0
+}

@@ -59,3 +59,11 @@ AC-FX-02 尚无普通玩家入口成对证据。本轮无 FX-03、FX-04、FX-06�
 源码 `32358379e24217ddbe2eeaf649ef57a7bf40706c`。19 项 Node、严格 TypeScript 和架构边界通过。回归包括负坐标对齐、已授权水源移动/删除、区域保留、无效地面及容量失败，成功提议可被实际 C 服务接纳。可信地面固定夹具下，240 个 CPU 请求准备样本 p50 为 0.001458 ms、p95 为 0.003209 ms。正式 Raycast、Chrome 玩家端请求时延和真实模型提议由 H/E2 验收。未调用模型。 [定向回归](../../src/sim/water-authoring.test.ts) · [原始样本](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/test-results/F-water-authoring/3235837/readback.json)
 
 FX-06 的 D2 接点是固定 `control` 阶段用角色的实际脚底与胶囊总高调用 `sampleImmersion`，并将 `speedScale` 乘到叠加速度区效果后的现有走路速度。`sim` 位于本步 `control` 之后，移动使用上一已完成的水场证据。J 对具体已绑定成员的脚底读取 `immersionMeters` 和 `contact`，其实际碰水停与重开行为仍需普通入口证据。
+
+## FX-03 与 FX-04 的固定步火源和天气
+
+候选 `f497716` 实现单源 25×25 地表网格、圆内四邻接抵达距离和风向速度修正。真实 `WaterWorldService` 在同一固定步先推进，火格直接读水面相对真实地面的位置。降雨达到 0.65 时抑制火格，停雨继续按保留的源龄计算。火盆的附着火焰不进入地表格网。场内闭区、无地表负例、地形变更后保留源龄及两次恢复逐 tick 摘要一致，均有定向回归。原版的降雨颗粒随风，原版点采样只公开雨量、风、实际水深和火暴露，累积湿度另待依据或成对实测核实。[原版字段依据](../contract-requests/F-02-fire-weather-world.md) · [固定步定向测试](../../src/sim/fire-weather.test.ts)
+
+Node 火天气和原水场合计 13 项通过，严格 TypeScript、模块边界和固定 SDK SHA 校验通过。独立 32 源 × 625 格负载包含 4,800,000 次确定性标量水面读取和 240 个固定步样本，p50 **0.1805 ms**、p95 **0.3550 ms**、p99 **1.4662 ms**。这是 CPU 样本，正式有头 Chrome 性能场景随公共服务和预算接入。[原始样本](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/readback.json) · [复验脚本](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/run.mts) · [候选身份](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/candidate.json)
+
+公共 token、C 持久事务和检查点、H 普通指令与 D3 可见原生场仍待接入。普通入口、真实模型、浏览器帧时、原版成对证据和对等判定待验。真实模型调用 0。

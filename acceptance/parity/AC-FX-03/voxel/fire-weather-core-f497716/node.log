@@ -1,0 +1,21 @@
+✔ fixed fire reverses directional advance and exact rain threshold without resetting its age (10.564708ms)
+✔ actual water-world sim suppresses fire from the same tick and uses surface height rather than visual labels (3.510166ms)
+✔ holes and the radius bound constrain spread and dirty terrain retains age (4.727708ms)
+✔ commit rejects stale, invalid, duplicate, out-of-phase and missing source requests (0.357292ms)
+✔ two restarts match the complete live field and replacing/releasing a source resets only the intended source (16.939375ms)
+✔ ordinary here placement snaps actual feet to negative absolute cells and derives a finite deterministic region (2.193917ms)
+✔ authorized source edits retain the same ID and do not move without verified ground (0.993958ms)
+✔ ground failure, blocked columns, player height and unrepresentable rates yield distinct safe refusals (0.408208ms)
+✔ source identity, terrain edits, reopening and deletion change the actual solver with conserved residual water (6.140417ms)
+✔ actual foot interval drives dry, shallow and submerged samples independently of column wetness (0.419916ms)
+✔ lowering only the blocking ridge releases water to the lower basin without adding mass (0.633125ms)
+✔ retained queue, source roster and arrival history replay exactly after JSON reopen; corrupt state is rejected (12.35125ms)
+✔ duplicate and invalid dirty batches do not disturb authority; later sessions reject old prepared handles (0.43575ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271.016084
