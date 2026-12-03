@@ -1,13 +1,15 @@
 import type { ModuleDef } from '../../contracts/kernel.ts';
 import { ParserRules, RouterService } from '../../contracts/services/router.ts';
+import { ViewSelectionService } from '../../contracts/services/selection.ts';
 import { StoredStructureService, StructureEditService } from '../../contracts/services/stored-structures.ts';
 import { normalizeLocalText, parsePrairiePhrase } from './internal/parser.ts';
 import { prepareStructureEdit } from './internal/structure-edit.ts';
+import { createViewSelectionService } from './internal/view-selection.ts';
 
 export const module: ModuleDef = {
   id: 'local',
-  provides: [RouterService, StructureEditService],
-  capabilities: ['BL-08'],
+  provides: [RouterService, StructureEditService, ViewSelectionService],
+  capabilities: ['BL-08', 'QS-03'],
   deterministic: true,
   install(ctx) {
     ctx.extend(ParserRules, 'prairie', { parse: parsePrairiePhrase });
@@ -25,6 +27,7 @@ export const module: ModuleDef = {
         return null;
       },
     });
+    ctx.provide(ViewSelectionService, createViewSelectionService());
     ctx.provide(StructureEditService, {
       prepare(state, request) {
         const authority = ctx.tryUse(StoredStructureService);

@@ -30,6 +30,7 @@ function createPresentation(timeline: ConstructionTimeline): Presentation {
 
 export const module: ModuleDef = {
   id: 'presentation',
+  capabilities: ['BL-01', 'BL-04'],
   provides: [PresenterService],
   deterministic: true,
   install(ctx) {
