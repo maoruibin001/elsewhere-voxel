@@ -134,6 +134,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
   const surfaceLabels = attachmentCapture ? new Map() : undefined;
   let surfaceSnapshot;
+  let waterSurface;
   function spawnVisual(handle, materials, pos, components, instance, part, semantic, draws) {
     const entity = world.spawn(
       { component: Transform, data: { pos } },
@@ -557,6 +558,23 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       ref: entityId ? { worldId, entityId } : null } };
   }
 
+  function readWaterColumn(region, cellX, cellZ) {
+    const scale = region.metersPerCell;
+    const origin = vec3.create((cellX + 0.5) * scale, 8193, (cellZ + 0.5) * scale);
+    const hit = physics.raycast(origin, vec3.create(0, -1, 0), 16386, undefined, {
+      excludeEntities: [player], includeSensors: false,
+    });
+    if (!hit || !Number.isFinite(hit.point[1])) return null;
+    const floorUnits = Math.round(hit.point[1] / region.metersPerHeightUnit);
+    return { cellX, cellZ, floorUnits, blocked: false };
+  }
+
+  function bindWaterSurface(service, region, field) {
+    waterSurface?.dispose();
+    waterSurface = undefined;
+    if (field) waterSurface = service.bind({ world, assets, renderer }, region, field);
+  }
+
   function describeWorldEntities(area) {
     const observations = [];
     for (const house of houses) {
@@ -587,6 +605,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     sampleReview,
     describeWorldEntities,
     readEnvironment,
+    readWaterColumn,
+    bindWaterSurface,
+    refreshWaterSurface() { return waterSurface?.refresh(); },
+    readWaterSurfaceBindings() { return waterSurface?.bindings() ?? []; },
     previewEnvironment,
     prepareEnvironment(revision) { return environmentSession?.prepareCommit(revision); },
     syncEnvironment,
@@ -640,7 +662,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       finally {
         try { structures?.close(); }
         finally {
-          try { environmentSession?.dispose(); }
+          try {
+            try { waterSurface?.dispose(); }
+            finally { environmentSession?.dispose(); }
+          }
           finally {
             releasePhysics();
             renderer.dispose();

@@ -90,6 +90,10 @@ let reviewService;
 let sceneReview;
 let environmentRenderer;
 let environmentStore;
+let waterHost;
+let lastWaterRefresh;
+let waterPreparing = false;
+let waterRedraw = false;
 let environmentPaint;
 let environmentDrawQueued = false;
 let reviewCaptureBusy = false;
@@ -623,6 +627,45 @@ async function releaseLevelResources(oldScene, oldStore) {
   catch (error) { console.error('释放关卡存档失败', error); }
 }
 
+async function restoreActiveWater() {
+  if (!waterHost) return;
+  const currentScene = scene;
+  const currentStore = store;
+  const saved = await currentStore.loadSettledWater?.();
+  if (!running || scene !== currentScene || store !== currentStore) return;
+  lastWaterRefresh = undefined;
+  waterPreparing = false;
+  waterRedraw = false;
+  waterHost.restore(currentScene, currentStore.state, saved);
+}
+
+async function saveActiveWater(currentStore = store) {
+  const archive = waterHost?.snapshot();
+  if (!archive || !currentStore?.saveSettledWater) return;
+  const saved = await currentStore.saveSettledWater(archive);
+  if (!saved.ok) throw new Error(saved.message);
+}
+
+function driveWaterSurface() {
+  if (capturePreparation || activeCapture || reviewCaptureBusy || changing) return false;
+  const currentScene = scene;
+  const refreshed = waterHost?.refreshSurface(currentScene);
+  if (!refreshed) return false;
+  if (refreshed !== lastWaterRefresh) {
+    lastWaterRefresh = refreshed;
+    waterPreparing = true;
+    void refreshed.then(update => {
+      if (!running || scene !== currentScene || refreshed !== lastWaterRefresh) return;
+      waterPreparing = false;
+      waterRedraw = update.status === 'updated';
+      if (update.status === 'failed') message('error', update.message ?? '水面的画面更新失败。');
+    });
+  }
+  const shouldDraw = waterPreparing || waterRedraw;
+  waterRedraw = false;
+  return shouldDraw;
+}
+
 async function enterSelectedLevel() {
   if (!levelHost || levelChoice.disabled) return;
   const option = levelHost.choices.find(choice => choice.key === levelChoice.value);
@@ -636,6 +679,7 @@ async function enterSelectedLevel() {
   levelStatus.textContent = '正在打开' + option.label;
   setChanging(true);
   try {
+    await saveActiveWater(oldStore);
     prepared = await levelHost.prepare(option.selection);
     if (!running) return;
     const nextCanvas = canvas.cloneNode(false);
@@ -666,6 +710,7 @@ async function enterSelectedLevel() {
     });
     if (!receipt.ok) throw new Error(receipt.message);
     published = true;
+    await restoreActiveWater();
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
     sceneReview?.reset();
@@ -953,7 +998,8 @@ async function submit(text, origin, companionRequest) {
     const anchor = scene.buildAnchor();
     const playerBoundsMeters = playerBounds(player);
     const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
-    const structureUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
+    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (edit && !selectedEdit) {
       const failure = '无法在发令时的场景找到对象或位置。请重新选择。';
@@ -970,7 +1016,7 @@ async function submit(text, origin, companionRequest) {
     if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
-    else plan = checkpointUndo ?? environmentUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -1027,7 +1073,8 @@ async function submit(text, origin, companionRequest) {
     });
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
-        : environmentUndo ? '已撤销刚才的环境修改。' : structureUndo ? '已撤销刚才的结构。'
+        : environmentUndo ? '已撤销刚才的环境修改。'
+        : waterUndo ? '已撤销刚才的水场修改。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : outcome(command, committed.state, committed.receipt);
@@ -1065,23 +1112,40 @@ async function submit(text, origin, companionRequest) {
 async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning, onSaved }) {
   try {
     let committed;
+    let waterTick;
+    const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore';
+    const waterBeforeRestore = plan.receipt?.type === 'restore-checkpoint' ? waterHost?.snapshot() : undefined;
     await scene.apply(before, plan.nextState, async () => {
+      const waterChange = restoring ? undefined : waterHost?.prepare(before, plan.nextState);
       committed = await store.commit({
         requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
         receipt: plan.receipt, admittedTick: scene.observe().tick,
+        ...(waterBeforeRestore && { waterBeforeRestore }),
       });
       if (!committed.ok) throw new Error(committed.message);
+      if (restoring) await restoreActiveWater();
+      if (waterChange && !committed.duplicate) {
+        await moduleRuntime.structureAdmissionClock.schedule(tick => {
+          waterHost.publish(waterChange, tick);
+          waterTick = tick;
+        });
+      }
       const priorEnvironment = before.environmentState?.current;
       const newEnvironment = committed.state.environmentState?.current;
       const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore'].includes(committed.receipt.type);
       if (resetPreview || JSON.stringify(priorEnvironment) !== JSON.stringify(newEnvironment)) scene.syncEnvironment(newEnvironment);
       const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
-      });
+      }, waterTick);
       lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
       if (planning) lastReceipt.modelRoute = planning.route;
       onSaved?.(recordedTick ?? (moduleRuntime?.simTick ?? 0) + 1, committed.state.revision);
     });
+    if (waterTick !== undefined) {
+      // The solver applies an admitted world edit in the next simulation phase.
+      await moduleRuntime.structureAdmissionClock.schedule(() => {});
+      await saveActiveWater();
+    }
     latestFrame = await scene.renderCommitted();
     refresh();
     refreshEnvironmentControls();
@@ -1089,6 +1153,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     companionHost?.publish();
     return committed;
   } catch (error) {
+    if (!running) return null;
     const authoritative = store.state;
     try {
       try { scene.close(); }
@@ -1096,6 +1161,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       scene = await openPrairieScene();
       scene.setPending(changing);
       await scene.apply(initialWorldState(), authoritative);
+      await restoreActiveWater();
       restorePrairiePlayerSpawn?.(moduleRuntime, scene, authoritative);
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
@@ -1123,7 +1189,7 @@ $('checkpoint-form').addEventListener('submit', async event => {
   if (changing || !store?.saveCheckpoint) return;
   setChanging(true);
   try {
-    const saved = await store.saveCheckpoint(checkpointName.value);
+    const saved = await store.saveCheckpoint(checkpointName.value, waterHost?.snapshot() ?? undefined);
     if (saved.ok) {
       logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCheckpoint({ admittedTick, requestId: crypto.randomUUID(), checkpoint: saved.checkpoint });
@@ -1425,11 +1491,11 @@ function cancelInputEpisode(reason) {
   if (running) controls();
 }
 
-function logWorldEpisodeAction(record) {
+function logWorldEpisodeAction(record, tick) {
   const journal = activeInputEpisode?.journal;
   if (!journal) return;
   try {
-    const admittedTick = moduleRuntime.simTick + 1;
+    const admittedTick = tick ?? moduleRuntime.simTick + 1;
     record(journal, admittedTick);
     return admittedTick;
   } catch (error) {
@@ -1689,9 +1755,11 @@ function animate(timestamp) {
       } else if (moduleRuntime.simTick >= activeInputEpisode.endTick) void saveCompletedInputEpisode();
     }
     drawConstruction();
-    if (playerInput.consumeMotionChange() && !changing) {
+    const moved = playerInput.consumeMotionChange();
+    const waterChanged = driveWaterSurface();
+    if ((moved || waterChanged) && !changing) {
       if (!capturePreparation && !activeCapture && !reviewCaptureBusy) scene.presentMotion();
-      refresh();
+      if (moved) refresh();
     }
   } else if (scene && !changing && scene.move(keys)) {
     scene.presentMotion();
@@ -1714,6 +1782,7 @@ window.addEventListener('pagehide', () => {
   cancelModelPlanning();
   closeConstruction(activeConstruction);
   levelHost?.session.close();
+  waterHost?.close();
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -1741,11 +1810,12 @@ try {
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
-      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, gameSeed },
+      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
-      { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService }] = await Promise.all([
+      { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
+      { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1764,6 +1834,9 @@ try {
       import('./src/contracts/services/entity-query.js'),
       import('./src/contracts/services/environment.js'),
       import('./src/contracts/services/help.js'),
+      import('./src/contracts/services/water-world.js'),
+      import('./src/contracts/services/stored-water.js'),
+      import('./src/contracts/services/water-surface-render.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1808,6 +1881,13 @@ try {
     reviewService = moduleRuntime.read(SceneReviewService);
     environmentRenderer = moduleRuntime.read(EnvironmentRenderService);
     environmentStore = moduleRuntime.read(StoredEnvironmentService);
+    waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
+      moduleRuntime.read(WaterSurfaceRenderService));
+    window.elsewhereWaterView = () => ({
+      account: waterHost.account(),
+      sources: store?.state.waterState?.sources.map(({ id }) => id) ?? [],
+      surfaces: scene?.readWaterSurfaceBindings().map(({ instanceId }) => instanceId) ?? [],
+    });
     sceneEncoder = moduleRuntime.read(SceneCaptureEncoder);
     mountReview = mountPrairieReview;
     encodeReviewFrame = encodePrairieReviewFrame;
@@ -1867,6 +1947,7 @@ try {
   }
   scene = await openPrairieScene();
   await scene.apply(initialWorldState(), store.state);
+  await restoreActiveWater();
   restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   latestFrame = await scene.renderCommitted();
   if (createLevelHost && playerCamera?.resetForScene) {

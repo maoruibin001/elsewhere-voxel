@@ -29,7 +29,7 @@ interface SceneHost extends Omit<ChunkSurfaceAdmissionHost, 'waitForPhysicsBodie
 }
 
 export function createPrairieAdmissionClock() {
-  let pending: { run: () => void; reject(error: unknown): void } | undefined;
+  let pending: { run: (simTick: number) => void; reject(error: unknown): void } | undefined;
   let disposed = false;
   const module: ModuleDef = {
     id: 'prairie-structure-admission',
@@ -37,10 +37,10 @@ export function createPrairieAdmissionClock() {
       ctx.schedule({
         id: 'prairie-structure-admission.run',
         phase: 'admit',
-        run() {
+        run({ simTick }) {
           const next = pending;
           pending = undefined;
-          next?.run();
+          next?.run(simTick);
         },
       });
       return () => {
@@ -50,14 +50,14 @@ export function createPrairieAdmissionClock() {
       };
     },
   };
-  function schedule(operation: () => void): Promise<void> {
+  function schedule(operation: (simTick: number) => void): Promise<void> {
     if (disposed || pending) return Promise.reject(new Error('The prairie admission clock is unavailable'));
     return new Promise((resolve, reject) => {
       pending = {
         reject,
-        run() {
+        run(simTick) {
           try {
-            operation();
+            operation(simTick);
             resolve();
           } catch (error) {
             reject(error);
