@@ -1,0 +1,25 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --headed --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-D9v7n4 --out test-results/H/3e59f9b/perf-headed.json
+
+B-empty: frameMs.p95Max: actual 24.799999999999272, budget 20
+C-idb-store: passed
+C-phased-step: passed
+D1-recipe-storage: passed
+D2-input: passed
+D2-overview: passed
+D3-chunk-surface: passed
+D3-observation: captureMs.p95Max: actual 20.59999990463257, budget 20
+E1-construction-growth: passed
+E1-local-parser: passed
+E2-grid-candidate: passed
+E3-chat-panel: passed
+F-water-field: passed
+G1-fixed-match: passed
+G2-assembly-preview: passed
+H-local-edit: passed
+I-rgb-capture: captureMs.p95Max: actual 35.700000047683716, budget 33
+J-rule-schedule: passed
+W-scene-manifest: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/3e59f9b/perf-headed.json

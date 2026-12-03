@@ -113,3 +113,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 原生传送接纳候选
 
 `66828e8` 的 19 项有头正式场景通过。空场景 240 份，119.940 FPS、p95/p99 10.0/10.3 ms。D3 评审首轮 p95 23.2 ms，停止并发 Chrome 负载后同一候选复验 9.4 ms，两轮各 8 次，门槛均为 20 ms。J 原生隔离路径有 1 次阻挡、1 次无支撑、1 次真实落脚，落脚误差 0.0000000477 米，样本不足以报告时延分位数。[首轮样本](../../acceptance/infrastructure/66828e8/perf-headed-first.json) · [复验样本](../../acceptance/infrastructure/66828e8/perf-headed.json) · [传送原始回执](../../acceptance/infrastructure/66828e8/native/readback.json)
+
+## 普通对话传送候选
+
+`3e59f9b` 的正常 Chrome 入口记录 5 次本地规划回执，1 次实际传送移动 3.30 米且世界仍为版本 1，真实模型时延无样本。单独有头 WebGPU 探针空场景 p95/p99 10.1/10.3 ms。全量同一候选的空场景 p95 24.8 ms、D3 场景评审 20.6 ms、I RGB 35.7 ms 超线。正式门禁保持失败，共机 Chrome 高负载进程与原始样本同时保留。[回执与位置](../../acceptance/parity/AC-RL-01/voxel/game-command-readback.json) · [正式样本](../../acceptance/infrastructure/3e59f9b/perf-headed.json) · [进程快照](../../acceptance/infrastructure/3e59f9b/perf-process-snapshot.txt)

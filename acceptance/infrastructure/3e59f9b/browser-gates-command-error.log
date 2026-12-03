@@ -1,0 +1,19 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --headed --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-D9v7n4 --out test-results/H/3e59f9b/probe
+
+node:internal/util/parse_args/parse_args:102
+      throw new ERR_PARSE_ARGS_UNKNOWN_OPTION(
+            ^
+
+TypeError [ERR_PARSE_ARGS_UNKNOWN_OPTION]: Unknown option '--headed'
+    at checkOptionUsage (node:internal/util/parse_args/parse_args:102:13)
+    at node:internal/util/parse_args/parse_args:377:9
+    at Array.forEach (<anonymous>)
+    at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/tools/build/probe-chrome.ts:15:20 {
+  code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+}
+
+Node.js v24.14.1

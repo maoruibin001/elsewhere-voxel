@@ -1,0 +1,386 @@
+{
+  "candidate": "3e59f9b252a18aa93ed8c258c86b181194aac2f0",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary game text entry with browser-intercepted Codex response fixture",
+  "realModelCalls": 0,
+  "requests": [
+    {
+      "requestId": "eba1f0af-bd59-4a08-9062-3d9ec3d601b4",
+      "input": "造一间小屋",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "13c59d00-b9a0-4cab-8433-94ad5ab892a1",
+      "input": "现在把我送到喷泉边",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      },
+      "teleport": {
+        "targets": []
+      }
+    },
+    {
+      "requestId": "3440fe7e-2bbe-42e6-a624-623a735dece0",
+      "input": "现在把我送到小屋 1 门口",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      },
+      "teleport": {
+        "targets": [
+          {
+            "ref": "t1",
+            "label": "小屋 1"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "5ba9a254-115b-489f-92a7-12a609c3f47e",
+      "input": "现在把我送到小屋 1 边",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      },
+      "teleport": {
+        "targets": [
+          {
+            "ref": "t1",
+            "label": "小屋 1"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "8612e2b9-6122-4f59-a914-e98f3f4346e9",
+      "input": "如果安全，现在把我送到小屋 1 边",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      }
+    }
+  ],
+  "built": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "eba1f0af-bd59-4a08-9062-3d9ec3d601b4",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-teleport",
+        "threadId": "fixture-teleport-thread",
+        "turnId": "fixture-teleport-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 29,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "unknown": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "eba1f0af-bd59-4a08-9062-3d9ec3d601b4",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-teleport",
+        "threadId": "fixture-teleport-thread",
+        "turnId": "fixture-teleport-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 29,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "invalid": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "eba1f0af-bd59-4a08-9062-3d9ec3d601b4",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-teleport",
+        "threadId": "fixture-teleport-thread",
+        "turnId": "fixture-teleport-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 29,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "landed": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5,
+      "z": 3.200000047683716
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "eba1f0af-bd59-4a08-9062-3d9ec3d601b4",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-teleport",
+        "threadId": "fixture-teleport-thread",
+        "turnId": "fixture-teleport-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 62,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": []
+}

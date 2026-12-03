@@ -1,0 +1,23 @@
+92212 92140       01:34 161.0 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+57877     1    11:22:59  95.8 /Applications/Gemini.app/Contents/MacOS/Gemini
+  729     1 11-09:47:35  86.6 /usr/libexec/sysmond
+97290 97252       00:06  58.4 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+96521 96509 07-12:27:45  51.4 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+96931 90476       00:11  44.2 node
+96999 78496       00:10  42.1 bun
+92283 96521       01:33  37.1 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+  406     1 11-09:47:48  36.3 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+92214 91989       01:34  35.0 /Users/maoruibin/Library/Caches/ms-playwright/ffmpeg-1011/ffmpeg-mac
+92140 91989       01:35  26.1 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+92185 92140       01:35  20.8 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif GPU).app/Contents/MacOS/Google Chrome Helper (Aperitif GPU)
+80607     1 03-02:06:41  17.6 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+97660     1       00:00  17.4 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/XPCServices/iOABizVBScript.xpc/Contents/MacOS/iOABiz
+ 2977     1    11:17:02  10.8 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/MacOS/iOABiz
+68996     1 08-21:47:27  10.5 /Applications/Visual Studio Code 4.app/Contents/MacOS/Code
+93842 87789       01:10   9.8 node
+63222 78411    22:40:29   9.5 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+35883     1    01:21:20   9.5 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+78490 78411 01-13:23:46   9.1 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+97662 97659       00:00   8.8 lsof
+97422 96412       00:04   8.7 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+  566     1 11-09:47:43   7.4 /usr/sbin/coreaudiod

@@ -1,0 +1,8 @@
+{
+  "candidate": "3e59f9b252a18aa93ed8c258c86b181194aac2f0",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "entry": "/",
+  "realModelCalls": 0,
+  "scope": "ordinary game text entry with browser-intercepted Codex response fixture"
+}
