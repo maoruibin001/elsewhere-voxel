@@ -1,0 +1,149 @@
+{
+  "candidate": "23226ea69e2ec433d67d4425f8b6e798b73594ff",
+  "browser": "158.0.8127.108",
+  "scope": "Real IndexedDB and Web Locks, deterministic archive input fixture, isolated headless Chrome with GPU disabled",
+  "revisions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "lockRejected": true,
+  "firstReopen": {
+    "status": "settled",
+    "worldRevision": 1,
+    "archive": {
+      "schemaVersion": 1,
+      "worldRevision": 1,
+      "localTick": 40,
+      "ages": [
+        {
+          "id": "camp",
+          "ageTicks": 20
+        }
+      ]
+    }
+  },
+  "restoreFire": {
+    "status": "settled",
+    "worldRevision": 3,
+    "archive": {
+      "schemaVersion": 1,
+      "worldRevision": 3,
+      "localTick": 40,
+      "ages": [
+        {
+          "id": "camp",
+          "ageTicks": 20
+        }
+      ]
+    }
+  },
+  "secondReopen": {
+    "status": "settled",
+    "worldRevision": 4,
+    "archive": {
+      "schemaVersion": 1,
+      "worldRevision": 4,
+      "localTick": 54,
+      "ages": [
+        {
+          "id": "camp",
+          "ageTicks": 3
+        }
+      ]
+    }
+  },
+  "waterReopen": {
+    "status": "settled",
+    "worldRevision": 4,
+    "archive": {
+      "schemaVersion": 1,
+      "regionId": "readback-basin",
+      "seed": 87,
+      "originCellX": 0,
+      "originCellZ": 0,
+      "width": 2,
+      "height": 2,
+      "metersPerCell": 0.25,
+      "metersPerHeightUnit": 0.05,
+      "worldRevision": 4,
+      "localTick": 54,
+      "edgesPerTick": 4,
+      "unitsPerEdge": 1,
+      "sources": [],
+      "floor": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "barriers": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "depth": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "firstWetTicks": [
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "pendingEdges": []
+    }
+  },
+  "finalAuthored": {
+    "schemaVersion": 1,
+    "weather": {
+      "rainRate": 0.75,
+      "windSpeedMetersPerSecond": 7,
+      "windYawDegrees": 90
+    },
+    "sources": [
+      {
+        "source": {
+          "id": "camp",
+          "originMeters": [
+            -12.25,
+            0,
+            4
+          ],
+          "radiusMeters": 8,
+          "depthMeters": 1,
+          "speedMetersPerSecond": 3
+        },
+        "generation": 1
+      }
+    ],
+    "edits": [
+      {
+        "revision": 1,
+        "houseUndoDepth": 0,
+        "before": null
+      }
+    ]
+  },
+  "checkpointIds": [
+    "burning-checkpoint",
+    "legacy"
+  ],
+  "timings": {
+    "legacyCheckpointMs": 1.399999976158142,
+    "initialEditMs": 2,
+    "pairedCheckpointMs": 1.600000023841858,
+    "replaceMs": 1.2000000476837158,
+    "settleFireMs": 0.30000007152557373,
+    "restoreMs": 0.7999999523162842,
+    "undoRestoreMs": 0.6999999284744263,
+    "undoReplacementMs": 1
+  }
+}
