@@ -7,7 +7,7 @@ import { createPlayerTeleportAdmission } from './internal/player-teleport.ts';
 export const module: ModuleDef = {
   id: 'rules',
   provides: [RuleService, PlayerTeleportService],
-  capabilities: ['RL-01'],
+  capabilities: ['RL-01', 'RL-02', 'RL-03', 'RL-04'],
   deterministic: true,
   install(ctx) {
     const teleport = createPlayerTeleportAdmission();
