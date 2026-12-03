@@ -1,0 +1,659 @@
+{
+  "screenshots": {
+    "before": "3025b9d48e0551f25eca1f75f563980f3100bc398ddcb7a638ca89dd0fc16180",
+    "preview": "89ca334ac732228bbe9f241cdeaf389612088f2dbc8e73c4169fe14035a246be",
+    "cancel": "3025b9d48e0551f25eca1f75f563980f3100bc398ddcb7a638ca89dd0fc16180",
+    "commit": "89ca334ac732228bbe9f241cdeaf389612088f2dbc8e73c4169fe14035a246be"
+  },
+  "snapshots": [
+    {
+      "phase": "before",
+      "backend": "webgpu",
+      "frameId": 2,
+      "commitCount": 0,
+      "hostStore": {
+        "scope": {
+          "worldId": "surface-fixture",
+          "sessionEpoch": 1,
+          "worldRevision": 1,
+          "selectionToken": "two-inlays"
+        },
+        "targets": [
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "tall"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          },
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "low"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          }
+        ]
+      },
+      "rendered": [
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "tall"
+          },
+          "appearance": {
+            "preset": {
+              "id": "stone-limestone",
+              "revision": 1
+            },
+            "category": "stone",
+            "tint": [
+              0.45078578283822346,
+              0.3613067797835095,
+              0.21586050011389926
+            ],
+            "roughness": 0.76,
+            "metallic": 0,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        },
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "low"
+          },
+          "appearance": {
+            "preset": {
+              "id": "stone-limestone",
+              "revision": 1
+            },
+            "category": "stone",
+            "tint": [
+              0.45078578283822346,
+              0.3613067797835095,
+              0.21586050011389926
+            ],
+            "roughness": 0.76,
+            "metallic": 0,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        }
+      ]
+    },
+    {
+      "phase": "preview",
+      "backend": "webgpu",
+      "frameId": 3,
+      "previewState": {
+        "previewRevision": 1,
+        "plan": {
+          "scope": {
+            "worldId": "surface-fixture",
+            "sessionEpoch": 1,
+            "worldRevision": 1,
+            "selectionToken": "two-inlays"
+          },
+          "changes": [
+            {
+              "ref": {
+                "worldId": "surface-fixture",
+                "entityId": "low"
+              },
+              "appearance": {
+                "preset": {
+                  "id": "metal-brass",
+                  "revision": 1
+                },
+                "category": "metal",
+                "tint": [
+                  0.68,
+                  0.31,
+                  0.09
+                ],
+                "roughness": 0.28,
+                "metallic": 1,
+                "emissive": 0,
+                "normalStrength": 0.25,
+                "wetness": 0
+              }
+            },
+            {
+              "ref": {
+                "worldId": "surface-fixture",
+                "entityId": "tall"
+              },
+              "appearance": {
+                "preset": {
+                  "id": "metal-brass",
+                  "revision": 1
+                },
+                "category": "metal",
+                "tint": [
+                  0.68,
+                  0.31,
+                  0.09
+                ],
+                "roughness": 0.28,
+                "metallic": 1,
+                "emissive": 0,
+                "normalStrength": 0.25,
+                "wetness": 0
+              }
+            }
+          ]
+        }
+      },
+      "denial": "INVALID_INPUT",
+      "commitCount": 0,
+      "hostStore": {
+        "scope": {
+          "worldId": "surface-fixture",
+          "sessionEpoch": 1,
+          "worldRevision": 1,
+          "selectionToken": "two-inlays"
+        },
+        "targets": [
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "tall"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          },
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "low"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          }
+        ]
+      },
+      "rendered": [
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "low"
+          },
+          "appearance": {
+            "preset": {
+              "id": "metal-brass",
+              "revision": 1
+            },
+            "category": "metal",
+            "tint": [
+              0.68,
+              0.31,
+              0.09
+            ],
+            "roughness": 0.28,
+            "metallic": 1,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        },
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "tall"
+          },
+          "appearance": {
+            "preset": {
+              "id": "metal-brass",
+              "revision": 1
+            },
+            "category": "metal",
+            "tint": [
+              0.68,
+              0.31,
+              0.09
+            ],
+            "roughness": 0.28,
+            "metallic": 1,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        }
+      ]
+    },
+    {
+      "phase": "cancel",
+      "backend": "webgpu",
+      "frameId": 4,
+      "previewState": null,
+      "commitCount": 0,
+      "hostStore": {
+        "scope": {
+          "worldId": "surface-fixture",
+          "sessionEpoch": 1,
+          "worldRevision": 1,
+          "selectionToken": "two-inlays"
+        },
+        "targets": [
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "tall"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          },
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "low"
+            },
+            "appearance": {
+              "preset": {
+                "id": "stone-limestone",
+                "revision": 1
+              },
+              "category": "stone",
+              "tint": [
+                0.45078578283822346,
+                0.3613067797835095,
+                0.21586050011389926
+              ],
+              "roughness": 0.76,
+              "metallic": 0,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          }
+        ]
+      },
+      "rendered": [
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "tall"
+          },
+          "appearance": {
+            "preset": {
+              "id": "stone-limestone",
+              "revision": 1
+            },
+            "category": "stone",
+            "tint": [
+              0.45078578283822346,
+              0.3613067797835095,
+              0.21586050011389926
+            ],
+            "roughness": 0.76,
+            "metallic": 0,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        },
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "low"
+          },
+          "appearance": {
+            "preset": {
+              "id": "stone-limestone",
+              "revision": 1
+            },
+            "category": "stone",
+            "tint": [
+              0.45078578283822346,
+              0.3613067797835095,
+              0.21586050011389926
+            ],
+            "roughness": 0.76,
+            "metallic": 0,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        }
+      ]
+    },
+    {
+      "phase": "commit",
+      "backend": "webgpu",
+      "frameId": 5,
+      "denial": "STALE_PREVIEW",
+      "commitCount": 1,
+      "hostStore": {
+        "scope": {
+          "worldId": "surface-fixture",
+          "sessionEpoch": 1,
+          "worldRevision": 2,
+          "selectionToken": "two-inlays"
+        },
+        "targets": [
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "low"
+            },
+            "appearance": {
+              "preset": {
+                "id": "metal-brass",
+                "revision": 1
+              },
+              "category": "metal",
+              "tint": [
+                0.68,
+                0.31,
+                0.09
+              ],
+              "roughness": 0.28,
+              "metallic": 1,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          },
+          {
+            "ref": {
+              "worldId": "surface-fixture",
+              "entityId": "tall"
+            },
+            "appearance": {
+              "preset": {
+                "id": "metal-brass",
+                "revision": 1
+              },
+              "category": "metal",
+              "tint": [
+                0.68,
+                0.31,
+                0.09
+              ],
+              "roughness": 0.28,
+              "metallic": 1,
+              "emissive": 0,
+              "normalStrength": 0.25,
+              "wetness": 0
+            }
+          }
+        ]
+      },
+      "rendered": [
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "low"
+          },
+          "appearance": {
+            "preset": {
+              "id": "metal-brass",
+              "revision": 1
+            },
+            "category": "metal",
+            "tint": [
+              0.68,
+              0.31,
+              0.09
+            ],
+            "roughness": 0.28,
+            "metallic": 1,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        },
+        {
+          "ref": {
+            "worldId": "surface-fixture",
+            "entityId": "tall"
+          },
+          "appearance": {
+            "preset": {
+              "id": "metal-brass",
+              "revision": 1
+            },
+            "category": "metal",
+            "tint": [
+              0.68,
+              0.31,
+              0.09
+            ],
+            "roughness": 0.28,
+            "metallic": 1,
+            "emissive": 0,
+            "normalStrength": 0.25,
+            "wetness": 0
+          }
+        }
+      ]
+    }
+  ],
+  "timing": {
+    "scope": "trusted exact selection, preview + prepareCommit + cancel on 100 surfaces without world publication or rendering",
+    "unit": "ms",
+    "coldRoundsExcluded": 40,
+    "n": 120,
+    "p50": 0,
+    "p95": 0.10000002384185791,
+    "samples": [
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.09999990463256836,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.09999990463256836,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0.09999990463256836,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.10000002384185791,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.09999990463256836,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0.09999990463256836,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.19999992847442627,
+      0,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0.10000002384185791,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0,
+      0.09999990463256836,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0,
+      0.20000004768371582,
+      0,
+      0,
+      0,
+      0,
+      0.09999990463256836,
+      0.10000002384185791,
+      0,
+      0,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0,
+      0.10000002384185791,
+      0,
+      0.10000002384185791,
+      0,
+      0
+    ]
+  },
+  "gpuFeatureStatus": {
+    "2d_canvas": "enabled",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "enabled",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "enabled_on",
+    "rasterization": "enabled",
+    "skia_graphite": "enabled_on",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "enabled",
+    "video_encode": "enabled",
+    "webgl": "enabled",
+    "webgpu": "enabled",
+    "webnn": "disabled_off"
+  },
+  "errors": [],
+  "realModelCalls": 0
+}
