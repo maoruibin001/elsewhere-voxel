@@ -3,11 +3,37 @@ import type { World } from '@forgeax/engine/ecs';
 import type { Renderer } from '@forgeax/engine/render';
 import type { AssetHandle, MeshAsset } from '@forgeax/engine/types';
 import { defineService } from '../kernel.ts';
-import type { Aabb, ChunkKey, MaterialId, Vec3 } from '../world.ts';
+import type { Aabb, ChunkKey, MaterialId, Ref, Vec3 } from '../world.ts';
 import type { ChunkPatchSnapshot } from './chunk-patch.ts';
 import type { ConstructionHandle } from './presenter.ts';
 
 export const maxChunkSurfaceKeys = 1_792;
+
+/** Owner within the snapshot's world. The host supplies worldId when it binds a draw. */
+export type ChunkSurfaceRef = Pick<Ref, 'entityId' | 'partId'>;
+
+export interface ChunkSurfaceOwners {
+  readonly owners: readonly ChunkSurfaceRef[];
+  /** 32³ X-fastest labels. Zero means unnamed; other values index owners[label - 1]. Air uses zero. */
+  readonly labels: Uint16Array<ArrayBuffer>;
+}
+
+export interface ChunkSurfaceOptions {
+  /** Owner labels from the same snapshot and key. Return undefined where ownership is unavailable. */
+  readOwners(key: ChunkKey): ChunkSurfaceOwners | undefined;
+  /** A root includes its actual parts. Hidden or unknown targets require no independent slot. */
+  readonly independentTargets: readonly ChunkSurfaceRef[];
+}
+
+export interface ChunkSurfaceDrawBinding {
+  /** Draw index in the prepared native mesh, after occluded faces are removed. */
+  readonly drawItemIndex: number;
+  /** Index into the mesh material slots and the artifact's materialIds. */
+  readonly slot: number;
+  readonly ref: ChunkSurfaceRef;
+  /** True for a dedicated editable slot. Shared base slots are suitable for capture bindings. */
+  readonly independent: boolean;
+}
 
 export interface ChunkSurfaceArtifact {
   readonly key: ChunkKey;
@@ -18,10 +44,12 @@ export interface ChunkSurfaceArtifact {
   readonly voxelSize: Vec3;
   /** Packed local half-open boxes: minX, minY, minZ, maxX, maxY, maxZ. */
   readonly collisionRegions: Int32Array<ArrayBuffer>;
-  /** Matches the material-slot order of the mesh. */
+  /** Base material IDs in mesh slot order. Multiple independent slots can use the same base material. */
   readonly materialIds: readonly MaterialId[];
-  /** CPU asset for admission. Missing or fully occluded chunks may have no mesh. */
+  /** CPU asset for admission. Ownership-aware meshes use unique native slot names and source keys for slot identity. */
   readonly mesh: MeshAsset | null;
+  /** Actual emitted draws with known owners. Omitted by an ordinary preparation without ownership. */
+  readonly drawBindings?: readonly ChunkSurfaceDrawBinding[];
 }
 
 export interface ChunkSurfaceService {
@@ -29,9 +57,10 @@ export interface ChunkSurfaceService {
    * Cold preparation from one immutable snapshot, with the mesh and collision
    * derived from that version and results in requested key order. A missing chunk
    * yields an artifact with no mesh and no boxes. Duplicate keys and batches above
-   * maxChunkSurfaceKeys are rejected. The host admits the resulting artifacts.
+   * maxChunkSurfaceKeys are rejected. Owner labels affect visible draw and slot
+   * grouping. Collision and occlusion continue to use the snapshot's occupancy.
    */
-  prepare(snapshot: ChunkPatchSnapshot, keys: readonly ChunkKey[]): Promise<readonly ChunkSurfaceArtifact[]>;
+  prepare(snapshot: ChunkPatchSnapshot, keys: readonly ChunkKey[], options?: ChunkSurfaceOptions): Promise<readonly ChunkSurfaceArtifact[]>;
 }
 
 export const ChunkSurfaceService = defineService<ChunkSurfaceService>('chunk-surface@1');
