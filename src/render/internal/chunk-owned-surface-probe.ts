@@ -149,7 +149,14 @@ export async function openOwnedChunkProbe() {
           return hits.map(hit => ({ entity: hit.entity, fraction: hit.fraction, normal: Array.from(hit.normal) }));
         }
         const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(color.bytes)));
-        return { frameId: receipt.frameId, dynamicFrameId: renderer.dynamicGeometryReceipt(nativeGeometry)?.frameId,
+        const publication = renderer.dynamicGeometryReceipt(nativeGeometry);
+        if (!publication?.recordStageConsumed || publication.frameId !== receipt.frameId) {
+          throw new Error('The current native submission did not consume the same chunk mesh');
+        }
+        return { frameId: receipt.frameId, geometry: {
+          frameId: publication.frameId, candidateId: publication.candidateId, revision: publication.revision,
+          topologyRevision: publication.topologyRevision, consumed: publication.recordStageConsumed,
+        },
           body, materialHandles: Array.from(expected), left: pixel(208), right: pixel(274), changedSlots: changed.changedSlots,
           leftCapsule: capsule(2.5), rightCapsule: capsule(3.5), dryCapsule: capsule(4.7), rgba: Array.from(hash),
           collisionRegions: Array.from(chunk.collisionRegions) };
