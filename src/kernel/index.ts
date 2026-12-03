@@ -25,3 +25,5 @@ export { isStoredEnvironmentSnapshot, storedEnvironment, validStoredEnvironmentT
 export { decodeStoredWaterEpisodeCompanion, encodeStoredWaterEpisodeCompanion, isStoredWaterSnapshot,
   normalizeStoredWaterArchive, storedWater, validStoredWaterTransition } from './stored-water.ts';
 export { isStoredSurfaceSnapshot, storedSurface, validStoredSurfaceTransition } from './stored-surface.ts';
+export { decodePlayerTeleportEpisodeCompanion, encodePlayerTeleportEpisodeCompanion,
+  validatePlayerTeleportEpisodeCompanion } from './player-teleport-episode.ts';
