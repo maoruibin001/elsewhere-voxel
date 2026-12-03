@@ -5,6 +5,7 @@ import type { PlayerInputLog, PlayerInputSample, PlayerInputService } from '../.
 import { copyCameraSnapshot, createPlayerCamera, maxOverviewWheelSteps, snapshotCamera, validOverviewWheelSteps,
   type CameraBaseline } from './camera.ts';
 import { comparePlayerStateTraces, createPlayerStateTrace } from './state-trace.ts';
+import { createWaterMotionSampler, type PlayerWaterMotionPort } from './water-motion.ts';
 
 const keys = new Map<string, number>([
   ['KeyW', 1], ['KeyA', 2], ['KeyS', 4], ['KeyD', 8], ['Space', 16],
@@ -14,13 +15,16 @@ const tickCapacity = 4096;
 const episodeTickRate = 60;
 const episodeTicks = episodeTickRate * 60 * 10;
 const lookValuesPerTick = 128;
+const horizontalButtons = 15;
 const buttonMask = 127;
 const pausedFlag = 128;
 const overviewToggleFlag = 256;
 const baselineStride = 6;
 const unavailableReplayAnchor = new Error('Replaying F6 requires a ready player camera anchor');
 
-type Motion = Parameters<PlayerInputService['bindMotion']>[0];
+type Motion = Parameters<PlayerInputService['bindMotion']>[0] & PlayerWaterMotionPort & {
+  move(keys: Pick<ReadonlySet<string>, 'has'>, horizontalSpeedScale?: number): boolean | void;
+};
 
 interface EpisodeRecording {
   readonly firstTick: number;
@@ -34,6 +38,7 @@ interface EpisodeRecording {
 export function createPlayerInput() {
   let motion: Motion | undefined;
   const camera = createPlayerCamera();
+  const readHorizontalScale = createWaterMotionSampler();
   let liveButtons = 0;
   let livePaused = false;
   let liveOverviewHeld = false;
@@ -50,6 +55,7 @@ export function createPlayerInput() {
 
   let tick = 0;
   let tickButtons = 0;
+  let horizontalScale = 1;
   let tickPaused = false;
   let tickLook: ArrayLike<number> = sampledLook;
   let tickLookValues = 0;
@@ -119,6 +125,7 @@ export function createPlayerInput() {
 
   /** @hot */
   function control(step: FixedStep): void {
+    horizontalScale = 1;
     if (tickPaused) {
       blockedActorButtons = 0;
       return;
@@ -147,6 +154,7 @@ export function createPlayerInput() {
       tickLookValues = 0;
       tickButtons = 0;
     }
+    if (tickButtons & horizontalButtons) horizontalScale = readHorizontalScale(motion);
   }
 
   /** @hot */
@@ -155,7 +163,8 @@ export function createPlayerInput() {
     for (let index = 0; index < tickLookValues; index += 2) {
       motion.turn(tickLook[index]!, tickLook[index + 1]!);
     }
-    if (motion.move(pressedKeys) || tickLookValues > 0) changed = true;
+    const moved = horizontalScale === 1 ? motion.move(pressedKeys) : motion.move(pressedKeys, horizontalScale);
+    if (moved || tickLookValues > 0) changed = true;
   }
 
   /** @hot */
