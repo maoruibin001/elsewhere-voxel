@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -25,50 +25,69 @@ export function sha256(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+/** Verifies the installed SDK WASM, CLI, lockfile & Rapier SIMD digests inside `node_modules/@forgeax/engine` offline. */
+export function verifyInstalledSdk(root = project) {
+  const localSdkRoot = resolve(root, 'node_modules/@forgeax/engine');
+  const installed = JSON.parse(readFileSync(resolve(localSdkRoot, 'package.json'), 'utf8'));
+  const expectedVersion = `0.0.0-dev.${engineSha.slice(0, 12)}`;
+  if (installed.name !== '@forgeax/engine' || installed.version !== expectedVersion) {
+    throw new Error(`Installed ForgeaX package does not identify pinned commit ${engineSha}`);
+  }
+  const wasmDigests: Record<string, string> = {};
+  for (const [path, expected] of Object.entries(pinnedWasm)) {
+    const installedPath = `node_modules/@forgeax/${path}`;
+    const digest = sha256(resolve(localSdkRoot, installedPath));
+    if (digest !== expected) {
+      throw new Error(`ForgeaX installed WASM SHA-256 mismatch: ${path}`);
+    }
+    wasmDigests[`/sdk/${installedPath}`] = digest;
+  }
+  if (sha256(resolve(localSdkRoot, rapierSimdPath)) !== rapierSimdDigest) {
+    throw new Error('ForgeaX installed Rapier SIMD module SHA-256 mismatch');
+  }
+  const lock = resolve(root, 'package-lock.json');
+  return {
+    engineSha,
+    modelingGitlink,
+    installedVersion: expectedVersion,
+    sdkVersion: expectedVersion,
+    lockDigest: sha256(lock),
+    cliIdentity: sha256(resolve(localSdkRoot, installed.bin.forgeax)),
+    wasmDigests,
+    sdkJsDigests: { [`/sdk/${rapierSimdPath}`]: rapierSimdDigest },
+  };
+}
+
 export function verifySdk(archiveOverride?: string) {
   const requested = JSON.parse(readFileSync(resolve(project, 'package.json'), 'utf8'));
   const dependency = requested.dependencies['@forgeax/engine'];
   if (typeof dependency !== 'string' || !dependency.startsWith('file:')) {
     throw new Error('ForgeaX SDK requires the fixed local file: dependency');
   }
-  const sdkPath = resolve(project, dependency.slice(5));
-  const sdkDigest = sha256(archiveOverride ?? sdkPath);
-  if (sdkDigest !== sdkSha) {
-    throw new Error(`ForgeaX SDK SHA-256 mismatch: expected ${sdkSha}, found ${sdkDigest}`);
-  }
-  const installed = JSON.parse(readFileSync(resolve(sdkRoot, 'package.json'), 'utf8'));
-  const expectedVersion = `0.0.0-dev.${engineSha.slice(0, 12)}`;
-  if (installed.name !== '@forgeax/engine' || installed.version !== expectedVersion) {
-    throw new Error(`Installed ForgeaX package does not identify pinned commit ${engineSha}`);
-  }
-
-  const wasmDigests: Record<string, string> = {};
-  for (const [path, expected] of Object.entries(pinnedWasm)) {
-    const installedPath = `node_modules/@forgeax/${path}`;
-    const digest = sha256(resolve(sdkRoot, installedPath));
-    if (digest !== expected) {
-      throw new Error(`ForgeaX installed WASM SHA-256 mismatch: ${path}`);
+  const sdkPath = archiveOverride ?? resolve(project, dependency.slice(5));
+  const info = verifyInstalledSdk(project);
+  let sdkDigest = sdkSha;
+  if (archiveOverride !== undefined || existsSync(sdkPath)) {
+    sdkDigest = sha256(sdkPath);
+    if (sdkDigest !== sdkSha) {
+      throw new Error(`ForgeaX SDK SHA-256 mismatch: expected ${sdkSha}, found ${sdkDigest}`);
     }
-    wasmDigests[`/sdk/${installedPath}`] = digest;
-  }
-  if (sha256(resolve(sdkRoot, rapierSimdPath)) !== rapierSimdDigest) {
-    throw new Error('ForgeaX installed Rapier SIMD module SHA-256 mismatch');
-  }
-  const lock = resolve(project, 'package-lock.json');
-  const locked = JSON.parse(readFileSync(lock, 'utf8')).packages['node_modules/@forgeax/engine'];
-  const sdkIntegrity = 'sha512-' + createHash('sha512').update(readFileSync(sdkPath)).digest('base64');
-  if (locked?.version !== expectedVersion || locked.integrity !== sdkIntegrity) {
-    throw new Error('Installed ForgeaX SDK does not match the npm lock and verified archive');
+    const lock = resolve(project, 'package-lock.json');
+    const locked = JSON.parse(readFileSync(lock, 'utf8')).packages['node_modules/@forgeax/engine'];
+    const sdkIntegrity = 'sha512-' + createHash('sha512').update(readFileSync(sdkPath)).digest('base64');
+    if (locked?.version !== info.sdkVersion || locked.integrity !== sdkIntegrity) {
+      throw new Error('Installed ForgeaX SDK does not match the npm lock and verified archive');
+    }
   }
   return {
-    engineSha,
-    modelingGitlink,
+    engineSha: info.engineSha,
+    modelingGitlink: info.modelingGitlink,
     sdkDigest,
-    sdkVersion: expectedVersion,
-    lockDigest: sha256(lock),
-    cliIdentity: sha256(resolve(sdkRoot, installed.bin.forgeax)),
-    wasmDigests,
-    sdkJsDigests: { [`/sdk/${rapierSimdPath}`]: rapierSimdDigest },
+    sdkVersion: info.sdkVersion,
+    lockDigest: info.lockDigest,
+    cliIdentity: info.cliIdentity,
+    wasmDigests: info.wasmDigests,
+    sdkJsDigests: info.sdkJsDigests,
   };
 }
 

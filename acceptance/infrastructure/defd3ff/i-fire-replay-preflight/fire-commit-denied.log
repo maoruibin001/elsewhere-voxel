@@ -1,0 +1,11 @@
+file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-timeline.ts:12
+    throw new Error(`Offline WebDataset cannot render authored fire and weather ${location} without the F field replay companion`);
+          ^
+
+Error: Offline WebDataset cannot render authored fire and weather in world revision 1 at tick 3 without the F field replay companion
+    at assertReplayFieldState (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-timeline.ts:12:11)
+    at assertSupportedFieldReplay (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-timeline.ts:21:7)
+    at preflight (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:85:3)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:318:15
+
+Node.js v24.14.1

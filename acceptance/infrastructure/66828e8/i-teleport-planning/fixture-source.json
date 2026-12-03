@@ -1,0 +1,23 @@
+{
+  "source": "local loopback protocol fixture for existing isolated native movement",
+  "candidate": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+  "requestId": "diagnostic-real-anchor",
+  "simTick": 5,
+  "localFixtureHttpRequests": 1,
+  "realModelCalls": 0,
+  "planning": {
+    "route": {
+      "kind": "codex",
+      "provider": "openai",
+      "model": "intranet-planning-fixture",
+      "threadId": "same-origin-local-fixture",
+      "turnId": "turn-ready-1"
+    },
+    "input": " 现在把我送到小屋旁 🌱\r\n",
+    "rawOutput": " \r\n{\"action\":\"teleport\",\"teleport\":{\"targetRef\":\"t1\"}}\n"
+  },
+  "teleportSha256": "fb67841177dd1096613bec9dd9dfdb982136f18cd81777f25e4cb809b4bd14b3",
+  "legacyTeleportSha256": "9b02bdec67cb6a32a862a2438e42d72f5329fb8ff97cd6429e4ac1638fcb34fe",
+  "promptSha256": "fbb4eaf60bfea2196c1171f1071849dedce94d7a34de7bb105b7bcd81090a9af",
+  "outputSha256": "de83a17ab721d4d87f96610fb0bac2a40d0ca90bc3e228a779f34a81c42659ff"
+}

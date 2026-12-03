@@ -1,0 +1,53 @@
+✔ teleport companion roundtrips absolute ticks and validates same-tick world and native pose synchronization (6.748292ms)
+✔ teleport companion refuses duplicate or reversed ticks, temporary fields and non-native readings (1.163292ms)
+✔ teleport replay rejects mismatched SDK, scene, exact bytes, EWPS row and world revision at the recorded tick (1.759416ms)
+✔ teleport planning source preserves the actual request and reply bytes through the validated companion (1.29325ms)
+✔ actor provenance is associated by exact request and absolute tick even when two requests contain identical text (0.886541ms)
+✔ an actor request cannot shadow a durable commit or a checkpoint even if they have no model provenance (0.222459ms)
+✔ offline media preflight rejects water in the rendered timeline and accepts unused wet checkpoints (0.68725ms)
+✔ offline preflight rejects authored rain initially or in an applied commit but accepts an unused rainy checkpoint (0.466417ms)
+✔ offline world schedules publications before their input tick and holds checkpoint state across further edits (0.629208ms)
+✔ offline world stops at the first failed scene publication and cannot resume past it (0.140333ms)
+✔ structure replay settles an initial snapshot, immediate replacement and clear in recorded order before input (0.298917ms)
+✔ episode surface union keeps removed and replacement chunks mapped but rejects unknown identities and collisions (0.319667ms)
+✔ structure preparation only accounts for observed receipt gaps in the matching transactions (0.303417ms)
+✔ a revision-zero level seeds stable surfaces and preparation, while later snapshots keep the same base (0.295792ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (135.844084ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (3.301833ms)
+✔ teleport manifest indexes source bytes while the corresponding planner record preserves the originals (57.846208ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (39.983542ms)
+✔ absolute authoritative hashes require the initial boundary, continuity, and final sampled tick (110.676416ms)
+✔ EWPS evidence rejects bad absolute ticks, bad rows and mismatched proof identity or replay results (0.696083ms)
+✔ another writer cannot replace an already published episode (60.386417ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (91.061458ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 966.634708
+TypeScript module boundaries, manifests, and annotated paths passed
+✔ offline loopback accepts only a demanded binary frame within budget and preserves every attachment (47.307334ms)
+✔ named world-role IDs survive handle changes and rejects a known same-kind hash collision (0.310458ms)
+✔ records two ordered frames even if readback settles in reverse and encodes all outputs (76.344083ms)
+✔ backpressure stops without a third source submission or a committed archive (0.424417ms)
+✔ two readback slots are independent of a bounded storage queue and writer progress is reported (1.231625ms)
+✔ opt-in 720p burst buffers eight frames across a blocked writer and accounts for every TAR byte (16.555958ms)
+✔ burst refuses a ninth configured frame, a third GPU readback, and oversized record ownership (0.595375ms)
+✔ wrong attachment receipt aborts, and coverage or missing draw rejects offline publication (45.048541ms)
+✔ writes synthetic raw frames directly into shards without prefetch and preserves raw receipt provenance (2337.881333ms)
+✔ live loopback ACKs validated staged writes and publishes the identical WDS only when replay proof is supplied (873.367834ms)
+✔ live loopback rejects missing and corrupt raw attachments, timeout and mismatched replay without publishing (1160.356083ms)
+✔ browser live queue stops on backpressure and a missed tick without inventing further draws (16.401166ms)
+✔ teleport consumes only one fixed admit after same-tick world publication and before the record phase (1.101584ms)
+✔ teleport refuses a stale world and a one-bit signed-zero native divergence (0.98875ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5508.5385

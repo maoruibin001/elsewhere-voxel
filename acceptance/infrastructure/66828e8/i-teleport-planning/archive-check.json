@@ -1,0 +1,646 @@
+{
+  "source": "fixed genuine local Rapier native movement with a loopback planning response fixture",
+  "localHttpRequests": 1,
+  "realModelCalls": 0,
+  "matchingPixelChannelFiles": 49,
+  "matchingNormalizedCameraRows": 7,
+  "planned": {
+    "episodeId": "world-t-586a3a0ad4d7d5c1380ce9f1",
+    "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+    "frames": 7,
+    "verifiedChannels": 56,
+    "sourceWorldSha256": "95585292534d0456c20d4afc1db20fcdfbe514ea5e2b439487ca194238831086",
+    "archiveSha256": "3c7297741cebdd2ad0816a51726964537d7ab597a320ae2aafcca2757daed6d5",
+    "actorIndex": [
+      {
+        "requestId": "diagnostic-real-anchor",
+        "provider": "codex",
+        "model": "intranet-planning-fixture",
+        "route": "{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"intranet-planning-fixture\",\"threadId\":\"same-origin-local-fixture\",\"turnId\":\"turn-ready-1\"}",
+        "source": "player-teleport",
+        "simTick": 5,
+        "promptSha256": "fbb4eaf60bfea2196c1171f1071849dedce94d7a34de7bb105b7bcd81090a9af",
+        "outputSha256": "de83a17ab721d4d87f96610fb0bac2a40d0ca90bc3e228a779f34a81c42659ff"
+      }
+    ],
+    "pixels": [
+      [
+        "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      ],
+      [
+        "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "e84cee1963c084ffebc8e19bc66f42074632c16da37adc38edf7739ae2a059d6"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ]
+    ],
+    "cameras": [
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 2,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 1,
+        "simTick": 4,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 2,
+        "simTick": 6,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 3,
+        "simTick": 8,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 4,
+        "simTick": 10,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 5,
+        "simTick": 12,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 6,
+        "simTick": 14,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      }
+    ]
+  },
+  "legacy": {
+    "episodeId": "world-t-1d44946f09fb7c101c5a40d8",
+    "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+    "frames": 7,
+    "verifiedChannels": 56,
+    "sourceWorldSha256": "95585292534d0456c20d4afc1db20fcdfbe514ea5e2b439487ca194238831086",
+    "archiveSha256": "c7837e0c3c8a3b95091a5c5fc235c775a36f4a9cec1344af4e7a0cc56f381c51",
+    "actorIndex": [],
+    "pixels": [
+      [
+        "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      ],
+      [
+        "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "e84cee1963c084ffebc8e19bc66f42074632c16da37adc38edf7739ae2a059d6"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ],
+      [
+        "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      ]
+    ],
+    "cameras": [
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 2,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 1,
+        "simTick": 4,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 2,
+        "simTick": 6,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 3,
+        "simTick": 8,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 4,
+        "simTick": 10,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 5,
+        "simTick": 12,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      },
+      {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "width": 1280,
+        "height": 720,
+        "frameId": 6,
+        "simTick": 14,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          3.700000047683716,
+          1.9600000381469727,
+          4.25,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      }
+    ]
+  }
+}
