@@ -27,6 +27,14 @@ const presets = Object.freeze(([
     preset: 'night', sky: 'atmosphere', sunAzimuth: 2.3, sunElevation: -0.35, sunIntensity: 0.18, sunColor: [0.39, 0.53, 0.93],
     fog: { density: 0.01, height: 0, color: [0.12, 0.17, 0.36] }, exposure: -1.5,
   } },
+  { id: 'dense-fog', name: '浓雾', environment: {
+    preset: 'dense-fog', sky: 'atmosphere', sunAzimuth: 0.9, sunElevation: 0.55, sunIntensity: 1.4, sunColor: [0.88, 0.9, 0.94],
+    fog: { density: 0.065, height: 2.5, color: [0.74, 0.78, 0.82] }, exposure: -0.1,
+  } },
+  { id: 'capture-neutral', name: '采集中性光', environment: {
+    preset: 'capture-neutral', sky: 'atmosphere', sunAzimuth: 0.785398, sunElevation: 0.85, sunIntensity: 3.0, sunColor: [1, 1, 1],
+    fog: { density: 0, height: 0 }, exposure: 0,
+  } },
 ] satisfies ReturnType<EnvironmentRenderService['presets']>).map(preset => Object.freeze({ ...preset,
   environment: normalizeEnvironmentState(preset.environment)!,
 })));

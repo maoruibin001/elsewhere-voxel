@@ -19,6 +19,7 @@ import { waterSurfaceRender } from './internal/water-surface-render.ts';
 
 export const module: ModuleDef = {
   id: 'render',
+  capabilities: ['FX-05', 'QS-06'],
   provides: [ChunkSurfaceService, ChunkSurfaceAdmissionService, ConstructionPreviewRenderService, ConstructionCaptureGeometryService,
     SceneReviewService, EnvironmentRenderService, WaterSurfaceRenderService, SurfaceRenderService, FireWeatherRenderService],
   install(ctx) {
