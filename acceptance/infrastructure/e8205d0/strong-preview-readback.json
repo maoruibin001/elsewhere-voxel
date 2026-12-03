@@ -1,0 +1,61 @@
+{
+  "candidate": "e8205d088c4da90f60dbec2ff7be838aa9fd4074",
+  "initialFog": 0.018,
+  "changedFog": 0.1,
+  "initialExposure": -0.25,
+  "changedExposure": 10,
+  "initial": "c7091424cc8c5520dccfd96521e3fecaa140762467c648d9b9eb63eec6a89161",
+  "sunset": "3c07f98c3b66b9f2315f9ead4985df62f7b6811714d5dd965348cdd121dda998",
+  "fogDraft": "e47d92698de1e9942fd8e4d38cbe23a4a4bb1b7d4ab27ea58c7a5664100ae447",
+  "exposureDraft": "3c07f98c3b66b9f2315f9ead4985df62f7b6811714d5dd965348cdd121dda998",
+  "fogChangesPixels": true,
+  "exposureChangesPixels": false,
+  "world": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 7,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 43,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": []
+}

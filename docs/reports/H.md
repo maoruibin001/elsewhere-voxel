@@ -437,3 +437,11 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 `91472f7` 在普通场景从真实已接纳的家屋碰撞和几何绑定发布四面墙。玩家用角色、区域、距离和每页两条检索，实际顺序为南墙、西墙、东墙、北墙，翻页及返回无重漏。加层后旧页和旧选择失效，重新同步仍返回四个原部件 ID。普通文字发令经本地模型回执夹具得到只读查询，范围取发令时实际玩家位置。提交包含伪造世界版本的查询后被拒绝，两次模型请求都保持版本 2。真实模型未配置，已证实的成功数仍为 0。原版院内语义全量、改名选择以及真实模型查询待纳入同场景对照。[查询读回](../../acceptance/infrastructure/91472f7/entity-query/readback.json) · [分页界面](../../acceptance/infrastructure/91472f7/entity-query/01-live-paged-walls.png) · [自然语言页](../../acceptance/infrastructure/91472f7/entity-query/02-model-query.png)
 
 固定 SDK、367 Node、1 Vitest、严格 TypeScript、架构边界、真实 Chrome WebGPU、普通结构编辑及伙伴页回归、19 项有头正式性能通过。23 项有体素侧记录，正式对等 0/90，90 项均待原版配对。[全量构建](../../acceptance/infrastructure/91472f7/full-ci.log) · [正式性能](../../acceptance/infrastructure/91472f7/perf-headed.json)
+
+## 环境预览与模型设置
+
+固定候选 `10c05b0` 从普通环境面板预览黄昏。雾浓度从 0.018 调至 0.1，曝光分别从 −0.25 调至 +10 和 −0.20 EV，同一机位均有实际像素变化。越界值 1001 m 给出反馈。取消恢复初始 PNG，世界预览保持版本 0。命名保存后重开与已保存 PNG 逐字节一致。应用夜景版本 2 后撤销到版本 3，恢复已保存的黄昏画面。先前的曝光无差异原样也已保留。该问题由固定 SDK 的线性色调路径修复。[普通环境读回](../../acceptance/parity/AC-FX-05/voxel/readback.json) · [修复前原样](../../acceptance/infrastructure/e8205d0/strong-preview-readback.json)
+
+普通模型设置用本地回执夹具验证 B 建小屋、A 给同一小屋加层、所选 B 收到 A 的回执而拒绝、B 下架后明确重新选 A 再改门色。与所选 B 不兼容的参考图请求零出站。E2 另用本地 Codex 协议夹具验证了同源包内侧车的模型申请及取消替代回合。真实模型成功 **0**，正常无配置请求返回 503，仍需获授权的低成本探针。没有其他思考档位和 Claude 设置证据。[主游戏设置](../../acceptance/parity/AC-AI-04/voxel/readback.json) · [侧车原件](../../acceptance/parity/AC-AI-04/voxel/fixture-readback.json) · [无配置读回](../../acceptance/infrastructure/10c05b0/model-unconfigured/readback.json)
+
+固定 SDK、382 Node、1 Vitest、严格 TypeScript、架构边界、真实 Chrome WebGPU、环境与伙伴复验通过。19 项有头正式性能都通过，RGB 采集 p95 23.4 ms。之前环境候选的同一场景 p95 33.5 ms，原样保留。体素侧记录 24 项，正式对等 0/90。[正式原始样本](../../acceptance/infrastructure/10c05b0/perf-headed.json) · [首次超线](../../acceptance/infrastructure/05a8cc9/perf-headed.json)

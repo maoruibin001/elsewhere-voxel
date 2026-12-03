@@ -101,7 +101,7 @@ try {
 
   await choice.selectOption(modelB);
   await submit('测试错误路由，把门刷成蓝色');
-  await page.getByRole('log').getByText('未能取得真实模型规划。', { exact: true }).waitFor();
+  await page.getByRole('log').getByText('回执中的实际模型与本次所选模型不同。', { exact: true }).waitFor();
   assert.deepEqual((await revision(2)).house, second.house);
   bAvailable = false;
   await settings.getByRole('button', { name: '刷新模型' }).click();

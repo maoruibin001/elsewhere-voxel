@@ -1,0 +1,272 @@
+{
+  "candidate": "10c05b0175b6d313c51535e9002a83f87b47b1ab",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "scope": "ordinary model settings and local provider reply fixture",
+  "requests": [
+    {
+      "requestId": "0bc4fa7f-207e-42c0-a7c6-2f3cba1239cb",
+      "input": "造一间小屋",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-b"
+    },
+    {
+      "requestId": "5f356a85-3128-4a98-ba3e-72119f1c0017",
+      "input": "给刚才那间加一层",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-a"
+    },
+    {
+      "requestId": "fd09c987-8111-4992-a19b-fd765127c040",
+      "input": "测试错误路由，把门刷成蓝色",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-b"
+    },
+    {
+      "requestId": "e1921cfe-39b5-45f4-9643-7914f0c7d48c",
+      "input": "把门刷成蓝色",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-a"
+    }
+  ],
+  "listed": 2,
+  "imageUnsupportedRequests": 0,
+  "first": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "0bc4fa7f-207e-42c0-a7c6-2f3cba1239cb",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-b",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 30,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "second": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "5f356a85-3128-4a98-ba3e-72119f1c0017",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-a",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-2"
+      }
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 34,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "third": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 3,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#315ebf"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "paint-door",
+      "houseId": "house-1",
+      "revision": 3,
+      "requestId": "e1921cfe-39b5-45f4-9643-7914f0c7d48c",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-a",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-4"
+      }
+    },
+    "frame": {
+      "frameId": 6,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 49,
+    "tick": 7,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": []
+}

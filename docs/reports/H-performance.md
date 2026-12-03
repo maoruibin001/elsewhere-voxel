@@ -85,3 +85,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 对象查询候选
 
 `91472f7` 的 19 个有头 Chrome 正式场景全部通过。1280×720 空场景 240 份正式样本，119.958 FPS、p95/p99 9.9/10.2 ms。普通本地编辑 200/200，提交 p50/p95 16.9/22.6 ms，反馈代理 p95 14.9 ms。真实模型查询延迟无样本，普通主场景夹具用于核对结果、页游标和只读性。[性能原样](../../acceptance/infrastructure/91472f7/perf-headed.json) · [对象查询读回](../../acceptance/infrastructure/91472f7/entity-query/readback.json)
+
+## 环境与模型设置候选
+
+`10c05b0` 的 19 个有头 Chrome 正式场景通过。空场景 240 个样本，119.922 FPS、p95/p99 10.1/10.3 ms。普通本地改色 200/200，p50/p95 16.9/24.6 ms，输入反馈代理 p95 14.9 ms。RGB 采集样本 60 个，p95 23.4 ms。较早的 `05a8cc9` RGB 采集 p95 33.5 ms，超过 33 ms 预算。真实模型时延暂无。E2 同源低成本模型目录夹具 20 个本地往返，p50/p95 117.2/403.0 ms，含夹具进程启动。[正式原样](../../acceptance/infrastructure/10c05b0/perf-headed.json) · [首次超线原样](../../acceptance/infrastructure/05a8cc9/perf-headed.json) · [E2 本地往返原样](../../acceptance/parity/AC-AI-04/voxel/fixture-readback.json)

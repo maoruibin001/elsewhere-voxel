@@ -23,9 +23,11 @@
     ]
   },
   "AI-04": {
-    "summary": "普通文字入口默认走真实模型，在未配置环境实测结构协商请求返回 503 并保留世界版本。真实 Codex 成功回合与模型切换待验。",
+    "summary": "普通模型设置可切换批准目录中的 A/B 模型，下一回合使用明确 ID。错误路由、失效选择与不支持参考图的设置都显式拒绝。主游戏与同源侧车使用已标注的本地回执夹具，真实模型成功 0。",
     "files": [
-      "acceptance/infrastructure/2094372/model-unconfigured/readback.json"
+      "acceptance/infrastructure/10c05b0/model-unconfigured/readback.json",
+      "acceptance/parity/AC-AI-04/voxel/readback.json",
+      "acceptance/parity/AC-AI-04/voxel/fixture-readback.json"
     ]
   },
   "AI-05": {
@@ -212,6 +214,13 @@
       "acceptance/infrastructure/91472f7/entity-query/readback.json",
       "acceptance/infrastructure/91472f7/entity-query/01-live-paged-walls.png",
       "acceptance/infrastructure/91472f7/entity-query/02-model-query.png"
+    ]
+  },
+  "FX-05": {
+    "summary": "普通环境面板实测黄昏、雾、曝光、非法值和取消。预览保持版本 0，取消像素完全恢复。命名保存、页面重开、应用夜景与撤销得到可复验帧。原版工程及配对待验。",
+    "files": [
+      "acceptance/parity/AC-FX-05/voxel/readback.json",
+      "acceptance/infrastructure/e8205d0/strong-preview-readback.json"
     ]
   }
 }

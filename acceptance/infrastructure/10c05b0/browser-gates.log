@@ -1,0 +1,23 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-hhpKsf --out /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/10c05b0/probe
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/10c05b0/probe","gameSha":"10c05b0175b6d313c51535e9002a83f87b47b1ab","backend":"webgpu","fps":120.07805073297645,"p50Ms":8.200000000000273,"p95Ms":10.099999999999454,"p99Ms":10.299999999999727}
+node:internal/util/parse_args/parse_args:383
+        throw new ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL(token.value);
+              ^
+
+TypeError [ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL]: Unexpected argument '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-hhpKsf'. This command does not take positional arguments
+    at node:internal/util/parse_args/parse_args:383:15
+    at Array.forEach (<anonymous>)
+    at parseArgs (node:internal/util/parse_args/parse_args:374:3)
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.model.ts:17:20
+    at ModuleJob.run (node:internal/modules/esm/module_job:430:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  code: 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL'
+}
+
+Node.js v24.14.1
+{"out":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/10c05b0/model-unconfigured","scope":"normal text UI with unconfigured model","code":"MODEL_PLAN_NOT_CONFIGURED","revision":0}

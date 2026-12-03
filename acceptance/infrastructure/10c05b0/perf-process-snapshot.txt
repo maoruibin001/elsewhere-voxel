@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+55226 235.7 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+37271 130.3 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+  729  97.0 /usr/libexec/sysmond
+  336  70.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+96521  55.0 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+57877  46.1 /Applications/Gemini.app/Contents/MacOS/Gemini
+72461  32.8 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+  406  28.6 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+35883  26.6 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+23087  25.1 /Applications/.QQPCMgrModules/.QQPCPolicyMgr.app/Contents/MacOS/QQPCPolicyMgr
+80607  18.0 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+53307  12.8 /usr/libexec/duetexpertd
+80145  10.5 /usr/libexec/wifianalyticsd
+78490   9.6 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+53385   7.9 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+  361   7.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds
+  566   6.2 /usr/sbin/coreaudiod

@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+30087 132.4 node
+57877  98.8 /Applications/Gemini.app/Contents/MacOS/Gemini
+96521  89.0 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+30019  84.8 node
+30655  77.2 node
+25094  59.3 node
+37271  45.6 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+30663  32.5 node
+  406  27.9 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+30107  24.1 node
+30022  22.2 node
+31594  21.4 /System/Library/PrivateFrameworks/CloudKitDaemon.framework/Support/cloudd
+30623  20.6 node
+91216  17.7 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+80607  17.6 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+ 2990  13.5 /Applications/iOA/iOA.app/Contents/Applications/iOABus.app/Contents/MacOS/iOABus
+  336  12.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
