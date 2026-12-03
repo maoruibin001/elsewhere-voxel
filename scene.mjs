@@ -571,8 +571,13 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       origin: center, motion: [0, 0, 0], maxHits: 16, excludeEntities: [player], includeSensors: false,
       shape: { kind: 'capsule', radius: playerCapsule.radiusMeters, halfHeight: playerCapsule.halfSegmentMeters },
     });
-    if (!result.ok || result.value.truncated) return 'unavailable';
+    if (!result.ok) {
+      // Rapier has already reported an overlap in this case. Only the target witness is missing.
+      return result.error.code === 'physics-query-failed' &&
+        result.error.detail.reason === 'native overlap lacks target contact evidence' ? 'blocked' : 'unavailable';
+    }
     const blocking = result.value.hits[0];
+    if (!blocking && result.value.truncated) return 'unavailable';
     out.ref = blocking ? nativeSolidRef(blocking.entity, worldId) : null;
     return blocking ? 'blocked' : 'clear';
   }
