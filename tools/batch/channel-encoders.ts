@@ -234,6 +234,9 @@ export function encodeVisibleSurfaceIdPngs(input: VisibleSurfaceInput, bindings:
 }
 
 const invalidHalf = 0x7e00;
+const halfExponentMask = 0x7c00;
+const halfWordCount = 0x10000;
+const scaledHalfOverflow = halfWordCount;
 
 function halfToNumber(word: number): number {
   const sign = word & 0x8000 ? -1 : 1;
@@ -255,6 +258,24 @@ function numberToHalf(value: number): number {
   const rounded = floor + Number(fraction > 0.5 || (fraction === 0.5 && floor % 2 !== 0));
   const payload = exponent < -14 ? rounded : (exponent + 14) * 1024 + rounded;
   return (value < 0 ? 0x8000 : 0) | payload;
+}
+
+const halfValues = Float64Array.from({ length: halfWordCount }, (_, word) => halfToNumber(word));
+let motionScale: { width: number; height: number; x: Uint32Array; y: Uint32Array } | undefined;
+
+/** Keep one profile of exact, rounded binary16 UV-to-pixel conversions. */
+function getMotionScale(width: number, height: number) {
+  if (motionScale?.width === width && motionScale.height === height) return motionScale;
+  const x = new Uint32Array(halfWordCount);
+  const y = new Uint32Array(halfWordCount);
+  for (let word = 0; word < halfWordCount; word++) {
+    const horizontal = halfValues[word] * width;
+    const vertical = halfValues[word] * height;
+    x[word] = Number.isFinite(horizontal) && Math.abs(horizontal) <= 65504 ? numberToHalf(horizontal) : scaledHalfOverflow;
+    y[word] = Number.isFinite(vertical) && Math.abs(vertical) <= 65504 ? numberToHalf(vertical) : scaledHalfOverflow;
+  }
+  motionScale = { width, height, x, y };
+  return motionScale;
 }
 
 const cstring = (value: string) => Buffer.from(value + '\0', 'ascii');
@@ -338,6 +359,7 @@ export function encodeTemporalMotionExr(temporal: Uint8Array, layout: TemporalLa
     throw new Error('Invalid TemporalV1 RGBA16F byte layout');
   }
   const source = new DataView(temporal.buffer, temporal.byteOffset, temporal.byteLength);
+  const scale = getMotionScale(width, height);
   const header = motionHeader(width, height);
   const dataStart = header.length + height * 8;
   const scanlineBytes = 8 + width * 4;
@@ -353,17 +375,22 @@ export function encodeTemporalMotionExr(temporal: Uint8Array, layout: TemporalLa
     const yPlane = xPlane + width * 2;
     for (let x = 0; x < width; x++) {
       const offset = y * bytesPerRow + x * 8;
-      const u = halfToNumber(source.getUint16(offset, true));
-      const v = halfToNumber(source.getUint16(offset + 2, true));
-      const logDepth = halfToNumber(source.getUint16(offset + 4, true));
-      const reactive = halfToNumber(source.getUint16(offset + 6, true));
-      if (!Number.isFinite(u) || !Number.isFinite(v) || !Number.isFinite(logDepth) ||
+      const u = source.getUint16(offset, true);
+      const v = source.getUint16(offset + 2, true);
+      const logDepth = halfValues[source.getUint16(offset + 4, true)];
+      const reactive = halfValues[source.getUint16(offset + 6, true)];
+      if ((u & halfExponentMask) === halfExponentMask || (v & halfExponentMask) === halfExponentMask || !Number.isFinite(logDepth) ||
           !((reactive >= 0 && reactive <= 1) || (reactive >= 2 && reactive <= 3))) {
         throw new Error(`Invalid TemporalV1 packed pixel at (${x}, ${y})`);
       }
       const missing = logDepth < 0 || reactive >= 2;
-      encoded.writeUInt16LE(missing ? invalidHalf : numberToHalf(u * width), xPlane + x * 2);
-      encoded.writeUInt16LE(missing ? invalidHalf : numberToHalf(v * height), yPlane + x * 2);
+      const horizontal = missing ? invalidHalf : scale.x[u];
+      const vertical = missing ? invalidHalf : scale.y[v];
+      if (horizontal === scaledHalfOverflow || vertical === scaledHalfOverflow) {
+        throw new Error('Pixel motion exceeds the finite half-float range');
+      }
+      encoded.writeUInt16LE(horizontal, xPlane + x * 2);
+      encoded.writeUInt16LE(vertical, yPlane + x * 2);
     }
   }
   const image = compression === 'zip' ? zipMotionScanlines(encoded, dataStart, width, height) : encoded;

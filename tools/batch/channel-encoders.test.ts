@@ -108,3 +108,108 @@ test('optional ZIP preserves scanline data and stores raw blocks when compressio
   assert.equal(small.readUInt32LE(at + 4), 4);
   assert.deepEqual(small.subarray(at + 8), Buffer.alloc(4));
 });
+
+const halfWords = 65536;
+// Positive finite half values in integer units of the smallest subnormal.
+const halfMagnitudes = Float64Array.from({ length: 0x7c00 }, (_, bits) => {
+  const fraction = bits % 1024;
+  const exponent = Math.floor(bits / 1024);
+  return exponent === 0 ? fraction : (1024 + fraction) * 2 ** (exponent - 1);
+});
+const largestHalfMagnitude = halfMagnitudes.at(-1)!;
+
+function referenceMotionWord(bits: number, scale: number): number | undefined {
+  const magnitude = halfMagnitudes[bits % 32768] * scale;
+  if (!Number.isFinite(magnitude) || magnitude > largestHalfMagnitude) return undefined;
+  if (magnitude === 0) return 0;
+  let below = 0;
+  let above = halfMagnitudes.length - 1;
+  while (above - below > 1) {
+    const middle = Math.floor((below + above) / 2);
+    if (halfMagnitudes[middle] >= magnitude) above = middle;
+    else below = middle;
+  }
+  const toBelow = magnitude - halfMagnitudes[below];
+  const toAbove = halfMagnitudes[above] - magnitude;
+  const nearest = toBelow < toAbove || (toBelow === toAbove && below % 2 === 0) ? below : above;
+  return (bits >= 32768 ? 32768 : 0) + nearest;
+}
+
+function referenceHalf(bits: number): number {
+  return (bits < 32768 ? 1 : -1) * halfMagnitudes[bits % 32768] / 2 ** 24;
+}
+
+test('every half lane retains exact scaled words and zero or missing semantics in decoded EXR', () => {
+  const width = 640;
+  const height = 410;
+  const layout = { width, height, bytesPerRow: width * 8 };
+  const packed = Buffer.alloc(layout.bytesPerRow * height);
+  const expectedX = new Uint16Array(width * height);
+  const expectedY = new Uint16Array(width * height);
+  for (let bits = 0; bits < halfWords; bits++) {
+    const u = referenceMotionWord(bits, width);
+    const v = referenceMotionWord(bits, height);
+    const half = referenceHalf(bits);
+    const reactiveAccepted = (half >= 0 && half <= 1) || (half >= 2 && half <= 3);
+    if (u !== undefined) packed.writeUInt16LE(bits, bits * 8);
+    if (v !== undefined) packed.writeUInt16LE(bits, bits * 8 + 2);
+    expectedX[bits] = u ?? 0;
+    expectedY[bits] = v ?? 0;
+    if (Number.isFinite(half)) {
+      packed.writeUInt16LE(bits, (bits + halfWords) * 8 + 4);
+      expectedX[bits + halfWords] = expectedY[bits + halfWords] = half < 0 ? 0x7e00 : 0;
+    }
+    if (reactiveAccepted) {
+      packed.writeUInt16LE(bits, (bits + 2 * halfWords) * 8 + 6);
+      expectedX[bits + 2 * halfWords] = expectedY[bits + 2 * halfWords] = half >= 2 ? 0x7e00 : 0;
+    }
+    // Large finite motion on a missing pixel is represented by NaN before range checking.
+    if (Number.isFinite(half)) {
+      packed.writeUInt16LE(bits, (bits + 3 * halfWords) * 8);
+      packed.writeUInt16LE(bits, (bits + 3 * halfWords) * 8 + 2);
+    }
+    packed.writeUInt16LE(0xbc00, (bits + 3 * halfWords) * 8 + 4);
+    expectedX[bits + 3 * halfWords] = expectedY[bits + 3 * halfWords] = 0x7e00;
+  }
+
+  const image = encodeTemporalMotionExr(packed, layout);
+  const table = firstScanlineOffset(image);
+  const xWords = new Uint16Array(width * height);
+  const yWords = new Uint16Array(width * height);
+  for (let y = 0; y < height; y++) {
+    const data = Number(image.readBigUInt64LE(table + y * 8)) + 8;
+    for (let x = 0; x < width; x++) {
+      xWords[y * width + x] = image.readUInt16LE(data + x * 2);
+      yWords[y * width + x] = image.readUInt16LE(data + (width + x) * 2);
+    }
+  }
+  assert.deepEqual(xWords, expectedX);
+  assert.deepEqual(yWords, expectedY);
+  const negativeZero = 0x8000;
+  assert.equal(xWords[negativeZero], 0);
+  assert.equal(yWords[negativeZero], 0);
+  assert.equal(xWords[halfWords + negativeZero], 0);
+  assert.equal(yWords[2 * halfWords + negativeZero], 0);
+});
+
+test('all nonfinite or out-of-contract half patterns still fail at the original checks', () => {
+  const layout = { width: 2, height: 3, bytesPerRow: 16 };
+  const packed = Buffer.alloc(layout.bytesPerRow * layout.height);
+  const badPixel = /Invalid TemporalV1 packed pixel at \(0, 0\)/;
+  const badRange = /Pixel motion exceeds the finite half-float range/;
+  const reject = (bits: number, lane: number, expected: RegExp) => {
+    packed.writeUInt16LE(bits, lane * 2);
+    assert.throws(() => encodeTemporalMotionExr(packed, layout), expected);
+    packed.writeUInt16LE(0, lane * 2);
+  };
+  for (let bits = 0; bits < halfWords; bits++) {
+    const half = referenceHalf(bits);
+    if (!Number.isFinite(half)) {
+      for (const lane of [0, 1, 2]) reject(bits, lane, badPixel);
+    } else {
+      if (referenceMotionWord(bits, layout.width) === undefined) reject(bits, 0, badRange);
+      if (referenceMotionWord(bits, layout.height) === undefined) reject(bits, 1, badRange);
+    }
+    if (!((half >= 0 && half <= 1) || (half >= 2 && half <= 3))) reject(bits, 3, badPixel);
+  }
+});
