@@ -1,0 +1,38 @@
+{
+  "scope": "real Rapier in isolated frozen stage, diagnostic native target, no user or provider request",
+  "candidate": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+  "chrome": "158.0.8127.108",
+  "stage": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/sdk-stage-oMR8Zw",
+  "event": {
+    "simTick": 5,
+    "requestId": "diagnostic-real-anchor",
+    "worldRevision": 0,
+    "target": {
+      "worldId": "prairie",
+      "entityId": "terrain/soil"
+    },
+    "centerMeters": [
+      3.700000047683716,
+      0.5,
+      1
+    ],
+    "landedFeetMeters": [
+      3.700000047683716,
+      0.010000000000000009,
+      1
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "grounded": true
+  },
+  "sourceWorldSha256": "95585292534d0456c20d4afc1db20fcdfbe514ea5e2b439487ca194238831086",
+  "sourcePoseSha256": "6b52cf43ddfbdc8ae86750f5bfe5aeef4d3ca58653fe3d6bee8dd8acc81e6831",
+  "teleportTraceSha256": "9b02bdec67cb6a32a862a2438e42d72f5329fb8ff97cd6429e4ac1638fcb34fe",
+  "before": 4,
+  "after": 5,
+  "endTick": 14
+}

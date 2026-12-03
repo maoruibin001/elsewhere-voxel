@@ -1,0 +1,29 @@
+✔ teleport companion roundtrips absolute ticks and validates same-tick world and native pose synchronization (5.705542ms)
+✔ teleport companion refuses duplicate or reversed ticks, temporary fields and non-native readings (2.795708ms)
+✔ teleport replay rejects mismatched SDK, scene, exact bytes, EWPS row and world revision at the recorded tick (1.537167ms)
+✔ dry old stages omit material render assembly, while active overrides fail closed on a missing stage host (1.059458ms)
+✔ teleport consumes only one fixed admit after same-tick world publication and before the record phase (1.741833ms)
+✔ teleport refuses a stale world and a one-bit signed-zero native divergence (0.751958ms)
+✔ offline media preflight rejects water in the rendered timeline and accepts unused wet checkpoints (0.65425ms)
+✔ offline world schedules publications before their input tick and holds checkpoint state across further edits (1.415625ms)
+✔ offline world stops at the first failed scene publication and cannot resume past it (0.137291ms)
+✔ structure replay settles an initial snapshot, immediate replacement and clear in recorded order before input (0.289208ms)
+✔ episode surface union keeps removed and replacement chunks mapped but rejects unknown identities and collisions (0.321833ms)
+✔ structure preparation only accounts for observed receipt gaps in the matching transactions (0.264125ms)
+✔ a revision-zero level seeds stable surfaces and preparation, while later snapshots keep the same base (0.468ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (127.352917ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (3.26175ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (33.585375ms)
+✔ absolute authoritative hashes require the initial boundary, continuity, and final sampled tick (115.615709ms)
+✔ EWPS evidence rejects bad absolute ticks, bad rows and mismatched proof identity or replay results (0.933875ms)
+✔ another writer cannot replace an already published episode (53.108625ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (84.802875ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 902.9985
+TypeScript module boundaries, manifests, and annotated paths passed

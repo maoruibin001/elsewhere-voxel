@@ -1,0 +1,11 @@
+file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/src/kernel/player-teleport-episode.ts:138
+      throw new RangeError(`Native teleport does not match the recorded pose at tick ${event.simTick}`);
+            ^
+
+RangeError: Native teleport does not match the recorded pose at tick 4
+    at verifyPoses (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/src/kernel/player-teleport-episode.ts:138:13)
+    at validatePlayerTeleportEpisodeCompanion (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/src/kernel/player-teleport-episode.ts:159:3)
+    at async preflight (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:145:19)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:317:15
+
+Node.js v24.14.1

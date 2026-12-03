@@ -1,0 +1,29 @@
+file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:253
+        } catch (error) { throw new Error(`Offline frame ${frameId} tick ${tick}: ${(error         ).message}`, { cause: error }); }
+                                ^
+
+Error: Offline frame 2 tick 6: page.evaluate: Error: Offline frame 2 tick 6 failed: Captured frame was not a ready WebGPU submission with all attachment domains
+    at Object.renderNext (http://127.0.0.1:62019/replay-7542603d437d74b3df4dc13479be3e36/host.js:747:17)
+    at async eval (eval at evaluate (:311:30), <anonymous>:2:13)
+    at async <anonymous>:337:30
+    at frames (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:253:33)
+    at async encodeRawEpisodeFrames (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/raw-episode-webdataset.ts:42:20)
+    at async writeEpisodeWebDataset (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/webdataset.ts:176:22)
+    at async renderArchive (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:283:19)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:326:5 {
+  [cause]: page.evaluate: Error: Offline frame 2 tick 6 failed: Captured frame was not a ready WebGPU submission with all attachment domains
+      at Object.renderNext (http://127.0.0.1:62019/replay-7542603d437d74b3df4dc13479be3e36/host.js:747:17)
+      at async eval (eval at evaluate (:311:30), <anonymous>:2:13)
+      at async <anonymous>:337:30
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:250:70
+      at Object.receive (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-loopback.ts:98:21)
+      at frames (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:250:36)
+      at encodeRawEpisodeFrames (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/raw-episode-webdataset.ts:42:20)
+      at writeEpisodeWebDataset (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/webdataset.ts:176:22)
+      at async renderArchive (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:283:19)
+      at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:326:5 {
+    log: []
+  }
+}
+
+Node.js v24.14.1

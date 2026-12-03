@@ -1,0 +1,12 @@
+file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/src/capture/internal/episode.ts:65
+    throw new Error('Episode ID must be 1–48 archive-safe characters');
+          ^
+
+Error: Episode ID must be 1–48 archive-safe characters
+    at validateEpisode (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/src/capture/internal/episode.ts:65:11)
+    at writeEpisodeWebDataset (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/webdataset.ts:158:3)
+    at writeRawEpisodeWebDataset (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/raw-episode-webdataset.ts:96:10)
+    at renderArchive (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:282:25)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:325:5
+
+Node.js v24.14.1

@@ -160,3 +160,13 @@ Chrome `158.0.8127.108` 实跑的是同源传输，源为 H 正常入口候选 `
 用 H 候选 `69f5984` 同批四帧真实 720p 原件交替测量冻结的 Node 生产编码包。旧版 `3746f59` 和新版 `aac4084` 各自复核 32 个通道，全部字节与历史独立编码一致。四帧受控测量中，壁钟 p50/p95 由 355.7/377.5 ms 降至 262.8/275.2 ms，进程 CPU p50/p95 由 394.4/400.3 ms 降至 309.0/323.6 ms。高并发首轮的候选壁钟 p95 为 1,020.7 ms，单独保留。两批原件为 `test-results/I-replay-world/live-webdataset/production-motion-compare{,-loaded}.json`。短样本未达到持续 30 fps，未启动长期在线测试。
 
 合计 31 项定向测试、TypeScript 和架构边界通过。真实旧候选 `b2190b3` 的干场景日志也通过新版媒体预检，覆盖 36,001 条权威摘要和首两个目标采样 tick，结果在 `test-results/I-replay-world/water-fail-closed/legacy-dry-readback.json`。本轮 GPU 和模型调用均为 0。
+
+### RL-01 已成功传送的固定步训练数据
+
+I 接收 C 的有界伴随编解码。CLI 将真实原件和双重 Rapier 证明绑到同一候选、固定 SDK、原始槽、写入会话及绝对 tick。宿主确认同一 tick 的持久场景已接纳后，通过固定 `admit` 调用原生同步，立即验证中心、脚底、旋转、接地和清零后的竖直速度。分片原样归档传送、EWPS 及两次验证报告。缺伴随、错 tick 和同位姿中符号零不匹配会被拒绝。旧世界、EWPI 与 EWPS 无需迁移。
+
+冻结游戏 `66828e8`、Chrome `158.0.8127.108` 的隔离诊断使用已确定的原生锚点。相同源 EWPS 的两次离线 Rapier 各复核 15 个绝对 tick，整文件 SHA-256 相等。生产归档在 tick 5 只接纳一次，落脚为 `[3.700000047683716, 0.010000000000000009, 1]`。720p30 共 7 帧、56 个通道与相机文件全部复核，单分片 GPU 读回及编码 4.580 秒。原件绑定、遗漏伴随、错误 tick 拒绝和历史冻结干档 29 个权威摘要的预检都保留。源是隔离的原生诊断，真实模型请求数为 0。普通对话同次在线和两次离线像素对照待联合验收。[归档读回](../../acceptance/infrastructure/66828e8/i-teleport/archive-check.json) · [双重玩家证据](../../acceptance/infrastructure/66828e8/i-teleport/replay-proof.json)
+
+### BL-10 已存材质初态
+
+用冻结游戏 `103094d` 的原生 WebGPU 主游戏场景和合成的有效持久黄铜墙面初态，CLI 真实导出 720p30 两帧、八通道共 16 项，独立校验分片成员与摘要，读回及编码用时 0.769 秒。本轮另保存中段材质临时产生新原生管线时的真实失败。未就绪的绘制被采样器拒绝，也未发布归档。已存外观初态在预热前恢复。中段变化在拿到可验证的同设备准备帧之前会在预检拒绝。20 项定向 Node、TypeScript 和架构边界通过。两类短试验各一次，未计算 p50 或 p95。D-29 状态为内部试用。[初态材质与分片](../../acceptance/infrastructure/103094d/i-material-replay/archive-check.json) · [中段初测](../../acceptance/infrastructure/103094d/i-material-replay/production-surface.log)

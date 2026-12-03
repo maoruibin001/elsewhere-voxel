@@ -1,0 +1,9 @@
+file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:138
+    throw new Error('A teleport episode requires both --teleport-trace and its matching player proof');
+          ^
+
+Error: A teleport episode requires both --teleport-trace and its matching player proof
+    at preflight (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:138:11)
+    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/I/tools/batch/replay-world-to-webdataset.ts:317:15
+
+Node.js v24.14.1

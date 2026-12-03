@@ -1,0 +1,332 @@
+{
+  "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+  "dataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  },
+  "profile": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "scene": {
+    "id": "prairie",
+    "replaySourceSha256": "95585292534d0456c20d4afc1db20fcdfbe514ea5e2b439487ca194238831086",
+    "renderScope": "full",
+    "replayStart": "durable-world-snapshot",
+    "recordedPlayerPoses": "EWPS v1",
+    "preRoll": {
+      "historyVersion": 1,
+      "receipt": {
+        "frameId": 7,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "camera": {
+        "candidateId": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+        "episodeId": "world-t-1d44946f09fb7c101c5a40d8",
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 0,
+        "worldRevision": 0,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      }
+    },
+    "teleportCapture": {
+      "traceSha256": "9b02bdec67cb6a32a862a2438e42d72f5329fb8ff97cd6429e4ac1638fcb34fe",
+      "profile": "fixed-admit-native",
+      "events": 1
+    }
+  },
+  "frameCount": 7,
+  "channelFilesVerified": 56,
+  "shardSha256": "c7837e0c3c8a3b95091a5c5fc235c775a36f4a9cec1344af4e7a0cc56f381c51",
+  "frames": [
+    {
+      "simTick": 2,
+      "renderer": {
+        "frameId": 8,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "channelSha256": {
+        "camera": "d3ff93227afe7f15fc66e029de22d7dd7b554abd684003d78723f93dacdcbb42",
+        "rgb": "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "depth": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "normal": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "instanceId": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "partId": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "semanticId": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "motionVector": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      }
+    },
+    {
+      "simTick": 4,
+      "renderer": {
+        "frameId": 9,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "channelSha256": {
+        "camera": "e17daab00ecb93f11473b2e777c4ec504fb795f974e6e1e921f33c90c9a55308",
+        "rgb": "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "depth": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "normal": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "instanceId": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "partId": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "semanticId": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "motionVector": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      }
+    },
+    {
+      "simTick": 6,
+      "renderer": {
+        "frameId": 10,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        3.700000047683716,
+        1.9600000381469727,
+        4.25,
+        1
+      ],
+      "channelSha256": {
+        "camera": "3a83d81cf6480f9b6e7a78aeeb826bacf7e6d701fec6e28f80abb4cc226a73f3",
+        "rgb": "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "depth": "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "normal": "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "instanceId": "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "partId": "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "semanticId": "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "motionVector": "e84cee1963c084ffebc8e19bc66f42074632c16da37adc38edf7739ae2a059d6"
+      }
+    },
+    {
+      "simTick": 8,
+      "renderer": {
+        "frameId": 11,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        3.700000047683716,
+        1.9600000381469727,
+        4.25,
+        1
+      ],
+      "channelSha256": {
+        "camera": "15e99db0222e87596ed1c64f835d8ffb2c396e876c11c49231210c8fa0a8c74e",
+        "rgb": "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "depth": "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "normal": "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "instanceId": "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "partId": "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "semanticId": "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "motionVector": "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      }
+    },
+    {
+      "simTick": 10,
+      "renderer": {
+        "frameId": 12,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        3.700000047683716,
+        1.9600000381469727,
+        4.25,
+        1
+      ],
+      "channelSha256": {
+        "camera": "ef08cb023da044a7be06560f022d053e45ddd34f54b8471de5a2e4a0c172f4af",
+        "rgb": "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "depth": "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "normal": "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "instanceId": "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "partId": "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "semanticId": "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "motionVector": "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      }
+    },
+    {
+      "simTick": 12,
+      "renderer": {
+        "frameId": 13,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        3.700000047683716,
+        1.9600000381469727,
+        4.25,
+        1
+      ],
+      "channelSha256": {
+        "camera": "daaaa7f3b92bdb9616cb172923348d0da0a0173291b7a423a27f39e7b9826d7e",
+        "rgb": "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "depth": "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "normal": "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "instanceId": "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "partId": "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "semanticId": "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "motionVector": "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      }
+    },
+    {
+      "simTick": 14,
+      "renderer": {
+        "frameId": 14,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "worldRevision": 0,
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        3.700000047683716,
+        1.9600000381469727,
+        4.25,
+        1
+      ],
+      "channelSha256": {
+        "camera": "6d112acdee5849d0186b4982266a2cda5f195c855292e81d483ae30c8d8fbb75",
+        "rgb": "c47f738fd906489e1657cf6038fc08cf1d1a5b84b268e47abec092c438cfe3e5",
+        "depth": "e4ee21538d55ba81f5f10a61275b2cc04b0dabbfba4313780da9831719e36ca6",
+        "normal": "20e0cdf816331ac1415f3e2ce17c601ad05343ba56969ec6e849531660aab599",
+        "instanceId": "3ce134f2919809de1f4d8c80df7b26027f47fdef9e6114cc4b83c07a4ddd7cf9",
+        "partId": "f8d56d9b838b1d28f7787d181493a7de9269ddb5c19d3ac80a2a60ca6a9c1f23",
+        "semanticId": "4b28ebac2dd7aef695f6b36504ff7be46c167ddc9a9de5e53716260c4119c70f",
+        "motionVector": "3c61d5c2093a5470e3b8a1d1261aed5acdbf2b9d94032048392f96597e300674"
+      }
+    }
+  ]
+}

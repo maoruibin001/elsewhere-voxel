@@ -90,3 +90,13 @@ B 的本地启动器仅在 `http://127.0.0.1:<port>` 监听。可信启动配置
 H 用独占采集绘制的能力调用 `openLiveWebDatasetCapture({ sessionPath, candidateId, episodeId, firstTick, frameCount, sample, onProgress })`。路径通过现有分割构建预编译为 `/src/capture/live-webdataset-capture.js`。首采样 tick 要在启动握手完成后尚未到达。H 从固定步 `record` 调用 `advance(tick, worldRevision)`，返回 `true` 时该 tick 的 `sample` 已接管正常绘制。相机和四附件必须对应同一原生绘制回执，每两 tick 采一帧，设备稳定，回执连续。宿主在丢步、切换失效场景、失焦或退出时调用浏览器 `cancel` 及 Node `abort`。同一次绘制需提供稳定的可见面身份绑定。 [浏览器接口](../src/capture/live-webdataset-capture.ts)
 
 每帧按 720p30 校验。浏览器最多同时等候 2 个 GPU 回读、4 帧的暂存确认；每帧按附件布局和原件尺寸校验，单一上传另有按 720p 布局计算的字节上限。Node 同时只接受一帧上传，确认前做完整八通道核验、编码并写入暂存分片；丢步、背压、附件损坏、能力缺失、非法顺序和超时会中止并清理。浏览器和 Node 的 `framesWritten` 表示帧已暂存。H 须先独立绑定并核验同一次录制的实际初始状态、输入、候选与绝对 tick 重放，再在可信 Node 调 `finish(replay)`。这一步需要完整权威世界哈希窗口。全部通过后才在首片加证明并原子发布。Node 退出前调用 `abort(reason)` 并等待 `result` 完成其清理。D-29 内部试用和未核验的全物理、在线对离线逐像素标记继续适用。
+
+### 已成功传送的伴随原件
+
+冻结游戏录制含原生传送时，原权威世界 JSON 和 EWPS 文件需要与同次录制的 `.teleport.json` 一起保存。只记录已成功接纳的传送。事件携带绝对 tick、当时的持久版本、稳定目标、原生中心和实际脚底位置、四元数与接地状态。
+
+`node tools/batch/replay-player-teleport-proof.ts STAGE WORLD EWPS TRACE OUT WORLD_ID SESSION_EPOCH` 读取原录制的槽和写入会话，运行两次真实 Rapier，核对每个 tick 和整份 EWPS 摘要。生产 `replay-world-to-webdataset.ts` 接受 `--teleport-trace TRACE`，同时必需同次录制的 `--player-state` 和上述 `--player-proof`。届时首片保存原字节 `replay.teleport.json`，校验照旧保留 D-29 内部试用状态。确认持久世界版本后，在固定的 `admit` 阶段应用原生落点并验证脚底位置。传送证明有轨迹标记却未传源轨迹，或绝对 tick、原生位姿、候选、槽和写入会话不符，都会拒绝发布。
+
+### 既存材质的离线采样
+
+若冻结候选在主游戏启用了原生材质场景，离线使用同一个材质宿主和独立表面槽。存档中的持久覆写会在预热前恢复。没有表面模块的旧候选可以继续处理无材质覆写的旧日志。对有中段材质变化的记录，采集需要同一设备的真实准备回执，缺失时拒绝发布。
