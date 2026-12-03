@@ -51,3 +51,11 @@ AC-FX-02 尚无普通玩家入口成对证据。本轮无 FX-03、FX-04、FX-06�
 | 固定接纳确认句柄 | 60 | 0.000250 ms | 0.002125 ms |
 
 本轮无真实模型、普通游戏入口、Chrome 水面帧及原版成对截图或视频。H 与 D3 仍需从真实体素场提供地形和湿面，从普通入口分别验收水源、封改、删除撤销、实际玩家速度、马的碰水响应和重开。FX-02 与 FX-06 暂无对等判定。
+
+### FX-02 玩家水源动作
+
+`water-authoring@1` 从受信角色脚底、世界种子和真实地面投影准备 C 的版本锁定事务。首次区域为 48×48 列，水平格间距 0.25 米，高度单位 0.01 米；本地缺省目标水深为 0.50 米，每个 60 Hz 固定步补给最多两个单位。已有档及有残水的活动区域优先复用。新源 ID 从当前请求 ID 确定，受权更新和删除用已有稳定 ID。未知、受阻或离地过远的位置会返回对应的拒绝原因。真实地形候选经 `planTerrain` 规范为有界去重脏列。 [公开契约](../../src/contracts/services/water-authoring.ts) · [正式实现](../../src/sim/internal/water-authoring.ts)
+
+源码 `32358379e24217ddbe2eeaf649ef57a7bf40706c`。19 项 Node、严格 TypeScript 和架构边界通过。回归包括负坐标对齐、已授权水源移动/删除、区域保留、无效地面及容量失败，成功提议可被实际 C 服务接纳。可信地面固定夹具下，240 个 CPU 请求准备样本 p50 为 0.001458 ms、p95 为 0.003209 ms。正式 Raycast、Chrome 玩家端请求时延和真实模型提议由 H/E2 验收。未调用模型。 [定向回归](../../src/sim/water-authoring.test.ts) · [原始样本](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/test-results/F-water-authoring/3235837/readback.json)
+
+FX-06 的 D2 接点是固定 `control` 阶段用角色的实际脚底与胶囊总高调用 `sampleImmersion`，并将 `speedScale` 乘到叠加速度区效果后的现有走路速度。`sim` 位于本步 `control` 之后，移动使用上一已完成的水场证据。J 对具体已绑定成员的脚底读取 `immersionMeters` 和 `contact`，其实际碰水停与重开行为仍需普通入口证据。
