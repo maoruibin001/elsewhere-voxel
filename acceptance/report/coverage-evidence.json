@@ -1,4 +1,12 @@
 {
+  "RL-01": {
+    "summary": "真实 Chrome 与固定 Rapier 场景验证固体阻挡和无支撑不移动，安全锚点落脚误差小于 0.000001 米。入口为隔离可信锚点，普通文字、真实模型和原版配对待验。",
+    "files": [
+      "acceptance/infrastructure/66828e8/native/readback.json",
+      "acceptance/infrastructure/66828e8/native/landed.png",
+      "docs/reports/J.md"
+    ]
+  },
   "PL-01": {
     "summary": "普通入口实测步行、双 Shift、转向、跳跃、登楼及顶墙退开。固定出生点被真实体素占据后，两次重开同样落到可行走屋顶。单层台阶起跳分支待测。",
     "files": [

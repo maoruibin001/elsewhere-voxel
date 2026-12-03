@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+23548 163.8 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+37271 106.5 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+35774  80.2 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+  729  79.9 /usr/libexec/sysmond
+23550  40.4 /Users/maoruibin/Library/Caches/ms-playwright/ffmpeg-1011/ffmpeg-mac
+23479  39.1 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+57877  38.3 /Applications/Gemini.app/Contents/MacOS/Gemini
+23499  30.0 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif GPU).app/Contents/MacOS/Google Chrome Helper (Aperitif GPU)
+  406  26.7 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+35883  22.8 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+96521  22.5 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+78490  21.6 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+63222  19.3 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+69001  16.6 /System/Applications/Utilities/Activity Monitor.app/Contents/MacOS/Activity Monitor
+23408  14.0 node
+78496  11.4 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex
+80607  10.6 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit

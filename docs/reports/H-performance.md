@@ -109,3 +109,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 普通玩家涉水候选
 
 `d61e399` 的 19 项有头正式场景通过。空场景 240 份，115.585 FPS、p95/p99 10.1/17.7 ms。D3 评审读回 p95 12.9 ms，RGB 采集 p95 20.8 ms。正常键盘路线的干、浅、深、出水速度中位数分别为 3.060、2.236、1.377、3.060 m/s。I 的四帧编码分段及 H 的 64 个字节核查另附。[正式原始样本](../../acceptance/infrastructure/d61e399/perf-headed.json) · [普通路线速度](../../acceptance/infrastructure/d61e399/water-motion/readback.json) · [编码样本](../../acceptance/infrastructure/d61e399/encoding/production-motion-compare.json)
+
+## 原生传送接纳候选
+
+`66828e8` 的 19 项有头正式场景通过。空场景 240 份，119.940 FPS、p95/p99 10.0/10.3 ms。D3 评审首轮 p95 23.2 ms，停止并发 Chrome 负载后同一候选复验 9.4 ms，两轮各 8 次，门槛均为 20 ms。J 原生隔离路径有 1 次阻挡、1 次无支撑、1 次真实落脚，落脚误差 0.0000000477 米，样本不足以报告时延分位数。[首轮样本](../../acceptance/infrastructure/66828e8/perf-headed-first.json) · [复验样本](../../acceptance/infrastructure/66828e8/perf-headed.json) · [传送原始回执](../../acceptance/infrastructure/66828e8/native/readback.json)

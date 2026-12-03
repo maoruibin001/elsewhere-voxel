@@ -1,0 +1,6 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test:browser
+> node tools/build/probe-chrome.ts --stage .runtime-cache/sdk-stage-oMR8Zw --out /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/66828e8/probe
+
+{"output":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/66828e8/probe","gameSha":"66828e8cbb60c2f277cedc4abd3ab847ea24d2ee","backend":"webgpu","fps":120.00000000000003,"p50Ms":8.300000000000182,"p95Ms":10.199999999999818,"p99Ms":10.399999999999636}

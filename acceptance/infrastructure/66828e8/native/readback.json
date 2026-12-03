@@ -1,0 +1,211 @@
+{
+  "candidate": "66828e8cbb60c2f277cedc4abd3ab847ea24d2ee",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "real staged scene and Rapier, isolated trusted target anchors",
+  "start": {
+    "x": 0.125,
+    "y": 0.5400000214576721,
+    "z": 6.5
+  },
+  "blocked": {
+    "requestId": "native-solid-wall",
+    "status": "rejected",
+    "reason": "BLOCKED",
+    "playerWords": "现在把我送到明确选择的位置",
+    "target": {
+      "worldId": "native-prairie-teleport",
+      "entityId": "solid-wall"
+    },
+    "simTick": 1,
+    "fromFeetMeters": [
+      0.125,
+      0.05000002145767213,
+      6.5
+    ],
+    "requestedFeetMeters": [
+      -2.375,
+      0,
+      0
+    ],
+    "snappedFeetMeters": null,
+    "landedFeetMeters": null,
+    "landingErrorMeters": null,
+    "supported": null,
+    "supportRef": null,
+    "blockerRef": null
+  },
+  "afterBlocked": {
+    "x": 0.125,
+    "y": 0.5400000214576721,
+    "z": 6.5
+  },
+  "unsupported": {
+    "requestId": "native-unsupported",
+    "status": "rejected",
+    "reason": "NO_SUPPORT",
+    "playerWords": "现在把我送到明确选择的位置",
+    "target": {
+      "worldId": "native-prairie-teleport",
+      "entityId": "unsupported"
+    },
+    "simTick": 2,
+    "fromFeetMeters": [
+      0.125,
+      0.05000002145767213,
+      6.5
+    ],
+    "requestedFeetMeters": [
+      66,
+      0,
+      0
+    ],
+    "snappedFeetMeters": null,
+    "landedFeetMeters": null,
+    "landingErrorMeters": null,
+    "supported": false,
+    "supportRef": null,
+    "blockerRef": null
+  },
+  "afterUnsupported": {
+    "x": 0.125,
+    "y": 0.5400000214576721,
+    "z": 6.5
+  },
+  "landed": {
+    "requestId": "native-open-ground",
+    "status": "applied",
+    "reason": null,
+    "playerWords": "现在把我送到明确选择的位置",
+    "target": {
+      "worldId": "native-prairie-teleport",
+      "entityId": "open-ground"
+    },
+    "simTick": 3,
+    "fromFeetMeters": [
+      0.125,
+      0.05000002145767213,
+      6.5
+    ],
+    "requestedFeetMeters": [
+      3.7,
+      0,
+      1
+    ],
+    "snappedFeetMeters": null,
+    "landedFeetMeters": [
+      3.700000047683716,
+      0.010000000000000009,
+      1
+    ],
+    "landingErrorMeters": 4.7683715642676816e-8,
+    "supported": true,
+    "supportRef": {
+      "worldId": "native-prairie-teleport",
+      "entityId": "terrain/soil"
+    },
+    "blockerRef": null
+  },
+  "afterLanded": {
+    "x": 3.700000047683716,
+    "y": 0.5,
+    "z": 1
+  },
+  "frame": {
+    "frameId": 3,
+    "geometry": [
+      3
+    ]
+  },
+  "receipts": [
+    {
+      "requestId": "native-solid-wall",
+      "status": "rejected",
+      "reason": "BLOCKED",
+      "playerWords": "现在把我送到明确选择的位置",
+      "target": {
+        "worldId": "native-prairie-teleport",
+        "entityId": "solid-wall"
+      },
+      "simTick": 1,
+      "fromFeetMeters": [
+        0.125,
+        0.05000002145767213,
+        6.5
+      ],
+      "requestedFeetMeters": [
+        -2.375,
+        0,
+        0
+      ],
+      "snappedFeetMeters": null,
+      "landedFeetMeters": null,
+      "landingErrorMeters": null,
+      "supported": null,
+      "supportRef": null,
+      "blockerRef": null
+    },
+    {
+      "requestId": "native-unsupported",
+      "status": "rejected",
+      "reason": "NO_SUPPORT",
+      "playerWords": "现在把我送到明确选择的位置",
+      "target": {
+        "worldId": "native-prairie-teleport",
+        "entityId": "unsupported"
+      },
+      "simTick": 2,
+      "fromFeetMeters": [
+        0.125,
+        0.05000002145767213,
+        6.5
+      ],
+      "requestedFeetMeters": [
+        66,
+        0,
+        0
+      ],
+      "snappedFeetMeters": null,
+      "landedFeetMeters": null,
+      "landingErrorMeters": null,
+      "supported": false,
+      "supportRef": null,
+      "blockerRef": null
+    },
+    {
+      "requestId": "native-open-ground",
+      "status": "applied",
+      "reason": null,
+      "playerWords": "现在把我送到明确选择的位置",
+      "target": {
+        "worldId": "native-prairie-teleport",
+        "entityId": "open-ground"
+      },
+      "simTick": 3,
+      "fromFeetMeters": [
+        0.125,
+        0.05000002145767213,
+        6.5
+      ],
+      "requestedFeetMeters": [
+        3.7,
+        0,
+        1
+      ],
+      "snappedFeetMeters": null,
+      "landedFeetMeters": [
+        3.700000047683716,
+        0.010000000000000009,
+        1
+      ],
+      "landingErrorMeters": 4.7683715642676816e-8,
+      "supported": true,
+      "supportRef": {
+        "worldId": "native-prairie-teleport",
+        "entityId": "terrain/soil"
+      },
+      "blockerRef": null
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+12343 195.2 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)
+  729  88.5 /usr/libexec/sysmond
+96521  76.6 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+37271  67.5 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+13208  52.7 node
+12369  37.8 /Users/maoruibin/Library/Caches/ms-playwright/ffmpeg-1011/ffmpeg-mac
+  336  36.3 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+35883  34.5 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+  406  32.8 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+12240  26.8 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+13261  26.1 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+57877  24.8 /Applications/Gemini.app/Contents/MacOS/Gemini
+13988  23.5 /bin/ps
+13985  23.5 /bin/ps
+12254  22.1 /Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.108/Helpers/Google Chrome Helper (Aperitif GPU).app/Contents/MacOS/Google Chrome Helper (Aperitif GPU)
+  466  21.6 /usr/libexec/airportd
+80607  18.6 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
