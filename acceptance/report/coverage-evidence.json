@@ -236,5 +236,15 @@
       "acceptance/infrastructure/c5c7254/creation-help/03-unknown-topic.png",
       "acceptance/parity/AC-QS-07/voxel/fixture-readback.json"
     ]
+  },
+  "FX-02": {
+    "summary": "普通主游戏从有效水场存档恢复原生可见水面，撤销源后保留 1280 单位残水，重开仍在，恢复检查点回到同一水源。真实输入引水、角色涉水速度及原版配对继续推进。",
+    "files": [
+      "acceptance/infrastructure/8625937/recovery/readback.json",
+      "acceptance/infrastructure/8625937/recovery/01-initial-dry.png",
+      "acceptance/infrastructure/8625937/recovery/02-historic-water-restored.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm",
+      "acceptance/infrastructure/c5c7254/worker-water-store/readback.json"
+    ]
   }
 }

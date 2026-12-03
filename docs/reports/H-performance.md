@@ -97,3 +97,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 环境生产归档候选
 
 `f695c14` 的 19 项有头正式场景通过。空场景 240 份，120.018 FPS、p95/p99 9.9/10.3 ms。普通本地改色 200/200，p50/p95 17.2/24.4 ms，输入反馈代理 p95 14.5 ms。真 WebGPU 的 RGB 采集 60 份，p95 22.1 ms。另从合成权威日志生产导出 14 帧 720p30，端到端归档耗时 4.973 秒，含浏览器与写盘。真实模型时延暂无样本。[正式性能原样](../../acceptance/infrastructure/f695c14/perf-headed.json) · [生产批次日志](../../acceptance/infrastructure/f695c14/production-environment/production.log)
+
+## 水场恢复候选
+
+`8625937` 的 19 项有头 Chrome 正式场景通过。空场景 240 份，120.000 FPS、p95/p99 10.1/10.3 ms。普通本地改色 200/200，p50/p95 17.9/23.5 ms，输入反馈代理 p95 14.7 ms。RGB 采集 60 份，p95 19.4 ms。D3 独立的 480×270 水面实景 449 个帧时样本 p95 10.3 ms，四个满湿区块准备 240 次，p95 0.358 ms。两组帧时有不同分辨率和场景负载。[联合样本](../../acceptance/infrastructure/8625937/perf-headed.json) · [水面独立原样](../../acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/readback.json)

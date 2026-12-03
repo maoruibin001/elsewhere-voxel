@@ -459,3 +459,9 @@ C/F 水场恢复和固定步源、地形及浸水服务已合流。C 独立 Chro
 I 单的生产驱动已合流。H 在冻结候选 `f695c14` 用合成权威世界日志，从正式命令导出 720p30 的 14 帧 WebDataset，原生 Chrome 批次耗时 4.973 秒。重新读取归档并计算 112 个实际通道摘要。tick 22 为已保存黄昏、tick 30 撤销回默认、tick 42 恢复检查点。固定机位的初始与恢复 PNG 字节一致，默认 RGB 摘要不同，场景深度、法线及三类 ID 保持一致。归档清单标明 D-29、内部试用和法务待确认。I 另在上一冻结候选两次重渲 14 帧，另验旧的真实无环境档。普通玩家的同次在线与离线证据见上一节。[H 生产归档读回](../../acceptance/infrastructure/f695c14/production-environment/production-readback.json) · [I 两次生产重渲](../../acceptance/infrastructure/f695c14/production-environment/worker-two-replays.json)
 
 固定 SDK、397 Node、1 Vitest、架构边界、普通创作帮助与全部 19 项有头 Chrome 性能通过。空场景 120.018 FPS，p95/p99 9.9/10.3 ms，RGB 采集 p95 22.1 ms。25 项有体素侧记录，90 项待原版成对签收。十分钟在线八通道需新增持续写入和核验路径，I 已开始实现。[性能总表](../../acceptance/infrastructure/f695c14/perf-headed.json)
+
+## 普通游戏恢复水场
+
+`8625937` 从通过正式存储和求解服务预备的有效 IndexedDB 存档进入正常游戏首页，恢复稳定水源 `historic-spring`、原生区块 `water/historic-prairie/0,0` 及实际 WebGPU 水面。干地和涉水场景的同机位截图有差异。玩家用正常撤销入口提交版本 2，原水源移除，残水 1,280 单位。页面重开后残水仍为 1,280 单位。用普通检查点菜单恢复后落在版本 3，取回原水源和可见水面。测试的初始存档为可复验的夹具，正常发令引水与运行时浸水减速另行验证。[普通首页读回](../../acceptance/infrastructure/8625937/recovery/readback.json) · [无水画面](../../acceptance/infrastructure/8625937/recovery/01-initial-dry.png) · [旧存档水面](../../acceptance/infrastructure/8625937/recovery/02-historic-water-restored.png)
+
+D3 隔离原生水面录像为 201 帧、6.613 秒。注水和地形编辑在相同机位改变实际画面，关闭场后恢复干地 PNG。480×270 隔离场 449 个帧时样本 p95 10.3 ms。H 冻结联合候选的 402 Node、1 Vitest、架构边界、环境和关卡回归、19 个有头 Chrome 正式场景通过。体素侧记录 26 项，正式对等 0/90，真实模型成功 0。[原始水面录像](../../acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm) · [联合性能](../../acceptance/infrastructure/8625937/perf-headed.json)

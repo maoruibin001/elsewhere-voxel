@@ -1,0 +1,90 @@
+{
+  "candidate": "86259376fbdea93064f2b0b84321aabcf0339775",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "valid generated IndexedDB save loaded through the ordinary WebGPU game",
+  "seedFixture": {
+    "revision": 1,
+    "localTick": 50,
+    "nativeDepthUnits": 980
+  },
+  "restored": {
+    "account": {
+      "simTick": 51,
+      "totalUnits": 1000,
+      "addedUnits": 20,
+      "drainedUnits": 0,
+      "unfulfilledAddUnits": 0,
+      "unfulfilledDrainUnits": 0,
+      "transferredUnits": 129,
+      "edgesProcessed": 222,
+      "pendingEdges": 220,
+      "worldRevision": 1
+    },
+    "sources": [
+      "historic-spring"
+    ],
+    "surfaces": [
+      "water/historic-prairie/0,0"
+    ]
+  },
+  "removed": {
+    "account": {
+      "simTick": 69,
+      "totalUnits": 1280,
+      "addedUnits": 0,
+      "drainedUnits": 0,
+      "unfulfilledAddUnits": 0,
+      "unfulfilledDrainUnits": 0,
+      "transferredUnits": 33,
+      "edgesProcessed": 192,
+      "pendingEdges": 140,
+      "worldRevision": 2
+    },
+    "sources": [],
+    "surfaces": [
+      "water/historic-prairie/0,0"
+    ]
+  },
+  "reopened": {
+    "account": {
+      "simTick": 76,
+      "totalUnits": 1280,
+      "addedUnits": 0,
+      "drainedUnits": 0,
+      "unfulfilledAddUnits": 0,
+      "unfulfilledDrainUnits": 0,
+      "transferredUnits": 0,
+      "edgesProcessed": 0,
+      "pendingEdges": 0,
+      "worldRevision": 2
+    },
+    "sources": [],
+    "surfaces": [
+      "water/historic-prairie/0,0"
+    ]
+  },
+  "recovered": {
+    "account": {
+      "simTick": 53,
+      "totalUnits": 1040,
+      "addedUnits": 20,
+      "drainedUnits": 0,
+      "unfulfilledAddUnits": 0,
+      "unfulfilledDrainUnits": 0,
+      "transferredUnits": 130,
+      "edgesProcessed": 216,
+      "pendingEdges": 224,
+      "worldRevision": 3
+    },
+    "sources": [
+      "historic-spring"
+    ],
+    "surfaces": [
+      "water/historic-prairie/0,0"
+    ]
+  },
+  "dry": "f5eaa0713fdcec98baf9ffba699c2daf05028ef18a07307e28390600832725f2",
+  "wet": "c3d1501c30c15e528c9b3a1b724845fe69edb1d1b97678a111d830a156c2827e",
+  "errors": []
+}
