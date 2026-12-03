@@ -58,6 +58,13 @@
         </details>
         <output id="model-status" aria-live="polite" hidden></output>
         <button id="model-cancel" type="button" hidden>取消规划</button>
+        <details id="model-settings" hidden>
+          <summary>模型设置</summary>
+          <label for="model-choice">可用模型</label>
+          <select id="model-choice" disabled></select>
+          <button id="model-refresh" type="button">刷新模型</button>
+          <output id="model-list-status" aria-live="polite"></output>
+        </details>
         <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
         <dialog id="structure-delete" aria-labelledby="structure-delete-title">
           <h2 id="structure-delete-title">删除结构</h2>

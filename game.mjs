@@ -12,6 +12,10 @@ const localRouteOption = commandRoute.querySelector('option[value="local"]');
 const imageControls = document.querySelector('[data-chat-images]');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const modelSettings = $('model-settings');
+const modelChoice = $('model-choice');
+const modelRefresh = $('model-refresh');
+const modelListStatus = $('model-list-status');
 const companionLink = $('companion-link');
 const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
@@ -75,6 +79,10 @@ let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
+let selectableModels = new Map();
+let selectedModel;
+let modelSelectionNeeded = false;
+let loadingModels = false;
 let activePlanning;
 let companionService;
 let companionHost;
@@ -287,7 +295,10 @@ function refresh() {
 
 function controls() {
   field.disabled = !store || changing;
-  send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked);
+  send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked) ||
+    (commandRoute.value === 'codex' && modelSelectionNeeded);
+  modelChoice.disabled = changing || loadingModels || !selectableModels.size;
+  modelRefresh.disabled = changing || loadingModels;
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
   environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
@@ -550,6 +561,43 @@ async function planningService() {
   return moduleRuntime.read(PlannerService);
 }
 
+async function refreshModelChoices() {
+  if (!moduleRuntime || loadingModels || changing) return;
+  loadingModels = true;
+  controls();
+  modelListStatus.textContent = '正在核对可用模型。';
+  try {
+    const service = await planningService();
+    const result = await service.models?.();
+    if (!running) return;
+    if (!result?.ok) {
+      modelListStatus.textContent = result?.message ?? '当前规划服务不提供模型列表。';
+      return;
+    }
+    selectableModels = new Map(result.models.map(item => [item.model, item]));
+    const next = modelSelectionNeeded ? undefined : selectableModels.get(selectedModel?.model ?? result.defaultModel);
+    selectedModel = next;
+    modelSelectionNeeded = !next;
+    modelChoice.replaceChildren(new Option('选择可用模型', ''), ...result.models.map(item => new Option(item.label, item.model)));
+    modelChoice.value = next?.model ?? '';
+    modelListStatus.textContent = next ? '已选择 ' + next.label + '。' : '先前模型不可用，请明确选择一个可用模型。';
+  } catch {
+    if (running) modelListStatus.textContent = '暂时无法读取模型列表。';
+  } finally {
+    loadingModels = false;
+    if (running) controls();
+  }
+}
+
+modelSettings.addEventListener('toggle', () => { if (modelSettings.open && !modelChoice.options.length) void refreshModelChoices(); });
+modelRefresh.addEventListener('click', refreshModelChoices);
+modelChoice.addEventListener('change', () => {
+  selectedModel = selectableModels.get(modelChoice.value);
+  modelSelectionNeeded = !selectedModel;
+  modelListStatus.textContent = selectedModel ? '已选择 ' + selectedModel.label + '。' : '请选择一个可用模型。';
+  controls();
+});
+
 async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
   const structureHost = createPrairieStructureHost
     ? await createPrairieStructureHost(moduleRuntime, { live: () => renderCanvas === canvas && lastFrameTime !== undefined && !document.hidden })
@@ -804,11 +852,18 @@ async function submit(text, origin, companionRequest) {
   const references = origin === 'text' ? referenceImages?.read() : undefined;
   const imageInput = references?.length ? { mode: referenceImages.modeFor?.(input) ?? 'analyze', references } : undefined;
   if (!input && !imageInput) return commandReceipt('rejected', '请输入指令。');
+  const useModel = origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput));
+  const modelForTurn = useModel ? selectedModel : undefined;
+  if (useModel && (modelSelectionNeeded || (imageInput && modelForTurn?.supportsImages === false))) {
+    const reason = modelSelectionNeeded ? '请选择一个可用模型。' : '所选模型不支持参考图，请在模型设置里切换。';
+    message('error', reason);
+    return commandReceipt('rejected', reason);
+  }
   message('player', input || '分析参考图');
   let command, structure, edit, editContext, planning;
   const remoteSignal = companionRequest?.signal;
   let requestId = companionRequest?.requestId;
-  if (origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput))) {
+  if (useModel) {
     const cancellation = new AbortController();
     const signal = remoteSignal ? AbortSignal.any([cancellation.signal, remoteSignal]) : cancellation.signal;
     activePlanning = cancellation;
@@ -827,7 +882,8 @@ async function submit(text, origin, companionRequest) {
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
-          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }), signal,
+          : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
+        ...(modelForTurn && { model: modelForTurn.model }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -1738,6 +1794,7 @@ try {
       }
     });
     storeService = moduleRuntime.read(StoreService);
+    modelSettings.hidden = false;
     localCommandRouter = moduleRuntime.read(RouterService);
     createPrairieStructureHost = createStructureHost;
     restorePrairiePlayerSpawn = restorePlayer;
