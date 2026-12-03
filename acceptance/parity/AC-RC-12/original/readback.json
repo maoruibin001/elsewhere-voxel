@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-12",
+  "capabilityId": "RC-12",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 作者层受控机制数据；原版玩家机位未定义",
+  "summary": "W-E Python 损伤验证＋01；HUD 发射到因果链缺原版实证。"
+}

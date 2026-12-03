@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-01",
+  "capabilityId": "PH-01",
+  "group": "PH",
+  "originalLocation": "08:L51 · 01:L93",
+  "sceneAndCameraRef": "G1 可通门内外、实墙、活动扇；固定门侧＋角色透视",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "C 原生碰撞；缺三种路径同一候选画面和版本。"
+}

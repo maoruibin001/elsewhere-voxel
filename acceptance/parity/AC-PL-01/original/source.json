@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PL-01",
+  "capabilityId": "PL-01",
+  "group": "PL",
+  "originalLocation": "08:L47 · 01:L36",
+  "sceneAndCameraRef": "G1 草原，出生至门洞与实墙；跟随镜头、终点侧视",
+  "evidenceGrades": [
+    "S",
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "P 的地面及出生；C 的几何接触。缺本次整段按键与胶囊轨迹。"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-TX-05",
+  "capabilityId": "TX-05",
+  "side": "original",
+  "evidenceGrades": [
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 原件和副本同屏；面板或对话另录",
+  "summary": "T 有原生原型版本实测；缺该 AC 全部拒绝及撤销素材。"
+}

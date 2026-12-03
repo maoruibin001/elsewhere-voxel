@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BE-01",
+  "capabilityId": "BE-01",
+  "group": "BE",
+  "originalLocation": "08:L56 · 01:L103",
+  "sceneAndCameraRef": "G2 已知目标及环行物；固定高位看两圈",
+  "evidenceGrades": [
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "O 的间隔图、179 次和重启样本摘要；缺绝对机位和连续 ≥5 s 原片。"
+}

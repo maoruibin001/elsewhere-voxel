@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-03",
+  "capabilityId": "RC-03",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 同一蓝图及场地空隙；原件近景加接触侧视",
+  "summary": "W-E Robocraft 离线；缺原生可驾过墙角和中空框。"
+}

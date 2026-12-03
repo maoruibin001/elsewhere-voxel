@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-TX-04",
+  "capabilityId": "TX-04",
+  "group": "TX",
+  "originalLocation": "08:L40 · 01:L86",
+  "sceneAndCameraRef": "G1 同一隔离档，G2 动态扩展；重开前后同景",
+  "evidenceGrades": [
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "P 有原件冷重开，C 有动力复测方法；缺坏档和完整版本证据。"
+}

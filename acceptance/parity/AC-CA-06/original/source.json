@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-06",
+  "capabilityId": "CA-06",
+  "group": "CA",
+  "originalLocation": "08:L134 · 01:L148",
+  "sceneAndCameraRef": "G3 巡逻区与塔；一个固定全景完整覆盖巡回",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 竞技场离线含 QuickJS；缺原生过程影像。"
+}

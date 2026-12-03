@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BE-02",
+  "capabilityId": "BE-02",
+  "group": "BE",
+  "originalLocation": "08:L57 · 01:L104",
+  "sceneAndCameraRef": "G2 跟随者与活动关节；局部近机位和目标全景",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "O 的航向连续性及 120/45 FPS 历史；缺同 AC 的双门等分支。"
+}

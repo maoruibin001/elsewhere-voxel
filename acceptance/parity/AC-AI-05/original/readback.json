@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-05",
+  "capabilityId": "AI-05",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 桌面悬浮界面和等待中世界；固定桌面布局",
+  "summary": "W-E 记 Qt offscreen 9/9；缺当前候选实际焦点、进度和回执。"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-01",
+  "capabilityId": "PH-01",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 可通门内外、实墙、活动扇；固定门侧＋角色透视",
+  "summary": "C 原生碰撞；缺三种路径同一候选画面和版本。"
+}

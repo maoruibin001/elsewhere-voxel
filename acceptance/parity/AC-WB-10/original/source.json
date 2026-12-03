@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-10",
+  "capabilityId": "WB-10",
+  "group": "WB",
+  "originalLocation": "08:L117 · 01:L182",
+  "sceneAndCameraRef": "G4 独立 Web 受控世界；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 的定义/材料用例；原版记录工具入口和读回。"
+}

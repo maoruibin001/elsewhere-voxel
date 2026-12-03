@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-08",
+  "capabilityId": "BL-08",
+  "group": "BL",
+  "originalLocation": "08:L77 · 01:L62",
+  "sceneAndCameraRef": "G1 入口与同一灯架；固定发令相机再记变换",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 记 placement；缺改名、缩放、删除及各失败分支。"
+}

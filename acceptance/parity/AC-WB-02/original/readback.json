@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-02",
+  "capabilityId": "WB-02",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "red-cliff",
+    "pitchDegrees": 24,
+    "yawDegrees": 8,
+    "distanceMeters": 168,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": -8
+  },
+  "summary": "W04 与 WJ 的暴雨、撤销；缺其余预设和两局完整媒体。"
+}

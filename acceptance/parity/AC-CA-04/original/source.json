@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-04",
+  "capabilityId": "CA-04",
+  "group": "CA",
+  "originalLocation": "08:L132 · 01:L146",
+  "sceneAndCameraRef": "G3 北桥、南沟、跳坡；各用独立侧机位",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 竞技场离线；缺同路线角色、轮式和履带。"
+}

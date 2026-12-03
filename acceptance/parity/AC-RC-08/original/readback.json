@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-08",
+  "capabilityId": "RC-08",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 同一标高，起降区及可比空域；固定地面基准",
+  "summary": "01 飞行动力及扩展实现；缺实机高度、控制与地效。"
+}

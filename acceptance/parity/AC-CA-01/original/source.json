@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-01",
+  "capabilityId": "CA-01",
+  "group": "CA",
+  "originalLocation": "08:L129 · 01:L143",
+  "sceneAndCameraRef": "G3 原生竞技场隔离入口；出生地、全图及重置 UI",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 竞技场离线，D-30；缺 Windows 实机和存档身份。"
+}

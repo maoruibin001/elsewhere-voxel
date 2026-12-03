@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-03",
+  "capabilityId": "WB-03",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-lab",
+    "pitchDegrees": 36,
+    "yawDegrees": 0,
+    "distanceMeters": 175,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 76
+  },
+  "summary": "W02、W03 与 WJ；缺其他预设、完整地标、时间及镜头读回。"
+}

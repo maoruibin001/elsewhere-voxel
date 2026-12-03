@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-10",
+  "capabilityId": "RC-10",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 作者验证入口；同一蓝图与部件定位",
+  "summary": "W-E Robocraft 离线；错误定位用作者报告，玩家装配 I4b 独立。"
+}

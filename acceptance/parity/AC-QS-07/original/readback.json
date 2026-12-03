@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-QS-07",
+  "capabilityId": "QS-07",
+  "side": "original",
+  "evidenceGrades": [
+    "S"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 正式帮助/对话；显示可用工具和检索结果",
+  "summary": "01 帮助检索源码；缺正常入口正反例。"
+}

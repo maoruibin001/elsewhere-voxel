@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-FX-05",
+  "capabilityId": "FX-05",
+  "group": "FX",
+  "originalLocation": "08:L104 · 01:L117",
+  "sceneAndCameraRef": "G2 相同天空地表；冻结投影和曝光采样点",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "test_environment.py；缺预览、取消和持久化逐帧。"
+}

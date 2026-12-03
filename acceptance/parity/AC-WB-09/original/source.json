@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-09",
+  "capabilityId": "WB-09",
+  "group": "WB",
+  "originalLocation": "08:L94 · 01:L181",
+  "sceneAndCameraRef": "G4 独立 Web prairie/flood-town；S1 与聊天面板",
+  "evidenceGrades": [
+    "B",
+    "F",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "notes": "W01 未连接；W05 注入；08 的历史快道受控覆盖。缺在线真实模型与正常输入。"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-07",
+  "capabilityId": "BL-07",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "S"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 资产放置空地；资产面板＋原件近景",
+  "summary": "P 的原生喷泉恢复历史；固定库权限和本轮存档指纹待核。"
+}

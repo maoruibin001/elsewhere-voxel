@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-12",
+  "capabilityId": "WB-12",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G4 独立 Web 受控结构；原版普通入口机位未定义",
+  "summary": "01 力场、来源、结构测试；缺普通入口及现场事件。"
+}

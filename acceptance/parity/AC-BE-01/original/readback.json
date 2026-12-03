@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BE-01",
+  "capabilityId": "BE-01",
+  "side": "original",
+  "evidenceGrades": [
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 已知目标及环行物；固定高位看两圈",
+  "summary": "O 的间隔图、179 次和重启样本摘要；缺绝对机位和连续 ≥5 s 原片。"
+}

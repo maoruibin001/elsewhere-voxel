@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-03",
+  "capabilityId": "CA-03",
+  "group": "CA",
+  "originalLocation": "08:L131 · 01:L145",
+  "sceneAndCameraRef": "G3 中场掩体、推物及占区；平台边界侧视",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 竞技场离线；缺推行和承重分离的现场读回。"
+}

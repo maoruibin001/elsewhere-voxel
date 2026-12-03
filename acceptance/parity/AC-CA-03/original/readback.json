@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-03",
+  "capabilityId": "CA-03",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 中场掩体、推物及占区；平台边界侧视",
+  "summary": "W-E 竞技场离线；缺推行和承重分离的现场读回。"
+}

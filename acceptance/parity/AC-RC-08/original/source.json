@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-08",
+  "capabilityId": "RC-08",
+  "group": "RC",
+  "originalLocation": "08:L142 · 01:L161",
+  "sceneAndCameraRef": "G3 同一标高，起降区及可比空域；固定地面基准",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 飞行动力及扩展实现；缺实机高度、控制与地效。"
+}

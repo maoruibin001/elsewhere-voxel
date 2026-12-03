@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-03",
+  "capabilityId": "WB-03",
+  "group": "WB",
+  "originalLocation": "08:L113 · 01:L175",
+  "sceneAndCameraRef": "G4 flood-lab；S1 默认视角含堤、涨水与地标",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-lab",
+    "pitchDegrees": 36,
+    "yawDegrees": 0,
+    "distanceMeters": 175,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 76
+  },
+  "notes": "W02、W03 与 WJ；缺其他预设、完整地标、时间及镜头读回。"
+}

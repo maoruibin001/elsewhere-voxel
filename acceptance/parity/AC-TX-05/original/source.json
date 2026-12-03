@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-TX-05",
+  "capabilityId": "TX-05",
+  "group": "TX",
+  "originalLocation": "08:L41 · 01:L87",
+  "sceneAndCameraRef": "G2 原件和副本同屏；面板或对话另录",
+  "evidenceGrades": [
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "T 有原生原型版本实测；缺该 AC 全部拒绝及撤销素材。"
+}

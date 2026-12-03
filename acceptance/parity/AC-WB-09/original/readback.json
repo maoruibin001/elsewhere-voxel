@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-09",
+  "capabilityId": "WB-09",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "F",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W01 未连接；W05 注入；08 的历史快道受控覆盖。缺在线真实模型与正常输入。"
+}

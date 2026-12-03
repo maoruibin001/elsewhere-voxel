@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-FX-04",
+  "capabilityId": "FX-04",
+  "group": "FX",
+  "originalLocation": "08:L103 · 01:L116",
+  "sceneAndCameraRef": "G2 同一火源与天气面板；固定远景捕方向",
+  "evidenceGrades": [
+    "H",
+    "S"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "P 有真实下雨和环境状态；缺改风方向、因果和重复停雨。"
+}

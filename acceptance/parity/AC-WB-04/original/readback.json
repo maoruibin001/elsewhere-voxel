@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-04",
+  "capabilityId": "WB-04",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W06、W08/09、WF，两局结算；缺完整时序、重封和失败分支。"
+}

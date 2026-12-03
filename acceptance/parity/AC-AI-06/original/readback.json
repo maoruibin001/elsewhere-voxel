@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-06",
+  "capabilityId": "AI-06",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "S",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 重名目标区域和正式伴侣页；输入框与世界并记",
+  "summary": "W07 仅未连接；缺在线澄清、不写入及断线后按原请求查回。"
+}

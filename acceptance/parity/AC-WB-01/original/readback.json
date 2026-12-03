@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-01",
+  "capabilityId": "WB-01",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "S"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "prairie",
+    "pitchDegrees": 40,
+    "yawDegrees": 0,
+    "distanceMeters": 150,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 6
+  },
+  "summary": "W01 与 WJ 的草原选择、对话；缺连贯同机位素材。"
+}

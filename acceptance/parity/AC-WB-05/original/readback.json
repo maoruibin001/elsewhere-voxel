@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-05",
+  "capabilityId": "WB-05",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "F"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W01、W06 的选图/视角/折叠；F 夹具仅拖速与录制开关。"
+}

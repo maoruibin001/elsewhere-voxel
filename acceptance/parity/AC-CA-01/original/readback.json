@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-01",
+  "capabilityId": "CA-01",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 原生竞技场隔离入口；出生地、全图及重置 UI",
+  "summary": "W-E 竞技场离线，D-30；缺 Windows 实机和存档身份。"
+}

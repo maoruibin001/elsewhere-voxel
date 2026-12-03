@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-11",
+  "capabilityId": "RC-11",
+  "group": "RC",
+  "originalLocation": "08:L145 · 01:L164",
+  "sceneAndCameraRef": "G3 作者层受控伤害数据；原版玩家机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E Python 伤害验证；原版未见已接通实时链，I4b 另录。"
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-02",
+  "capabilityId": "WB-02",
+  "group": "WB",
+  "originalLocation": "08:L112 · 01:L174",
+  "sceneAndCameraRef": "G4 red-cliff；S1 默认视角冻结到各因果分支",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "red-cliff",
+    "pitchDegrees": 24,
+    "yawDegrees": 8,
+    "distanceMeters": 168,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": -8
+  },
+  "notes": "W04 与 WJ 的暴雨、撤销；缺其余预设和两局完整媒体。"
+}

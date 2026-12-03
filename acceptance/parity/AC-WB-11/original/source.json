@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-11",
+  "capabilityId": "WB-11",
+  "group": "WB",
+  "originalLocation": "08:L118 · 01:L183",
+  "sceneAndCameraRef": "G4 独立 Web 受控链接世界；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 的链接/导航测试；缺普通入口及关系、轨迹原始读回。"
+}

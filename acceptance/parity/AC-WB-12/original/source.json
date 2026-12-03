@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-12",
+  "capabilityId": "WB-12",
+  "group": "WB",
+  "originalLocation": "08:L119 · 01:L184",
+  "sceneAndCameraRef": "G4 独立 Web 受控结构；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 力场、来源、结构测试；缺普通入口及现场事件。"
+}

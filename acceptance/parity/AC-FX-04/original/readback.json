@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-FX-04",
+  "capabilityId": "FX-04",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "S"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 同一火源与天气面板；固定远景捕方向",
+  "summary": "P 有真实下雨和环境状态；缺改风方向、因果和重复停雨。"
+}

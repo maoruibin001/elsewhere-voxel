@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-TX-01",
+  "capabilityId": "TX-01",
+  "group": "TX",
+  "originalLocation": "08:L37 · 01:L83",
+  "sceneAndCameraRef": "G1 同一原件、两入口和原存档；双 UI 与回执时序",
+  "evidenceGrades": [
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 的 authoring/growth；浏览器写入宿主接管随重制合同单列。"
+}

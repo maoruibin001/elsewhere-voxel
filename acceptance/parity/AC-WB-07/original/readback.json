@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-07",
+  "capabilityId": "WB-07",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "S",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-lab",
+    "pitchDegrees": 36,
+    "yawDegrees": 0,
+    "distanceMeters": 175,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 76
+  },
+  "summary": "W03 与 WJ 只证明普通档；库资产挂点、拆装、恢复待权限。"
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-01",
+  "capabilityId": "AI-01",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 草原和正式伴侣页；两端 UI＋同一原件",
+  "summary": "W07 仅断连；P 有跨入口追改历史。缺固定候选两轮真实模型及共享 ID。"
+}

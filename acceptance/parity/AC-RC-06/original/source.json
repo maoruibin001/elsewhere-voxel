@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-06",
+  "capabilityId": "RC-06",
+  "group": "RC",
+  "originalLocation": "08:L140 · 01:L159",
+  "sceneAndCameraRef": "G3 作者配置、车辆和 HUD；固定车辆相对相机",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E Robocraft 离线；原生驾驶未复跑，玩家装配 I4b 独立。"
+}

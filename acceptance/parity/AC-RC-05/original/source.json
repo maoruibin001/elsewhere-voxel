@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-05",
+  "capabilityId": "RC-05",
+  "group": "RC",
+  "originalLocation": "08:L139 · 01:L158",
+  "sceneAndCameraRef": "G3 机体周边及受阻下车点；同屏 HUD 和角色",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 原生座舱入口源码，08 的 L 范围；缺现场按键、结果和冷却。"
+}

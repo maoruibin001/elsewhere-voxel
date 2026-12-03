@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-09",
+  "capabilityId": "BL-09",
+  "group": "BL",
+  "originalLocation": "08:L78 · 01:L63",
+  "sceneAndCameraRef": "G1 同型椅；固定发令视角与坐面近景",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "A 有右椅局部改色；缺该 AC 的替换与逐叶读回。"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-02",
+  "capabilityId": "RC-02",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 作者蓝图，局部格点坐标；同一占格视图",
+  "summary": "W-E Robocraft 离线；玩家拼装 I4b 单列。"
+}

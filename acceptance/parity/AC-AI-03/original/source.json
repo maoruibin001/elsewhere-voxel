@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-03",
+  "capabilityId": "AI-03",
+  "group": "AI",
+  "originalLocation": "08:L89 · 01:L46",
+  "sceneAndCameraRef": "G1 空地、参考图与产品对话；输入与实体同帧",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "test_images.py；缺真实模型两轮和零写读回。"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-15",
+  "capabilityId": "WB-15",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G4 独立 Web 带锚原件；原版普通入口机位未定义",
+  "summary": "01 表现和受限脚本用例；缺实际挂接、撤销和画面。"
+}

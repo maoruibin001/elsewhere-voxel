@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-04",
+  "capabilityId": "PH-04",
+  "side": "original",
+  "evidenceGrades": [
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 轻重动体的同一路面；侧向追踪后同点重开",
+  "summary": "C 原生推动实测、重启测法；缺配对速度和休眠原样本。"
+}

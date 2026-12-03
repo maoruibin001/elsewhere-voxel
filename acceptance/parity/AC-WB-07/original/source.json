@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-07",
+  "capabilityId": "WB-07",
+  "group": "WB",
+  "originalLocation": "08:L81 · 01:L179",
+  "sceneAndCameraRef": "G4 flood-lab 普通快照与固定库资产场分开；S1",
+  "evidenceGrades": [
+    "B",
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-lab",
+    "pitchDegrees": 36,
+    "yawDegrees": 0,
+    "distanceMeters": 175,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 76
+  },
+  "notes": "W03 与 WJ 只证明普通档；库资产挂点、拆装、恢复待权限。"
+}

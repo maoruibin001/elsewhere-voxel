@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RL-04",
+  "capabilityId": "RL-04",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 区域交叠及水边；俯看相对边界加速度采样",
+  "summary": "01 区域规则测试；缺面向玩家的删改、涉水与重开。"
+}

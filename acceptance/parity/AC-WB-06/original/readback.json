@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-06",
+  "capabilityId": "WB-06",
+  "side": "original",
+  "evidenceGrades": [
+    "B"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W04、W06 与 WJ 预设撤销和重开；成对 A/B 与回合繁忙分支待复验。"
+}

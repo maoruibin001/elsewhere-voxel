@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-05",
+  "capabilityId": "CA-05",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 东靶场和要塞边界；靶材质近景及碰撞路线",
+  "summary": "W-E 竞技场离线；缺正常绕行和真实接触。"
+}

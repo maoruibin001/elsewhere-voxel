@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-08",
+  "capabilityId": "WB-08",
+  "group": "WB",
+  "originalLocation": "08:L153 · 01:L180",
+  "sceneAndCameraRef": "G4 flood-town；S1 固定机位和 UI 开关状态",
+  "evidenceGrades": [
+    "F"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "notes": "W05 来自同一夹具，W-B 记录状态/覆盖层；未交付实录视频或日志配对。"
+}

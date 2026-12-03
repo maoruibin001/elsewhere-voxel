@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PL-01",
+  "capabilityId": "PL-01",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 草原，出生至门洞与实墙；跟随镜头、终点侧视",
+  "summary": "P 的地面及出生；C 的几何接触。缺本次整段按键与胶囊轨迹。"
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-DY-02",
+  "capabilityId": "DY-02",
+  "group": "DY",
+  "originalLocation": "08:L107 · 01:L125",
+  "sceneAndCameraRef": "G2 隔离三级池；固定侧机位观察入池、出池",
+  "evidenceGrades": [
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "D 的原片和测量 JSON；缺机位数值和完整干浅深等输入样本身份。"
+}

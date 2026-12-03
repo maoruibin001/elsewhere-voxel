@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-03",
+  "capabilityId": "BL-03",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 开口与重复件场地；全景加单件近景",
+  "summary": "A 有站台及单构件追改历史；缺该结构和全部成员记录。"
+}

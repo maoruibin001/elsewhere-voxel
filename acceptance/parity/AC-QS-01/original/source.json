@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-QS-01",
+  "capabilityId": "QS-01",
+  "group": "QS",
+  "originalLocation": "08:L33 · 01:L71",
+  "sceneAndCameraRef": "G1 草原两站位，G2 增测水深；截发话方向",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "test_turn_context.py；缺正常入口两次上下文样本。"
+}

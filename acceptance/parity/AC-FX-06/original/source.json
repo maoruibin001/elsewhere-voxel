@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-FX-06",
+  "capabilityId": "FX-06",
+  "group": "FX",
+  "originalLocation": "08:L105 · 01:L118",
+  "sceneAndCameraRef": "G2 干浅深连续区域、具同规则的运动原件；侧机位",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 的水区和原件入水测试入口；缺当前档的速度、停点和复载。"
+}

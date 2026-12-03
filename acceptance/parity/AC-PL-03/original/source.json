@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PL-03",
+  "capabilityId": "PL-03",
+  "group": "PL",
+  "originalLocation": "08:L49 · 01:L38",
+  "sceneAndCameraRef": "G2 移动台、障碍和离台落点；台侧全景",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "LCRidingTests；缺同步角色与平台轨迹。"
+}

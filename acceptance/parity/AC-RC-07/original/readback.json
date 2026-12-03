@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-07",
+  "capabilityId": "RC-07",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 相同路面、坡/桥/沟；独立固定侧机位",
+  "summary": "01 驱动源码和离线测试；缺各载体实车轨迹。"
+}

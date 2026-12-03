@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-05",
+  "capabilityId": "WB-05",
+  "group": "WB",
+  "originalLocation": "08:L115 · 01:L177",
+  "sceneAndCameraRef": "G4 flood-town 及切图；S1 街区/全城固定后才拖动",
+  "evidenceGrades": [
+    "B",
+    "F"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "notes": "W01、W06 的选图/视角/折叠；F 夹具仅拖速与录制开关。"
+}

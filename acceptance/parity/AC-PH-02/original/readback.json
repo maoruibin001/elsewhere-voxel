@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-02",
+  "capabilityId": "PH-02",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 空心动态件，侧看洞口和推行",
+  "summary": "C 复合碰撞，一同核对质量与形状数；缺该件完整反例。"
+}

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-06",
+  "capabilityId": "WB-06",
+  "group": "WB",
+  "originalLocation": "08:L116 · 01:L178",
+  "sceneAndCameraRef": "G4 red-cliff、flood-lab、flood-town；S1 各默认位",
+  "evidenceGrades": [
+    "B"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "notes": "W04、W06 与 WJ 预设撤销和重开；成对 A/B 与回合繁忙分支待复验。"
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-QS-02",
+  "capabilityId": "QS-02",
+  "side": "original",
+  "evidenceGrades": [
+    "S"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 院内墙与面板；区域俯视和分页状态",
+  "summary": "01 语义查询源码；缺候选对象页与游标。"
+}

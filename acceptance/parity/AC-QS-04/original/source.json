@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-QS-04",
+  "capabilityId": "QS-04",
+  "group": "QS",
+  "originalLocation": "08:L36 · 01:L74",
+  "sceneAndCameraRef": "G1 同一墙体和两客户端；锁同世界版本",
+  "evidenceGrades": [
+    "S"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 标注和变更日志；缺重连/旧游标及撤销证据。"
+}

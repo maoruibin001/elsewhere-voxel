@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-16",
+  "capabilityId": "WB-16",
+  "side": "original",
+  "evidenceGrades": [
+    "B",
+    "F",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W06 的短时预设回执，W05 注入夹具，08 反事实受控；完整正常取消/提交未验。"
+}

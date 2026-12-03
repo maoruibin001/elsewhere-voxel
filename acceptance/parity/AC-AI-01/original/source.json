@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-01",
+  "capabilityId": "AI-01",
+  "group": "AI",
+  "originalLocation": "08:L87 · 01:L44",
+  "sceneAndCameraRef": "G1 草原和正式伴侣页；两端 UI＋同一原件",
+  "evidenceGrades": [
+    "B",
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W07 仅断连；P 有跨入口追改历史。缺固定候选两轮真实模型及共享 ID。"
+}

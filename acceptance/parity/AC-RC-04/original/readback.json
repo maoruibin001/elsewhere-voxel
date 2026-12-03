@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-04",
+  "capabilityId": "RC-04",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 独立竞技场的预设陈列；从出生视野核对 ID",
+  "summary": "01 的预设和启动源码；缺 Windows 正常开局与重开实录。"
+}

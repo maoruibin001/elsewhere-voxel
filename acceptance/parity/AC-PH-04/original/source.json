@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-04",
+  "capabilityId": "PH-04",
+  "group": "PH",
+  "originalLocation": "08:L54 · 01:L96",
+  "sceneAndCameraRef": "G2 轻重动体的同一路面；侧向追踪后同点重开",
+  "evidenceGrades": [
+    "H"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "C 原生推动实测、重启测法；缺配对速度和休眠原样本。"
+}

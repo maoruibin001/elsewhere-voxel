@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BE-03",
+  "capabilityId": "BE-03",
+  "group": "BE",
+  "originalLocation": "08:L58 · 01:L105",
+  "sceneAndCameraRef": "G2 门槛及会移动的目标；近景看阈值并记目标",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "A 的双门实机；缺该 AC 的换目标和独立实例时序。"
+}

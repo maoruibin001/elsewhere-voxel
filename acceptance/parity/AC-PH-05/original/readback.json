@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PH-05",
+  "capabilityId": "PH-05",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 感应区、箱、墙和装置；固定高位看全程",
+  "summary": "C 有实机复合装置和碰撞反向；缺全过程正常入口包。"
+}

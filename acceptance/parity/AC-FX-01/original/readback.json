@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-FX-01",
+  "capabilityId": "FX-01",
+  "side": "original",
+  "evidenceGrades": [
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 草原出生和丘陵；出生视角及地面全景",
+  "summary": "P 的空档初始化和已有档；缺本轮隔离档、初始位姿和地形差分。"
+}

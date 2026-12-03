@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-07",
+  "capabilityId": "BL-07",
+  "group": "BL",
+  "originalLocation": "08:L76 · 01:L61",
+  "sceneAndCameraRef": "G2 资产放置空地；资产面板＋原件近景",
+  "evidenceGrades": [
+    "H",
+    "S"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "P 的原生喷泉恢复历史；固定库权限和本轮存档指纹待核。"
+}

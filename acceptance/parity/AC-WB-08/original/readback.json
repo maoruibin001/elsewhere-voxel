@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-08",
+  "capabilityId": "WB-08",
+  "side": "original",
+  "evidenceGrades": [
+    "F"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "summary": "W05 来自同一夹具，W-B 记录状态/覆盖层；未交付实录视频或日志配对。"
+}

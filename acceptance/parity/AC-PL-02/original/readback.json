@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-PL-02",
+  "capabilityId": "PL-02",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "H"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 同一角色前后切 F6；S2 可复算相对机位",
+  "summary": "P 记录三种镜头共用世界。缺切换时玩家位置、朝向与 FOV 样本。"
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-DY-01",
+  "capabilityId": "DY-01",
+  "group": "DY",
+  "originalLocation": "08:L106 · 01:L124",
+  "sceneAndCameraRef": "G2 静水池、双锚端弹性带；俯视看波面和端点",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "D 波面实测有来源；缺同一套弹带和水池状态采样。"
+}

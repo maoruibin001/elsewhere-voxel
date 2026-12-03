@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-11",
+  "capabilityId": "BL-11",
+  "group": "BL",
+  "originalLocation": "08:L80 · 01:L65",
+  "sceneAndCameraRef": "G2 道具与备好成对部件的角色；侧向全景",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "test_w23_live.py；有限动作和旧 Web 分支按入口单列，缺现场轨迹。"
+}

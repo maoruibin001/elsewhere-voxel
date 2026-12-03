@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-01",
+  "capabilityId": "WB-01",
+  "group": "WB",
+  "originalLocation": "08:L111 · 01:L173",
+  "sceneAndCameraRef": "G4 独立 Web prairie；S1 默认视角",
+  "evidenceGrades": [
+    "B",
+    "S"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "prairie",
+    "pitchDegrees": 40,
+    "yawDegrees": 0,
+    "distanceMeters": 150,
+    "fovDegrees": 42,
+    "focusX": 0,
+    "focusZ": 6
+  },
+  "notes": "W01 与 WJ 的草原选择、对话；缺连贯同机位素材。"
+}

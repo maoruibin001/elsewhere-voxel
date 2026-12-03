@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-11",
+  "capabilityId": "RC-11",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "original-S-L-H-only",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G3 作者层受控伤害数据；原版玩家机位未定义",
+  "summary": "W-E Python 伤害验证；原版未见已接通实时链，I4b 另录。"
+}

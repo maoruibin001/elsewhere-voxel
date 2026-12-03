@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-04",
+  "capabilityId": "RC-04",
+  "group": "RC",
+  "originalLocation": "08:L138 · 01:L157",
+  "sceneAndCameraRef": "G3 独立竞技场的预设陈列；从出生视野核对 ID",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 的预设和启动源码；缺 Windows 正常开局与重开实录。"
+}

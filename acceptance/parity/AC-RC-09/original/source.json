@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-09",
+  "capabilityId": "RC-09",
+  "group": "RC",
+  "originalLocation": "08:L143 · 01:L162",
+  "sceneAndCameraRef": "G3 各机体局部动件；固定部件相对机位加根轨迹",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 驱动与 IK 源码；缺实机相位和受载读回。"
+}

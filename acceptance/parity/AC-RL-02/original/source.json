@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RL-02",
+  "capabilityId": "RL-02",
+  "group": "RL",
+  "originalLocation": "08:L62 · 01:L135",
+  "sceneAndCameraRef": "G2 同一低重力区内外；侧视统一起跳点",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 移动基准与区域测试；缺正常入口、重启和实际跳跃曲线。"
+}

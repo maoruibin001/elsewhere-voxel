@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-14",
+  "capabilityId": "WB-14",
+  "group": "WB",
+  "originalLocation": "08:L121 · 01:L186",
+  "sceneAndCameraRef": "G4 独立 Web 投射和降水受控世界；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 barrage/swarm 原语用例；缺玩家入口与状态事件。"
+}

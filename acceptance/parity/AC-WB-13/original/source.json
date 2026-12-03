@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-13",
+  "capabilityId": "WB-13",
+  "group": "WB",
+  "originalLocation": "08:L120 · 01:L185",
+  "sceneAndCameraRef": "G4 独立 Web 河段介质 vs 洪水格网；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 水热材料用例；缺同一候选的适用/不适用分支。"
+}

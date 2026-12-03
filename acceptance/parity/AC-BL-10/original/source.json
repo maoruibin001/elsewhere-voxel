@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-10",
+  "capabilityId": "BL-10",
+  "group": "BL",
+  "originalLocation": "08:L79 · 01:L64",
+  "sceneAndCameraRef": "G1 柱和面层；固定相机及曝光",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "test_surfaces.py；缺材料预览、取消及提交结果。"
+}

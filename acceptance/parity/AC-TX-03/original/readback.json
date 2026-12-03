@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-TX-03",
+  "capabilityId": "TX-03",
+  "side": "original",
+  "evidenceGrades": [
+    "S"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G2 检查点及改造后的同一地点；菜单＋动态体",
+  "summary": "01 检查点实现、C 的惯性复测方法；08 所列 H 尚缺可定位的检查点原始结果。"
+}

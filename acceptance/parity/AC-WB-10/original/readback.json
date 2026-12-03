@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-10",
+  "capabilityId": "WB-10",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "legacy-web-direct",
+  "captureStatus": "web-or-historical-indexed",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G4 独立 Web 受控世界；原版普通入口机位未定义",
+  "summary": "01 的定义/材料用例；原版记录工具入口和读回。"
+}

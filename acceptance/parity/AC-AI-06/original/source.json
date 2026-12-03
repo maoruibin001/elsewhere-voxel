@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-AI-06",
+  "capabilityId": "AI-06",
+  "group": "AI",
+  "originalLocation": "08:L92 · 01:L49",
+  "sceneAndCameraRef": "G1 重名目标区域和正式伴侣页；输入框与世界并记",
+  "evidenceGrades": [
+    "B",
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W07 仅未连接；缺在线澄清、不写入及断线后按原请求查回。"
+}

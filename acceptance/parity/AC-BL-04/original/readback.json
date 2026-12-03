@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-04",
+  "capabilityId": "BL-04",
+  "side": "original",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 施工区；保原玩家相机、施工相机与切回",
+  "summary": "G 演出媒体；缺该 AC 的逐段、Esc 和取消分支。"
+}

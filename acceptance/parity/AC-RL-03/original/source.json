@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RL-03",
+  "capabilityId": "RL-03",
+  "group": "RL",
+  "originalLocation": "08:L63 · 01:L136",
+  "sceneAndCameraRef": "G2 双门、目标和落点空间；入口、出口分镜",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 类型化触发测试；缺现场两门链、防循环、堵塞和重载。"
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-04",
+  "capabilityId": "WB-04",
+  "group": "WB",
+  "originalLocation": "08:L114 · 01:L176",
+  "sceneAndCameraRef": "G4 flood-town；S1 街区及全城，双局同机位",
+  "evidenceGrades": [
+    "B",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "s1Framing": {
+    "scenario": "flood-town",
+    "pitchDegrees": 32,
+    "yawDegrees": 3,
+    "distanceMeters": 156,
+    "fovDegrees": 42,
+    "focusX": -5,
+    "focusZ": -8
+  },
+  "notes": "W06、W08/09、WF，两局结算；缺完整时序、重封和失败分支。"
+}

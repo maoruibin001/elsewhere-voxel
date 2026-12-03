@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-WB-15",
+  "capabilityId": "WB-15",
+  "group": "WB",
+  "originalLocation": "08:L122 · 01:L187",
+  "sceneAndCameraRef": "G4 独立 Web 带锚原件；原版普通入口机位未定义",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "web-or-historical-indexed",
+  "d30Policy": "legacy-web-direct",
+  "voxelToleranceMeters": 0.25,
+  "notes": "01 表现和受限脚本用例；缺实际挂接、撤销和画面。"
+}

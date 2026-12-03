@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-CA-02",
+  "capabilityId": "CA-02",
+  "group": "CA",
+  "originalLocation": "08:L130 · 01:L144",
+  "sceneAndCameraRef": "G3 西跑道、拼装台和龙门架；路线侧视",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E 竞技场离线；缺步行接触及进入、离开感应事件。"
+}

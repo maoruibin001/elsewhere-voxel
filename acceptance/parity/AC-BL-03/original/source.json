@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-03",
+  "capabilityId": "BL-03",
+  "group": "BL",
+  "originalLocation": "08:L72 · 01:L57",
+  "sceneAndCameraRef": "G1 开口与重复件场地；全景加单件近景",
+  "evidenceGrades": [
+    "S",
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "A 有站台及单构件追改历史；缺该结构和全部成员记录。"
+}

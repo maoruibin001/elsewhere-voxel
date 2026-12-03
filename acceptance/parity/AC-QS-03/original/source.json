@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-QS-03",
+  "capabilityId": "QS-03",
+  "group": "QS",
+  "originalLocation": "08:L35 · 01:L73",
+  "sceneAndCameraRef": "G1 两个同名目标；发话、转身和遮挡的相机分别留痕",
+  "evidenceGrades": [
+    "H",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "ue-mac-pending-unlock",
+  "voxelToleranceMeters": 0.25,
+  "notes": "A 有右侧单件改色与视角；缺完整多解及过期选择回执。"
+}

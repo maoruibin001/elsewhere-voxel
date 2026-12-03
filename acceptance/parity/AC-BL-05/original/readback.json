@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-BL-05",
+  "capabilityId": "BL-05",
+  "side": "original",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "d30Policy": "ue-mac-pending-unlock",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "quantizationToleranceMeters": 0.25,
+  "cameraReference": "G1 放置空地和无支撑对照点；目录＋落点",
+  "summary": "W-E 记 placement；缺普通目录、放置阵列和无支撑分支。"
+}

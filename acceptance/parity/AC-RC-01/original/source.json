@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "acId": "AC-RC-01",
+  "capabilityId": "RC-01",
+  "group": "RC",
+  "originalLocation": "08:L135 · 01:L154",
+  "sceneAndCameraRef": "G3 作者预制入口；目录与加载报告",
+  "evidenceGrades": [
+    "S",
+    "L"
+  ],
+  "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "d30Policy": "original-S-L-H-only",
+  "voxelToleranceMeters": 0.25,
+  "notes": "W-E Robocraft 离线；作者层无玩家机位，I4b 玩家面板独立验。"
+}
