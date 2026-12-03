@@ -481,3 +481,9 @@ I 的有界同源暂存接口合流。真实 Chrome 上传四帧已录 720p 原�
 I 的 motion EXR 精确位型表与湿场离线预检合流。H 用先前正常入口采得的八帧黄昏原始附件重新编码，逐字节复核全部 64 个通道文件，与原版本一致。I 的四真帧受控编码 p50/p95 从 355.7/377.5 ms 降至 262.8/275.2 ms。已知含活动水状态的日志会在缺少离线重建时于渲染前退出，旧干档通过。湿场续录和完整同次在线十分钟仍待实现与验证。[H 编码复核](../../acceptance/infrastructure/d61e399/encoding/recode-readback.json) · [性能原样](../../acceptance/infrastructure/d61e399/encoding/production-motion-compare.json) · [水场预检](../../acceptance/infrastructure/d61e399/encoding/wet-preflight-readback.json)
 
 固定 SDK、420 Node、1 Vitest、边界、真实 WebGPU、普通文字水源、关卡回归和 19 项有头正式性能通过。空场景 115.585 FPS、p95/p99 10.1/17.7 ms。体素证据 27 项，原版成对签收仍待 90 项，真实模型成功 0。[联合正式样本](../../acceptance/infrastructure/d61e399/perf-headed.json)
+
+## 普通传送、材质与同源争抢
+
+- 普通文字点名小屋后实际传送 3.30 米。隔离原生探针复核阻挡与无支撑拒绝。含真实落脚的普通旅程保存 36,000 个固定步输入。两次离线 Rapier 均与在线的 36,001 条状态及 EWPS 字节摘要吻合。同一旅程首 12 帧的 96 个通道成员与三份伴随原件经独立拆包核验。[普通传送](../../acceptance/parity/AC-RL-01/voxel/game-command-readback.json) · [双重放](../../acceptance/infrastructure/0a675e0/episode/rapier-proof.json) · [分片复核](../../acceptance/infrastructure/0a675e0/episode/H-wds-check.json)
+- 普通材质菜单的非法输入、取消、应用、重开和撤销已复验。普通文字都可在同一回合点名两个目标，再确认一次耐久写入。黄铜与青铜分开注册和验收。I 复验中途应用和撤销，RGB 改变后复原，其余几何通道保持一致。原版柱身的部件绑定与实际模型仍待验。[普通青铜](../../acceptance/parity/AC-BL-10/voxel/bronze-ordinary/readback.json) · [材质八通道](../../acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json)
+- 主游戏与同源伙伴争抢同一小屋时，伙伴得到忙碌拒绝，主游戏只成功一次。中断、重开后按原编号找回已写版本。以上文字规划回合采用明确标注的本地回包夹具，真实模型成功 0。[竞争与重连](../../acceptance/parity/AC-TX-01/voxel/companion-race/readback.json)

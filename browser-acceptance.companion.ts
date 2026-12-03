@@ -44,9 +44,11 @@ try {
     requests.push(request);
     assert.equal(request.accepts, 'structure-v1');
     const { input, requestId } = request;
-    if (input.includes('取消') || input.includes('刷成蓝色')) await new Promise<void>(resolve => held.set(input, resolve));
-    const action = input.includes('加一层') ? 'add-floor' : input.includes('刷成蓝色') ? 'paint-door' : 'build';
-    const color = action === 'paint-door' ? '#315ebf' : null;
+    if (input.includes('取消') || input.includes('刷成蓝色') || input.includes('刷成绿色')) {
+      await new Promise<void>(resolve => held.set(input, resolve));
+    }
+    const color = input.includes('刷成蓝色') ? '#315ebf' : input.includes('刷成绿色') ? '#307e57' : null;
+    const action = input.includes('加一层') ? 'add-floor' : color ? 'paint-door' : 'build';
     const command = color ? { type: action, color } : { type: action };
     await route.fulfill({ json: { ok: true, requestId, route: { kind: 'codex', provider: 'openai', model,
       threadId: 'fixture-thread', turnId: `fixture-turn-${requests.indexOf(request) + 1}` }, result: { kind: 'command', command },
@@ -100,20 +102,38 @@ try {
   assert.equal(await main.getByLabel('世界指令').inputValue(), '主游戏尚未发送的草稿');
   await peer.screenshot({ path: join(out, '01-companion-same-house.png') });
 
+  const concurrentText = '把门刷成绿色';
+  await main.getByLabel('世界指令').fill(concurrentText);
+  await main.getByRole('button', { name: '发送', exact: true }).click();
+  await eventually(() => held.has(concurrentText));
+  const competingId = await sendFromCompanion('给刚才那间再加一层');
+  await peer.locator('#companion-receipt[data-status="rejected"]').waitFor();
+  const competingFeedback = await peer.locator('#companion-receipt').textContent();
+  assert.equal(competingFeedback, '当前游戏正在处理操作，请稍后重试。');
+  assert.equal((await revision(main, 2)).house?.id, first.house?.id);
+  assert.equal(requests.some(request => request.requestId === competingId), false);
+  await peer.screenshot({ path: join(out, '03-concurrent-edit-rejected.png') });
+  held.get(concurrentText)?.();
+  const raceWinner = await revision(main, 3);
+  await peer.getByText('草原 · 世界版本 3', { exact: true }).waitFor();
+  assert.equal(raceWinner.house?.id, first.house?.id);
+  assert.equal(raceWinner.house?.floors, 2);
+  assert.equal(raceWinner.house?.doorColor, '#307e57');
+
   const cancelText = '等待后主动取消';
   const canceledId = await sendFromCompanion(cancelText);
   await eventually(() => held.has(cancelText));
   await peer.getByRole('button', { name: '取消指令', exact: true }).click();
   await peer.locator('#companion-receipt[data-status="cancelled"]').waitFor();
   held.get(cancelText)?.();
-  assert.equal((await revision(main, 2)).house?.floors, 2);
+  assert.equal((await revision(main, 3)).house?.floors, 2);
 
   const blueText = '把门刷成蓝色';
   const replayId = await sendFromCompanion(blueText);
   await eventually(() => held.has(blueText));
   await peer.goto(origin + '/runtime/empty.html', { waitUntil: 'domcontentloaded' });
   held.get(blueText)?.();
-  const painted = await revision(main, 3);
+  const painted = await revision(main, 4);
   assert.equal(painted.receipt?.requestId, replayId);
   assert.equal(painted.house?.doorColor, '#315ebf');
   await main.close();
@@ -121,20 +141,21 @@ try {
   await peer.getByText('等待同源主游戏连接。', { exact: true }).waitFor();
   assert.match(await peer.locator('#companion-request').textContent() ?? '', new RegExp(replayId, 'u'));
   const reopened = await openLink(peer, '打开主游戏');
-  const durable = await revision(reopened, 3);
-  await peer.getByText('草原 · 世界版本 3', { exact: true }).waitFor();
+  const durable = await revision(reopened, 4);
+  await peer.getByText('草原 · 世界版本 4', { exact: true }).waitFor();
   await peer.locator('#companion-receipt[data-status="committed"]').waitFor();
   const recovered = await peer.locator('#companion-receipt').textContent();
   assert.equal(recovered, '已查到这次操作的存档回执。');
   assert.deepEqual(durable.house, painted.house);
   assert.equal(await peerStatus.textContent(), '已连接主游戏。');
-  assert.equal(requests.length, 4);
-  assert.deepEqual(requests.map(({ requestId }) => requestId), [first.receipt?.requestId, addId, canceledId, replayId]);
+  assert.equal(requests.length, 5);
+  assert.deepEqual(requests.map(({ requestId }) => requestId),
+    [first.receipt?.requestId, addId, raceWinner.receipt?.requestId, canceledId, replayId]);
   assert.deepEqual(errors, []);
   await peer.screenshot({ path: join(out, '02-reconnected-original-receipt.png') });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest,
     chrome: browser.version(), mainVisibility, scope: 'ordinary main game and companion in Chrome with local model reply fixture',
-    realModelCalls: 0, first, added, painted, durable, recovered, requests, failureEvents, errors,
+    realModelCalls: 0, first, added, raceWinner, competingId, competingFeedback, painted, durable, recovered, requests, failureEvents, errors,
   }, null, 2) + '\n');
 } finally {
   await browser?.close();

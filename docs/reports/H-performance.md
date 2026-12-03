@@ -125,3 +125,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 普通文字材质与传送录制候选
 
 `c0e5c06` 的 20 项有头正式场景全部通过。空场景 240 份，119.982 FPS、p95/p99 10.0/10.2 ms。D1 的 100 面预览 120 份，p95 0.100 ms。D3 评审 8 份、p95 12.7 ms。I RGB 60 份、p95 21.2 ms。普通文字材质三回合由本地回执夹具提供，真实模型时延无样本。同旅程普通传送 `0a675e0` 录制 600.823 秒，12 帧离线归档 5.479 秒，含浏览器原生绘制和编码。[正式原样](../../acceptance/infrastructure/c0e5c06/perf-headed.json) · [普通录制](../../acceptance/infrastructure/0a675e0/episode/readback.json) · [生产归档](../../acceptance/infrastructure/0a675e0/episode/wds-replay.log)
+
+## 青铜和同源抢改候选
+
+`57eb54b` 的 20 项有头正式场景均通过。空场景 240 份，120.066 FPS，p95/p99 10.0/10.3 ms。普通青铜使用 3 次本地回包夹具，主游戏与伙伴争抢使用 5 次本地回包夹具，被拒的一次未出站。真实模型无样本。[正式性能](../../acceptance/infrastructure/57eb54b/perf-headed.json) · [主游戏与伙伴实际轨迹](../../acceptance/parity/AC-TX-01/voxel/companion-race/readback.json)

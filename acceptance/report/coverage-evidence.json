@@ -132,10 +132,12 @@
     ]
   },
   "TX-01": {
-    "summary": "真实 IndexedDB 持久层诊断验证原子提交、重复请求与失效写入者。游戏与伴侣页双入口共同编辑待测。",
+    "summary": "普通主游戏与同源伙伴同一原件抢改，主游戏先进入规划，伙伴得到忙碌拒绝且没有额外模型请求。原件从版本 2 到 3 一次提交。后续伙伴中断、主游戏退出及重开后按原编号找回版本 4，期间世界未重写。旧租约、同编号改内容由隔离持久层测试覆盖，原版配对及真实模型待验。",
     "files": [
       "acceptance/infrastructure/f1104a9/perf-report.json",
-      "docs/reports/C.md"
+      "docs/reports/C.md",
+      "acceptance/parity/AC-TX-01/voxel/companion-race/readback.json",
+      "acceptance/parity/AC-TX-01/voxel/companion-race/03-concurrent-edit-rejected.png"
     ]
   },
   "TX-03": {
@@ -274,7 +276,7 @@
     ]
   },
   "BL-10": {
-    "summary": "普通菜单通过非法值、取消、提交、重开和撤销。普通对话用本地 Codex 回执夹具，把南墙黄铜和地面石灰石一次预览、一次提交，未知预设与越权保持原帧。隔离原生六参数双槽、持久事务及中段材质八通道重放已过。原版柱身、真实模型及配对待验。",
+    "summary": "普通菜单通过非法值、取消、提交、重开和撤销。普通对话用本地 Codex 回执夹具，把南墙黄铜和地面石灰石一次预览、一次提交，未知预设与越权保持原帧。隔离原生六参数双槽、持久事务及中段材质八通道重放已过。原版柱身、真实模型及配对待验。 青铜为独立预设，另经普通对话与地面石灰石成对预览和提交复验。",
     "files": [
       "acceptance/parity/AC-BL-10/voxel/ordinary/readback.json",
       "acceptance/parity/AC-BL-10/voxel/ordinary/05-applied.png",
@@ -283,7 +285,8 @@
       "acceptance/infrastructure/c40f874/stored-surface/readback.json",
       "acceptance/parity/AC-BL-10/voxel/ordinary-model/readback.json",
       "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
-      "acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json"
+      "acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json",
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/readback.json"
     ]
   }
 }
