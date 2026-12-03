@@ -14,7 +14,7 @@ const limestone = { id: 'stone-limestone', revision: 1 };
 const brass = { id: 'metal-brass', revision: 1 };
 const expectedIds = [
   'cloth-blue', 'cloth-linen', 'cloth-red', 'emissive-cool', 'emissive-green', 'emissive-warm',
-  'glass-amber', 'glass-clear', 'glass-frosted', 'metal-brass', 'metal-rust', 'metal-steel',
+  'glass-amber', 'glass-clear', 'glass-frosted', 'metal-brass', 'metal-bronze', 'metal-rust', 'metal-steel',
   'stone-brick', 'stone-limestone', 'stone-slate', 'wood-oak', 'wood-painted', 'wood-walnut',
 ];
 
@@ -42,6 +42,36 @@ test('the module exposes all named presets, physical materials and an independen
   assert.ok(tinted.tint[0] > tinted.tint[1] && tinted.tint[1] > tinted.tint[2]);
   assert.equal(tinted.metallic, 1);
   assert.equal(Reflect.set(tinted.tint, '0', 0), false);
+});
+
+test('the shared catalog gives bronze, brass and limestone distinct exact names and preview appearances', async (t) => {
+  const host = await bootstrap([module]);
+  t.after(host.dispose);
+  const catalog = host.read(MaterialRegistry);
+  const named = new Map(catalog.list().map(preset => [preset.name, preset]));
+  const bronze = named.get('青铜');
+  const brassPreset = named.get('黄铜');
+  const limestonePreset = named.get('石灰石');
+  assert.ok(bronze && brassPreset && limestonePreset);
+  assert.deepEqual(bronze.appearance.preset, { id: 'metal-bronze', revision: 1 });
+  assert.deepEqual(brassPreset.appearance.preset, brass);
+  assert.deepEqual(limestonePreset.appearance.preset, limestone);
+  assert.equal(catalog.material('metal-bronze')?.density, 8800);
+  assert.equal(catalog.material('metal-brass')?.density, 8500);
+  assert.equal(bronze.appearance.metallic, 1);
+  assert.equal(bronze.appearance.roughness, 0.43);
+  assert.notDeepEqual(bronze.appearance.tint, brassPreset.appearance.tint);
+
+  const pillarPreview = catalog.bindPreview(() => ({ scope, targets: [{ ref: pillar, appearance: null }] }));
+  const floorPreview = catalog.bindPreview(() => ({ scope, targets: [{ ref: floor, appearance: null }] }));
+  const pillarResult = pillarPreview.preview(scope, { preset: bronze.appearance.preset });
+  const floorResult = floorPreview.preview(scope, { preset: limestonePreset.appearance.preset });
+  assert.ok(pillarResult.ok && floorResult.ok);
+  assert.deepEqual(pillarResult.plan.changes, [{ ref: pillar, appearance: bronze.appearance }]);
+  assert.deepEqual(floorResult.plan.changes, [{ ref: floor, appearance: limestonePreset.appearance }]);
+  pillarPreview.cancel();
+  assert.equal(pillarPreview.read(), null);
+  assert.ok(floorPreview.prepareCommit(floorResult.previewRevision).ok);
 });
 
 test('preview, explicit commit preparation and cancellation do not publish or mutate the source', async (t) => {

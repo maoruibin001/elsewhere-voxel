@@ -1,5 +1,6 @@
 import type { MaterialDef, Vec3 } from '../../contracts/world.ts';
 import type { SurfaceCategory, SurfacePreset } from '../../contracts/services/material.ts';
+import { bronzeSurfacePresetData } from './surface-presets/bronze.ts';
 
 type PresetData = readonly [
   id: string, name: string, category: SurfaceCategory, color: string,
@@ -15,6 +16,7 @@ const palette: readonly PresetData[] = [
   ['wood-painted', '漆木', 'wood', '#497678', 0.46, 0, 680],
   ['metal-steel', '钢', 'metal', '#a3acba', 0.24, 1, 7850],
   ['metal-brass', '黄铜', 'metal', '#c99452', 0.33, 1, 8500],
+  bronzeSurfacePresetData,
   ['metal-rust', '锈铁', 'metal', '#8e5033', 0.81, 0.52, 7700],
   ['cloth-linen', '亚麻', 'cloth', '#c4b597', 0.96, 0, 290],
   ['cloth-red', '红布', 'cloth', '#a33145', 0.92, 0, 320],
