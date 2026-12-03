@@ -21,6 +21,7 @@ export interface ReplayEvidence {
   readonly replayedHashes: readonly TickHash[];
   readonly playerKinematicProof?: Uint8Array;
   readonly constructionPresentation?: { readonly bytes: Uint8Array; readonly sha256: string };
+  readonly playerTeleportTrace?: { readonly bytes: Uint8Array; readonly sha256: string };
   readonly hashWindow?: {
     readonly firstInputTick: number;
     readonly endTick: number;
@@ -108,6 +109,16 @@ function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
     validatePlayerKinematicEvidence(replay.poses, playerProof, { sourceWorldSha256, candidateId: episode.candidate.gameSha,
       sdkSha256: episode.candidate.sdkDigest, initialTick: hashWindow.firstInputTick - 1, endTick: hashWindow.endTick,
       worldRows: replay.capturedHashes.length }) : undefined;
+  const teleport = replay.playerTeleportTrace;
+  const teleportCapture = episode.scene.teleportCapture;
+  const teleportProof = playerKinematics?.teleport;
+  if (teleport || teleportCapture || teleportProof) {
+    if (!teleport || !teleportProof || !teleportCapture || typeof teleportCapture !== 'object' ||
+        !('traceSha256' in teleportCapture) || teleportCapture.traceSha256 !== teleport.sha256 ||
+        teleportProof.traceSha256 !== teleport.sha256 || sha256(teleport.bytes) !== teleport.sha256) {
+      throw new Error('Teleport archive bytes are not bound to the scene manifest and exact player replay proof');
+    }
+  }
 
   return {
     schemaVersion: 1,
@@ -122,6 +133,7 @@ function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
 async function writeReplayMetadata(file: FileHandle, episode: CaptureEpisode, idMap: IdMap, replay: ReplayEvidence,
   manifest: ReturnType<typeof verifyReplay>): Promise<void> {
   const { playerKinematicProof: playerProof, constructionPresentation: construction } = replay;
+  const teleport = replay.playerTeleportTrace;
   const prefix = `${episode.episodeId}-meta.`;
   const metadata = [
     ['manifest.json', jsonLine(manifest)],
@@ -131,6 +143,7 @@ async function writeReplayMetadata(file: FileHandle, episode: CaptureEpisode, id
     ['replay.poses.bin', replay.poses],
     ...(playerProof ? [['replay.poses-evidence.json', playerProof] as const] : []),
     ...(construction ? [['replay.construction.json', construction.bytes] as const] : []),
+    ...(teleport ? [['replay.teleport.json', teleport.bytes] as const] : []),
     ['replay.commands.jsonl', Buffer.from(replay.commands)],
     ['replay.receipts.jsonl', Buffer.from(replay.receipts)],
     ['replay.planner.jsonl', jsonLines(episode.planning)],

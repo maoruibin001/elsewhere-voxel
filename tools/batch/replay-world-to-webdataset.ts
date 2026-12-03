@@ -1,20 +1,18 @@
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
 import { lstat, readFile, stat } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
-import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { chromium, type Browser, type Page } from 'playwright';
 import type { StoredWorldEpisode, StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../../src/contracts/stored-world-episode.ts';
-import { decodeWorldEditEpisode, encodePlayerInputEpisode, replayStoredWorldEpisode } from '../../src/kernel/index.ts';
+import { decodePlayerTeleportEpisodeCompanion, decodeWorldEditEpisode, encodePlayerInputEpisode,
+  replayStoredWorldEpisode, validatePlayerTeleportEpisodeCompanion } from '../../src/kernel/index.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 import { decodeConstructionPresentationTrace, maxConstructionTraceBytes } from './construction-presentation-trace.ts';
 import { rawMetadataLimit, rawRecordsLimit, type RawCaptureReceipt, type RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
-import { startReplayLoopback } from './replay-loopback.ts';
+import { serveFrozenStage, startReplayLoopback } from './replay-loopback.ts';
 import type { RenderReplayHost, RenderReplayPlan } from './replay-world-render-host.ts';
 import { maxPlayerProofBytes, maxPlayerStateBytes, validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
 import type { ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
@@ -39,6 +37,7 @@ const jsonl = (items: readonly unknown[]) => items.map(item => JSON.stringify(it
 const sha256 = (body: Uint8Array) => createHash('sha256').update(body).digest('hex');
 const width = 1280;
 const height = 720;
+const maxTeleportTraceBytes = 32 * 1024 * 1024;
 const uploadLimit = 4 + rawMetadataLimit + rawRecordsLimit + [4, 4, 8, 16]
   .reduce((total, value) => total + Math.ceil(width * value / 256) * 256 * height, 0);
 
@@ -68,7 +67,7 @@ async function readEvidence(path: string, limit: number) {
 }
 
 async function preflight(stage: string, world: string, requestedFrames?: number,
-  player?: { readonly statePath: string; readonly proofPath: string }, constructionPath?: string) {
+  player?: { readonly statePath: string; readonly proofPath: string }, constructionPath?: string, teleportPath?: string) {
   const manifest = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8')) as StageManifest;
   const original = await readFile(world);
   const replaySourceSha256 = sha256(original);
@@ -128,16 +127,32 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     const finalRevision = logged.transactions.at(-1)?.worldRevision ?? logged.metadata.initialRevision;
     if (playerKinematics.finalRevision !== finalRevision) throw new Error('Player replay proof has the wrong final world revision');
   }
+  const teleportProof = playerKinematics?.teleport;
+  if (Boolean(teleportPath) !== Boolean(teleportProof)) {
+    throw new Error('A teleport episode requires both --teleport-trace and its matching player proof');
+  }
+  let teleport: { trace: Awaited<ReturnType<typeof decodePlayerTeleportEpisodeCompanion>>; bytes: Uint8Array; sha256: string } | undefined;
+  if (teleportPath && teleportProof) {
+    const bytes = await readEvidence(teleportPath, maxTeleportTraceBytes);
+    const digest = sha256(bytes);
+    if (digest !== teleportProof.traceSha256) throw new Error('Teleport trace digest differs from the player proof');
+    const trace = await validatePlayerTeleportEpisodeCompanion(await decodePlayerTeleportEpisodeCompanion(new Blob([bytes])), {
+      world: source, poses: new Blob([new Uint8Array(poses)]),
+      identity: { candidateId, sdkSha256: manifest.sdkDigest, worldId: teleportProof.worldId, sessionEpoch: teleportProof.sessionEpoch },
+    });
+    teleport = { bytes, trace, sha256: digest };
+  }
   const replay = {
     snapshot: Buffer.from(JSON.stringify(logged.initialState) + '\n'), inputs: new Uint8Array(await input.arrayBuffer()),
     poses, ...(playerProof ? { playerKinematicProof: playerProof } : {}), commands: jsonl(logged.transactions), receipts: jsonl(receipts),
     ...(construction ? { constructionPresentation: { bytes: construction.bytes, sha256: construction.sha256 } } : {}),
+    ...(teleport ? { playerTeleportTrace: { bytes: teleport.bytes, sha256: teleport.sha256 } } : {}),
     capturedHashes: logged.hashes, replayedHashes: replayed, hashWindow: { firstInputTick: firstTick, endTick, scope: logged.metadata.projection },
   };
   const full = frameCount === availableFrames;
-  const episodeId = `world-${replaySourceSha256.slice(0, 24)}${full ? '' : '-pilot-' + frameCount}`;
+  const episodeId = `world-${replaySourceSha256.slice(0, 24)}${teleport ? '-teleport-' + teleport.sha256.slice(0, 16) : ''}${full ? '' : '-pilot-' + frameCount}`;
   return { stage, logged, manifest, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase };
+    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase, teleport };
 }
 
 async function bounded<T>(task: Promise<T>, milliseconds: number, context: string): Promise<T> {
@@ -147,23 +162,6 @@ async function bounded<T>(task: Promise<T>, milliseconds: number, context: strin
       timer = setTimeout(() => reject(new Error(`Timed out ${context}`)), milliseconds);
     })]);
   } finally { clearTimeout(timer); }
-}
-
-async function serveFrozenStage(stage: string) {
-  // No inherited model or credential environment goes into this child.
-  const child = spawn(process.execPath, ['serve.mjs'], {
-    cwd: stage, env: { EW_PROBE_PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  const lines = createInterface({ input: child.stdout });
-  try {
-    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
-    const port = Number(line);
-    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Frozen stage server did not return a loopback port');
-    return { port, close: () => child.kill('SIGTERM') };
-  } catch (error) {
-    child.kill('SIGTERM');
-    throw error;
-  } finally { lines.close(); }
 }
 
 async function checkDestination(destination: string) {
@@ -178,7 +176,7 @@ async function checkDestination(destination: string) {
 async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, destination: string) {
   await checkDestination(destination);
   const { stage, manifest, logged, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase } = input;
+    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase, teleport } = input;
   const [module] = (await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), 'replay-world-render-host.ts')],
     bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'silent', target: 'es2023' })).outputFiles;
   const staged = await serveFrozenStage(stage);
@@ -194,12 +192,13 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     await page.goto(transport.origin + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded', timeout: 20_000 });
     const plan: RenderReplayPlan = { frameCount, firstSampleTick, width, height, episodeId, uploadPath: transport.uploadPath };
     const { metadata, initialState, transactions, playerInput } = logged;
-    const { idMap, preRoll, initialStructurePreparationFrames } = await bounded(page.evaluate(async ({ modulePath, plan, episode, constructionTrace }) => {
+    const { idMap, preRoll, initialStructurePreparationFrames } = await bounded(page.evaluate(async ({ modulePath, plan, episode, constructionTrace, teleportTrace }) => {
       const { openRenderReplay } = await import(modulePath) as typeof import('./replay-world-render-host.ts');
-      const host = await openRenderReplay(plan, episode, constructionTrace);
+      const host = await openRenderReplay(plan, episode, constructionTrace, teleportTrace);
       window.offlineWorldRender = host;
       return { idMap: host.idMap, preRoll: host.preRoll, initialStructurePreparationFrames: host.initialStructurePreparationFrames };
-    }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput }, constructionTrace: construction?.trace }),
+    }, { modulePath: transport.modulePath, plan, episode: { metadata, initialState, transactions, playerInput },
+      constructionTrace: construction?.trace, teleportTrace: teleport?.trace }),
     60_000, 'preparing the real renderer');
     const chrome = browser.version();
     const preRollProof = { historyVersion: preRoll.historyVersion, receipt: { ...preRoll.receipt },
@@ -221,6 +220,8 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
         replayStart: 'durable-world-snapshot', recordedPlayerPoses: playerKinematics ? 'EWPS v1' : 'unavailable', preRoll: preRollProof,
         ...(construction ? { constructionCapture: { traceSha256: construction.sha256, profile: 'native-scene-geometry',
           presentations: construction.trace.presentations.length } } : {}),
+        ...(teleport ? { teleportCapture: { traceSha256: teleport.sha256, profile: 'fixed-admit-native',
+          events: teleport.trace.events.length } } : {}),
         ...(initialStructurePreparationFrames ? { structureSurfaceIdentity: 'chunk',
           initialStructurePreparationFrames: initialStructurePreparationFrames.map(frame => ({ ...frame })) } : {}) },
       seed, profile: { width, height, fps: 30 }, tickRateHz: logged.metadata.tickRateHz, firstTick: firstSampleTick, frameCount, planning,
@@ -229,6 +230,7 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     const link = transport;
     const start = process.hrtime.bigint();
     let tailStructurePreparationFrames: readonly RawStructurePreparationReceipt[] = [];
+    let teleportAdmission: { applied: number; lastTick: number | null } | undefined;
     async function* frames(): AsyncGenerator<ReplayRawFrame> {
       let previousReceipt: RawCaptureReceipt = preRoll.receipt;
       for (let frameId = 0; frameId < frameCount; frameId++) {
@@ -259,6 +261,13 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
       if (final.simTick !== finalTick || final.worldRevision !== finalRevision || pageError) {
         throw pageError ?? new Error('Real renderer replay did not complete at the expected tick and durable revision');
       }
+      if (teleport) {
+        const included = teleport.trace.events.filter(event => event.simTick <= finalTick);
+        if (final.teleports?.applied !== included.length || final.teleports.lastTick !== (included.at(-1)?.simTick ?? null)) {
+          throw new Error('The renderer did not consume the expected native teleports');
+        }
+        teleportAdmission = final.teleports;
+      }
       tailStructurePreparationFrames = final.structurePreparationFrames ?? [];
       checkStructurePreparationGap(previousReceipt, lastSampleTick, undefined, finalTick, tailStructurePreparationFrames, structureReplay?.transitions);
     }
@@ -267,6 +276,7 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
       shardCount: index.shards.length, elapsedMs: Number(process.hrtime.bigint() - start) / 1e6, chrome, scope: replay.hashWindow.scope,
       ...(hasStructures ? { tailStructurePreparationFrames } : {}),
       ...(construction ? { constructionTraceSha256: construction.sha256 } : {}),
+      ...(teleport ? { teleportTraceSha256: teleport.sha256, teleportAdmission } : {}),
       ...(playerKinematics ? { playerKinematics } : {}) };
   } finally {
     try { await browser?.close(); } finally {
@@ -277,24 +287,26 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
 
 const [stageArg, worldArg, destination, ...p] = process.argv.slice(2);
 if (!stageArg || !worldArg || !destination) {
-  throw new Error('Use: node tools/batch/replay-world-to-webdataset.ts STAGE WORLD DESTINATION [--frames N] [--verify-only] [--player-state EWPS --player-proof READBACK] [--construction-trace FILE]');
+  throw new Error('Use: node tools/batch/replay-world-to-webdataset.ts STAGE WORLD DESTINATION [--frames N] [--verify-only] [--player-state EWPS --player-proof READBACK] [--construction-trace FILE] [--teleport-trace FILE]');
 }
 let requestedFrames: number | undefined;
 let verifyOnly = false;
 let statePath: string | undefined;
 let proofPath: string | undefined;
 let constructionPath: string | undefined;
+let teleportPath: string | undefined;
 for (let index = 0; index < p.length; index++) {
   if (p[index] === '--verify-only' && !verifyOnly) verifyOnly = true;
   else if (p[index] === '--frames' && requestedFrames === undefined && /^(?:[1-9][0-9]*)$/.test(p[index + 1] ?? '')) requestedFrames = Number(p[++index]);
   else if (p[index] === '--player-state' && statePath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) statePath = p[++index];
   else if (p[index] === '--player-proof' && proofPath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) proofPath = p[++index];
   else if (p[index] === '--construction-trace' && constructionPath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) constructionPath = resolve(p[++index]);
+  else if (p[index] === '--teleport-trace' && teleportPath === undefined && p[index + 1] && !p[index + 1].startsWith('--')) teleportPath = resolve(p[++index]);
   else throw new Error(`Unexpected offline replay option ${p[index]}`);
 }
 if (!!statePath !== !!proofPath) throw new Error('Supply both --player-state and --player-proof for the same real world episode');
 const input = await preflight(resolve(stageArg), resolve(worldArg), requestedFrames,
-  statePath && proofPath ? { statePath: resolve(statePath), proofPath: resolve(proofPath) } : undefined, constructionPath);
+  statePath && proofPath ? { statePath: resolve(statePath), proofPath: resolve(proofPath) } : undefined, constructionPath, teleportPath);
 const result = verifyOnly ? {
   candidateId: input.candidateId, replaySourceSha256: input.replaySourceSha256, hashesVerified: input.replay.replayedHashes.length,
   hashWindow: input.replay.hashWindow, frameCount: input.frameCount, firstSampleTick: input.firstSampleTick, lastSampleTick: input.lastSampleTick,

@@ -1,5 +1,6 @@
 import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.ts';
 import type { ConstructionPresentationTrace } from '../../src/contracts/construction-presentation.ts';
+import type { PlayerTeleportEpisodeCompanion } from '../../src/contracts/player-teleport-episode.ts';
 import type { EnvironmentRenderService } from '../../src/contracts/services/environment.ts';
 import type { PlayerInputService as PlayerInput } from '../../src/contracts/services/player-input.ts';
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
@@ -12,6 +13,7 @@ import { replayUsesEnvironment, syncReplayEnvironment } from './replay-environme
 import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
 import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';
 import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraReader } from './replay-player-camera.ts';
+import { createPlayerTeleportReplay, type NativeTeleportScene } from './replay-player-teleports.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
@@ -43,7 +45,7 @@ type Scene = {
     sample(frame: FrameMetadata): Promise<Omit<RawEpisodeFrame, 'bindings'>>;
     warmup(frame: FrameMetadata, options?: { historyVersion: number }): Promise<PreRoll>;
   };
-};
+} & Partial<NativeTeleportScene>;
 
 export interface RenderReplayPlan {
   readonly firstSampleTick: number;
@@ -59,12 +61,13 @@ export interface RenderReplayHost {
   readonly idMap: RawEpisodeIdMap;
   readonly initialStructurePreparationFrames?: readonly RawStructurePreparationReceipt[];
   renderNext(frameId: number): Promise<void>;
-  finish(): Promise<{ worldRevision: number; simTick: number; structurePreparationFrames?: readonly RawStructurePreparationReceipt[] }>;
+  finish(): Promise<{ worldRevision: number; simTick: number; structurePreparationFrames?: readonly RawStructurePreparationReceipt[];
+    teleports?: { applied: number; lastTick: number | null } }>;
   close(): void;
 }
 
 export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode,
-  constructionTrace?: ConstructionPresentationTrace): Promise<RenderReplayHost> {
+  constructionTrace?: ConstructionPresentationTrace, teleportTrace?: PlayerTeleportEpisodeCompanion): Promise<RenderReplayHost> {
   assertSupportedWaterReplay(episode);
   const gameEntry = '/game.js';
   const sceneEntry = '/scene.mjs';
@@ -154,6 +157,15 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     }
     const scene = attachedScene;
     const { stepTo } = runtime;
+    let teleports: ReturnType<typeof createPlayerTeleportReplay> | undefined;
+    if (teleportTrace) {
+      if (!scene.commitTeleportLanding || !scene.readPlayerKinematics || !runtime.structureAdmissionClock?.schedule) {
+        throw new Error('The frozen stage lacks the native player teleport admission host');
+      }
+      teleports = createPlayerTeleportReplay(teleportTrace.events, runtime, {
+        commitTeleportLanding: scene.commitTeleportLanding.bind(scene), readPlayerKinematics: scene.readPlayerKinematics.bind(scene),
+      });
+    }
     async function applySceneSnapshot(before: BrowserWorldState, after: BrowserWorldState, transition?: StructureTransition) {
       activeTransition = transition;
       try { await scene.apply(before, after); }
@@ -190,7 +202,7 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     let surfaces = scene.surfaceBindings();
     const worldIdMap = hasStructures ? mergeReplaySurfaceMaps([surfaces.idMap, ...projectedMaps]) : surfaces.idMap;
     const idMap = construction ? mergeReplaySurfaceMaps([worldIdMap, construction.idMap]) : worldIdMap;
-    const timeline = createWorldRenderTimeline(episode, { stepTo, async apply(before, after, commit) {
+    const timeline = createWorldRenderTimeline(episode, { stepTo: teleports?.stepTo ?? stepTo, async apply(before, after, commit) {
       construction?.beforeWorldAdmission(commit.admittedTick);
       await applySceneSnapshot(before, after, transitions?.get(commit.worldRevision));
       if (usesEnvironment && 'receipt' in commit.payload) syncReplayEnvironment(scene, before, after, commit.payload.receipt);
@@ -244,7 +256,8 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
         construction?.beforeWorldAdmission(simTick);
         const structurePreparationFrames = preparations.splice(0);
         checkStructurePreparationGap(rendererFrame, previousSampleTick, undefined, simTick, structurePreparationFrames, transitions);
-        return { worldRevision, simTick, ...(structurePreparationFrames.length ? { structurePreparationFrames } : {}) };
+        return { worldRevision, simTick, ...(structurePreparationFrames.length ? { structurePreparationFrames } : {}),
+          ...(teleports ? { teleports: teleports.finish(simTick) } : {}) };
       },
     };
   } catch (error) {

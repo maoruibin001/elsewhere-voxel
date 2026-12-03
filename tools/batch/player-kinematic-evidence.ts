@@ -38,6 +38,9 @@ interface ReportedEvidence {
   readonly sourcePoseSha256?: string;
   readonly sourceWorldSha256?: string;
   readonly hashRows?: number;
+  readonly teleportTraceSha256?: string;
+  readonly worldId?: string;
+  readonly sessionEpoch?: number;
   readonly first?: ReportedRun;
   readonly second?: ReportedRun;
 }
@@ -72,6 +75,16 @@ export function validatePlayerKinematicEvidence(poses: Uint8Array, proof: Uint8A
   }
   const sourcePoseSha256 = sha256(poses);
   if (report.sourcePoseSha256 !== sourcePoseSha256) throw new Error('Player replay proof does not identify the supplied EWPS bytes');
+  const { teleportTraceSha256, worldId, sessionEpoch } = report;
+  let teleport: { traceSha256: string; worldId: string; sessionEpoch: number } | undefined;
+  if (teleportTraceSha256 !== undefined) {
+    if (typeof teleportTraceSha256 !== 'string' || !digestPattern.test(teleportTraceSha256) ||
+        typeof worldId !== 'string' || !worldId || worldId.length > 128 || worldId.trim() !== worldId ||
+        /[\u0000-\u001f\u007f]/u.test(worldId) || typeof sessionEpoch !== 'number' || !Number.isSafeInteger(sessionEpoch) || sessionEpoch < 1) {
+      throw new Error('Player replay proof has an invalid teleport digest or original writer scope');
+    }
+    teleport = { traceSha256: teleportTraceSha256, worldId, sessionEpoch };
+  }
 
   const last = data.byteLength - rowBytes;
   const runs = [report.first, report.second].map(run => {
@@ -91,5 +104,6 @@ export function validatePlayerKinematicEvidence(poses: Uint8Array, proof: Uint8A
     initialTick, endTick, comparedTicks: count, sourceWorldSha256, sourcePoseSha256, proofSha256: sha256(proof),
     chrome: report.chrome, finalRevision: runs[0].finalRevision,
     replayTraceSha256: [runs[0].traceSha256, runs[1].traceSha256] as const,
+    ...(teleport ? { teleport } : {}),
   };
 }

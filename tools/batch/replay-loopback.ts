@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createInterface } from 'node:readline';
 import { maxReplayFrameBytes, type ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 
 import { readRawFrameUpload } from './read-raw-frame-upload.ts';
@@ -10,6 +12,22 @@ interface PendingUpload {
   started: boolean;
   frame?: ReplayRawFrame;
   error?: Error;
+}
+
+export async function serveFrozenStage(stage: string) {
+  const child = spawn(process.execPath, ['serve.mjs'], {
+    cwd: stage, env: { EW_PROBE_PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const lines = createInterface({ input: child.stdout });
+  try {
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
+    const port = Number(line);
+    if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error('Frozen stage server did not return a loopback port');
+    return { port, close: () => child.kill('SIGTERM') };
+  } catch (error) {
+    child.kill('SIGTERM');
+    throw error;
+  } finally { lines.close(); }
 }
 
 export async function startReplayLoopback(options: {

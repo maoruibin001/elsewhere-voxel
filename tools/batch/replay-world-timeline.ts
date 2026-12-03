@@ -18,7 +18,7 @@ export function assertSupportedWaterReplay(episode: WorldRenderTimelineInput): v
 
 /** Apply durable publications in journal order before the kernel consumes their admitted input tick. */
 export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, host: {
-  stepTo(tick: number): void;
+  stepTo(tick: number, worldRevision: number): void | Promise<void>;
   apply(before: BrowserWorldState, after: BrowserWorldState, commit: WorldRenderCommit): Promise<void>;
 }) {
   const { firstTick, endTick, initialRevision } = episode.metadata;
@@ -44,7 +44,7 @@ export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, hos
         while (record && record.admittedTick <= target) {
           const admitted = record.admittedTick;
           if (admitted <= tick) throw new Error(`Late durable publication at tick ${admitted}`);
-          if (admitted - 1 > tick) host.stepTo(admitted - 1);
+          if (admitted - 1 > tick) await host.stepTo(admitted - 1, world.revision);
           do {
             const { kind, payload, sequence, worldRevision, baseRevision, requestId } = record;
             if (sequence !== next || baseRevision !== world.revision) throw new Error(`Out of order durable publication at tick ${admitted}`);
@@ -63,10 +63,10 @@ export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, hos
             }
             record = episode.transactions[++next];
           } while (record?.admittedTick === admitted);
-          host.stepTo(admitted);
+          await host.stepTo(admitted, world.revision);
           tick = admitted;
         }
-        if (target > tick) host.stepTo(target);
+        if (target > tick) await host.stepTo(target, world.revision);
         tick = target;
         return world.revision;
       } catch (error) {
