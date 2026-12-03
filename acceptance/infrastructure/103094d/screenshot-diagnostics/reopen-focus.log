@@ -1,0 +1,20 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '8a43668f4a2e8960625099381dc58eeac16a845ec75afb913254311caf9da2a5'
+- '3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768'
+
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/browser-acceptance.surfaces.ts:98:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '8a43668f4a2e8960625099381dc58eeac16a845ec75afb913254311caf9da2a5',
+  expected: '3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

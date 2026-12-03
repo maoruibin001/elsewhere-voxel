@@ -1,0 +1,34 @@
+{
+  "candidate": "103094d51787f3af3abc1d02c03f549834f686c4",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary material menu in the native game, local setup and undo",
+  "realModelCalls": 0,
+  "target": "小屋 1 · 南墙",
+  "preset": "黄铜 v1",
+  "roughness": 0.32,
+  "committed": {
+    "type": "edit-surface",
+    "revision": 2,
+    "requestId": "2e15f7c3-dd08-4753-a8f3-979600d1cf12",
+    "origin": "menu",
+    "status": "committed"
+  },
+  "undone": {
+    "type": "undo-surface",
+    "revision": 3,
+    "requestId": "487cf2df-e0a9-46e9-8e72-e4b496565e26",
+    "origin": "text",
+    "status": "committed"
+  },
+  "pngSha256": {
+    "baseline": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "invalid": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "transient": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "cancelled": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b",
+    "applied": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "reopened": "3ea7c87ed0ffab33290b495ed50d3a8eab8f91757cad0fbcab626155020df768",
+    "restored": "c2f8e3a6559b4e4c72256a113233ad7cfd6442d5b9e99b52f12731894e62d04b"
+  },
+  "errors": []
+}

@@ -1,10 +1,12 @@
 {
   "RL-01": {
-    "summary": "真实 Chrome 与固定 Rapier 场景验证固体阻挡和无支撑不移动，安全锚点落脚误差小于 0.000001 米。入口为隔离可信锚点，普通文字、真实模型和原版配对待验。",
+    "summary": "真实普通对话明确点名小屋后移动 3.30 米并落脚，未知地点澄清、越权引用和条件请求均留原位。隔离原生探针另核对固体和无支撑拒绝。普通回包用本地夹具，真实模型和原版待配对。",
     "files": [
       "acceptance/infrastructure/66828e8/native/readback.json",
       "acceptance/infrastructure/66828e8/native/landed.png",
-      "docs/reports/J.md"
+      "docs/reports/J.md",
+      "acceptance/parity/AC-RL-01/voxel/game-command-readback.json",
+      "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm"
     ]
   },
   "PL-01": {
@@ -266,6 +268,16 @@
       "acceptance/infrastructure/d61e399/water-motion/01-water-course.png",
       "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm",
       "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/native-v163-readback.json"
+    ]
+  },
+  "BL-10": {
+    "summary": "普通入口给小屋南墙预览黄铜并设置粗糙度，非法值和取消保持原帧，应用与重开都与预览同帧，撤销恢复基线。隔离原生六参数双槽和持久事务已过，原版同句双编辑、真实模型及训练重放待验。",
+    "files": [
+      "acceptance/parity/AC-BL-10/voxel/ordinary/readback.json",
+      "acceptance/parity/AC-BL-10/voxel/ordinary/05-applied.png",
+      "acceptance/parity/AC-BL-10/voxel/ordinary/journey.webm",
+      "acceptance/parity/AC-BL-10/voxel/d3-native-surface/readback.json",
+      "acceptance/infrastructure/c40f874/stored-surface/readback.json"
     ]
   }
 }

@@ -1,0 +1,22 @@
+73070 63864       00:03 252.9 node
+72318 67099       00:16 194.2 node
+96521 96509 07-12:44:33  48.5 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+  729     1 11-10:04:23  48.5 /usr/libexec/sysmond
+37271 36359    09:48:22  33.9 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+  336     1 11-10:04:36  27.6 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+35883     1    01:38:08  24.7 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+73553 96521       00:01  24.1 (node)
+14720     1 10-21:24:54  23.8 /Users/maoruibin/.codex/packages/app-server-daemon/releases/local-9779fb5d33dac7766edb79e620bddd2843dd09b6e357e92776d77d9aeca16001-aarch64-apple-darwin/bin/../CodexCLI.app/Contents/MacOS/codex
+ 2990     1    11:33:50  22.9 /Applications/iOA/iOA.app/Contents/Applications/iOABus.app/Contents/MacOS/iOABus
+73517 73514       00:01  18.9 ps
+57877     1    11:39:47  18.4 /Applications/Gemini.app/Contents/MacOS/Gemini
+  406     1 11-10:04:36  17.3 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+23087   580 01-16:51:20  12.6 /Applications/.QQPCMgrModules/.QQPCPolicyMgr.app/Contents/MacOS/QQPCPolicyMgr
+78490 78411 01-13:40:34  10.5 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+78638 16581    22:03:02  10.1 /Library/Application Support/clash-verge-service/cores/verge-mihomo
+  374     1 11-10:04:36   7.5 /usr/libexec/opendirectoryd
+  566     1 11-10:04:31   6.4 /usr/sbin/coreaudiod
+78442 78411 01-13:40:35   6.1 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)
+73083 62337       00:03   6.0 node
+ 9149     1    01:22:19   5.8 node
+63222 78411    22:57:17   5.0 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)

@@ -1,0 +1,511 @@
+{
+  "scope": "ordinary play and level chooser in real Chrome WebGPU, IndexedDB slots, plus a single interrupted asset fetch fixture",
+  "candidate": "103094d51787f3af3abc1d02c03f549834f686c4",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "prairie": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 2,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 0,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "yardA": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.5400390625,
+      "z": 2
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "A",
+      "storageSlot": "level:gravel-court@1:A"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 4,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 64,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "moving": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.4912002980709076,
+      "z": 2.3060007095336914
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "A",
+      "storageSlot": "level:gravel-court@1:A"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 4,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 96,
+    "tick": 9,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "edited": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": -0.5,
+      "z": 8.75,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": -0.5,
+        "z": 8.75,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.4912002980709076,
+      "z": 2.3060007095336914
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "A",
+      "storageSlot": "level:gravel-court@1:A"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "73e1c714-00c7-484f-81b3-64960438aad7",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 14,
+      "geometry": [
+        14
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 129,
+    "tick": 12,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "refusedAssets": 1,
+  "afterFailed": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": -0.5,
+      "z": 8.75,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": -0.5,
+        "z": 8.75,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.4912002980709076,
+      "z": 2.3060007095336914
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "A",
+      "storageSlot": "level:gravel-court@1:A"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "73e1c714-00c7-484f-81b3-64960438aad7",
+      "origin": "text",
+      "status": "committed"
+    },
+    "frame": {
+      "frameId": 14,
+      "geometry": [
+        14
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 129,
+    "tick": 12,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "yardB": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.5400390625,
+      "z": 2
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "B",
+      "storageSlot": "level:gravel-court@1:B"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 4,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 209,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "returned": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": -0.5,
+      "z": 8.75,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": -0.5,
+        "z": 8.75,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.5400390625,
+      "z": 2
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "A",
+      "storageSlot": "level:gravel-court@1:A"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 277,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "reopened": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": -0.5,
+      "y": 0.5400390625,
+      "z": 2
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "gravel-court",
+        "revision": 1,
+        "title": "碎石庭院",
+        "requires": [
+          "chunk-patch@1"
+        ],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0,
+            0,
+            2
+          ],
+          "yawQuarter": 2
+        }
+      },
+      "slotId": "B",
+      "storageSlot": "level:gravel-court@1:B"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 4,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 38,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 7,
+    "viewMode": "player"
+  },
+  "switchSamples": [
+    {
+      "label": "碎石庭院 · A 档",
+      "elapsedMs": 2701.990667
+    },
+    {
+      "label": "碎石庭院 · B 档",
+      "elapsedMs": 2801.761458000001
+    },
+    {
+      "label": "碎石庭院 · A 档",
+      "elapsedMs": 2650.437749999999
+    },
+    {
+      "label": "碎石庭院 · B 档",
+      "elapsedMs": 2023.823042
+    },
+    {
+      "label": "草原",
+      "elapsedMs": 2611.6330830000006
+    },
+    {
+      "label": "碎石庭院 · B 档",
+      "elapsedMs": 2744.7107499999984
+    }
+  ],
+  "pageErrors": [],
+  "conversations": {
+    "messagesA": [
+      "你可以说“造一间小屋”，再沿小路走进去。",
+      "造一间小屋",
+      "小屋 1已经建好，沿小路穿过门洞就能进去。"
+    ],
+    "messagesB": [
+      "你可以说“造一间小屋”，再沿小路走进去。"
+    ],
+    "restoredDraftA": "A 档草稿",
+    "separateDraftB": "B 档草稿",
+    "chatFocusAfterSwitch": {
+      "target": "world",
+      "connected": true
+    }
+  },
+  "referenceImages": {
+    "prairie": "535fac6e7c6648ce2747c77df93724609218bd5682cab91842efc5500b722b08",
+    "yardA": "7bc7b816f600dee31faec1bb911dd0485b06bb0a6ca0ff855a1280ee02bc9d0e",
+    "yardB": "9b2bfdcbd003f5fc4b4ca5d8ffd7015c612cac12493b63576514346141503b0d",
+    "samePageRestored": true
+  }
+}
