@@ -1,3 +1,5 @@
+import type { PendingTeleportEvent } from './game-teleport-episode.ts';
+import type { PlayerKinematicState } from './src/contracts/services/player-input.ts';
 import type { ModelTeleportAuthorization, ModelTeleportContext } from './src/contracts/services/planner.ts';
 import type {
   PlayerTeleportCollision, PlayerTeleportFloor, PlayerTeleportService, PlayerTeleportSession, TeleportFeet,
@@ -8,6 +10,7 @@ import type { Aabb, Ref, Vec3 } from './src/contracts/world.ts';
 
 interface TeleportScene {
   readTeleportFeet(out: TeleportFeet): number;
+  readPlayerKinematics(out: PlayerKinematicState): void;
   overlapTeleportCapsule(center: Vec3, worldId: string, out: PlayerTeleportCollision): 'clear' | 'blocked' | 'unavailable';
   readTeleportSupport(from: Vec3, distance: number, worldId: string, out: PlayerTeleportFloor): 'hit' | 'miss' | 'unavailable';
   commitTeleportLanding(center: Vec3, grounded: boolean, feet: TeleportFeet): boolean;
@@ -18,6 +21,7 @@ interface PendingAnchor {
   readonly target: Ref;
   readonly anchor: Vec3;
   readonly view: WorldEntitySnapshot;
+  readonly event: PendingTeleportEvent;
   current(): boolean;
 }
 
@@ -50,9 +54,10 @@ function chooseTarget(view: WorldEntitySnapshot, text: string): WorldEntityRow |
   return adjacent.length === 1 ? adjacent[0] : undefined;
 }
 
-export function createPrairieTeleportHost(service: PlayerTeleportService, moved: () => void) {
+export function createPrairieTeleportHost(service: PlayerTeleportService, moved: (event: PendingTeleportEvent | null) => void) {
   let active: { scene: TeleportScene; session: PlayerTeleportSession } | undefined;
   let pending: PendingAnchor | undefined;
+  const nativePose = {} as PlayerKinematicState;
 
   function close() {
     active?.session.close();
@@ -86,7 +91,25 @@ export function createPrairieTeleportHost(service: PlayerTeleportService, moved:
       raycastDown: (origin, distance, out) => scene.readTeleportSupport(origin, distance, pending!.view.worldId, out),
       commitLanding(center, grounded, out) {
         if (!scene.commitTeleportLanding(center, grounded, out)) return false;
-        moved();
+        const event = pending!.event;
+        try {
+          scene.readPlayerKinematics(nativePose);
+          event.centerMeters[0] = nativePose.x;
+          event.centerMeters[1] = nativePose.y;
+          event.centerMeters[2] = nativePose.z;
+          event.landedFeetMeters[0] = out[0];
+          event.landedFeetMeters[1] = out[1];
+          event.landedFeetMeters[2] = out[2];
+          event.rotation[0] = nativePose.rotationX;
+          event.rotation[1] = nativePose.rotationY;
+          event.rotation[2] = nativePose.rotationZ;
+          event.rotation[3] = nativePose.rotationW;
+          event.grounded = nativePose.grounded;
+        } catch {
+          moved(null);
+          return true;
+        }
+        moved(event);
         return true;
       },
     });
@@ -116,7 +139,9 @@ export function createPrairieTeleportHost(service: PlayerTeleportService, moved:
       rawText: string; signal: AbortSignal }) {
       if (!view || !target || !anchor || input.targetRef !== 't1' || input.signal.aborted || !isCurrent() || pending) return;
       const session = sessionFor(scene);
-      const operation: PendingAnchor = { target: target.ref, anchor, view, current: () => !input.signal.aborted && isCurrent() };
+      const event: PendingTeleportEvent = { simTick: 0, requestId: input.requestId, worldRevision: view.worldRevision,
+        target: target.ref, centerMeters: [0, 0, 0], landedFeetMeters: [0, 0, 0], rotation: [0, 0, 0, 1], grounded: false };
+      const operation: PendingAnchor = { target: target.ref, anchor, view, event, current: () => !input.signal.aborted && isCurrent() };
       pending = operation;
       try {
         return await session.request({ requestId: input.requestId, authorization: {

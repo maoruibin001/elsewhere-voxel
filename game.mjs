@@ -71,6 +71,7 @@ const episodeCancel = $('input-episode-cancel');
 const episodeStatus = $('input-episode-status');
 const episodeDownload = $('input-episode-download');
 const playerEpisodeDownload = $('player-episode-download');
+const teleportEpisodeDownload = $('teleport-episode-download');
 const constructionEpisodeDownload = $('construction-episode-download');
 const constructionEpisodeStatus = $('construction-episode-status');
 const mic = $('microphone');
@@ -147,6 +148,7 @@ let captureService;
 let createCaptureSource;
 let createCaptureSession;
 let captureCandidate;
+let captureSdkDigest;
 let activeCapture;
 let capturePreparation;
 let completedCapture;
@@ -158,12 +160,14 @@ let completedRawEpisode;
 let storeService;
 let encodeInputEpisode;
 let createWorldEpisodeRecorder;
+let createTeleportEpisodeRecorder;
 let createConstructionEpisodeRecorder;
 let simulationSeed;
 let activeInputEpisode;
 let savingInputEpisode = false;
 let episodeDownloadUrl;
 let playerEpisodeDownloadUrl;
+let teleportEpisodeDownloadUrl;
 let constructionEpisodeDownloadUrl;
 let lastFrameTime;
 let running = true;
@@ -306,7 +310,7 @@ function refresh() {
     level: levelHost?.session.active() ?? undefined,
     receipt: lastReceipt, frame: latestFrame,
     runtime: playerInput ? 'fixed-60hz' : 'legacy-frame',
-    inputTick: moduleRuntime?.simTick ?? null,
+    inputTick: moduleRuntime?.simTick ?? null, writerEpoch: activeWriterEpoch,
     ...observation,
   });
 }
@@ -1631,14 +1635,18 @@ fullCaptureStart.addEventListener('click', async () => {
 function resetEpisodeDownload() {
   if (episodeDownloadUrl) URL.revokeObjectURL(episodeDownloadUrl);
   if (playerEpisodeDownloadUrl) URL.revokeObjectURL(playerEpisodeDownloadUrl);
+  if (teleportEpisodeDownloadUrl) URL.revokeObjectURL(teleportEpisodeDownloadUrl);
   if (constructionEpisodeDownloadUrl) URL.revokeObjectURL(constructionEpisodeDownloadUrl);
   episodeDownloadUrl = undefined;
   playerEpisodeDownloadUrl = undefined;
+  teleportEpisodeDownloadUrl = undefined;
   constructionEpisodeDownloadUrl = undefined;
   episodeDownload.hidden = true;
   episodeDownload.removeAttribute('href');
   playerEpisodeDownload.hidden = true;
   playerEpisodeDownload.removeAttribute('href');
+  teleportEpisodeDownload.hidden = true;
+  teleportEpisodeDownload.removeAttribute('href');
   constructionEpisodeDownload.hidden = true;
   constructionEpisodeDownload.removeAttribute('href');
   constructionEpisodeStatus.textContent = '';
@@ -1675,8 +1683,8 @@ function recordPlayerKinematics(recording, simTick) {
   recording.trace.append(simTick, recording.sample);
 }
 
-function showActiveInputEpisode(timing, journal, motion, construction) {
-  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion, construction };
+function showActiveInputEpisode(timing, journal, motion, construction, teleport) {
+  activeInputEpisode = { ...timing, episodeId: crypto.randomUUID(), journal, motion, construction, teleport };
   window.elsewhereInputEpisodeFailure = undefined;
   resetEpisodeDownload();
   if (motion) episodeStatus.textContent = '正在记录 60 Hz 键鼠输入、世界编辑和玩家运动轨迹。';
@@ -1711,7 +1719,10 @@ worldEpisodeStart.addEventListener('click', async () => {
     }
     const construction = storeService.saveEpisodeParts && createConstructionEpisodeRecorder?.(
       captureCandidate, timing.firstTick, timing.endTick);
-    showActiveInputEpisode(timing, journal, motion, construction);
+    const teleport = motion && createTeleportEpisodeRecorder({ candidateId: captureCandidate, seed: simulationSeed,
+      firstTick: timing.firstTick, endTick: timing.endTick, tickRateHz: timing.tickRateHz,
+      worldId: worldSlot, sessionEpoch: activeWriterEpoch, sdkSha256: captureSdkDigest });
+    showActiveInputEpisode(timing, journal, motion, construction, teleport);
   } catch (error) {
     if (timing) playerInput.cancelEpisodeRecording();
     episodeStatus.textContent = error.message;
@@ -1722,7 +1733,7 @@ worldEpisodeStart.addEventListener('click', async () => {
 episodeCancel.addEventListener('click', () => cancelInputEpisode('输入记录已取消。'));
 
 async function saveCompletedInputEpisode() {
-  const { episodeId, firstTick, endTick, tickRateHz, journal, motion, construction, constructionFailure } = activeInputEpisode;
+  const { episodeId, firstTick, endTick, tickRateHz, journal, motion, construction, constructionFailure, teleport } = activeInputEpisode;
   activeInputEpisode = undefined;
   savingInputEpisode = true;
   episodeStatus.textContent = journal ? '正在校验并保存世界和输入日志。' : '正在保存键鼠输入日志。';
@@ -1733,6 +1744,8 @@ async function saveCompletedInputEpisode() {
       encodeInputEpisode({ candidateId: captureCandidate, seed: simulationSeed, firstTick, endTick, tickRateHz }, log);
     const trace = motion?.trace.finish();
     const motionId = episodeId + '.ewps';
+    const teleportId = episodeId + '.teleport.json';
+    const teleportFile = trace && teleport ? await teleport.finish(bytes, trace) : null;
     const constructionId = episodeId + '.construction.json';
     let constructionFile;
     let companionError = constructionFailure;
@@ -1743,19 +1756,22 @@ async function saveCompletedInputEpisode() {
     if (trace || constructionFile) {
       const parts = [{ id: episodeId, blob: bytes }];
       if (trace) parts.push({ id: motionId, blob: trace });
+      if (teleportFile) parts.push({ id: teleportId, blob: teleportFile });
       if (constructionFile) parts.push({ id: constructionId, blob: constructionFile });
       await storeService.saveEpisodeParts(worldSlot, parts);
     } else {
       await storeService.saveEpisode(worldSlot, episodeId, bytes);
     }
-    const [stored, storedMotion, storedConstruction] = await Promise.all([
+    const [stored, storedMotion, storedConstruction, storedTeleport] = await Promise.all([
       storeService.loadEpisode(worldSlot, episodeId),
       trace ? storeService.loadEpisode(worldSlot, motionId) : null,
       constructionFile ? storeService.loadEpisode(worldSlot, constructionId) : null,
+      teleportFile ? storeService.loadEpisode(worldSlot, teleportId) : null,
     ]);
     if (!stored || stored.size !== bytes.size) throw new Error('输入日志存档读回不完整。');
     if (trace && storedMotion?.size !== trace.size) throw new Error('玩家运动轨迹存档读回不完整。');
     if (constructionFile && storedConstruction?.size !== constructionFile.size) throw new Error('施工轨迹存档读回不完整。');
+    if (teleportFile && storedTeleport?.size !== teleportFile.size) throw new Error('传送轨迹存档读回不完整。');
     if (!running) return;
     episodeDownloadUrl = URL.createObjectURL(stored);
     episodeDownload.href = episodeDownloadUrl;
@@ -1767,6 +1783,12 @@ async function saveCompletedInputEpisode() {
       playerEpisodeDownload.href = playerEpisodeDownloadUrl;
       playerEpisodeDownload.download = 'world-' + motionId;
       playerEpisodeDownload.hidden = false;
+    }
+    if (storedTeleport) {
+      teleportEpisodeDownloadUrl = URL.createObjectURL(storedTeleport);
+      teleportEpisodeDownload.href = teleportEpisodeDownloadUrl;
+      teleportEpisodeDownload.download = 'world-' + teleportId;
+      teleportEpisodeDownload.hidden = false;
     }
     if (storedConstruction) {
       constructionEpisodeDownloadUrl = URL.createObjectURL(storedConstruction);
@@ -1903,7 +1925,7 @@ function animate(timestamp) {
     const frame = delta === undefined ? undefined : moduleRuntime.advanceFrame(delta);
     if (teleportMoved) {
       teleportMoved = false;
-      cancelInputEpisode('角色已传送，当前输入记录因缺少传送回放轨迹而停止。');
+      cancelInputEpisode('角色已传送，当前输入记录因无法保存传送轨迹而停止。');
     }
     if (delta > 0) reviewFrameTimes[reviewFrameCount++ % reviewFrameTimes.length] = delta;
     lastFrameTime = timestamp;
@@ -1968,6 +1990,7 @@ try {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
     captureCandidate = identity.gameSha;
+    captureSdkDigest = identity.sdkDigest;
     const [{ startGameModules, createPrairieStructureHost: createStructureHost, restorePrairiePlayerSpawn: restorePlayer,
       capturePrairieEditContext: captureEditContext,
       defaultStoredStructureName: nameStructure,
@@ -1977,7 +2000,7 @@ try {
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
-      createPrairieTeleportHost, createPrairieSurfaceHost, gameSeed },
+      createPrairieTeleportHost, createPrairieTeleportEpisode, createPrairieSurfaceHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
@@ -2025,6 +2048,7 @@ try {
       });
     } }, (simTick) => {
       const recording = activeInputEpisode;
+      recording?.teleport?.record(simTick);
       if (recording?.construction && !recording.constructionFailure) {
         try { recording.construction.record(simTick); }
         catch (error) { recording.constructionFailure = error.message; }
@@ -2061,7 +2085,9 @@ try {
     surfacePreset.replaceChildren(...surfaceHost.presets.map(({ name, revision }, index) => new Option(`${name} v${revision}`, index)));
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
-    teleportHost = createPrairieTeleportHost(moduleRuntime.read(PlayerTeleportService), () => { teleportMoved = true; });
+    teleportHost = createPrairieTeleportHost(moduleRuntime.read(PlayerTeleportService), event => {
+      if (activeInputEpisode && (!event || !activeInputEpisode.teleport?.admit(event))) teleportMoved = true;
+    });
     entityView = moduleRuntime.read(WorldEntityViewService);
     window.elsewhereWaterView = () => ({
       account: waterHost.account(),
@@ -2111,6 +2137,7 @@ try {
     }
     encodeInputEpisode = encodePlayerInputEpisode;
     createWorldEpisodeRecorder = createStoredWorldEpisodeRecorder;
+    createTeleportEpisodeRecorder = createPrairieTeleportEpisode;
     createConstructionEpisodeRecorder = createPrairieConstructionEpisode;
     simulationSeed = gameSeed;
     canvas.width = 1280;

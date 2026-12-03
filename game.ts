@@ -34,6 +34,7 @@ export { bindPrairieConstructionParts } from './game-construction-host.ts';
 export { createPrairieLevelConversation, createPrairieLevelHost } from './game-level-host.ts';
 export { createPrairieWaterHost } from './game-water-host.ts';
 export { createPrairieTeleportHost } from './game-teleport-host.ts';
+export { createPrairieTeleportEpisode } from './game-teleport-episode.ts';
 export { createPrairieSurfaceHost } from './game-surface-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
