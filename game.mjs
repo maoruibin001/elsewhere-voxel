@@ -91,6 +91,9 @@ let sceneReview;
 let environmentRenderer;
 let environmentStore;
 let waterHost;
+let teleportHost;
+let entityView;
+let teleportMoved = false;
 let lastWaterRefresh;
 let waterPreparing = false;
 let waterRedraw = false;
@@ -693,6 +696,7 @@ async function enterSelectedLevel() {
       bindCanvasInput(nextCanvas);
       playerCamera.resetForScene();
       bindPrairiePlayerCamera(moduleRuntime, nextScene);
+      teleportHost?.close();
       canvas.replaceWith(nextCanvas);
       canvas = nextCanvas;
       scene = nextScene;
@@ -930,10 +934,21 @@ async function submit(text, origin, companionRequest) {
       };
       const planner = await planningService();
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
+      const teleportApproval = !imageInput && planner.teleportAuthorization?.(input);
+      let teleportContext;
+      if (teleportApproval && teleportHost) {
+        const currentScene = scene;
+        const state = store.state;
+        const view = awaitingEntityView ? null : entityView.read();
+        teleportContext = teleportHost.capture({ approval: teleportApproval, view, state, scene: currentScene,
+          isCurrent: () => view !== null && running && scene === currentScene && store.state.revision === state.revision &&
+            !awaitingEntityView && entityView.read() === view && worldSlot === view.worldId && activeWriterEpoch === view.sessionEpoch });
+      }
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
-        ...(modelForTurn && { model: modelForTurn.model }), ...(waterContext && { water: waterContext.wire }), signal,
+        ...(modelForTurn && { model: modelForTurn.model }), ...(waterContext && { water: waterContext.wire }),
+        ...(teleportContext && { teleport: teleportContext.wire }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -958,6 +973,26 @@ async function submit(text, origin, companionRequest) {
         const answer = page.status === 'ok' ? `查到 ${page.total} 个对象。` : page.message;
         message(page.status === 'ok' ? 'mimi' : 'error', answer);
         return commandReceipt(page.status === 'ok' ? 'answered' : 'rejected', answer);
+      }
+      if (plan.result.kind === 'teleport') {
+        const receipt = await teleportContext?.request({ requestId, targetRef: plan.result.teleport.targetRef,
+          origin: origin === 'companion' ? 'companion.text' : 'ui.text', rawText: input, signal });
+        if (receipt?.status === 'applied') {
+          try { latestFrame = await scene.renderCommitted(); }
+          catch (error) { console.error('传送后绘制失败', error); }
+          if (!running) return commandReceipt('unknown', '角色已移动，游戏已关闭。');
+          refresh();
+          const feedback = receipt.supported ? '已传送，角色落在可站立的位置。' : '已传送，角色正在从空中落下。';
+          message('mimi', feedback);
+          return commandReceipt('answered', feedback, receipt.target?.entityId);
+        }
+        if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
+        const feedback = receipt?.reason === 'BLOCKED' ? '落点被固体挡住，角色保持原位。'
+          : receipt?.reason === 'NO_SUPPORT' ? '找不到可站立的落点，角色保持原位。'
+            : receipt?.reason === 'QUERY_FAILED' || receipt?.reason === 'LANDING_FAILED' || receipt?.reason === 'PLAYER_UNAVAILABLE'
+              ? '无法确认角色的安全落点，角色保持原位。' : '传送目标已不可用，角色保持原位。';
+        message('error', feedback);
+        return commandReceipt('rejected', feedback);
       }
       if (plan.result.kind === 'structure') structure = plan.result;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
@@ -1755,6 +1790,10 @@ function animate(timestamp) {
   if (playerInput) {
     const delta = lastFrameTime === undefined ? undefined : timestamp - lastFrameTime;
     const frame = delta === undefined ? undefined : moduleRuntime.advanceFrame(delta);
+    if (teleportMoved) {
+      teleportMoved = false;
+      cancelInputEpisode('角色已传送，当前输入记录因缺少传送回放轨迹而停止。');
+    }
     if (delta > 0) reviewFrameTimes[reviewFrameCount++ % reviewFrameTimes.length] = delta;
     lastFrameTime = timestamp;
     if (activeCapture) {
@@ -1798,6 +1837,7 @@ window.addEventListener('pagehide', () => {
   closeConstruction(activeConstruction);
   levelHost?.session.close();
   waterHost?.close();
+  teleportHost?.close();
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -1825,12 +1865,14 @@ try {
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
-      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost, gameSeed },
+      createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
+      createPrairieTeleportHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
       { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
-      { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }, { WaterAuthoringService }] = await Promise.all([
+      { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }, { WaterAuthoringService },
+      { PlayerTeleportService }, { WorldEntityViewService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1853,6 +1895,8 @@ try {
       import('./src/contracts/services/stored-water.js'),
       import('./src/contracts/services/water-surface-render.js'),
       import('./src/contracts/services/water-authoring.js'),
+      import('./src/contracts/services/player-teleport.js'),
+      import('./src/contracts/services/world-entities.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1899,6 +1943,8 @@ try {
     environmentStore = moduleRuntime.read(StoredEnvironmentService);
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
+    teleportHost = createPrairieTeleportHost(moduleRuntime.read(PlayerTeleportService), () => { teleportMoved = true; });
+    entityView = moduleRuntime.read(WorldEntityViewService);
     window.elsewhereWaterView = () => ({
       account: waterHost.account(),
       sources: store?.state.waterState?.sources.map(({ id }) => id) ?? [],
