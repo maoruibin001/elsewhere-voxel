@@ -32,7 +32,9 @@ test('publishes the built-in scene through the kernel registry and public servic
   const host = await bootstrap([module], { clock: () => 0 });
   try {
     const levels = host.read(LevelService);
-    const [court] = levels.list();
+    const catalog = levels.list();
+    assert.deepEqual(catalog.map(({ id }) => id), ['flood-lab', 'flood-town', 'gravel-court', 'red-cliff']);
+    const court = catalog[2];
     assert.deepEqual(court, {
       id: 'gravel-court', revision: 1, schemaVersion: 1, title: '碎石庭院',
       requires: ['chunk-patch@1'], spawn: { origin: [0, 0, 2], yawQuarter: 2 }, rules: [], panels: [],
@@ -72,11 +74,14 @@ test('observes registrations preceding and following the service and preserves o
     const levels = host.read(LevelService);
     const latest = levels.list();
     for (const snapshot of earlySnapshots) {
-      assert.deepEqual(snapshot.map(({ id, revision }) => [id, revision]), [['amber-terrace', 10], ['gravel-court', 1]]);
+      assert.deepEqual(snapshot.map(({ id, revision }) => [id, revision]), [
+        ['amber-terrace', 10], ['flood-lab', 1], ['flood-town', 1], ['gravel-court', 1], ['red-cliff', 1],
+      ]);
       assert.ok(Object.isFrozen(snapshot));
     }
     assert.deepEqual(latest.map(({ id, revision }) => [id, revision]), [
-      ['amber-terrace', 2], ['amber-terrace', 10], ['cinder-hall', 1], ['gravel-court', 1],
+      ['amber-terrace', 2], ['amber-terrace', 10], ['cinder-hall', 1],
+      ['flood-lab', 1], ['flood-town', 1], ['gravel-court', 1], ['red-cliff', 1],
     ]);
     assert.deepEqual(latest, reversed.read(LevelService).list());
     assert.ok(Object.isFrozen(latest));

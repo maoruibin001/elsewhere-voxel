@@ -55,8 +55,10 @@ export async function measureSceneManifest(paths = {
       const levels = service.list();
       const prepared = service.prepare(registered.id, registered.revision, context);
       const registryElapsed = performance.now() - registryStart;
-      if (levels.length !== 2 || levels[0].id !== 'gravel-court' || !prepared.ok ||
-          prepared.level !== levels[1] || prepared.worldRevision !== context.worldRevision ||
+      const catalogIds = levels.map((level) => level.id).join(',');
+      if (catalogIds !== 'flood-lab,flood-town,gravel-court,prepared-scene-fixture,red-cliff' || !prepared.ok ||
+          prepared.level !== levels.find((level) => level.id === registered.id && level.revision === registered.revision) ||
+          prepared.worldRevision !== context.worldRevision ||
           prepared.patch?.ops.length !== boxCount || prepared.patch.touchedChunks.length !== chunkCount || kernel.simTick !== 0) {
         throw new Error('The registry benchmark requires the maximal terrain patch and built-in scene from the public service');
       }

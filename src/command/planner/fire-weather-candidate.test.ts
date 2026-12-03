@@ -59,7 +59,8 @@ test('FX-03/04 unrelated water, material, object-flame, read and image text stay
 });
 
 test('FX-03/04 unbound, ambiguous, changed and competing proposals cannot add any authority', () => {
-  assert.deepEqual(readModelFireWeatherContext(undefined, '点火'), { proposal: null });
+  assert.equal(readModelFireWeatherContext(undefined, '点火'), undefined);
+  assert.deepEqual(readModelFireWeatherContext({ proposal: null }, '点火'), { proposal: null });
   assert.deepEqual(readModelFireWeatherContext({ proposal: ignition }, '点火'), { proposal: ignition });
   assert.deepEqual(readModelFireWeatherContext({ proposal: rainMixed }, mixedWeather), { proposal: rainMixed });
   assert.deepEqual(readModelFireWeatherContext({ proposal: null }, '如果合适就下雨'), { proposal: null });
