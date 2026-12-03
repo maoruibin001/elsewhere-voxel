@@ -29,6 +29,7 @@ test('questions, conditionals, negations, quotations, combination and unresolved
     '如果安全，就把我送到喷泉边', '把我送到喷泉边的话', '别把我送到喷泉边', '把我送到喷泉边，不要真的传送',
     '他说把我送到喷泉边', '「现在把我送到喷泉边」', '念一下 现在把我送到喷泉边', '把树传送到喷泉边',
     '把我送到那边', '把我送到喷泉边或桥头', '把我送到喷泉边并引水', '把我传送到 t1', '把我送到 house-42',
+    '把我送到喷泉边但别真传', '把我送到喷泉边前提是能落脚', '把我送到喷泉边等会儿',
     '把我送到喷泉上方 30 米', '把我送到 (1, 2, 3)', '让玩家站在传送门边', '不是让你把我送到喷泉',
     'Can you send me to the fountain?', 'Teleport me to the fountain or the bench', 'Teleport me to the tower if it is safe',
     'Do not teleport me to the fountain', '"Teleport me to the fountain"', 'Teleport me to somewhere']) {
