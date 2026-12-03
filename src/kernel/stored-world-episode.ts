@@ -1,5 +1,6 @@
 import { isStoredStructureSnapshot, sameStoredLevelBase } from './stored-structure-data.ts';
 import { isStoredEnvironmentSnapshot } from './stored-environment.ts';
+import { isStoredFireWeatherSnapshot, validStoredFireWeatherTransition } from './stored-fire-weather.ts';
 import { isStoredSurfaceSnapshot, validStoredSurfaceTransition } from './stored-surface.ts';
 import { isStoredWaterSnapshot } from './stored-water.ts';
 import type {
@@ -29,7 +30,8 @@ function validateWorld(state: BrowserWorldState, worldId?: string) {
   if (state?.schemaVersion !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 ||
       !Array.isArray(state.houses) || !Array.isArray(state.undo) ||
       (state.lastHouseId !== null && typeof state.lastHouseId !== 'string') || !isStoredStructureSnapshot(state) ||
-      !isStoredEnvironmentSnapshot(state) || !isStoredWaterSnapshot(state) || !isStoredSurfaceSnapshot(state, worldId)) {
+      !isStoredEnvironmentSnapshot(state) || !isStoredWaterSnapshot(state) || !isStoredSurfaceSnapshot(state, worldId) ||
+      !isStoredFireWeatherSnapshot(state)) {
     throw new TypeError('Invalid persisted world snapshot for the edit episode');
   }
 }
@@ -63,8 +65,10 @@ function validateCommit(payload: StoredWorldCommitPayload, before: BrowserWorldS
     throw new RangeError('Durable commit receipt and world revision do not match, or origin is missing');
   }
   if (!sameStoredLevelBase(before, payload.state)) throw new RangeError('Durable commit changed the immutable level base');
-  if (payload.receipt.type !== 'restore-checkpoint' && payload.receipt.type !== 'undo-checkpoint-restore' &&
-      !validStoredSurfaceTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored surface transition');
+  if (payload.receipt.type !== 'restore-checkpoint' && payload.receipt.type !== 'undo-checkpoint-restore') {
+    if (!validStoredSurfaceTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored surface transition');
+    if (!validStoredFireWeatherTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored fire and weather transition');
+  }
 }
 
 function project(snapshot: StoredWorldEpisodeSnapshot): WorldEditProjection {

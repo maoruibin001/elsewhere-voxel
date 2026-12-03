@@ -2,7 +2,7 @@ import type {
   BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
-import { isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
+import { isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
   normalizeStoredWaterArchive } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
@@ -64,6 +64,9 @@ export function validateState(value: unknown, validate: OpenWorldOptions['valida
   }
   if (!isStoredSurfaceSnapshot(value, slot)) {
     throw storageError('CORRUPT_SAVE', '存档里的表面材质记录或世界身份损坏。原档已保留。');
+  }
+  if (!isStoredFireWeatherSnapshot(value)) {
+    throw storageError('CORRUPT_SAVE', '存档里的火源或天气记录损坏。原档已保留。');
   }
   return value as BrowserWorldState;
 }

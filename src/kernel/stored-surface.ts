@@ -210,7 +210,8 @@ export const storedSurface: StoredSurfaceService = {
     if (!ledger) return invalid;
     const latest = ledger.edits.at(-1);
     if (!latest || latest.houseUndoDepth !== state.undo.length || latest.revision <= Math.max(latestStoredStructureRevision(state),
-      state.environmentState?.edits.at(-1)?.revision ?? 0, state.waterState?.edits.at(-1)?.revision ?? 0)) return null;
+      state.environmentState?.edits.at(-1)?.revision ?? 0, state.waterState?.edits.at(-1)?.revision ?? 0,
+      state.fireWeatherState?.edits.at(-1)?.revision ?? 0)) return null;
     if (state.revision >= Number.MAX_SAFE_INTEGER) return limited;
     const revision = state.revision + 1;
     return { ok: true, nextState: structuredClone(withSurfaceEdits(state, revision, ledger.edits.slice(0, -1))), receipt: { type: 'undo-surface', revision } };

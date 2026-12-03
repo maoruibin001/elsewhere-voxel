@@ -215,6 +215,7 @@ export const storedWater: StoredWaterService = {
     const latest = waterState?.edits.at(-1);
     if (!waterState || !latest || latest.houseUndoDepth !== state.undo.length || latest.revision <= Math.max(
       latestStoredStructureRevision(state), state.environmentState?.edits.at(-1)?.revision ?? 0, state.surfaceState?.edits.at(-1)?.revision ?? 0,
+      state.fireWeatherState?.edits.at(-1)?.revision ?? 0,
     )) return null;
     if (state.revision >= Number.MAX_SAFE_INTEGER) return limited;
     const revision = state.revision + 1;

@@ -3,8 +3,9 @@ import type {
 } from '../../contracts/services/world.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import {
-  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot, normalizeStoredWaterArchive,
-  sameStoredLevelBase, validStoredEnvironmentTransition, validStoredStructureTransition, validStoredSurfaceTransition, validStoredWaterTransition,
+  isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
+  normalizeStoredWaterArchive, sameStoredLevelBase, validStoredEnvironmentTransition, validStoredFireWeatherTransition, validStoredStructureTransition,
+  validStoredSurfaceTransition, validStoredWaterTransition,
 } from '../../kernel/index.ts';
 import {
   CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
@@ -156,7 +157,8 @@ function createWorldStore(
       }
       if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
       if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) || !isStoredEnvironmentSnapshot(nextState) ||
-          !isStoredWaterSnapshot(nextState) || !isStoredSurfaceSnapshot(nextState, slot) || nextState.revision !== world.state.revision + 1 ||
+          !isStoredWaterSnapshot(nextState) || !isStoredSurfaceSnapshot(nextState, slot) || !isStoredFireWeatherSnapshot(nextState) ||
+          nextState.revision !== world.state.revision + 1 ||
           !sameStoredLevelBase(world.state, nextState)) {
         return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
       }
@@ -188,7 +190,8 @@ function createWorldStore(
         targetWater = previous.settledWater;
         checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
-          accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface') &&
+          accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface' ||
+          accepted.type === 'undo-fire-weather') &&
           await readLatestRestore(transaction, slot, world.state.revision, validate)) {
         return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
       }
@@ -198,7 +201,7 @@ function createWorldStore(
       }
       if (!targetState && (!validStoredStructureTransition(world.state, nextState, accepted) ||
           !validStoredEnvironmentTransition(world.state, nextState, accepted) || !validStoredWaterTransition(world.state, nextState, accepted) ||
-          !validStoredSurfaceTransition(world.state, nextState, accepted))) {
+          !validStoredSurfaceTransition(world.state, nextState, accepted) || !validStoredFireWeatherTransition(world.state, nextState, accepted))) {
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
