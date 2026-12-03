@@ -52,6 +52,29 @@ try {
   assert.equal(preview.revision, 0);
   const sunset = await view('02-sunset-preview.png');
   assert.notEqual(sunset, initial);
+  const fog = environment.getByLabel('雾浓度');
+  const exposure = environment.getByLabel('曝光（EV）');
+  const initialFog = Number(await fog.inputValue());
+  await fog.press('End');
+  await drawReady();
+  const changedFog = Number(await fog.inputValue());
+  const fogDraft = await view('02a-max-fog-preview.png');
+  assert.ok(changedFog > initialFog);
+  assert.notEqual(fogDraft, sunset);
+  await preset.selectOption({ label: '夜晚' });
+  await drawReady();
+  await preset.selectOption({ label: '黄昏' });
+  await drawReady();
+  assert.equal(Number(await fog.inputValue()), initialFog);
+  assert.equal(await view('02b-return-to-sunset.png'), sunset);
+  const initialExposure = Number(await exposure.inputValue());
+  await exposure.press('End');
+  await drawReady();
+  const changedExposure = Number(await exposure.inputValue());
+  const exposureDraft = await view('02c-max-exposure-preview.png');
+  assert.ok(changedExposure > initialExposure);
+  assert.notEqual(exposureDraft, sunset);
+  assert.equal((await observe()).revision, 0);
 
   const fogHeight = environment.getByLabel('雾参考高度（m）');
   await fogHeight.fill('1001');
@@ -66,18 +89,19 @@ try {
 
   await preset.selectOption({ label: '黄昏' });
   await drawReady();
-  const exposure = environment.getByLabel('曝光（EV）');
   const beforeExposure = Number(await exposure.inputValue());
   await exposure.press('ArrowRight');
   await drawReady();
   const chosenExposure = Number(await exposure.inputValue());
   assert.ok(chosenExposure > beforeExposure);
+  const savedExposurePreview = await view('03a-exposure-preview.png');
+  assert.notEqual(savedExposurePreview, sunset);
   await name.fill('门前黄昏');
   await save.click();
   await environment.getByText('已保存环境预设「门前黄昏」。', { exact: true }).waitFor();
   const saved = await revision(1);
   const stored = await view('04-saved.png');
-  assert.notEqual(stored, initial);
+  assert.equal(stored, savedExposurePreview);
   await page.reload({ waitUntil: 'domcontentloaded' });
   const reopened = await revision(1);
   await environment.getByText('环境', { exact: true }).click();
@@ -109,8 +133,8 @@ try {
   assert.deepEqual(errors, []);
   await page.screenshot({ path: join(out, '09-environment-panel.png') });
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest,
-    chrome: browser.version(), preview, saved, reopened, applied, undone, rawPngSha256: { initial, sunset, reverted, stored, reopenedPng, night, undoPng },
-    beforeExposure, chosenExposure, errors,
+    chrome: browser.version(), preview, saved, reopened, applied, undone, rawPngSha256: { initial, sunset, fogDraft, exposureDraft, reverted, stored, reopenedPng, night, undoPng },
+    initialFog, changedFog, initialExposure, changedExposure, beforeExposure, chosenExposure, errors,
   }, null, 2) + '\n');
 } finally {
   await browser?.close();
