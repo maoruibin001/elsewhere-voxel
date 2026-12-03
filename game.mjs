@@ -505,7 +505,10 @@ surfaceForm.addEventListener('submit', async event => {
     if (running) surfaceStatus.textContent = '材质预览已显示。';
   } catch (error) {
     surfaceHost.cancel();
-    try { syncSurfaces(scene, store.state, surfaceStamp()); }
+    try {
+      syncSurfaces(scene, store.state, surfaceStamp());
+      await renderSurfaceEdit();
+    }
     catch (restoreError) { console.error('恢复材质预览失败', restoreError); }
     if (running) surfaceStatus.textContent = error.message;
   } finally { if (running) setChanging(false); }
@@ -533,8 +536,10 @@ surfaceApply.addEventListener('click', async () => {
   if (!plan.ok) { surfaceStatus.textContent = plan.message; return; }
   setChanging(true);
   try {
-    const result = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), origin: 'menu',
-      fingerprint: JSON.stringify(preview.plan) });
+    const { source } = preview;
+    const result = await commitWorldPlan(before, plan, { requestId: source?.requestId ?? crypto.randomUUID(), origin: source?.origin ?? 'menu',
+      fingerprint: JSON.stringify({ worldRevision: before.revision, changes: preview.plan.changes }),
+      ...(source && { planning: { route: source.route, input: source.input, ...(source.rawOutput && { rawOutput: source.rawOutput }) } }) });
     if (running) surfaceStatus.textContent = result ? '已应用材质。' : '材质未能保存。';
   } catch (error) { if (running) surfaceStatus.textContent = error.message; }
   finally { if (running) setChanging(false); }
@@ -1041,6 +1046,12 @@ async function submit(text, origin, companionRequest) {
       };
       const planner = await planningService();
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
+      const surfaceApproval = !imageInput && planner.surfaceAuthorization?.(input);
+      const surfaceScene = scene;
+      const surfaceState = store.state;
+      const surfaceScope = surfaceStamp(surfaceState);
+      const surfaceContext = surfaceApproval && surfaceHost?.captureModel(surfaceScene, surfaceState, surfaceScope,
+        surfaceApproval, requestId);
       const teleportApproval = !imageInput && planner.teleportAuthorization?.(input);
       let teleportContext;
       if (teleportApproval && teleportHost) {
@@ -1052,10 +1063,11 @@ async function submit(text, origin, companionRequest) {
             !awaitingEntityView && entityView.read() === view && worldSlot === view.worldId && activeWriterEpoch === view.sessionEpoch });
       }
       const plan = await planner.plan(requestId, input, {
-        ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
+        ...(surfaceContext ? { surface: surfaceContext.wire } : {
+          ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
-        ...(modelForTurn && { model: modelForTurn.model }), ...(waterContext && { water: waterContext.wire }),
-        ...(teleportContext && { teleport: teleportContext.wire }), signal,
+          ...(waterContext && { water: waterContext.wire }), ...(teleportContext && { teleport: teleportContext.wire }),
+        }), ...(modelForTurn && { model: modelForTurn.model }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -1068,6 +1080,47 @@ async function submit(text, origin, companionRequest) {
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         message('mimi', plan.result.message);
         return commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message);
+      }
+      if (plan.result.kind === 'surface') {
+        const scope = surfaceStamp();
+        if (activeInputEpisode || scene !== surfaceScene || scope.worldId !== surfaceScope.worldId ||
+            scope.sessionEpoch !== surfaceScope.sessionEpoch || scope.worldRevision !== surfaceScope.worldRevision) {
+          const feedback = activeInputEpisode ? '请先结束输入记录，再预览材质。' : '场景已变化，请重新预览材质。';
+          message('error', feedback);
+          return commandReceipt('rejected', feedback);
+        }
+        try {
+          const preview = surfaceContext?.accept?.(plan.result.surface, { requestId,
+            origin: origin === 'companion' ? 'companion' : 'text', route: plan.route, input, rawOutput: plan.rawOutput });
+          if (!preview) {
+            const feedback = '材质回执与发令时的目标不一致。';
+            message('error', feedback);
+            return commandReceipt('rejected', feedback);
+          }
+          await renderSurfaceEdit();
+          if (!running || signal.aborted) {
+            surfaceHost.cancel();
+            if (running) {
+              syncSurfaces(scene, store.state, surfaceStamp());
+              await renderSurfaceEdit();
+            }
+            return commandReceipt('cancelled', '已取消材质预览。');
+          }
+          surfacePanel.open = true;
+          surfaceStatus.textContent = '材质预览已显示。';
+          const feedback = '材质预览已显示。请在材质菜单应用或取消。';
+          message('mimi', feedback);
+          return commandReceipt('answered', feedback);
+        } catch (error) {
+          surfaceHost.cancel();
+          if (!running) return commandReceipt('cancelled', '已取消材质预览。');
+          try {
+            syncSurfaces(scene, store.state, surfaceStamp());
+            await renderSurfaceEdit();
+          } catch (restoreError) { console.error('恢复材质预览失败', restoreError); }
+          message('error', error.message);
+          return commandReceipt('rejected', error.message);
+        }
       }
       if (plan.result.kind === 'query') {
         if (!queryPanel || !sameQueryView(queryStamp)) {
