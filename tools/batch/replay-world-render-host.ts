@@ -7,7 +7,7 @@ import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episod
 import type { EnvironmentState } from '../../src/contracts/world.ts';
 import type { RawCaptureReceipt, RawEntityBinding, RawEpisodeFrame, RawEpisodeIdMap,
   RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
-import { packReplayFrame } from './replay-frame-wire.ts';
+import { packReplayFrame } from '../../src/capture/replay-frame-wire.ts';
 import { replayUsesEnvironment, syncReplayEnvironment } from './replay-environment.ts';
 import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
 import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';

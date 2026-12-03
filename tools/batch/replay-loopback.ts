@@ -1,30 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
-import { maxReplayFrameBytes, unpackReplayFrame, type ReplayRawFrame } from './replay-frame-wire.ts';
+import { maxReplayFrameBytes, type ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
+
+import { readRawFrameUpload } from './read-raw-frame-upload.ts';
 
 interface PendingUpload {
   readonly frameId: number;
   started: boolean;
   frame?: ReplayRawFrame;
   error?: Error;
-}
-
-async function readUpload(req: IncomingMessage, limit: number): Promise<ReplayRawFrame> {
-  const declared = req.headers['content-length'];
-  const length = Number(declared);
-  if (!Number.isSafeInteger(length) || length < 1 || length > limit || req.headers['transfer-encoding']) {
-    throw new Error('Invalid binary replay upload length');
-  }
-  const body = Buffer.allocUnsafe(length);
-  let offset = 0;
-  for await (const chunk of req) {
-    if (!Buffer.isBuffer(chunk) || offset + chunk.byteLength > length) throw new Error('Binary replay upload exceeds the declared length');
-    chunk.copy(body, offset);
-    offset += chunk.byteLength;
-  }
-  if (offset !== length) throw new Error('Truncated binary replay upload');
-  return unpackReplayFrame(body);
 }
 
 export async function startReplayLoopback(options: {
@@ -64,7 +49,7 @@ export async function startReplayLoopback(options: {
         path === `${uploadPath}/${expected.frameId}`) {
       const pending = expected;
       pending.started = true;
-      void readUpload(req, uploadLimit).then(frame => {
+      void readRawFrameUpload(req, uploadLimit).then(frame => {
         if (frame.camera.frameId !== pending.frameId) throw new Error('Upload camera does not identify the requested frame');
         pending.frame = frame;
         res.writeHead(204).end();

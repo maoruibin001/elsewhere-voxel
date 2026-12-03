@@ -7,7 +7,7 @@ import {
   indexRawFrame, rawFrameFiles, validateRawFrame, type RawCaptureReceipt, type RawEpisodeIdMap,
 } from '../../src/capture/raw-episode-format.ts';
 import { encodeRawFrameChannels } from './raw-frame-encoder.ts';
-import type { ReplayRawFrame } from './replay-frame-wire.ts';
+import type { ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 import { checkStructurePreparationGap, type StructureTransition } from './replay-structure-preparation.ts';
 import { writeEpisodeWebDataset, type WebDatasetExportOptions } from './webdataset.ts';
 
@@ -87,9 +87,9 @@ export async function* encodeRawEpisodeFrames({ episode, idMap, frames, structur
   if (frameId !== episode.frameCount) throw new Error(`Expected ${episode.frameCount} raw frames but received ${frameId}`);
 }
 
-/** Formal packaging still requires real replay evidence before the generator is pulled. */
+/** Package raw receipts with the production validator and publish only after replay evidence. */
 export async function writeRawEpisodeWebDataset(options: Omit<WebDatasetExportOptions, 'frames'> & StreamOptions) {
-  if (options.structureReplay && (options.replay.hashWindow?.scope !== 'authoritative-world' ||
+  if (options.structureReplay && (options.replay instanceof Promise || options.replay.hashWindow?.scope !== 'authoritative-world' ||
       options.structureReplay.initialTick !== options.replay.hashWindow.firstInputTick - 1)) {
     throw new Error('Structure preparation requires the same authoritative replay window');
   }

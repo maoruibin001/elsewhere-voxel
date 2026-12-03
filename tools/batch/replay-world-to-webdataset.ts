@@ -17,7 +17,7 @@ import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
 import { startReplayLoopback } from './replay-loopback.ts';
 import type { RenderReplayHost, RenderReplayPlan } from './replay-world-render-host.ts';
 import { maxPlayerProofBytes, maxPlayerStateBytes, validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
-import type { ReplayRawFrame } from './replay-frame-wire.ts';
+import type { ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
 import { structureReplayStates } from './replay-structure-surfaces.ts';
 import { verifyReplaySingleLevel } from './replay-level-base.ts';

@@ -80,3 +80,11 @@ TAR 依次写 `episode.json`、`id-map.json`、每帧 `frames/<id>/frame.json` �
 - `index.json` 保存分片路径及帧范围，附候选、数据来源、指令类别、结果和场景参数。
 - `shard-000000.tar` 等包含同键通道。帧键形如 `<episodeId>-00000000`，同帧通道名带 `.rgb.png`、`.depth.png`、`.normal.png`、`.instanceId.png`、`.partId.png`、`.semanticId.png`、`.motionVector.exr`、`.camera.jsonl` 和 `.frame.json`。
 - 首片内 `<episodeId>-meta` 样本包含 `manifest.json`、`id-map.json` 和 `replay.*` 条目。帧加载器按键区分元数据样本与帧样本。清单的 `source: synthetic-fixture` 专用于测试输入。
+
+### 浏览器同源实时 WebDataset 接口
+
+B 的本地启动器仅在 `http://127.0.0.1:<port>` 监听。可信启动配置提供目标目录、候选、episode、首个偶数采样 tick、帧数和稳定 ID 字典，由 Node 调用 `createLiveWebDatasetSink({ origin, destination, episode, idMap })`。B 可将该模块纳入现有 Node `serve.mjs` 的构建，先调用 `sink.handle(req, res)`，返回 `false` 时交还既有路由。服务器代码保留在 Node 侧。H 通过本次启动的同源引导配置给游戏页面传 `sink.sessionPath` 及对应采样计划，避免把会话地址写成静态常量。浏览器只收到临时路径和采样身份。目标文件系统路径和重放证明均由可信 Node 持有。服务要求已分配的随机路径、精确 `Origin` 和 `Host` 及连接的两端都在回环。 [Node 接口](../tools/batch/live-webdataset-sink.ts)
+
+H 用独占采集绘制的能力调用 `openLiveWebDatasetCapture({ sessionPath, candidateId, episodeId, firstTick, frameCount, sample, onProgress })`。路径通过现有分割构建预编译为 `/src/capture/live-webdataset-capture.js`。首采样 tick 要在启动握手完成后尚未到达。H 从固定步 `record` 调用 `advance(tick, worldRevision)`，返回 `true` 时该 tick 的 `sample` 已接管正常绘制。相机和四附件必须对应同一原生绘制回执，每两 tick 采一帧，设备稳定，回执连续。宿主在丢步、切换失效场景、失焦或退出时调用浏览器 `cancel` 及 Node `abort`。同一次绘制需提供稳定的可见面身份绑定。 [浏览器接口](../src/capture/live-webdataset-capture.ts)
+
+每帧按 720p30 校验。浏览器最多同时等候 2 个 GPU 回读、4 帧的暂存确认；每帧按附件布局和原件尺寸校验，单一上传另有按 720p 布局计算的字节上限。Node 同时只接受一帧上传，确认前做完整八通道核验、编码并写入暂存分片；丢步、背压、附件损坏、能力缺失、非法顺序和超时会中止并清理。浏览器和 Node 的 `framesWritten` 表示帧已暂存。H 须先独立绑定并核验同一次录制的实际初始状态、输入、候选与绝对 tick 重放，再在可信 Node 调 `finish(replay)`。这一步需要完整权威世界哈希窗口。全部通过后才在首片加证明并原子发布。Node 退出前调用 `abort(reason)` 并等待 `result` 完成其清理。D-29 内部试用和未核验的全物理、在线对离线逐像素标记继续适用。

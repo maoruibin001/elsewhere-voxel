@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { createReadStream, renameSync } from 'node:fs';
 import { mkdir, mkdtemp, open, rename, rm, rmdir, writeFile, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { TickHash } from '../../src/contracts/index.ts';
@@ -10,7 +11,7 @@ import {
 import { checkMediaHeader } from './media-headers.ts';
 import { validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
 
-interface ReplayEvidence {
+export interface ReplayEvidence {
   readonly snapshot: Uint8Array;
   readonly inputs: Uint8Array;
   readonly poses: Uint8Array;
@@ -33,7 +34,8 @@ export interface WebDatasetExportOptions {
   readonly destination: string;
   readonly episode: CaptureEpisode;
   readonly idMap: IdMap;
-  readonly replay: ReplayEvidence;
+  readonly replay: ReplayEvidence | Promise<ReplayEvidence>;
+  readonly signal?: AbortSignal;
   readonly frames: AsyncIterable<CapturedFrame> | Iterable<CapturedFrame>;
   readonly framesPerShard?: number;
 }
@@ -71,13 +73,7 @@ async function closeShard(file: FileHandle): Promise<void> {
   }
 }
 
-/** Stream one complete episode into deterministic, frame-keyed WebDataset shards. */
-export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
-  const { episode, frames, idMap, replay, framesPerShard = 32 } = options;
-  validateEpisode(episode);
-  if (!Number.isSafeInteger(framesPerShard) || framesPerShard < 1) {
-    throw new Error('framesPerShard must be a positive integer');
-  }
+function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
   if (replay.snapshot.byteLength === 0 || replay.inputs.byteLength === 0) {
     throw new Error('Supply both the initial snapshot and the encoded tick input log');
   }
@@ -113,14 +109,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
       sdkSha256: episode.candidate.sdkDigest, initialTick: hashWindow.firstInputTick - 1, endTick: hashWindow.endTick,
       worldRows: replay.capturedHashes.length }) : undefined;
 
-  const destination = resolve(options.destination);
-  const staged = await mkdtemp(join(dirname(destination), `.${basename(destination)}-partial-`));
-  const shards: { path: string; firstFrame: number; frameCount: number }[] = [];
-  let file: FileHandle | undefined;
-  let destinationReserved = false;
-  let frameCount = 0;
-  let previousRevision = 0;
-  const manifest = {
+  return {
     schemaVersion: 1,
     ...episode,
     channels: [...pixelChannels, 'camera'],
@@ -128,8 +117,51 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     ...(hashWindow ? { replayVerification: { ...hashWindow, initialTick: hashWindow.firstInputTick - 1,
       physics: 'unverified', onlineOfflinePixels: 'unverified', ...(playerKinematics ? { playerKinematics } : {}) } } : {}),
   };
+}
+
+async function writeReplayMetadata(file: FileHandle, episode: CaptureEpisode, idMap: IdMap, replay: ReplayEvidence,
+  manifest: ReturnType<typeof verifyReplay>): Promise<void> {
+  const { playerKinematicProof: playerProof, constructionPresentation: construction } = replay;
+  const prefix = `${episode.episodeId}-meta.`;
+  const metadata = [
+    ['manifest.json', jsonLine(manifest)],
+    ['id-map.json', jsonLine(idMap)],
+    ['replay.snapshot.bin', replay.snapshot],
+    ['replay.inputs.bin', replay.inputs],
+    ['replay.poses.bin', replay.poses],
+    ...(playerProof ? [['replay.poses-evidence.json', playerProof] as const] : []),
+    ...(construction ? [['replay.construction.json', construction.bytes] as const] : []),
+    ['replay.commands.jsonl', Buffer.from(replay.commands)],
+    ['replay.receipts.jsonl', Buffer.from(replay.receipts)],
+    ['replay.planner.jsonl', jsonLines(episode.planning)],
+    ['replay.hashes.jsonl', jsonLines(replay.capturedHashes)],
+  ] as const;
+  for (const [name, bytes] of metadata) await writeTarEntry(file, prefix + name, bytes);
+}
+
+/** Stream one complete episode into deterministic, frame-keyed WebDataset shards. */
+export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
+  const { episode, frames, idMap, replay, framesPerShard = 32, signal } = options;
+  validateEpisode(episode);
+  if (!Number.isSafeInteger(framesPerShard) || framesPerShard < 1) {
+    throw new Error('framesPerShard must be a positive integer');
+  }
+  if (replay instanceof Promise) void replay.catch(() => {});
+  const immediate = replay instanceof Promise ? undefined : { replay, manifest: verifyReplay(episode, replay) };
+  // A live attempt has no replay evidence until recording ends. Keep its first
+  // frame shard separate until the proof can be written before the data entries.
+  signal?.throwIfAborted();
+  const destination = resolve(options.destination);
+  const staged = await mkdtemp(join(dirname(destination), `.${basename(destination)}-partial-`));
+  const shards: { path: string; firstFrame: number; frameCount: number }[] = [];
+  let file: FileHandle | undefined;
+  let destinationReserved = false;
+  let frameCount = 0;
+  let previousRevision = 0;
+  const firstBody = join(staged, '.first-shard-body');
   try {
     for await (const frame of frames) {
+      signal?.throwIfAborted();
       if (frameCount >= episode.frameCount) throw new Error('More frames than declared in the episode');
       validateFrame(episode, frame, frameCount, previousRevision);
       for (const channel of pixelChannels) {
@@ -141,25 +173,11 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
       }
       if (!file) {
         const shardName = `shard-${String(shards.length).padStart(6, '0')}.tar`;
-        file = await open(join(staged, shardName), 'wx');
+        file = await open(frameCount === 0 && !immediate ? firstBody : join(staged, shardName), 'wx');
         shards.push({ path: shardName, firstFrame: frameCount, frameCount: 0 });
       }
-      if (frameCount === 0) {
-        const prefix = `${episode.episodeId}-meta.`;
-        const metadata = [
-          ['manifest.json', jsonLine(manifest)],
-          ['id-map.json', jsonLine(idMap)],
-          ['replay.snapshot.bin', replay.snapshot],
-          ['replay.inputs.bin', replay.inputs],
-          ['replay.poses.bin', replay.poses],
-          ...(playerProof ? [['replay.poses-evidence.json', playerProof] as const] : []),
-          ...(construction ? [['replay.construction.json', construction.bytes] as const] : []),
-          ['replay.commands.jsonl', Buffer.from(replay.commands)],
-          ['replay.receipts.jsonl', Buffer.from(replay.receipts)],
-          ['replay.planner.jsonl', jsonLines(episode.planning)],
-          ['replay.hashes.jsonl', jsonLines(replay.capturedHashes)],
-        ] as const;
-        for (const [name, bytes] of metadata) await writeTarEntry(file, prefix + name, bytes);
+      if (frameCount === 0 && immediate) {
+        await writeReplayMetadata(file, episode, idMap, immediate.replay, immediate.manifest);
       }
 
       const prefix = `${episode.episodeId}-${String(frameCount).padStart(8, '0')}.`;
@@ -192,6 +210,25 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
       await closeShard(openShard);
     }
 
+    if (!immediate) {
+      const evidence = await replay;
+      signal?.throwIfAborted();
+      const manifest = verifyReplay(episode, evidence);
+      const firstShard = await open(join(staged, shards[0].path), 'wx');
+      try {
+        await writeReplayMetadata(firstShard, episode, idMap, evidence, manifest);
+        for await (const chunk of createReadStream(firstBody)) {
+          signal?.throwIfAborted();
+          await firstShard.writeFile(chunk);
+        }
+        await firstShard.sync();
+      } finally {
+        await firstShard.close();
+      }
+      await rm(firstBody);
+    }
+    signal?.throwIfAborted();
+
     const index = {
       schemaVersion: 1,
       episodeId: episode.episodeId,
@@ -207,9 +244,14 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     await writeFile(join(staged, 'index.json'), jsonLine(index), { flag: 'wx' });
     // Reserve the final path without overwriting another export, then publish the
     // complete directory in one rename on the same filesystem.
+    signal?.throwIfAborted();
     await mkdir(destination);
     destinationReserved = true;
-    await rename(staged, destination);
+    if (signal) {
+      // Cancellation and the final atomic rename share the same event-loop turn.
+      signal.throwIfAborted();
+      renameSync(staged, destination);
+    } else await rename(staged, destination);
     return index;
   } catch (error) {
     const cleanupErrors: unknown[] = [];

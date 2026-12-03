@@ -1,7 +1,7 @@
 import {
   indexRawFrame, rawAttachmentLimit, rawMetadataLimit, rawRecordsLimit,
   type RawEpisodeFrame, type RawFrameIndex, type RawStructurePreparationReceipt,
-} from '../../src/capture/raw-episode-format.ts';
+} from './raw-episode-format.ts';
 
 const headerBytes = 4;
 export const maxReplayFrameBytes = headerBytes + rawMetadataLimit + 4 * rawAttachmentLimit + rawRecordsLimit;

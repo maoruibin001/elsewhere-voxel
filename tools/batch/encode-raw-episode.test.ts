@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { open, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { setImmediate as nextTurn } from 'node:timers/promises';
+import { liveWireLimit, openLiveWebDatasetCapture } from '../../src/capture/live-webdataset-capture.ts';
 import type { FrameMetadata } from '../../src/contracts/capture.ts';
 import { createRawEpisodeSession, describeStableSurfaceBindings, type RawEpisodeFrame, type RawEpisodeProgress } from '../../src/capture/raw-episode.ts';
 import { encodeRawEpisode } from './encode-raw-episode.ts';
 import { encodeRawEpisodeFrames, writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
-import { packReplayFrame, unpackReplayFrame, type ReplayRawFrame } from './replay-frame-wire.ts';
+import { packReplayFrame, unpackReplayFrame, type ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 import { startReplayLoopback } from './replay-loopback.ts';
+import { createLiveWebDatasetSink } from './live-webdataset-sink.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 
 const plan = { candidateId: 'a'.repeat(40), episodeId: 'fixture', width: 4, height: 2, worldRevision: 7, startTick: 3, frameCount: 2 };
@@ -344,4 +349,152 @@ test('writes synthetic raw frames directly into shards without prefetch and pres
     assert.equal(structureRecord.provenance.renderer.frameId, 22);
     assert.deepEqual(structureRecord.provenance.structurePreparationFrames, preparations);
   });
+});
+
+const liveEpisode = {
+  episodeId: plan.episodeId, candidate: { candidateId: plan.candidateId, gameSha: plan.candidateId,
+    engineSha: 'b'.repeat(40), modelingGitlink: 'c'.repeat(40), lockDigest: 'd'.repeat(64), sdkDigest: 'e'.repeat(64),
+    cliIdentity: 'synthetic', wasmDigests: {}, packDigests: {}, browserBackend: 'synthetic' },
+  source: 'synthetic-fixture', kind: 'procedural', result: 'success', scene: {}, platformClass: 'test',
+  instructionCategory: 'test', seed: 0, profile: { width: 1280, height: 720, fps: 30 }, tickRateHz: 60,
+  firstTick: 28, frameCount: 2, planning: [],
+} satisfies CaptureEpisode;
+const livePlan = { candidateId: plan.candidateId, episodeId: plan.episodeId, firstTick: 28, frameCount: 2 };
+const liveFixture = (frameId: number) => rawFrame({ ...plan, ...liveEpisode.profile, frameId, simTick: 28 + 2 * frameId });
+const liveHashes = Array.from({ length: 5 }, (_, i) => ({ simTick: 26 + i,
+  sha256: createHash('sha256').update('synthetic:' + i).digest('hex') }));
+const liveProof = {
+  snapshot: Uint8Array.of(1), inputs: Uint8Array.of(2), poses: new Uint8Array(), commands: '', receipts: '',
+  capturedHashes: liveHashes, replayedHashes: liveHashes.map(value => ({ ...value })),
+  hashWindow: { firstInputTick: 27, endTick: 30, scope: 'authoritative-world' as const },
+};
+
+async function withLiveSink(dir: string, run: (
+  sink: ReturnType<typeof createLiveWebDatasetSink>,
+  post: (path: string, body?: BodyInit, sameOrigin?: boolean) => Promise<Response>,
+  stages: string[],
+) => Promise<void>, timeouts?: Parameters<typeof createLiveWebDatasetSink>[0]['timeouts']) {
+  let sink: ReturnType<typeof createLiveWebDatasetSink>;
+  const server = createServer((req, res) => { if (!sink.handle(req, res)) res.writeHead(404).end(); });
+  const listening = once(server, 'listening');
+  server.listen(0, '127.0.0.1');
+  await listening;
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const origin = 'http://127.0.0.1:' + address.port;
+  const stages: string[] = [];
+  sink = createLiveWebDatasetSink({ origin, destination: join(dir, 'online'), episode: liveEpisode, idMap, timeouts,
+    framesPerShard: 1, onProgress: event => stages.push(event.stage + ':' + event.frameId) });
+  const post = (path: string, body?: BodyInit, sameOrigin = true) => fetch(origin + sink.sessionPath + path, { method: 'POST', body,
+    headers: { Origin: sameOrigin ? origin : 'http://127.0.0.1:1',
+      'Content-Type': typeof body === 'string' ? 'application/json' : 'application/octet-stream' } });
+  try { await run(sink, post, stages); }
+  finally {
+    sink.abort(new Error('Test cleanup'));
+    await sink.result.catch(() => {});
+    const done = once(server, 'close');
+    server.close();
+    server.closeAllConnections();
+    await done;
+  }
+}
+
+test('live loopback ACKs validated staged writes and publishes the identical WDS only when replay proof is supplied', async () => {
+  await temporary(async dir => {
+    await withLiveSink(dir, async (sink, post, stages) => {
+      assert.equal((await post('/start', JSON.stringify(livePlan), false)).status, 403);
+      assert.equal((await post('/start', JSON.stringify(livePlan))).status, 204);
+      for (let i = 0; i < 2; i++) {
+        const packet = packReplayFrame(liveFixture(i));
+        assert.ok(packet.size < liveWireLimit);
+        assert.equal((await post('/frames/' + i, packet)).status, 204);
+        assert.equal(stages.at(-1), 'frame-staged:' + i);
+        assert.ok((await readdir(dir)).every(path => path.startsWith('.online-partial-')));
+      }
+      await sink.framesWritten;
+      assert.deepEqual(stages, ['packet-received:0', 'frame-staged:0', 'packet-received:1', 'frame-staged:1']);
+      const index = await sink.finish(liveProof);
+      assert.equal(index.frameCount, 2);
+      async function* offline() { for (let i = 0; i < 2; i++) yield liveFixture(i); }
+      const direct = join(dir, 'direct');
+      await writeRawEpisodeWebDataset({ destination: direct, episode: liveEpisode, frames: offline(), idMap, replay: liveProof, framesPerShard: 1 });
+      for (const path of ['index.json', ...index.shards.map(shard => shard.path)]) {
+        assert.deepEqual(await readFile(join(dir, 'online', path)), await readFile(join(direct, path)));
+      }
+    });
+  });
+});
+
+test('live loopback rejects missing and corrupt raw attachments, timeout and mismatched replay without publishing', async () => {
+  await temporary(async dir => {
+    await withLiveSink(dir, async (sink, post) => {
+      assert.equal((await post('/start', JSON.stringify(livePlan))).status, 204);
+      assert.equal((await post('/frames/0', new Blob([Uint8Array.of(0, 0, 0, 0)]))).status, 422);
+      await assert.rejects(sink.result, /Invalid raw replay frame header/);
+    });
+    await withLiveSink(dir, async (sink, post) => {
+      assert.equal((await post('/start', JSON.stringify(livePlan))).status, 204);
+      const raw = liveFixture(0);
+      const wrong = { ...raw, visible: { ...raw.visible, metadata: { ...raw.visible.metadata, frameId: raw.receipt.frameId + 1 } } };
+      assert.equal((await post('/frames/0', packReplayFrame(wrong))).status, 422);
+      await assert.rejects(sink.result, /visible readback does not match/);
+    });
+    await withLiveSink(dir, async (sink, post) => {
+      assert.equal((await post('/start', JSON.stringify(livePlan))).status, 204);
+      await assert.rejects(sink.result, /timed out waiting for the first frame/);
+    }, { frameMs: 75 });
+    await withLiveSink(dir, async (sink, post) => {
+      assert.equal((await post('/start', JSON.stringify(livePlan))).status, 204);
+      for (let i = 0; i < 2; i++) assert.equal((await post('/frames/' + i, packReplayFrame(liveFixture(i)))).status, 204);
+      await sink.framesWritten;
+      await assert.rejects(sink.finish({ ...liveProof, replayedHashes: [] }), /Replay tick count mismatch/);
+    });
+    assert.deepEqual(await readdir(dir), []);
+  });
+});
+
+test('browser live queue stops on backpressure and a missed tick without inventing further draws', async t => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { origin: 'http://127.0.0.1:6789' } });
+  t.after(() => {
+    if (saved) Object.defineProperty(globalThis, 'location', saved);
+    else Reflect.deleteProperty(globalThis, 'location');
+  });
+  const seen: string[] = [];
+  t.mock.method(globalThis, 'fetch', (input: string, init: RequestInit) => {
+    seen.push(input);
+    if (!input.includes('/frames/')) return Promise.resolve(new Response(null, { status: 204 }));
+    return new Promise((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason), { once: true }));
+  });
+  const sample = liveFixture(0);
+  const draws: number[] = [];
+  const args = { ...livePlan, frameCount: 8, sessionPath: '/capture-live-' + 'b'.repeat(32),
+    sample: async (frame: FrameMetadata) => {
+      draws.push(frame.simTick);
+      return { ...sample, camera: { ...sample.camera, ...frame }, bindings: { ...sample.bindings, frame } };
+    },
+  };
+  const session = await openLiveWebDatasetCapture(args);
+  assert.equal(session.advance(27, 7), false);
+  for (const tick of [28, 30, 32, 34]) {
+    assert.ok(session.advance(tick, 7));
+    await nextTurn();
+  }
+  assert.equal(session.advance(36, 7), false);
+  await assert.rejects(session.framesWritten, /backpressure at tick 36/);
+  assert.deepEqual(draws, [28, 30, 32, 34]);
+  assert.equal(seen.filter(url => url.includes('/frames/')).length, 1);
+  assert.ok(seen.at(-1)?.endsWith('/abort'));
+
+  const missed = await openLiveWebDatasetCapture(args);
+  assert.equal(missed.advance(29, 7), false);
+  await assert.rejects(missed.framesWritten, /Missed live capture tick 28/);
+  assert.deepEqual(draws, [28, 30, 32, 34]);
+
+  const unavailable = await openLiveWebDatasetCapture({
+    ...args, sample: async () => { throw new Error('Capture profile unavailable'); },
+  });
+  assert.equal(unavailable.advance(28, 7), true);
+  await assert.rejects(unavailable.framesWritten, /Capture profile unavailable/);
+  assert.equal(seen.filter(url => url.includes('/frames/')).length, 1);
 });
