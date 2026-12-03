@@ -47,6 +47,14 @@ const environmentFogHeight = $('environment-fog-height');
 const environmentExposure = $('environment-exposure');
 const environmentName = $('environment-name');
 const environmentStatus = $('environment-status');
+const surfacePanel = $('surface-panel');
+const surfaceForm = $('surface-form');
+const surfaceTarget = $('surface-target');
+const surfacePreset = $('surface-preset');
+const surfaceTint = $('surface-tint');
+const surfaceCancel = $('surface-cancel');
+const surfaceApply = $('surface-apply');
+const surfaceStatus = $('surface-status');
 const captureStart = $('capture-start');
 const captureStatus = $('capture-status');
 const captureProfileLink = $('capture-profile');
@@ -90,6 +98,8 @@ let reviewService;
 let sceneReview;
 let environmentRenderer;
 let environmentStore;
+let surfaceRenderer;
+let surfaceHost;
 let waterHost;
 let teleportHost;
 let entityView;
@@ -310,6 +320,8 @@ function controls() {
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
   environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
+  surfacePanel.inert = environmentPanel.inert;
+  surfaceCancel.disabled = surfaceApply.disabled = !surfaceHost?.readPreview();
   entityQuery.inert = awaitingEntityView || !store;
   commandRoute.disabled = !store || changing;
   mic.disabled = !store || changing || audioChanging;
@@ -325,11 +337,12 @@ function controls() {
   capturePanel.hidden = !captureService;
   levelControls.hidden = !levelHost;
   levelChoice.disabled = !scene || changing || reviewCaptureBusy || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
-  captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
-  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
+  const previewing = hasEnvironmentPreview() || Boolean(surfaceHost?.readPreview());
+  captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || previewing || Boolean(capturePreparation || activeCapture);
+  fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || previewing || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
-  worldEpisodeStart.disabled = episodeStart.disabled || hasEnvironmentPreview() || Boolean(capturePreparation || activeCapture);
+  worldEpisodeStart.disabled = episodeStart.disabled || previewing || Boolean(capturePreparation || activeCapture || store?.state.surfaceState);
   episodeCancel.hidden = !activeInputEpisode;
 }
 
@@ -438,6 +451,90 @@ async function saveEnvironment(saveNamed) {
 
 $('environment-apply').addEventListener('click', () => { void saveEnvironment(false); });
 $('environment-save').addEventListener('click', () => { void saveEnvironment(true); });
+
+function surfaceStamp(state = store.state) {
+  return { worldId: worldSlot, sessionEpoch: activeWriterEpoch, worldRevision: state.revision };
+}
+
+function syncSurfaces(currentScene, state, stamp) {
+  if (surfaceHost) surfaceHost.present(currentScene, state, stamp);
+}
+
+function refreshSurfaceTargets() {
+  if (!surfaceHost || !scene || !store) return;
+  const chosen = surfaceTarget.value;
+  const choices = surfaceHost.targets(scene, worldSlot);
+  surfaceTarget.replaceChildren(...choices.map(({ key, label }) => new Option(label, key)));
+  if (choices.some(({ key }) => key === chosen)) surfaceTarget.value = chosen;
+  surfacePanel.hidden = !choices.length;
+}
+
+async function renderSurfaceEdit() {
+  latestFrame = await scene.renderCommitted();
+  refresh();
+}
+
+surfaceForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (surfacePanel.inert || !surfaceHost) return;
+  const preset = surfaceHost.presets[surfacePreset.selectedIndex];
+  if (!preset) return;
+  setChanging(true);
+  try {
+    const state = store.state;
+    const stamp = surfaceStamp(state);
+    const previous = surfaceHost.readPreview();
+    const token = previous?.plan.scope.selectionToken ?? crypto.randomUUID();
+    const scope = surfaceHost.select(scene, state, stamp, surfaceTarget.value, token);
+    if (!scope) { surfaceStatus.textContent = '这个表面已不可用。'; return; }
+    const values = Object.fromEntries([...surfaceForm.elements].filter(element =>
+      element instanceof HTMLInputElement && element.type === 'number' && element.value !== '')
+      .map(element => [element.name, element.valueAsNumber]));
+    if (surfaceTint.value) values.tint = surfaceTint.value.slice(1).match(/../g).map(pair => {
+      const srgb = parseInt(pair, 16) / 255;
+      return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+    });
+    const result = surfaceHost.preview(scope, { preset: { id: preset.id, revision: preset.revision }, values });
+    if (!result.ok) { surfaceStatus.textContent = result.message; return; }
+    surfaceHost.present(scene, state, stamp, result.plan);
+    await renderSurfaceEdit();
+    if (running) surfaceStatus.textContent = '材质预览已显示。';
+  } catch (error) {
+    surfaceHost.cancel();
+    try { syncSurfaces(scene, store.state, surfaceStamp()); }
+    catch (restoreError) { console.error('恢复材质预览失败', restoreError); }
+    if (running) surfaceStatus.textContent = error.message;
+  } finally { if (running) setChanging(false); }
+});
+
+async function cancelSurfacePreview() {
+  if (surfacePanel.inert || !surfaceHost?.readPreview()) return;
+  setChanging(true);
+  try {
+    surfaceHost.cancel();
+    syncSurfaces(scene, store.state, surfaceStamp());
+    await renderSurfaceEdit();
+    if (running) surfaceStatus.textContent = '已取消材质预览。';
+  } catch (error) { if (running) surfaceStatus.textContent = error.message; }
+  finally { if (running) setChanging(false); }
+}
+
+surfaceCancel.addEventListener('click', () => { void cancelSurfacePreview(); });
+surfaceTarget.addEventListener('change', () => { void cancelSurfacePreview(); });
+surfaceApply.addEventListener('click', async () => {
+  const preview = surfaceHost?.readPreview();
+  if (surfacePanel.inert || !preview) return;
+  const before = store.state;
+  const plan = surfaceHost.planEdit(before, preview.previewRevision);
+  if (!plan.ok) { surfaceStatus.textContent = plan.message; return; }
+  setChanging(true);
+  try {
+    const result = await commitWorldPlan(before, plan, { requestId: crypto.randomUUID(), origin: 'menu',
+      fingerprint: JSON.stringify(preview.plan) });
+    if (running) surfaceStatus.textContent = result ? '已应用材质。' : '材质未能保存。';
+  } catch (error) { if (running) surfaceStatus.textContent = error.message; }
+  finally { if (running) setChanging(false); }
+});
 
 function updateEntityView() {
   if (!queryPanel || !store || !scene || activeWriterEpoch === undefined) return;
@@ -612,7 +709,8 @@ async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
     : undefined;
   let opened;
   try {
-    opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer, state?.levelBase, environmentRenderer);
+    opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer,
+      state?.levelBase, environmentRenderer, surfaceRenderer);
     if (state?.environmentState) opened.syncEnvironment(state.environmentState.current);
     if (renderCanvas === canvas) playerCamera = bindPrairiePlayerCamera?.(moduleRuntime, opened);
     return opened;
@@ -690,6 +788,8 @@ async function enterSelectedLevel() {
     nextScene.setPending(true);
     await nextScene.apply(initialWorldState(), prepared.state);
     restorePrairiePlayerSpawn(moduleRuntime, nextScene, prepared.state);
+    syncSurfaces(nextScene, prepared.state, { worldId: prepared.candidate.target.storageSlot,
+      sessionEpoch: prepared.head.writerEpoch, worldRevision: prepared.state.revision });
     const preparedFrame = await nextScene.renderCommitted();
     const receipt = await levelHost.session.queue(prepared.candidate, prepared.head, () => {
       if (!running || !canvas.isConnected) return false;
@@ -714,6 +814,9 @@ async function enterSelectedLevel() {
     });
     if (!receipt.ok) throw new Error(receipt.message);
     published = true;
+    surfaceHost?.cancel();
+    surfaceStatus.textContent = '';
+    refreshSurfaceTargets();
     await restoreActiveWater();
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
@@ -1039,7 +1142,9 @@ async function submit(text, origin, companionRequest) {
     const playerBoundsMeters = playerBounds(player);
     const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
     const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
-    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
+    const surfaceUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? surfaceHost?.planUndo(before) : null;
+    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && !surfaceUndo && command?.type === 'undo'
+      ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (waterEdit && (!waterContext || scene !== waterContext.scene || worldSlot !== waterContext.slot ||
         activeWriterEpoch !== waterContext.writerEpoch || before.revision !== waterContext.revision)) {
@@ -1063,7 +1168,7 @@ async function submit(text, origin, companionRequest) {
     else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
-    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? surfaceUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -1121,7 +1226,7 @@ async function submit(text, origin, companionRequest) {
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
         : environmentUndo ? '已撤销刚才的环境修改。'
-        : waterUndo ? '已撤销刚才的水场修改。' : structureUndo ? '已撤销刚才的结构。'
+        : waterUndo ? '已撤销刚才的水场修改。' : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
@@ -1196,8 +1301,11 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       await moduleRuntime.structureAdmissionClock.schedule(() => {});
       await saveActiveWater();
     }
+    surfaceHost?.cancel();
+    syncSurfaces(scene, committed.state, surfaceStamp(committed.state));
     latestFrame = await scene.renderCommitted();
     refresh();
+    refreshSurfaceTargets();
     refreshEnvironmentControls();
     updateEntityView();
     companionHost?.publish();
@@ -1213,11 +1321,14 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       await scene.apply(initialWorldState(), authoritative);
       await restoreActiveWater();
       restorePrairiePlayerSpawn?.(moduleRuntime, scene, authoritative);
+      surfaceHost?.cancel();
+      syncSurfaces(scene, authoritative, surfaceStamp(authoritative));
       latestFrame = await scene.renderCommitted();
       message('error', authoritative.revision === before.revision
         ? '操作未保存，已恢复上次提交。' + error.message
         : '操作已保存，画面已重新同步。');
       refresh();
+      refreshSurfaceTargets();
       refreshEnvironmentControls();
       updateEntityView();
     } catch {
@@ -1866,13 +1977,14 @@ try {
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
-      createPrairieTeleportHost, gameSeed },
+      createPrairieTeleportHost, createPrairieSurfaceHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
       { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
       { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }, { WaterAuthoringService },
-      { PlayerTeleportService }, { WorldEntityViewService }] = await Promise.all([
+      { PlayerTeleportService }, { WorldEntityViewService }, { MaterialRegistry }, { StoredSurfaceService },
+      { SurfaceRenderService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1897,6 +2009,9 @@ try {
       import('./src/contracts/services/water-authoring.js'),
       import('./src/contracts/services/player-teleport.js'),
       import('./src/contracts/services/world-entities.js'),
+      import('./src/contracts/services/material.js'),
+      import('./src/contracts/services/stored-surface.js'),
+      import('./src/contracts/services/surface-render.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1941,6 +2056,9 @@ try {
     reviewService = moduleRuntime.read(SceneReviewService);
     environmentRenderer = moduleRuntime.read(EnvironmentRenderService);
     environmentStore = moduleRuntime.read(StoredEnvironmentService);
+    surfaceRenderer = moduleRuntime.read(SurfaceRenderService);
+    surfaceHost = createPrairieSurfaceHost(moduleRuntime.read(MaterialRegistry), moduleRuntime.read(StoredSurfaceService));
+    surfacePreset.replaceChildren(...surfaceHost.presets.map(({ name, revision }, index) => new Option(`${name} v${revision}`, index)));
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
     teleportHost = createPrairieTeleportHost(moduleRuntime.read(PlayerTeleportService), () => { teleportMoved = true; });
@@ -2013,7 +2131,6 @@ try {
   await scene.apply(initialWorldState(), store.state);
   await restoreActiveWater();
   restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
-  latestFrame = await scene.renderCommitted();
   if (createLevelHost && playerCamera?.resetForScene) {
     const head = await storeService.head(worldSlot);
     activeWriterEpoch = head.writerEpoch;
@@ -2023,6 +2140,9 @@ try {
       levelChoice.value = 'prairie@1/default';
     }
   }
+  syncSurfaces(scene, store.state, surfaceStamp());
+  latestFrame = await scene.renderCommitted();
+  refreshSurfaceTargets();
   if (store.listCheckpoints) await refreshCheckpoints();
   if (queryPanel) {
     entityQuery.hidden = false;

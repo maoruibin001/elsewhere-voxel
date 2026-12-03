@@ -161,6 +161,27 @@
         <button id="environment-save" type="button">保存为预设</button>
         <output id="environment-status" aria-live="polite"></output>
       </details>
+      <details id="surface-panel" hidden>
+        <summary>材质</summary>
+        <form id="surface-form">
+          <label for="surface-target">表面</label>
+          <select id="surface-target"></select>
+          <label for="surface-preset">材质预设</label>
+          <select id="surface-preset" required></select>
+          <label>颜色（留空沿用预设）<input id="surface-tint" type="text" pattern="#[0-9a-fA-F]{6}" placeholder="#rrggbb"></label>
+          <label>粗糙度<input name="roughness" type="number" min="0" max="1" step="any"></label>
+          <label>金属度<input name="metallic" type="number" min="0" max="1" step="any"></label>
+          <label>发光<input name="emissive" type="number" min="0" max="50" step="any"></label>
+          <label>法线强度<input name="normalStrength" type="number" min="0" max="2" step="any"></label>
+          <label>湿润度<input name="wetness" type="number" min="0" max="1" step="any"></label>
+          <div class="environment-actions">
+            <button type="submit">预览材质</button>
+            <button id="surface-cancel" type="button" disabled>取消材质预览</button>
+            <button id="surface-apply" type="button" disabled>应用材质</button>
+          </div>
+        </form>
+        <output id="surface-status" aria-live="polite"></output>
+      </details>
       <details id="capture-panel" hidden>
         <summary>RGB 与相机试采集</summary>
         <button id="capture-start" type="button">录制 1 秒</button>

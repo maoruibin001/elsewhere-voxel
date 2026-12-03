@@ -1,7 +1,7 @@
 import { createRenderer, defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
 import { AssetRegistry } from '@forgeax/engine/assets-runtime';
 import { createWorldContext, FixedTime, World } from '@forgeax/engine/ecs';
-import { createBoxGeometry, meshFromInterleaved, unpackMeshBin } from '@forgeax/engine/geometry';
+import { createBoxGeometry, createMeshBuilder, meshFromInterleaved, unpackMeshBin } from '@forgeax/engine/geometry';
 import { vec3 } from '@forgeax/engine/math';
 import {
   CharacterController, Collider, ColliderShapeValue, PhysicsWorldResource, RigidBody, RigidBodyTypeValue,
@@ -24,6 +24,12 @@ const houseWalls = [
   { id: 'wall-east', name: '东墙', regions: [2] },
   { id: 'wall-south', name: '南墙', regions: [3, 4, 5] },
 ];
+const houseMaterialParts = [
+  ...houseWalls,
+  { id: 'roof', name: '屋顶', regions: [6] },
+  { id: 'floor-and-stairs', name: '楼板和楼梯' },
+];
+const houseMaterialSlots = houseMaterialParts.map(({ id, name }) => ({ sourceKey: id, slotName: name }));
 function regionsForHouse(floors) {
   const height = floorCells * floors;
   const boxes = [
@@ -70,6 +76,26 @@ function surfaceMesh(regions) {
   return meshFromInterleaved(Float32Array.from(vertices), Uint16Array.from(indices)).unwrap();
 }
 
+function materialShell(regions) {
+  const sections = houseMaterialParts.map((part, materialSlot) => {
+    const section = part.regions ? part.regions.map(index => regions[index]).filter(Boolean) : regions.slice(7);
+    if (!section.length) return { materialSlot };
+    const position = [], normal = [], uv = [], indices = [];
+    for (const [xmin, ymin, zmin, xmax, ymax, zmax] of section) {
+      const offset = position.length / 3;
+      const center = [(xmin + xmax) * cell / 2, (ymin + ymax) * cell / 2, (zmin + zmax) * cell / 2];
+      const box = createBoxGeometry((xmax - xmin) * cell, (ymax - ymin) * cell, (zmax - zmin) * cell).unwrap();
+      for (const [index, value] of box.attributes.position.entries()) position.push(value + center[index % 3]);
+      normal.push(...box.attributes.normal);
+      uv.push(...box.attributes.uv);
+      for (const index of box.indices) indices.push(index + offset);
+    }
+    return { materialSlot, indices, attributes: { position: Float32Array.from(position), normal: Float32Array.from(normal),
+      uv: Float32Array.from(uv) } };
+  });
+  return createMeshBuilder({ sections, materialSlots: houseMaterialSlots }).build().unwrap();
+}
+
 function boundsForRegions(regions, house) {
   const offset = [house.x, 0, house.z];
   const min = offset.map((value, axis) => value + cell * Math.min(...regions.map(region => region[axis])));
@@ -84,7 +110,8 @@ function cameraRotation(angle, yaw) {
   return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
 }
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase, environmentService) {
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase,
+  environmentService, surfaceRenderService) {
   const response = await fetch('/doorway.meshbin');
   if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -124,6 +151,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   const foliage = material([0.17, 0.36, 0.23, 1]);
   const wall = material([0.62, 0.42, 0.23, 1]);
   const beam = material([0.69, 0.42, 0.16, 1]);
+  const materialScene = surfaceRenderService?.bind({ world, assets });
+  const shellMaterials = materialScene ? houseMaterialSlots.map(() => wall) : [wall];
   const clothes = material([0.95, 0.42, 0.18, 1]);
   const doorMaterials = new Map();
   function doorTint(value) {
@@ -139,7 +168,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const entity = world.spawn(
       { component: Transform, data: { pos } },
       { component: MeshFilter, data: { assetHandle: handle } },
-      { component: MeshRenderer, data: { materials } },
+      { component: MeshRenderer, data: { materials, ...(materialScene && { preparePipelines: true }) } },
       ...components,
     ).unwrap();
     if (surfaceLabels) {
@@ -356,7 +385,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       fixedBody,
     ).unwrap();
     const label = `prairie/${house.id}`;
-    const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
+    const shell = spawnVisual(hidden, shellMaterials, [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
       label, `${label}/shell`, 'structure/shell');
     // The arch and apron share the slot identity of the true opening in the wall.
     const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], doorCenter, [
@@ -407,7 +436,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       revision++;
       const inputs = geometryChanges.map(change => {
         const regions = change.house ? regionsForHouse(change.house.floors) : [];
-        return { ...change, regions, assetHandle: regions.length ? shape(surfaceMesh(regions)) : hidden };
+        const assetHandle = regions.length ? shape(materialScene ? materialShell(regions) : surfaceMesh(regions)) : hidden;
+        return { ...change, regions, assetHandle };
       });
       const physicsCandidates = physics.prepareDerivedShapeCandidates(inputs.map(({ ref, regions }) => ({
         entity: ref.body, revision, sourceKey: 'prairie-house:' + ref.body, worldIdentity: world, bodyType: 'static',
@@ -672,6 +702,23 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return observations;
   }
 
+  function surfaceTargets(worldId) {
+    const binding = (entityId, partId, entity, slot, baseMaterial, label) => ({
+      ref: { worldId, entityId, ...(partId && { partId }) }, entity, slot, baseMaterial, label,
+    });
+    const targets = [binding('prairie/ground', undefined, terrain, 0, dirt, '地面')];
+    for (const house of houses) {
+      const { shell, arch } = handles.get(house.id);
+      const prefix = `小屋 ${house.id.slice(6)} · `;
+      for (const [slot, part] of houseMaterialParts.entries()) {
+        if (part.regions || house.floors > 1) targets.push(binding(house.id, part.id, shell, slot, wall, prefix + part.name));
+      }
+      targets.push(binding(house.id, 'entrance-walls', arch, 0, doorTint(house.doorColor), prefix + '门框'));
+      targets.push(binding(house.id, 'entrance-lintel', arch, 1, beam, prefix + '门楣'));
+    }
+    return targets;
+  }
+
   return {
     apply,
     constructionPreview,
@@ -686,6 +733,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     reviewRaycast,
     sampleReview,
     describeWorldEntities,
+    surfaceTargets,
+    presentSurfaces(input) { return materialScene?.present(input); },
     readEnvironment,
     readWaterColumn,
     readPlayerFeet() {
@@ -756,7 +805,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         finally {
           try {
             try { waterSurface?.dispose(); }
-            finally { environmentSession?.dispose(); }
+            finally {
+              try { environmentSession?.dispose(); }
+              finally { materialScene?.dispose(); }
+            }
           }
           finally {
             releasePhysics();
