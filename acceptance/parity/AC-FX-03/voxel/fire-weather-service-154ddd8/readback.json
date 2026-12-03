@@ -1,0 +1,17 @@
+{
+  "candidate": "154ddd865284f67fccb50fc0eb0b47bf88330180",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "scope": "isolated real headed Chrome public fixed-step fire and water performance gate",
+  "chrome": "158.0.8127.108",
+  "p50Ms": 0.30000007152557373,
+  "p95Ms": 0.40000009536743164,
+  "p99Ms": 0.8999999761581421,
+  "samples": 240,
+  "sourceCount": 32,
+  "sourceCells": 625,
+  "waterColumns": 67584,
+  "wetColumns": 8448,
+  "waterQueries": 4800000,
+  "dataUse": "internal-evaluation-only",
+  "realModelCalls": 0
+}

@@ -1,0 +1,8 @@
+Captured build error excerpt before restoring the locked F dependencies.
+
+Error: ENOENT: no such file or directory, open '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/node_modules/@noble/hashes/package.json'
+    at readFileSync (node:fs:440:20)
+    at createImportMap (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/tools/build/import-map.ts:40:33)
+    at stageGame (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/tools/build/stage.ts:23:34)
+
+Observed on 899e2f9. npm ci restored the worktree's lock contents. Source dependency specifications and the pinned SDK were untouched.

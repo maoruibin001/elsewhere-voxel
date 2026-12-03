@@ -1,0 +1,7 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 perf
+> node perf/runner/run.ts --headed --only F-fire-weather --stage /Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/.runtime-cache/sdk-stage-N20x2x --out test-results/F-fire-weather/service/perf-headed.json
+
+F-fire-weather: passed
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/F/test-results/F-fire-weather/service/perf-headed.json

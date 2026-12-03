@@ -67,3 +67,11 @@ FX-06 的 D2 接点是固定 `control` 阶段用角色的实际脚底与胶囊�
 Node 火天气和原水场合计 13 项通过，严格 TypeScript、模块边界和固定 SDK SHA 校验通过。独立 32 源 × 625 格负载包含 4,800,000 次确定性标量水面读取和 240 个固定步样本，p50 **0.1805 ms**、p95 **0.3550 ms**、p99 **1.4662 ms**。这是 CPU 样本，正式有头 Chrome 性能场景随公共服务和预算接入。[原始样本](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/readback.json) · [复验脚本](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/run.mts) · [候选身份](../../acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/candidate.json)
 
 公共 token、C 持久事务和检查点、H 普通指令与 D3 可见原生场仍待接入。普通入口、真实模型、浏览器帧时、原版成对证据和对等判定待验。真实模型调用 0。
+
+### 公共火场与正式性能场景
+
+`1604cad` 将公共 `fire-weather@1` 绑定到当前存档槽。测试从真实模块注册表打开水场和火场，固定 `sim` 中先解水场再更新火格，`admit` 接收的雨风和火源事务在下一 `sim` 生效。关闭后旧句柄不能跨槽发布。按完整快照重开时保留源龄，新的空槽从零开始推进。15 项 Node、严格 TypeScript、模块边界和固定 SDK 校验通过。[公开契约](../../src/contracts/services/fire-weather.ts) · [F 定向原件](../../acceptance/parity/AC-FX-03/voxel/fire-weather-service-154ddd8/node.log)
+
+`899e2f9` 增加正式性能场景。冻结候选 `154ddd8` 的有头 Chrome 158.0.8127.108 实测 32 个火源各 625 格，从真实 67,584 列水场读回 4,800,000 次，水量完全守恒。固定步 240 样本 p50 **0.300 ms**、p95 **0.400 ms**、p99 **0.900 ms**，通过 p95 ≤ 5 ms 的正式门槛。首次构建发现旧 worktree 缺少锁定依赖，恢复锁文件对应的安装后实际构建通过。[原始性能数据](../../acceptance/parity/AC-FX-03/voxel/fire-weather-service-154ddd8/perf-headed.json) · [首次问题与安装恢复](../../acceptance/parity/AC-FX-03/voxel/fire-weather-service-154ddd8/pre-ci-build-error.txt)
+
+本段通过公共运行时和真实浏览器性能场景。玩家文本、存档事务、D3 雨火绘制、真实模型与原版配对仍待联合验收。
