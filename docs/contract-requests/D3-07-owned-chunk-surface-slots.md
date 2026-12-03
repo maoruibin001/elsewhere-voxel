@@ -26,10 +26,12 @@ interface ChunkSurfaceDrawBinding {
   readonly drawItemIndex: number;
   readonly slot: number;
   readonly ref: ChunkSurfaceRef;
+  /** A dedicated material slot for this owner. False means the base slot can be shared. */
+  readonly independent: boolean;
 }
 ```
 
-- `ChunkSurfaceArtifact` 增加可选 `drawBindings` 数组。`materialIds` 仍按实际 SDK slot 排列，允许不同独立槽有同一底材。需要独立编辑的槽具有唯一 `slotName`。`drawBindings` 只公开真正产生可见几何的已知区块拥有者。H 用当前 `worldId` 补齐 `Ref`，用实际 `visualEntity` 和槽索引绑定 `surface-render@1`。只有同一 `slot` 对应单一实际可编辑 Ref 时，H 才可以将它放入 `SurfaceRenderBinding`；其余 draw 仍共用基材槽。
+- `ChunkSurfaceArtifact` 增加可选 `drawBindings` 数组。`materialIds` 仍按实际 SDK slot 排列，允许不同独立槽有同一底材。每槽 `slotName` 与 `sourceKey` 都必须唯一，现有 admission 对 `sourceKey === materialIds[index]` 的检查因此要按有归属的新输出调整。`drawBindings` 只公开真正产生可见几何的已知区块拥有者。H 用当前 `worldId` 补齐 `Ref`，用实际 `visualEntity` 和槽索引绑定 `surface-render@1`。H 只把 `independent` 的槽放入 `SurfaceRenderBinding`；其余 draw 共享基材槽。
 - 同一几何版用底材与真实部件身份分隔可见 draw，但只给请求的真实部件拆独立材质槽。同一部件横跨多个区块时，两个区块映射到同一个稳定 `Ref`。隐藏面仍由占据决定。Rapier 区块碰撞仍由原始占据合并，不读取 owner 数据。
 - D3 可先实测 Worker 纯 CPU 和独立 native。这一步不依赖 C 把原版数据写入存档。
 
