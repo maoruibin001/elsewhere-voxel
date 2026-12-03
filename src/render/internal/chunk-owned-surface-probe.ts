@@ -66,13 +66,13 @@ export async function openOwnedChunkProbe() {
     world.spawn({ component: DirectionalLight, data: { direction: [-.25, -.3, -.95], intensity: 3.5 } }).unwrap();
     world.update(1 / 60).unwrap();
     propagateTransforms(world).unwrap();
+    const source = native(renderer.attach(world));
     const physicsCandidates = physics.prepareDerivedShapeCandidates([{ worldIdentity: world, entity: body,
       sourceKey: 'd3-owned-chunk', revision: chunk.worldRevision, bodyType: 'static',
       shapes: [{ id: 'solid', revision: chunk.worldRevision, kind: 'voxels',
         voxelSize: [...chunk.voxelSize], regions: chunk.collisionRegions }] }]).unwrap();
     const geometry = renderer.prepareDynamicGeometryCandidates([{ world, entity: visual, physicsEntity: body,
       meshHandle, revision: chunk.worldRevision }]).unwrap();
-    const source = native(renderer.attach(world));
     const frame = { source, camera: { entityKey: camera } };
     let preparing = true;
     const pipelines = renderer.prepareDynamicGeometryPipelines(geometry).finally(() => { preparing = false; });
