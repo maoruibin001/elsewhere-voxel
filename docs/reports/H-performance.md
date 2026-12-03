@@ -105,3 +105,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 普通文字水源候选
 
 `45d3334` 的 19 项有头正式场景通过。空场景 240 份，120.036 FPS、p95/p99 9.9/10.3 ms。普通改色 200/200，p50/p95 17.9/22.4 ms，反馈代理 p95 14.4 ms。D3 正式评审读回首轮 p95 21.2 ms，进程负载改变后同冻结包复验 p95 15.0 ms，门槛 20 ms，分别各 8 次。普通入口动态水面 240 份，119.994 FPS、p95/p99 10.0/10.3 ms。I 的有界传输四帧用时约 2.06 秒，编码与传输不满足连续 30 FPS。真实模型时延暂无。[首轮](../../acceptance/infrastructure/45d3334/perf-headed-first.json) · [复验](../../acceptance/infrastructure/45d3334/perf-headed.json) · [实际流水帧时](../../acceptance/infrastructure/45d3334/water-command/readback.json) · [传输样本](../../acceptance/infrastructure/45d3334/live-dataset/readback.json)
+
+## 普通玩家涉水候选
+
+`d61e399` 的 19 项有头正式场景通过。空场景 240 份，115.585 FPS、p95/p99 10.1/17.7 ms。D3 评审读回 p95 12.9 ms，RGB 采集 p95 20.8 ms。正常键盘路线的干、浅、深、出水速度中位数分别为 3.060、2.236、1.377、3.060 m/s。I 的四帧编码分段及 H 的 64 个字节核查另附。[正式原始样本](../../acceptance/infrastructure/d61e399/perf-headed.json) · [普通路线速度](../../acceptance/infrastructure/d61e399/water-motion/readback.json) · [编码样本](../../acceptance/infrastructure/d61e399/encoding/production-motion-compare.json)

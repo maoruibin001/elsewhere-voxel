@@ -473,3 +473,11 @@ D3 隔离原生水面录像为 201 帧、6.613 秒。注水和地形编辑在相
 I 的有界同源暂存接口合流。真实 Chrome 上传四帧已录 720p 原件，独立核对 32 个通道，取消清理通过。本轮独立传输约 1.94 FPS，编码、传输和持续发布仍需达到项目目标。试验与此前十分钟离线导出分开记录。普通入口的连续十分钟在线采集、生产发布和同次逐帧对齐仍待验。[I 传输读回](../../acceptance/infrastructure/45d3334/live-dataset/readback.json) · [分段诊断](../../acceptance/infrastructure/45d3334/live-dataset/encoder-profile.json)
 
 固定 SDK、415 Node、1 Vitest、架构边界、真实 Chrome、伙伴、参考图、结构编辑、模型目录与场景查询回归通过。首轮 D3 读回 p95 21.2 ms 超线，原样已保留。在首轮占用较高的进程退出后，用同冻结候选及同阈值复测 15.0 ms，19 个有头场景全通过。体素侧记录 26 项，正式对等 0/90。下一步 D2 普通入口浸水与后续规则能力继续推进。[首轮正式样本](../../acceptance/infrastructure/45d3334/perf-headed-first.json) · [复验正式样本](../../acceptance/infrastructure/45d3334/perf-headed.json)
+
+## 普通玩家涉水和八通道编码复核
+
+`d61e399` 的普通游戏开一个准备好的有效水场存档。玩家持有同一前进键经过干地、浅水、深水、出水四段。实测水平速度中位数分别为 3.060、2.236、1.377 和 3.060 m/s，样本为 11、25、69、12 段。D2 在隔离原生场中验证了 440 步重复一致、深水暂停和跳跃。程序化的马碰水停止及原版步骤待配对。[普通键盘原件](../../acceptance/infrastructure/d61e399/water-motion/readback.json) · [普通水域](../../acceptance/infrastructure/d61e399/water-motion/01-water-course.png) · [D2 录像](../../acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm)
+
+I 的 motion EXR 精确位型表与湿场离线预检合流。H 用先前正常入口采得的八帧黄昏原始附件重新编码，逐字节复核全部 64 个通道文件，与原版本一致。I 的四真帧受控编码 p50/p95 从 355.7/377.5 ms 降至 262.8/275.2 ms。已知含活动水状态的日志会在缺少离线重建时于渲染前退出，旧干档通过。湿场续录和完整同次在线十分钟仍待实现与验证。[H 编码复核](../../acceptance/infrastructure/d61e399/encoding/recode-readback.json) · [性能原样](../../acceptance/infrastructure/d61e399/encoding/production-motion-compare.json) · [水场预检](../../acceptance/infrastructure/d61e399/encoding/wet-preflight-readback.json)
+
+固定 SDK、420 Node、1 Vitest、边界、真实 WebGPU、普通文字水源、关卡回归和 19 项有头正式性能通过。空场景 115.585 FPS、p95/p99 10.1/17.7 ms。体素证据 27 项，原版成对签收仍待 90 项，真实模型成功 0。[联合正式样本](../../acceptance/infrastructure/d61e399/perf-headed.json)

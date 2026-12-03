@@ -1,0 +1,21 @@
+{
+  "scope": "C-recorded synthetic states; actual production CLI exits before asset mounts or Chrome",
+  "candidateId": "3333333333333333333333333333333333333333",
+  "results": [
+    {
+      "label": "initial-water",
+      "sha256": "1e99a796e2a9e9021e42618a0c3226c304ccf4582b926330730c25e71c8aace2",
+      "authoritativeRows": 5,
+      "exitCode": 1,
+      "reason": "Error: Offline WebDataset cannot render water in the initial world without a verified water replay"
+    },
+    {
+      "label": "same-tick-water-undo",
+      "sha256": "d37d683685dfcd76dcc1328e6b634b1652e482fa205f6beaa5bfe4ae9ee7641d",
+      "authoritativeRows": 5,
+      "exitCode": 1,
+      "reason": "Error: Offline WebDataset cannot render water in world revision 1 at tick 1 without a verified water replay"
+    }
+  ],
+  "noPublishedOrPartialArchive": true
+}

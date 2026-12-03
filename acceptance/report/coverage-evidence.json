@@ -250,5 +250,14 @@
       "acceptance/infrastructure/45d3334/water-command/03-residual-water.png",
       "acceptance/parity/AC-FX-02/voxel/model-fixture-readback.json"
     ]
+  },
+  "FX-06": {
+    "summary": "普通游戏里同一前进键在已准备的干地、浅水、深水、出水段的中位速度为 3.060、2.236、1.377、3.060 m/s。D2 隔离原生场验证逐步一致、暂停和跳跃。程序化马的水响应及原版成对对照待验。",
+    "files": [
+      "acceptance/infrastructure/d61e399/water-motion/readback.json",
+      "acceptance/infrastructure/d61e399/water-motion/01-water-course.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/native-v163-readback.json"
+    ]
   }
 }

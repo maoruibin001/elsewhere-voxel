@@ -1,0 +1,212 @@
+{
+  "scope": "Production Node frame encoder bundle CPU A/B on four archived native 720p30 draws",
+  "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/69f5984/full-capture/channels.tar",
+  "sourceFacts": {
+    "candidate": "69f598494aa5efe8e991aaef52d3a495560e7cbd",
+    "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "chrome": "158.0.8127.108",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "frameCount": 8,
+    "worldRevision": 1,
+    "file": "channels.tar",
+    "byteLength": 236012032,
+    "sha256": "31e358add9268d504d4820d9a0ade3ff31557080ca18c23b35c89f865a077273"
+  },
+  "baseline": "3746f5976674c116962535ea7805fe5c8d92b9e4",
+  "candidate": "aac4084034365aa9fcadef62703d42f349d6aca4",
+  "node": "v24.14.1",
+  "tools": "esbuild Node22 package",
+  "byteVerifiedOutputsPerBuild": 32,
+  "warmup": [
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "variant": "baseline",
+      "elapsedMs": 405.509833,
+      "cpuMs": 466.327,
+      "sha256": {
+        "rgb.png": "ad6967dadb769faad63d179273c27db7e9c18475fc00d8c00a41e3d3e9d3c4e9",
+        "depth.png": "bd9a075b3210b975625d906a09ec77d3ed01d83b538a1c6dd32116a11f4494aa",
+        "normal.png": "c4fd00e0b87ad76c7203efdb90461329c66f8fa1395641d8525e5acd989e4774",
+        "instanceId.png": "ba5b1b02d8e27f2fd1ee2cb9a87d155ba20420529cdf766b7c105785d36f88ca",
+        "partId.png": "a9fe909c0708c0926359cc0e74b127d4695f12a438f07d9a81db725de5a45abf",
+        "semanticId.png": "a8ba138069651cce20bfec7dff458947bc8da6a17e30107b858cfad7a84a3bf3",
+        "motionVector.exr": "696aa13576828f86ad5f680e651b72c8577cf007a2084896a7ff512b52b2c7c7",
+        "camera.jsonl": "5bdbac1e2c21a3227d01f8e5d8d764a42f05a2a508d4233d8e26acced8034b80"
+      }
+    },
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "variant": "candidate",
+      "elapsedMs": 319.365792,
+      "cpuMs": 378.618,
+      "sha256": {
+        "rgb.png": "ad6967dadb769faad63d179273c27db7e9c18475fc00d8c00a41e3d3e9d3c4e9",
+        "depth.png": "bd9a075b3210b975625d906a09ec77d3ed01d83b538a1c6dd32116a11f4494aa",
+        "normal.png": "c4fd00e0b87ad76c7203efdb90461329c66f8fa1395641d8525e5acd989e4774",
+        "instanceId.png": "ba5b1b02d8e27f2fd1ee2cb9a87d155ba20420529cdf766b7c105785d36f88ca",
+        "partId.png": "a9fe909c0708c0926359cc0e74b127d4695f12a438f07d9a81db725de5a45abf",
+        "semanticId.png": "a8ba138069651cce20bfec7dff458947bc8da6a17e30107b858cfad7a84a3bf3",
+        "motionVector.exr": "696aa13576828f86ad5f680e651b72c8577cf007a2084896a7ff512b52b2c7c7",
+        "camera.jsonl": "5bdbac1e2c21a3227d01f8e5d8d764a42f05a2a508d4233d8e26acced8034b80"
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "variant": "baseline",
+      "elapsedMs": 377.539708,
+      "cpuMs": 400.321,
+      "sha256": {
+        "rgb.png": "ad6967dadb769faad63d179273c27db7e9c18475fc00d8c00a41e3d3e9d3c4e9",
+        "depth.png": "bd9a075b3210b975625d906a09ec77d3ed01d83b538a1c6dd32116a11f4494aa",
+        "normal.png": "c4fd00e0b87ad76c7203efdb90461329c66f8fa1395641d8525e5acd989e4774",
+        "instanceId.png": "ba5b1b02d8e27f2fd1ee2cb9a87d155ba20420529cdf766b7c105785d36f88ca",
+        "partId.png": "a9fe909c0708c0926359cc0e74b127d4695f12a438f07d9a81db725de5a45abf",
+        "semanticId.png": "a8ba138069651cce20bfec7dff458947bc8da6a17e30107b858cfad7a84a3bf3",
+        "motionVector.exr": "696aa13576828f86ad5f680e651b72c8577cf007a2084896a7ff512b52b2c7c7",
+        "camera.jsonl": "5bdbac1e2c21a3227d01f8e5d8d764a42f05a2a508d4233d8e26acced8034b80"
+      }
+    },
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "variant": "candidate",
+      "elapsedMs": 275.182958,
+      "cpuMs": 323.617,
+      "sha256": {
+        "rgb.png": "ad6967dadb769faad63d179273c27db7e9c18475fc00d8c00a41e3d3e9d3c4e9",
+        "depth.png": "bd9a075b3210b975625d906a09ec77d3ed01d83b538a1c6dd32116a11f4494aa",
+        "normal.png": "c4fd00e0b87ad76c7203efdb90461329c66f8fa1395641d8525e5acd989e4774",
+        "instanceId.png": "ba5b1b02d8e27f2fd1ee2cb9a87d155ba20420529cdf766b7c105785d36f88ca",
+        "partId.png": "a9fe909c0708c0926359cc0e74b127d4695f12a438f07d9a81db725de5a45abf",
+        "semanticId.png": "a8ba138069651cce20bfec7dff458947bc8da6a17e30107b858cfad7a84a3bf3",
+        "motionVector.exr": "696aa13576828f86ad5f680e651b72c8577cf007a2084896a7ff512b52b2c7c7",
+        "camera.jsonl": "5bdbac1e2c21a3227d01f8e5d8d764a42f05a2a508d4233d8e26acced8034b80"
+      }
+    },
+    {
+      "frameId": 1,
+      "simTick": 30,
+      "variant": "candidate",
+      "elapsedMs": 269.148292,
+      "cpuMs": 320.903,
+      "sha256": {
+        "rgb.png": "17ee2cbe19d039a5d1dd34d7ac7beb45574f604037a7fe05665a5d4842253736",
+        "depth.png": "c04a593461db9dbee4dc5b43d924623f6a9c3d79afd2f7f2151fca8cc002afb9",
+        "normal.png": "4eb3ee8577e91509c5ab0f80e4fbc2f4ff6770a3d44fa264f6f7c0240ed258a5",
+        "instanceId.png": "a3bf5baa060e669c27009f6587fcd62f434ff02dff75bf042f8d9a318ee0ba28",
+        "partId.png": "5d24337ffe5ca4c32f80bf9269ed71858e31df36e9a133ede2012c3f1dddaa39",
+        "semanticId.png": "56c664636c860bf64db6d18c9176981b5eef2b4bd3f615400549c7f8d4ba44cc",
+        "motionVector.exr": "d63d39d2d99c8977191fb87dbf377d0e4e1af09ba50239ce0a2cc23272afb76f",
+        "camera.jsonl": "dcd5a43aa4d0151119eecb1974b4edadd966b56b8d630c125afa7026a8b04f60"
+      }
+    },
+    {
+      "frameId": 1,
+      "simTick": 30,
+      "variant": "baseline",
+      "elapsedMs": 355.488,
+      "cpuMs": 397.193,
+      "sha256": {
+        "rgb.png": "17ee2cbe19d039a5d1dd34d7ac7beb45574f604037a7fe05665a5d4842253736",
+        "depth.png": "c04a593461db9dbee4dc5b43d924623f6a9c3d79afd2f7f2151fca8cc002afb9",
+        "normal.png": "4eb3ee8577e91509c5ab0f80e4fbc2f4ff6770a3d44fa264f6f7c0240ed258a5",
+        "instanceId.png": "a3bf5baa060e669c27009f6587fcd62f434ff02dff75bf042f8d9a318ee0ba28",
+        "partId.png": "5d24337ffe5ca4c32f80bf9269ed71858e31df36e9a133ede2012c3f1dddaa39",
+        "semanticId.png": "56c664636c860bf64db6d18c9176981b5eef2b4bd3f615400549c7f8d4ba44cc",
+        "motionVector.exr": "d63d39d2d99c8977191fb87dbf377d0e4e1af09ba50239ce0a2cc23272afb76f",
+        "camera.jsonl": "dcd5a43aa4d0151119eecb1974b4edadd966b56b8d630c125afa7026a8b04f60"
+      }
+    },
+    {
+      "frameId": 2,
+      "simTick": 32,
+      "variant": "baseline",
+      "elapsedMs": 355.998458,
+      "cpuMs": 363.674,
+      "sha256": {
+        "rgb.png": "13ac313ef83c04544891827eae249dc4f4d3bd658c0d9bb47bbbcf6e16be235a",
+        "depth.png": "a50fb7584ff85521a78453afdbb0daf76a694ec7692088cb7e69e84b439c17d9",
+        "normal.png": "7a8e67dd8ba199a0070e5b00cccd6f25e9b14bfd24b7cb145489365c59b83edc",
+        "instanceId.png": "53ec9fbcca1dea36a5ee432512f0ce9d252b5e1e32d7c1a68e73425440f56959",
+        "partId.png": "dcdf528b5632d3ed422fe310ef1b8134c627a9972f477e06f5521645d4d6bb15",
+        "semanticId.png": "c4fc45eefda5ba428b8aa157d21b134095d7ee82d1b001443649a76293bb2f4d",
+        "motionVector.exr": "5861a8bb97dd85765cc55ef6add0f1662f5b5698ab0e0098446b1e721635c38b",
+        "camera.jsonl": "04c4baaa61c45abb549593770b1208775a724d0add8f667854e0473f80289ad3"
+      }
+    },
+    {
+      "frameId": 2,
+      "simTick": 32,
+      "variant": "candidate",
+      "elapsedMs": 256.352209,
+      "cpuMs": 297.012,
+      "sha256": {
+        "rgb.png": "13ac313ef83c04544891827eae249dc4f4d3bd658c0d9bb47bbbcf6e16be235a",
+        "depth.png": "a50fb7584ff85521a78453afdbb0daf76a694ec7692088cb7e69e84b439c17d9",
+        "normal.png": "7a8e67dd8ba199a0070e5b00cccd6f25e9b14bfd24b7cb145489365c59b83edc",
+        "instanceId.png": "53ec9fbcca1dea36a5ee432512f0ce9d252b5e1e32d7c1a68e73425440f56959",
+        "partId.png": "dcdf528b5632d3ed422fe310ef1b8134c627a9972f477e06f5521645d4d6bb15",
+        "semanticId.png": "c4fc45eefda5ba428b8aa157d21b134095d7ee82d1b001443649a76293bb2f4d",
+        "motionVector.exr": "5861a8bb97dd85765cc55ef6add0f1662f5b5698ab0e0098446b1e721635c38b",
+        "camera.jsonl": "04c4baaa61c45abb549593770b1208775a724d0add8f667854e0473f80289ad3"
+      }
+    },
+    {
+      "frameId": 3,
+      "simTick": 34,
+      "variant": "candidate",
+      "elapsedMs": 227.293166,
+      "cpuMs": 265.961,
+      "sha256": {
+        "rgb.png": "eaad2648908d181aa524594d2bce6aec7df945c77e5ebe09bb7910bb93c03b06",
+        "depth.png": "4bfc222a64911048a3a29ec24d3a6746637c2354eadae2171c4394cc441aa441",
+        "normal.png": "6c6f9f3fbcdd1ec49e68ccf07654551193aded7c24b1daa6fd0a714af5c99bac",
+        "instanceId.png": "addf08205e4fbb3ca9b512e5c4a1646c0822d1bbbd6a21ffdb097a26e4c50242",
+        "partId.png": "0d2983c95f7a8bce00ce4d9e398225f9daf6bc84a5896ce3597456991eceb3db",
+        "semanticId.png": "5a00b266a047d1175005a0edbb69c32e7a5a1b45626a2b9c788ee8a76549b2dd",
+        "motionVector.exr": "804b8875262e57b02bef0a127aac12ca82d536fd09504cdb7fc16cd505324dd0",
+        "camera.jsonl": "2a4708675bb76409f7c329148a04aa5eb6ce881f077874b167862210a22c4ddb"
+      }
+    },
+    {
+      "frameId": 3,
+      "simTick": 34,
+      "variant": "baseline",
+      "elapsedMs": 347.382417,
+      "cpuMs": 391.558,
+      "sha256": {
+        "rgb.png": "eaad2648908d181aa524594d2bce6aec7df945c77e5ebe09bb7910bb93c03b06",
+        "depth.png": "4bfc222a64911048a3a29ec24d3a6746637c2354eadae2171c4394cc441aa441",
+        "normal.png": "6c6f9f3fbcdd1ec49e68ccf07654551193aded7c24b1daa6fd0a714af5c99bac",
+        "instanceId.png": "addf08205e4fbb3ca9b512e5c4a1646c0822d1bbbd6a21ffdb097a26e4c50242",
+        "partId.png": "0d2983c95f7a8bce00ce4d9e398225f9daf6bc84a5896ce3597456991eceb3db",
+        "semanticId.png": "5a00b266a047d1175005a0edbb69c32e7a5a1b45626a2b9c788ee8a76549b2dd",
+        "motionVector.exr": "804b8875262e57b02bef0a127aac12ca82d536fd09504cdb7fc16cd505324dd0",
+        "camera.jsonl": "2a4708675bb76409f7c329148a04aa5eb6ce881f077874b167862210a22c4ddb"
+      }
+    }
+  ],
+  "stats": {
+    "baseline": {
+      "samples": 4,
+      "p50Ms": 355.74322900000004,
+      "p95Ms": 377.539708,
+      "cpuP50Ms": 394.3755,
+      "cpuP95Ms": 400.321
+    },
+    "candidate": {
+      "samples": 4,
+      "p50Ms": 262.7502505,
+      "p95Ms": 275.182958,
+      "cpuP50Ms": 308.9575,
+      "cpuP95Ms": 323.617
+    }
+  }
+}

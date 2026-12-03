@@ -1,0 +1,392 @@
+{
+  "scope": "independent H native source re-encode, comparing complete encoded bytes",
+  "source": "test-results/H/c5c7254/environment-online/channels.tar",
+  "candidate": "c5c72544bf0f2cff89fdd7dcdbbf0c7d5469e7bb",
+  "sourceTarSha256": "7d062dd1595cd4cc87dca9339ea4bc6799ee370b1cb8db173b17fca8b9fb77e3",
+  "matched": [
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "rgb.png",
+      "sha256": "6ddff6a800f1e0b52beef4427b3dc4b6ab9780520bf7739b73564fdc778a55a1"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "depth.png",
+      "sha256": "3e47a40d61428ddd68215d639dae8952c7d97f0627ed2a08450dc517912a11a2"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "normal.png",
+      "sha256": "e2df4fc57a17a8a53d1dd677885411b017e486ecca6388020aec2f690443a227"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "instanceId.png",
+      "sha256": "4479e1b27b6d839c697a99bea248535a5c2cb84c10fff7bc73bf201f66b9cd9a"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "partId.png",
+      "sha256": "e0f03c003710750053783510ca0e4d9bafddcd4ddc111ccb1d066053a375ea8f"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "semanticId.png",
+      "sha256": "83fad7e981d1ff87da79104de1e9038580f41c21c9f703c4f3e074c20cc30f0f"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "motionVector.exr",
+      "sha256": "99467e2ee98e34160e8d66234801207e6c1648de87a35f187942b63157459c2f"
+    },
+    {
+      "frame": 0,
+      "simTick": 80,
+      "channel": "camera.jsonl",
+      "sha256": "6fe5c3843a2a6ba7278df38527eb1cfc25ccc24bb9826f43d96aafe0b88024f0"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "rgb.png",
+      "sha256": "db4cdadff17072692e34088ce3d254f24733f555921ff8dd0c546983f5360455"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "depth.png",
+      "sha256": "441ec0510d457cb1b0c534dcde565b345f8136bd84f395cf03d280487ae0ded5"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "normal.png",
+      "sha256": "caa99b3cc5cb9882e76c846b9963e8f346d60bee090a363f78b646e586afe35d"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "instanceId.png",
+      "sha256": "f29c7b9b45dec0bf993ffcd15e91adda0466991652f8bcc1744e8408ee9021fc"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "partId.png",
+      "sha256": "a28944b1ff8083f1d4df75733e7df69d03ffc16e869c101c1a621518f2a309bf"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "semanticId.png",
+      "sha256": "c6a421834590bffe93ab40782a7dc4a87e67534eb149555b9b767239a750fa67"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "motionVector.exr",
+      "sha256": "46b1ab0048a0ef13ab9061ab89e073696abef447960d5c8339cdb98b7544f274"
+    },
+    {
+      "frame": 1,
+      "simTick": 82,
+      "channel": "camera.jsonl",
+      "sha256": "b6c69e4ff7f718adc376b02440c5ff166825e8adaf4b49f27f253859befd7ad7"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "rgb.png",
+      "sha256": "0c526c9ec197b6f5248459048f8b99bda1635e5b82c35d38416b103483898548"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "depth.png",
+      "sha256": "16908ffd3cba357bc06599de68ee22c1077ff47bc854ceea12d63c1888c99701"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "normal.png",
+      "sha256": "4d61dba128c89158698388c93ee06aceeee28431cff3d79c0e6fa9b9d5c3499f"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "instanceId.png",
+      "sha256": "871d3716fceb8c6e5d3adc3646779d381b62ae19a5148a345076e91f46801b24"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "partId.png",
+      "sha256": "d6c630fcf3802324a8649e891e99861e53555b7a9da38ac81dbd4a13e8d6473b"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "semanticId.png",
+      "sha256": "88110b961f54b2fae581ea6c8216cff07501e299ab755860bf7972c4a9163629"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "motionVector.exr",
+      "sha256": "7e77e80f98a672bc858bab65eabbc6b155c3ebee50c08657162799e9fff9e768"
+    },
+    {
+      "frame": 2,
+      "simTick": 84,
+      "channel": "camera.jsonl",
+      "sha256": "6657601171de2016f012993e17c7035776a179a90409843c431f8cd03cdd0e84"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "rgb.png",
+      "sha256": "c47eb44b1b7781c72fa94326399f2dae91c39cf438de212801480b9a07f5865a"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "depth.png",
+      "sha256": "27cfbd71323ee6d449a7812a62e0113a24ed95b2c5fe352fcd36b804ab72c443"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "normal.png",
+      "sha256": "bd0a8fc648b070607437ea078118ded739921b78743793767b89b3f78e30f7d9"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "instanceId.png",
+      "sha256": "a3b48d2b54574799cbf041e99fba96522dfc192569be31064921ea69dec1cb0a"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "partId.png",
+      "sha256": "d227c7f7c6cfa2249ab61a5efc30e92f0a82bd496a0e336cd6931c7f8e7fd60e"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "semanticId.png",
+      "sha256": "25d86ee9fdeaeb1f5a727fae0057997ddbf9ddb3fe4f2f7a976c3227f9ec30cd"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "motionVector.exr",
+      "sha256": "3f59ef6fd43925dcbf4c4807a5e7ab1e1fa4960ac73f7d251b9f0f8beb76ff2c"
+    },
+    {
+      "frame": 3,
+      "simTick": 86,
+      "channel": "camera.jsonl",
+      "sha256": "97a109e299e9318fb11a4cd30538cc6dd5bd20cca71af57f8bf57b2fd28fa17f"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "rgb.png",
+      "sha256": "d910f14db4d96932a29e3186a6c09dd3357f1d8b8edb6f51ac3d3611f033f559"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "depth.png",
+      "sha256": "3df4a19a56f8a73ab1c2e29a9b914423803394022d296f555dcac576fa8fa114"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "normal.png",
+      "sha256": "7dd52afd3384c4761c2b6486f2f1a3a741e732b494a72d5cefdbe3b6e87274c2"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "instanceId.png",
+      "sha256": "5aea9d1f5a2e1bdf5e7d8cd417590e50e9dfccd5299b763966298061bb65a7cd"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "partId.png",
+      "sha256": "52342a3e9a1c6a61bc3479f5d3852dae74a673c421536910b5d70b84d33168ca"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "semanticId.png",
+      "sha256": "c850197471ff6aa081c6c786565b56cef662ea6a06da63df75d903a7cf9883c3"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "motionVector.exr",
+      "sha256": "b2456afbbbac5b8e43a0b5fd36efb72c66c2a5d19f830dc05710f0d4f513d5ff"
+    },
+    {
+      "frame": 4,
+      "simTick": 88,
+      "channel": "camera.jsonl",
+      "sha256": "043157a679c8470e75be92e85108dfde2a73eb298f5eca20865fab9f0f858f49"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "rgb.png",
+      "sha256": "2d4e2effce306b92ca7ac433ddf33a1487a7a3b55ad7385d2093af61d3629ac4"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "depth.png",
+      "sha256": "14ec324a1a4d107cc0e564dfcabbc4a9dd5a4caafbfe035f02e3e69a997933bd"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "normal.png",
+      "sha256": "e7718cae4f9603aad4d14557edee1ec2362ad2ba4722c5e8696c8a39a10d6982"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "instanceId.png",
+      "sha256": "b8332df5767082e9c8dceeab54ec72ca88df1de6c0130e84da7098a42553fd0a"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "partId.png",
+      "sha256": "48ea7c5f330e28d3fa84338cfd6f1f507bfe28b94945417f514bf800161047c6"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "semanticId.png",
+      "sha256": "2adffd259ff8ac0e9394fe4bdb3344a3bc59e332f26c395c5be888373d037ca2"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "motionVector.exr",
+      "sha256": "cc29352a8eb812635ff57eb749a1b3712415af509128fc6d2c527365c1a83f79"
+    },
+    {
+      "frame": 5,
+      "simTick": 90,
+      "channel": "camera.jsonl",
+      "sha256": "c87e55ad8cf3465498f40aa9294f75b3f5fa2684fa6ce0e3d046e591794d01d6"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "rgb.png",
+      "sha256": "95cae96b93482735725d3a7272de6e5e597e15f49d8603da05e20d14457ca04b"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "depth.png",
+      "sha256": "85bf77d43f0d58f6f7b0976addbfa6196ebef7e639019e38ca6b161bc8e4bafe"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "normal.png",
+      "sha256": "b98c9b98ed0870beb8d9c2b86f1b7ef7e3916aab771f44e3128bf05566f93bc6"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "instanceId.png",
+      "sha256": "f783dd2b9df6dce20ff0d8e1181408d70014c5c9617b4b585bad8402bc366825"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "partId.png",
+      "sha256": "597f1102ef931521b7540ac1d262cf20418e9788778710a723ce71a4ae4f0281"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "semanticId.png",
+      "sha256": "e7fa5237e47776c1d8a247e7425afef920612806f7d51f6e4e6b7c3f84e7dec1"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "motionVector.exr",
+      "sha256": "50c999d17c6dea8479cbc41174871b89bea3d3a87cfbe23d9fca7ed64a3ef54e"
+    },
+    {
+      "frame": 6,
+      "simTick": 92,
+      "channel": "camera.jsonl",
+      "sha256": "d7bf2e028f55ee34b5ad01eb3d86e6484bfa42e09bd8c84730b1abd4ce48bc20"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "rgb.png",
+      "sha256": "43b374e1fa1ced67d0729f8d01db600c7851ae57e4b00dbfaeb02558ed20bbb1"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "depth.png",
+      "sha256": "090f37f0b9f85b680900578945d6738610309881841438ee113d3f752af08aae"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "normal.png",
+      "sha256": "40048fc7a3f1c98f43e649c533c190a300359a0c40f72b5ce59920f96118a684"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "instanceId.png",
+      "sha256": "3dcecfe42ffc9f4ce7f0d0b213fad218cdd504d063e84ebba7ea5d6215dafb80"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "partId.png",
+      "sha256": "c48c2c40bd6c83db9b0ec606718c1f0d40f05c161ada21c54771399f9b7acaec"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "semanticId.png",
+      "sha256": "3e7496f13ee8acf6fd96293437350305e91ef94ec2a6b863ec1484d2a23e8346"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "motionVector.exr",
+      "sha256": "cdbca932449955f097786ef4ff769a0f80486f6195fd147d62f41c5964adca79"
+    },
+    {
+      "frame": 7,
+      "simTick": 94,
+      "channel": "camera.jsonl",
+      "sha256": "aea94522a25f6b3afd2c289bb61477aa5fe348a3ba9a0f25d09ed6c3c3cbd47e"
+    }
+  ]
+}
