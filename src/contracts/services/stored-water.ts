@@ -1,5 +1,5 @@
 import { defineService } from '../kernel.ts';
-import type { WaterSourceChange, WaterSourceSeed, WaterTerrainChange, WaterWorldChange, WaterWorldConfig } from './water-world.ts';
+import type { WaterSourceChange, WaterSourceSeed, WaterTerrainChange, WaterWorldArchive, WaterWorldChange, WaterWorldConfig } from './water-world.ts';
 import type { BrowserWorldState, CheckpointPlan, WorldStoreFailure } from './world.ts';
 
 export type StoredWaterRegion = Pick<WaterWorldConfig, 'regionId' | 'seed' | 'originCellX' | 'originCellZ' |
@@ -29,6 +29,17 @@ export interface StoredWaterEditRequest {
   readonly region: StoredWaterRegion;
   readonly sources?: readonly WaterSourceChange[];
   readonly terrain?: readonly StoredWaterTerrainEdit[];
+}
+
+/** Retained solver endpoints stored separately from the authoritative edit episode and its per-tick hashes. */
+export interface StoredWaterEpisodeCompanion {
+  readonly schemaVersion: 1;
+  readonly episodeId: string;
+  readonly candidateId: string;
+  readonly firstTick: number;
+  readonly endTick: number;
+  readonly initial: WaterWorldArchive | null;
+  readonly final: WaterWorldArchive | null;
 }
 
 export interface StoredWaterService {

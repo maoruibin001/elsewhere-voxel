@@ -2,6 +2,7 @@ import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
 import type { StoredWaterState } from './stored-water.ts';
+import type { WaterWorldArchive } from './water-world.ts';
 
 export interface WorldService {
   read(): WorldRead;
@@ -153,6 +154,8 @@ export interface WorldStoreCommit {
   readonly nextState: BrowserWorldState;
   readonly receipt?: StoredEditReceipt;
   readonly admittedTick?: number;
+  /** Optional exact pre-restore solver state used when undoing this checkpoint restore. */
+  readonly waterBeforeRestore?: WaterWorldArchive;
 }
 
 export interface CheckpointInfo {
@@ -175,7 +178,12 @@ export interface AuthoritativeReplayBase {
 
 export type CheckpointPlan =
   | WorldStoreFailure
-  | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt };
+  | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt;
+      readonly restoredWater?: WaterWorldArchive };
+
+export type StoredWaterArchiveReadback =
+  | { readonly status: 'missing'; readonly worldRevision: number }
+  | { readonly status: 'stale' | 'settled'; readonly worldRevision: number; readonly archive: WaterWorldArchive };
 
 export interface BrowserWorldStore {
   readonly state: BrowserWorldState;
@@ -189,9 +197,13 @@ export interface BrowserWorldStore {
     readonly receipt: StoredEditReceipt;
   }>;
   listCheckpoints(): Promise<readonly CheckpointInfo[]>;
-  saveCheckpoint(name: string): Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
+  /** Optional water snapshot must already reflect this exact committed world revision. */
+  saveCheckpoint(name: string, water?: WaterWorldArchive): Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
   planCheckpointRestore(name: string, player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan>;
   planUndoCheckpointRestore(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
+  /** Stores a settled solver snapshot without creating an edit or changing the authoritative world projection. */
+  saveSettledWater?(archive: WaterWorldArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
+  loadSettledWater?(): Promise<StoredWaterArchiveReadback>;
   close(): Promise<void>;
 }
 
