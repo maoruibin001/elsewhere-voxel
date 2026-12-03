@@ -33,3 +33,11 @@ Apple M2 Pro，Node `v24.14.1`，冻结候选，180 个预热 tick 后测量 300
 ## 验收状态
 
 本轮提供 BE-04 和 BE-05 所需的规则时钟、资源边界及可复验请求顺序。J 单的 12 个 AC 仍待普通入口核验。原版参考的实体生命周期、故障后的用户反馈和动态录像尚待实际世界接线。正式接纳依赖 C `CommandBus`，模块清单由 H 装配。
+
+## RL-01 玩家即时传送
+
+J 在现有 `rules` 模块注册 C v1.64 的 `player-teleport@1`。宿主提供这一轮具有明确授权的玩家原话、可信原件引用、场景身份和原生物理端口。请求先入队，下一个固定 `admit` 步才重看目标、胶囊净空和脚下支承。按实际落脚点和厘米级误差回执。被挡、缺支承、过期场景和授权缺失有独立结果。原生落点偏离时，宿主端口恢复原位置和速度。原地深度检查与缺支承时的扫描顺序取自原版 RL-01。只有明确授权的落空允许保持空中高度。[C 公共端口](../../src/contracts/services/player-teleport.ts) · [J 固定步实现](../../src/rules/internal/player-teleport.ts) · [测试源码](../../src/rules/player-teleport.test.ts)
+
+固定代码 `d93aac3` 上，实际 Rapier 原创庭院定向测试核对了柱体阻挡与稳定 ID、仅有感应体导致的无支承、成功移动并清除角色动量、故意设置 2 cm 偏差后回滚、空中点吸附及明确落空。同一序列在两个原生求解器夹具中逐固定步的落脚读回一致。重复请求复用原结果，变更同编号请求、目标消失、会话关闭均不会额外移动。定向 14 项通过。固定 SDK 构建、严格 TypeScript、边界检查通过。默认全量为 419 项 Node 通过、1 项显式可选的测量测试跳过，另有 1 项 Vitest 通过。显式测量单独通过。[冻结候选](../../acceptance/parity/AC-RL-01/voxel/j-native-teleport/candidate.json) · [全量日志](../../test-results/J-player-teleport/full-ci.log)
+
+CPU 同一路径预热 40 次，之后以实际 Rapier 的直接落点和空中吸附交替测量 300 次。从请求入队到固定步的实际脚底结果，p50 **0.041 ms**，p95 **0.364 ms**。原始样本带采样 tick 与脚底三坐标。既有 J 性能场景仍为周期规则满编，RL-01 的本地数值另存。普通 Chrome 场景、足点图片与录像、真实 Codex 链路、原版配对由 H 与 O 补齐。本轮模型调用为 0。[真实 Rapier 性能及落脚轨迹](../../acceptance/parity/AC-RL-01/voxel/j-native-teleport/readback.json)
