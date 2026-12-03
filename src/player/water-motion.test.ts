@@ -4,7 +4,7 @@ import { PlayerInputService, type PlayerMotionPort } from '../contracts/services
 import type { WaterImmersionSample } from '../contracts/services/water-world.ts';
 import { bootstrap } from '../kernel/index.ts';
 import { module as playerModule } from './index.ts';
-import { createWaterMotionSampler, type PlayerWaterMotionPort } from './internal/water-motion.ts';
+import { createWaterMotionSampler } from './internal/water-motion.ts';
 
 const feetMeters = [2, 0.05, -3];
 const bodyHeight = 0.98;
@@ -28,7 +28,7 @@ test('reads the prior completed water step in control and composes its scale wit
     output.speedScale = scales[completedStep] ?? 0.45;
     return true;
   }};
-  const host: PlayerMotionPort & PlayerWaterMotionPort = {
+  const host: PlayerMotionPort = {
     move(keys, scale = 1) {
       trace.push('physics:' + completedStep);
       steps.push({ scale, forward: keys.has('KeyW'), jump: keys.has('Space'), shift: keys.has('ShiftRight') });
@@ -87,7 +87,7 @@ test('unavailable and malformed immersion reads restore baseline speed without c
   const sample = createWaterMotionSampler();
   let height = bodyHeight;
   let mode: 'wet' | 'absent' | 'no-write' | 'out-of-range' = 'wet';
-  const host: PlayerWaterMotionPort = {
+  const host: Pick<PlayerMotionPort, 'readWaterBody' | 'readWaterWorld'> = {
     readWaterBody() { return height; },
     readWaterWorld() {
       return { sampleImmersion(_feet, _height, result) {

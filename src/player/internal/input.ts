@@ -1,11 +1,11 @@
 import type { FixedStep } from '../../contracts/app.ts';
 import type { FrameInfo } from '../../contracts/kernel.ts';
 import type { PlayerCameraSnapshot } from '../../contracts/services/player-camera.ts';
-import type { PlayerInputLog, PlayerInputSample, PlayerInputService } from '../../contracts/services/player-input.ts';
+import type { PlayerInputLog, PlayerInputSample, PlayerInputService, PlayerMotionPort } from '../../contracts/services/player-input.ts';
 import { copyCameraSnapshot, createPlayerCamera, maxOverviewWheelSteps, snapshotCamera, validOverviewWheelSteps,
   type CameraBaseline } from './camera.ts';
 import { comparePlayerStateTraces, createPlayerStateTrace } from './state-trace.ts';
-import { createWaterMotionSampler, type PlayerWaterMotionPort } from './water-motion.ts';
+import { createWaterMotionSampler } from './water-motion.ts';
 
 const keys = new Map<string, number>([
   ['KeyW', 1], ['KeyA', 2], ['KeyS', 4], ['KeyD', 8], ['Space', 16],
@@ -22,9 +22,7 @@ const overviewToggleFlag = 256;
 const baselineStride = 6;
 const unavailableReplayAnchor = new Error('Replaying F6 requires a ready player camera anchor');
 
-type Motion = Parameters<PlayerInputService['bindMotion']>[0] & PlayerWaterMotionPort & {
-  move(keys: Pick<ReadonlySet<string>, 'has'>, horizontalSpeedScale?: number): boolean | void;
-};
+type Motion = PlayerMotionPort;
 
 interface EpisodeRecording {
   readonly firstTick: number;

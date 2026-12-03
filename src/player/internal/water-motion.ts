@@ -1,15 +1,8 @@
-import type { WaterImmersionSample, WaterWorldSession } from '../../contracts/services/water-world.ts';
-
-type FeetMeters = [number, number, number];
-
-// The public PlayerMotionPort extension is tracked in D2-08.
-export interface PlayerWaterMotionPort {
-  readWaterBody?(feetMeters: FeetMeters): number;
-  readWaterWorld?(): Pick<WaterWorldSession, 'sampleImmersion'> | undefined;
-}
+import type { PlayerMotionPort } from '../../contracts/services/player-input.ts';
+import type { WaterImmersionSample } from '../../contracts/services/water-world.ts';
 
 export function createWaterMotionSampler() {
-  const feet: FeetMeters = [0, 0, 0];
+  const feet: [number, number, number] = [0, 0, 0];
   const sample: WaterImmersionSample = {
     simTick: 0, worldRevision: 0, depthUnits: 0, depthMeters: 0, wet: false,
     blocked: false, floorMeters: 0, surfaceMeters: 0, firstWetTick: -1,
@@ -17,7 +10,7 @@ export function createWaterMotionSampler() {
   };
 
   /** @hot */
-  function readHorizontalScale(motion: PlayerWaterMotionPort | undefined): number {
+  function readHorizontalScale(motion: Pick<PlayerMotionPort, 'readWaterBody' | 'readWaterWorld'> | undefined): number {
     if (!motion?.readWaterBody) return 1;
     const field = motion.readWaterWorld?.();
     if (!field) return 1;
