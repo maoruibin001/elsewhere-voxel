@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { FireWeatherService, type FireWeatherSession } from '../contracts/services/fire-weather.ts';
 import { WaterWorldService, type WaterColumnSample } from '../contracts/services/water-world.ts';
 import { bootstrap } from '../kernel/index.ts';
 import { module as sim } from './index.ts';
@@ -13,10 +14,10 @@ const flat = () => ({ groundMeters: new Float64Array(cells), present: new Uint8A
 const fire = { id: 'fire-1', originMeters: [0, 0, 0] as const, radiusMeters: 12, depthMeters: 1, speedMetersPerSecond: 3 };
 const dry = () => -Infinity;
 type Field = ReturnType<typeof createFireWeatherField>;
-type Column = Parameters<Field['sampleSource']>[3];
+type Column = Parameters<FireWeatherSession['sampleSource']>[3];
 type Point = Parameters<Field['sampleAt']>[3];
 
-function cell(field: Field, x: number, z = center) {
+function cell(field: FireWeatherSession, x: number, z = center) {
   const out = {} as Column;
   assert.ok(field.sampleSource(fire.id, x, z, out));
   return out;
@@ -62,26 +63,25 @@ test('fixed fire reverses directional advance and exact rain threshold without r
 });
 
 test('actual water-world sim suppresses fire from the same tick and uses surface height rather than visual labels', async () => {
-  let field: Field | undefined;
+  let field: FireWeatherSession | undefined;
   const waterSample = {} as WaterColumnSample;
   const host = await bootstrap([sim, {
     id: 'test-authoritative-fire-water',
-    requires: [WaterWorldService],
+    requires: [FireWeatherService, WaterWorldService],
     install(ctx) {
       const water = ctx.use(WaterWorldService).open({
         regionId: 'fire-lake', worldRevision: 0, originCellX: 0, originCellZ: 0,
         metersPerCell: 1, metersPerHeightUnit: 0.01, seed: 7, width: 2, height: 1, floor: new Int32Array([0, 0]),
         sources: [{ id: 'wet-source', cellX: 0, cellZ: 0, targetDepthUnits: 8, maxUnitsPerTick: 4 }],
       });
-      field = createFireWeatherField({
+      field = ctx.use(FireWeatherService).open({
         worldRevision: 0,
         sources: [{ source: fire, terrain: flat() }],
         readWaterSurface(x, z) {
           return water.sampleColumn(Math.floor(x), Math.floor(z), waterSample) && waterSample.wet
             ? waterSample.surfaceMeters : -Infinity;
         },
-      }, undefined, () => 0);
-      ctx.schedule({ id: 'test.fire', phase: 'sim', order: 1, run: () => { field!.step(); } });
+      });
     },
   }], { seed: 5 });
   try {
@@ -197,4 +197,101 @@ test('two restarts match the complete live field and replacing/releasing a sourc
   assert.deepEqual(original.read()?.sources, []);
   assert.throws(() => createFireWeatherField(base, { ...saved, ages: [{ id: fire.id, ageTicks: saved.localTick + 1 }] },
     () => 0), /Invalid fire source age/u);
+});
+
+test('public session applies a single rain and wind publication after the admitting fixed step', async () => {
+  let field: FireWeatherSession | undefined;
+  let prepared: Parameters<FireWeatherSession['publish']>[0] | undefined;
+  const timings: string[] = [];
+  const host = await bootstrap([sim, {
+    id: 'test-fire-weather-bookends',
+    requires: [FireWeatherService],
+    install(ctx) {
+      field = ctx.use(FireWeatherService).open({
+        worldRevision: 4, sources: [{ source: fire, terrain: flat() }], readWaterSurface: dry,
+      });
+      const created = field.prepare({ expectedRevision: 4, worldRevision: 6,
+        weather: { rainRate: 0.7, windSpeedMetersPerSecond: 20, windYawDegrees: 180 } });
+      assert.ok(created.ok);
+      prepared = created.prepared;
+      ctx.schedule({ id: 'test.fire-weather-too-early', phase: 'rules', run(step) {
+        if (step.simTick !== 1) return;
+        assert.deepEqual(field!.publish(prepared!, step.simTick), { ok: false, reason: 'stale' });
+        timings.push('rules-rejected');
+      } });
+      ctx.schedule({ id: 'test.fire-weather-accept', phase: 'admit', run(step) {
+        if (step.simTick !== 1) return;
+        assert.deepEqual(field!.publish(prepared!, step.simTick), { ok: true });
+        assert.equal(field!.exportState(), null);
+        timings.push('admit-accepted');
+      } });
+      ctx.schedule({ id: 'test.fire-weather-record', phase: 'record', run(step) {
+        if (step.simTick !== 1) return;
+        assert.equal(field!.read()?.weather.rainRate, 0);
+        assert.equal(field!.read()?.worldRevision, 4);
+        timings.push('record-unchanged');
+      } });
+    },
+  }], { seed: 5 });
+  try {
+    assert.ok(field);
+    assert.ok(prepared);
+    assert.deepEqual(field.publish(prepared, 1), { ok: false, reason: 'stale' });
+    assert.equal('step' in field, false);
+    host.stepTo(1);
+    assert.deepEqual(timings, ['rules-rejected', 'admit-accepted', 'record-unchanged']);
+    host.stepTo(2);
+    assert.equal(field.read()?.simTick, 2);
+    assert.equal(field.read()?.worldRevision, 6);
+    assert.deepEqual(field.read()?.weather, { rainRate: 0.7, windSpeedMetersPerSecond: 20, windYawDegrees: 180 });
+    assert.equal(field.read()?.sources[0]?.burningCells, 0);
+    assert.ok(field.exportState());
+  } finally { host.dispose(); }
+});
+
+test('close isolates a new slot, rejects old handles and restores the stored local age on re-open', async () => {
+  let borrowed: Parameters<FireWeatherSession['publish']>[0] | undefined;
+  let newSlot: FireWeatherSession | undefined;
+  const host = await bootstrap([sim, {
+    id: 'test-fire-weather-close-boundary',
+    requires: [FireWeatherService],
+    install(ctx) {
+      ctx.schedule({ id: 'test.fire-weather-cross-slot', phase: 'admit', run(step) {
+        if (!newSlot || !borrowed) return;
+        assert.deepEqual(newSlot.publish(borrowed, step.simTick), { ok: false, reason: 'stale' });
+      } });
+    },
+  }], { seed: 9 });
+  try {
+    const service = host.read(FireWeatherService);
+    const config = { worldRevision: 4, sources: [{ source: fire, terrain: flat() }], readWaterSurface: dry };
+    const origin = service.open(config);
+    assert.throws(() => service.open(config), /already open/u);
+    host.stepTo(90);
+    const saved = origin.exportState();
+    assert.ok(saved);
+    const pending = origin.prepare({ expectedRevision: 4, worldRevision: 5, weather: { rainRate: 1 } });
+    assert.ok(pending.ok);
+    borrowed = pending.prepared;
+    origin.close();
+    assert.equal(origin.read(), null);
+    assert.equal(origin.exportState(), null);
+    const reopened = service.open(config, JSON.parse(JSON.stringify(saved)));
+    assert.equal(reopened.read()?.simTick, 90);
+    assert.equal(reopened.read()?.sources[0]?.ageTicks, 90);
+    newSlot = reopened;
+    origin.close();
+    assert.throws(() => service.open(config), /already open/u);
+    host.stepTo(91);
+    assert.equal(reopened.read()?.simTick, 91);
+    assert.equal(reopened.read()?.sources[0]?.ageTicks, 91);
+    reopened.close();
+    newSlot = service.open({ worldRevision: 4, readWaterSurface: dry });
+    assert.equal(newSlot.read()?.simTick, 0);
+    assert.deepEqual(newSlot.read()?.sources, []);
+    host.stepTo(92);
+    assert.equal(newSlot.read()?.simTick, 1);
+  } finally { host.dispose(); }
+  assert.ok(newSlot);
+  assert.equal(newSlot.read(), null);
 });

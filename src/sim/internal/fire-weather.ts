@@ -1,5 +1,10 @@
 // @deterministic
-import type { Vec3 } from '../../contracts/world.ts';
+import type {
+  FireSource as Source, FireTerrainSeed as Terrain, FireWeatherReadback, FireWeatherSession,
+  WeatherState as Weather, FireWeatherArchive as Archive, FireWeatherConfig as Config,
+  FireWeatherChange as Change, FireWeatherFailure as Failure, FireWeatherPreparedChange as Handle,
+  FireSourceSample as SourceSample, FireWeatherPointSample as PointSample,
+} from '../../contracts/services/fire-weather.ts';
 
 const gridSize = 25;
 const gridCenter = 12;
@@ -10,62 +15,6 @@ const waterFlag = 1;
 const fireFlag = 2;
 const rainSuppression = 0.65;
 const tickRate = 60;
-
-type Weather = {
-  readonly rainRate: number;
-  readonly windSpeedMetersPerSecond: number;
-  readonly windYawDegrees: number;
-};
-type Source = {
-  readonly id: string;
-  readonly originMeters: Vec3;
-  readonly radiusMeters: number;
-  readonly depthMeters: number;
-  readonly speedMetersPerSecond: number;
-};
-type Terrain = { readonly groundMeters: Float64Array; readonly present: Uint8Array };
-type SourceChange = { readonly kind: 'set'; readonly source: Source; readonly terrain: Terrain } |
-  { readonly kind: 'remove'; readonly id: string } |
-  { readonly kind: 'terrain'; readonly id: string; readonly terrain: Terrain };
-type Change = {
-  readonly expectedRevision: number;
-  readonly worldRevision: number;
-  readonly weather?: Partial<Weather>;
-  readonly sources?: readonly SourceChange[];
-};
-type Config = {
-  readonly worldRevision: number;
-  readonly weather?: Partial<Weather>;
-  readonly sources?: readonly { readonly source: Source; readonly terrain: Terrain }[];
-  readonly readWaterSurface: (xMeters: number, zMeters: number) => number;
-};
-type Archive = {
-  readonly schemaVersion: 1;
-  readonly worldRevision: number;
-  readonly localTick: number;
-  readonly ages: readonly { readonly id: string; readonly ageTicks: number }[];
-};
-type SourceSample = {
-  simTick: number;
-  worldRevision: number;
-  xMeters: number;
-  zMeters: number;
-  groundMeters: number;
-  present: boolean;
-  burning: boolean;
-  waterCovered: boolean;
-};
-type PointSample = {
-  simTick: number;
-  worldRevision: number;
-  rainRate: number;
-  windSpeedMetersPerSecond: number;
-  windYawDegrees: number;
-  waterDepthMeters: number;
-  burning: boolean;
-};
-type Failure = { readonly ok: false; readonly reason: 'invalid' | 'stale' | 'busy' | 'missing-source' | 'closed' };
-type Handle = { readonly worldRevision: number };
 
 const invalid: Failure = Object.freeze({ ok: false, reason: 'invalid' });
 const stale: Failure = Object.freeze({ ok: false, reason: 'stale' });
@@ -243,7 +192,8 @@ function stableSources(sources: Map<string, RuntimeSource>) {
   return new Map([...sources].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
 }
 
-export function createFireWeatherField(config: Config, archive: Archive | undefined, readAdmitTick: () => number) {
+export function createFireWeatherField(config: Config, archive: Archive | undefined, readAdmitTick: () => number,
+  onClose?: () => void): FireWeatherSession & { step(): void } {
   let revision = config.worldRevision;
   let localTick = archive?.localTick ?? 0;
   const initialWeather = resolvedWeather(calm, config.weather);
@@ -363,7 +313,7 @@ export function createFireWeatherField(config: Config, archive: Archive | undefi
         source.solve(weather.rainRate, windX, windZ, readWaterSurface);
       }
     },
-    read() {
+    read(): FireWeatherReadback | null {
       return disposed ? null : {
         simTick: localTick,
         worldRevision: revision,
@@ -409,6 +359,11 @@ export function createFireWeatherField(config: Config, archive: Archive | undefi
       return disposed || pending ? null : { schemaVersion: 1, worldRevision: revision, localTick,
         ages: ordered.map(entry => ({ id: entry.source.id, ageTicks: entry.age })) };
     },
-    close() { disposed = true; pending = undefined; },
+    close() {
+      if (disposed) return;
+      disposed = true;
+      pending = undefined;
+      onClose?.();
+    },
   };
 }
