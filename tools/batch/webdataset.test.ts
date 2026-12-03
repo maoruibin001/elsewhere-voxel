@@ -7,8 +7,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { crc32, deflateSync } from 'node:zlib';
 import { assertMatchingFrameDigests, pixelChannels, type CaptureEpisode, type CapturedFrame, type FrameDigest } from '../../src/capture/internal/episode.ts';
+import { encodePlayerTeleportEpisodeCompanion } from '../../src/kernel/index.ts';
 import { encodeDepthPng, encodeTemporalMotionExr } from './channel-encoders.ts';
 import { validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
+import { collectReplayPlanning } from './replay-planning.ts';
 import { writeEpisodeWebDataset } from './webdataset.ts';
 
 const width = 1280;
@@ -182,6 +184,57 @@ test('missing channel, mismatched tick and incorrect encoded size reject export 
       { ...first, channels: { ...first.channels, rgb: { ...first.channels.rgb, bytes: incorrect } } },
     ] }), /rgb: PNG dimensions/);
     assert.deepEqual(await readdir(root), []);
+  });
+});
+
+test('teleport manifest indexes source bytes while the corresponding planner record preserves the originals', async () => {
+  await withTemporaryRoot(async root => {
+    const options = exportOptions(join(root, 'dataset'));
+    const fixture = playerProofFixture(0, 4);
+    const input = ' 现在把我送到喷泉边\r\n';
+    const rawOutput = ' \n{"action":"teleport","teleport":{"targetRef":"t1"}}\r\n';
+    const route = { kind: 'codex', provider: 'openai', model: 'loopback-fixture', threadId: 'same-origin', turnId: 'turn-1' } as const;
+    const worldId = 'prairie';
+    const sessionEpoch = 1;
+    const events = [{ requestId: 'turn-1', simTick: 2, worldRevision: 0, target: { worldId, entityId: 'house-1' },
+      centerMeters: [0, .5, 0], landedFeetMeters: [0, .5 - .49, 0], rotation: [0, 0, 0, 1], grounded: true,
+      planning: { input, rawOutput, route } }] as const;
+    const raw = encodePlayerTeleportEpisodeCompanion({ schemaVersion: 1, kind: 'player-teleport-episode', events,
+      metadata: { candidateId: episode.candidate.gameSha, sdkSha256: episode.candidate.sdkDigest,
+        sourceWorldSha256: fixture.report.sourceWorldSha256, sourcePoseSha256: fixture.report.sourcePoseSha256,
+        worldId, sessionEpoch, firstTick: 1, endTick: 4, tickRateHz: 60, seed: 9 } });
+    const bytes = Buffer.from(await raw.arrayBuffer());
+    const sha256 = digest(bytes);
+    const planning = collectReplayPlanning([], events);
+    const frames = options.frames.map(frame => {
+      const simTick = frame.camera.simTick + 2;
+      const channels = Object.fromEntries(pixelChannels.map(channel => {
+        const source = frame.channels[channel];
+        return [channel, { ...source, metadata: { ...source.metadata, simTick } }];
+      })) as CapturedFrame['channels'];
+      return { ...frame, camera: { ...frame.camera, simTick }, channels };
+    });
+    const hashes = Array.from({ length: 5 }, (_, simTick) => ({ simTick, sha256: digest(String(simTick)) }));
+    const replay = { ...options.replay, poses: fixture.poses, playerKinematicProof: Buffer.from(JSON.stringify({
+      ...fixture.report, worldId, sessionEpoch, teleportTraceSha256: sha256,
+    })), capturedHashes: hashes, replayedHashes: hashes, playerTeleportTrace: { bytes, sha256 },
+    hashWindow: { firstInputTick: 1, endTick: 4, scope: 'authoritative-world' as const } };
+    const episodeWithActor = { ...episode, firstTick: 2, scene: { replaySourceSha256: fixture.report.sourceWorldSha256,
+      teleportCapture: { traceSha256: sha256 } }, planning };
+    const forged = planning.map(record => ({ ...record, output: record.output + 'altered' }));
+    await assert.rejects(writeEpisodeWebDataset({ ...options, frames, replay, episode: { ...episodeWithActor, planning: forged } }),
+      /does not match the original validated companion source/);
+    assert.deepEqual(await readdir(root), []);
+    await writeEpisodeWebDataset({ ...options, frames, replay, episode: episodeWithActor });
+    const read = (file: string) => execFileSync('tar', ['-xOf', join(options.destination, 'shard-000000.tar'), `synthetic-planes-meta.${file}`]);
+    const manifest = JSON.parse(read('manifest.json').toString());
+    assert.deepEqual(manifest.planning, [{
+      requestId: 'turn-1', simTick: 2, source: 'player-teleport', provider: 'codex', model: route.model, route: JSON.stringify(route),
+      promptSha256: digest(input), outputSha256: digest(rawOutput),
+    }]);
+    assert.deepEqual(JSON.parse(read('replay.planner.jsonl').toString()), planning[0]);
+    assert.deepEqual(read('replay.teleport.json'), bytes);
+    assert.equal(read('replay.commands.jsonl').length, 0);
   });
 });
 

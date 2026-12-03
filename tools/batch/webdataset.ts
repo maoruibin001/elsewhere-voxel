@@ -3,6 +3,7 @@ import { createReadStream, renameSync } from 'node:fs';
 import { mkdir, mkdtemp, open, rename, rm, rmdir, writeFile, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { TickHash } from '../../src/contracts/index.ts';
+import { decodePlayerTeleportEpisodeCompanion } from '../../src/kernel/index.ts';
 import type { RawEpisodeIdMap as IdMap } from '../../src/capture/raw-episode-format.ts';
 import {
   assertMatchingReplayHashes, pixelChannels, tickForFrame, validateEpisode, validateFrame,
@@ -10,6 +11,7 @@ import {
 } from '../../src/capture/internal/episode.ts';
 import { checkMediaHeader } from './media-headers.ts';
 import { validatePlayerKinematicEvidence } from './player-kinematic-evidence.ts';
+import { collectReplayPlanning } from './replay-planning.ts';
 
 export interface ReplayEvidence {
   readonly snapshot: Uint8Array;
@@ -74,7 +76,7 @@ async function closeShard(file: FileHandle): Promise<void> {
   }
 }
 
-function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
+async function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
   if (replay.snapshot.byteLength === 0 || replay.inputs.byteLength === 0) {
     throw new Error('Supply both the initial snapshot and the encoded tick input log');
   }
@@ -112,17 +114,33 @@ function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
   const teleport = replay.playerTeleportTrace;
   const teleportCapture = episode.scene.teleportCapture;
   const teleportProof = playerKinematics?.teleport;
+  const actorPlans = episode.planning.filter(plan => plan.source === 'player-teleport');
   if (teleport || teleportCapture || teleportProof) {
     if (!teleport || !teleportProof || !teleportCapture || typeof teleportCapture !== 'object' ||
         !('traceSha256' in teleportCapture) || teleportCapture.traceSha256 !== teleport.sha256 ||
         teleportProof.traceSha256 !== teleport.sha256 || sha256(teleport.bytes) !== teleport.sha256) {
       throw new Error('Teleport archive bytes are not bound to the scene manifest and exact player replay proof');
     }
+    const trace = await decodePlayerTeleportEpisodeCompanion(new Blob([new Uint8Array(teleport.bytes)]));
+    const expected = collectReplayPlanning([], trace.events);
+    if (actorPlans.length !== expected.length || actorPlans.some((actual, index) => {
+      const source = expected[index]!;
+      return actual.requestId !== source.requestId || actual.simTick !== source.simTick ||
+        actual.provider !== source.provider || actual.model !== source.model || actual.route !== source.route ||
+        actual.prompt !== source.prompt || actual.output !== source.output;
+    })) throw new Error('Teleport planner index does not match the original validated companion source');
+  } else if (actorPlans.length) {
+    throw new Error('Actor planner provenance requires the validated teleport companion');
   }
 
   return {
     schemaVersion: 1,
     ...episode,
+    ...(actorPlans.length ? { planning: episode.planning.map(plan => {
+      if (plan.source !== 'player-teleport') return plan;
+      const { prompt, output, ...index } = plan;
+      return { ...index, promptSha256: sha256(Buffer.from(prompt)), outputSha256: sha256(Buffer.from(output)) };
+    }) } : {}),
     channels: [...pixelChannels, 'camera'],
     dataUse: { status: 'internal-evaluation-only', decision: 'D-29', legalReview: 'pending' },
     ...(hashWindow ? { replayVerification: { ...hashWindow, initialTick: hashWindow.firstInputTick - 1,
@@ -131,7 +149,7 @@ function verifyReplay(episode: CaptureEpisode, replay: ReplayEvidence) {
 }
 
 async function writeReplayMetadata(file: FileHandle, episode: CaptureEpisode, idMap: IdMap, replay: ReplayEvidence,
-  manifest: ReturnType<typeof verifyReplay>): Promise<void> {
+  manifest: Awaited<ReturnType<typeof verifyReplay>>): Promise<void> {
   const { playerKinematicProof: playerProof, constructionPresentation: construction } = replay;
   const teleport = replay.playerTeleportTrace;
   const prefix = `${episode.episodeId}-meta.`;
@@ -160,7 +178,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     throw new Error('framesPerShard must be a positive integer');
   }
   if (replay instanceof Promise) void replay.catch(() => {});
-  const immediate = replay instanceof Promise ? undefined : { replay, manifest: verifyReplay(episode, replay) };
+  const immediate = replay instanceof Promise ? undefined : { replay, manifest: await verifyReplay(episode, replay) };
   // A live attempt has no replay evidence until recording ends. Keep its first
   // frame shard separate until the proof can be written before the data entries.
   signal?.throwIfAborted();
@@ -226,7 +244,7 @@ export async function writeEpisodeWebDataset(options: WebDatasetExportOptions) {
     if (!immediate) {
       const evidence = await replay;
       signal?.throwIfAborted();
-      const manifest = verifyReplay(episode, evidence);
+      const manifest = await verifyReplay(episode, evidence);
       const firstShard = await open(join(staged, shards[0].path), 'wx');
       try {
         await writeReplayMetadata(firstShard, episode, idMap, evidence, manifest);

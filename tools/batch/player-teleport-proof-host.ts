@@ -7,7 +7,7 @@ import { verifyReplaySingleLevel } from './replay-level-base.ts';
 import { openReplayMaterialSurfaces, replayMaterialScope, type NativeMaterialSurfaceScene, type StagedSurfaceAssembly } from './replay-material-surfaces.ts';
 import { assertReplayCameraBaseline } from './replay-player-camera.ts';
 import { createPlayerTeleportReplay, type NativeTeleportScene } from './replay-player-teleports.ts';
-import { assertSupportedWaterReplay, createWorldRenderTimeline } from './replay-world-timeline.ts';
+import { assertSupportedFieldReplay, createWorldRenderTimeline } from './replay-world-timeline.ts';
 
 type Scene = NativeTeleportScene & Pick<PlayerMotionPort, 'move' | 'turn' | 'readCameraAnchor'> & {
   apply(before: BrowserWorldState, after: BrowserWorldState): Promise<void>;
@@ -18,7 +18,7 @@ type Scene = NativeTeleportScene & Pick<PlayerMotionPort, 'move' | 'turn' | 'rea
   Parameters<typeof import('../../game.ts')['bindPrairiePlayerCamera']>[1] & Partial<NativeMaterialSurfaceScene>;
 
 export async function replayPlayerTeleportProof(episode: StoredWorldEpisode, companion: PlayerTeleportEpisodeCompanion, recorded: string) {
-  assertSupportedWaterReplay(episode);
+  assertSupportedFieldReplay(episode);
   const { firstTick, endTick, seed } = episode.metadata;
   const { events } = companion;
   const initial = episode.initialState.world;

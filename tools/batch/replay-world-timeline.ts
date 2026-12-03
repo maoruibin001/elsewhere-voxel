@@ -4,14 +4,21 @@ import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 export type WorldRenderTimelineInput = Pick<StoredWorldEpisode, 'metadata' | 'initialState' | 'transactions'>;
 type WorldRenderCommit = WorldRenderTimelineInput['transactions'][number];
 
-/** The current render host cannot reconstruct the solver and its visible native surface. */
-export function assertSupportedWaterReplay(episode: WorldRenderTimelineInput): void {
-  if (episode.initialState.world.waterState !== undefined) {
-    throw new Error('Offline WebDataset cannot render water in the initial world without a verified water replay');
+function assertReplayFieldState(state: BrowserWorldState, location: string): void {
+  if (state.waterState !== undefined) {
+    throw new Error(`Offline WebDataset cannot render water ${location} without a verified water replay`);
   }
+  if (state.fireWeatherState !== undefined) {
+    throw new Error(`Offline WebDataset cannot render authored fire and weather ${location} without the F field replay companion`);
+  }
+}
+
+/** Reject active field state before rendering. Dormant checkpoints only matter when applied. */
+export function assertSupportedFieldReplay(episode: WorldRenderTimelineInput): void {
+  assertReplayFieldState(episode.initialState.world, 'in the initial world');
   for (const transaction of episode.transactions) {
-    if (transaction.kind === 'commit' && 'state' in transaction.payload && transaction.payload.state.waterState !== undefined) {
-      throw new Error(`Offline WebDataset cannot render water in world revision ${transaction.worldRevision} at tick ${transaction.admittedTick} without a verified water replay`);
+    if (transaction.kind === 'commit' && 'state' in transaction.payload) {
+      assertReplayFieldState(transaction.payload.state, `in world revision ${transaction.worldRevision} at tick ${transaction.admittedTick}`);
     }
   }
 }

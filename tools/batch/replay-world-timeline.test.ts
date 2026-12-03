@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
 import type { BrowserWorldState, StoredStructure } from '../../src/contracts/services/world.ts';
+import { storedFireWeather } from '../../src/kernel/index.ts';
 import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase } from './replay-level-base.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation,
   structureReplayTransitions } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
-import { assertSupportedWaterReplay, createWorldRenderTimeline } from './replay-world-timeline.ts';
+import { assertSupportedFieldReplay, createWorldRenderTimeline } from './replay-world-timeline.ts';
 
 const state = (revision: number): BrowserWorldState => ({ schemaVersion: 1, revision, houses: [], lastHouseId: null, undo: [] });
 const input: StoredWorldEpisode = {
@@ -32,9 +33,9 @@ test('offline media preflight rejects water in the rendered timeline and accepts
   } });
   const checkpoint = { name: 'water', state: wet(2) };
   const dryEpisode = { ...input, initialState: { ...input.initialState, checkpoints: [checkpoint] } };
-  assert.doesNotThrow(() => assertSupportedWaterReplay(input));
-  assert.doesNotThrow(() => assertSupportedWaterReplay(dryEpisode));
-  assert.throws(() => assertSupportedWaterReplay({ ...input, initialState: { ...input.initialState, world: wet(2) } }),
+  assert.doesNotThrow(() => assertSupportedFieldReplay(input));
+  assert.doesNotThrow(() => assertSupportedFieldReplay(dryEpisode));
+  assert.throws(() => assertSupportedFieldReplay({ ...input, initialState: { ...input.initialState, world: wet(2) } }),
     /water in the initial world/);
 
   const introduced = {
@@ -45,8 +46,22 @@ test('offline media preflight rejects water in the rendered timeline and accepts
     kind: 'commit', sequence: 1, admittedTick: 23, requestId: 'undo', baseRevision: 3, worldRevision: 4,
     payload: { state: state(4), origin: 'fixture', receipt: { type: 'undo-checkpoint-restore', revision: 4 } },
   } as const;
-  assert.throws(() => assertSupportedWaterReplay({ ...dryEpisode, transactions: [introduced, cleared] }),
+  assert.throws(() => assertSupportedFieldReplay({ ...dryEpisode, transactions: [introduced, cleared] }),
     /water in world revision 3 at tick 23/);
+});
+
+test('offline preflight rejects authored rain initially or in an applied commit but accepts an unused rainy checkpoint', () => {
+  const edit = storedFireWeather.planEdit(state(2), { expectedRevision: 2, weather: { rainRate: .5 } });
+  assert.ok(edit.ok);
+  const rainy = edit.nextState;
+  const untouched = { ...input, initialState: { world: state(2), checkpoints: [{ name: 'rainy', state: rainy }] } };
+  assert.doesNotThrow(() => assertSupportedFieldReplay(untouched));
+  assert.throws(() => assertSupportedFieldReplay({ ...input, initialState: { world: rainy, checkpoints: [] } }),
+    /fire and weather in the initial world without the F field replay companion/);
+  const introduced = { ...input.transactions[0]!, payload: { state: rainy, origin: 'fixture', receipt: edit.receipt } };
+  const cleared = { ...input.transactions[2]!, admittedTick: 23, sequence: 1 };
+  assert.throws(() => assertSupportedFieldReplay({ ...untouched, transactions: [introduced, cleared] }),
+    /fire and weather in world revision 3 at tick 23 without the F field replay companion/);
 });
 
 test('offline world schedules publications before their input tick and holds checkpoint state across further edits', async () => {

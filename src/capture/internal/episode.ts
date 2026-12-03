@@ -26,6 +26,16 @@ export interface CapturedFrame {
   };
 }
 
+export type CapturePlanningRecord = {
+  readonly requestId: string;
+  readonly provider: 'codex';
+  readonly model: string;
+  readonly route: string;
+  readonly prompt: string;
+  readonly output: string;
+} & ({ readonly source?: never; readonly simTick?: never } |
+  { readonly source: 'player-teleport'; readonly simTick: number });
+
 export interface CaptureEpisode {
   readonly episodeId: string;
   readonly candidate: CandidateManifest;
@@ -44,14 +54,7 @@ export interface CaptureEpisode {
   readonly tickRateHz: number;
   readonly firstTick: number;
   readonly frameCount: number;
-  readonly planning: readonly {
-    readonly requestId: string;
-    readonly provider: 'codex';
-    readonly model: string;
-    readonly route: string;
-    readonly prompt: string;
-    readonly output: string;
-  }[];
+  readonly planning: readonly CapturePlanningRecord[];
 }
 
 export interface FrameDigest extends FrameMetadata {
@@ -89,6 +92,10 @@ export function validateEpisode(episode: CaptureEpisode): void {
     if (plan.provider !== 'codex' || ![plan.requestId, plan.model, plan.route, plan.prompt]
       .every((value) => value.trim().length > 0) || typeof plan.output !== 'string') {
       throw new Error('Each planned request needs its actual Codex route, model, prompt and output record');
+    }
+    if ((plan.source !== undefined || plan.simTick !== undefined) &&
+        (plan.source !== 'player-teleport' || !Number.isSafeInteger(plan.simTick) || plan.simTick < 1)) {
+      throw new Error('Actor planning requires a known action source and an absolute admitted tick');
     }
   }
 }

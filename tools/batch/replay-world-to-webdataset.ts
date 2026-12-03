@@ -20,8 +20,9 @@ import type { ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
 import { structureReplayStates } from './replay-structure-surfaces.ts';
 import { verifyReplaySingleLevel } from './replay-level-base.ts';
-import { assertSupportedWaterReplay } from './replay-world-timeline.ts';
+import { assertSupportedFieldReplay } from './replay-world-timeline.ts';
 import { materialReplayTransitions, replayMaterialScope } from './replay-material-surfaces.ts';
+import { collectReplayPlanning } from './replay-planning.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -81,7 +82,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   if (logged.metadata.projection !== 'authoritative-world' || logged.metadata.tickRateHz !== 60) {
     throw new Error('Offline replay requires a 60 Hz authoritative world episode');
   }
-  assertSupportedWaterReplay(logged);
+  assertSupportedFieldReplay(logged);
   const materialScope = replayMaterialScope(logged);
   if (materialScope.usesMaterials && (!manifest.jsDigests['/src/contracts/services/stored-surface.js'] ||
       !manifest.jsDigests['/src/contracts/services/surface-render.js'])) {
@@ -110,17 +111,8 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     construction = { bytes, sha256: sha256(bytes), trace: decodeConstructionPresentationTrace(bytes, { world: logged, worldSha256: replaySourceSha256 }) };
   }
   const input = encodePlayerInputEpisode(logged.metadata, logged.playerInput);
-  const planning: CaptureEpisode['planning'][number][] = [];
   const receipts: unknown[] = [];
-  for (const { kind, payload, admittedTick, requestId, ...transaction } of logged.transactions) {
-    const proof = transaction.planning;
-    if (proof) {
-      if (typeof proof.input !== 'string' || typeof proof.rawOutput !== 'string') {
-        throw new Error(`Actual planner prompt or output is missing for recorded edit ${requestId}`);
-      }
-      planning.push({ requestId, provider: proof.route.kind, model: proof.route.model, route: JSON.stringify(proof.route),
-        prompt: proof.input, output: proof.rawOutput });
-    }
+  for (const { kind, payload, admittedTick, requestId } of logged.transactions) {
     receipts.push({ kind, admittedTick, requestId, receipt: 'receipt' in payload ? payload.receipt : payload.checkpoint });
   }
   let poses: Uint8Array = new Uint8Array();
@@ -150,6 +142,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     replayMaterialScope(logged, trace.metadata);
     teleport = { bytes, trace, sha256: digest };
   }
+  const planning = collectReplayPlanning(logged.transactions, teleport?.trace.events);
   const replay = {
     snapshot: Buffer.from(JSON.stringify(logged.initialState) + '\n'), inputs: new Uint8Array(await input.arrayBuffer()),
     poses, ...(playerProof ? { playerKinematicProof: playerProof } : {}), commands: jsonl(logged.transactions), receipts: jsonl(receipts),

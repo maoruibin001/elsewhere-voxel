@@ -20,7 +20,7 @@ import { materialReplayTransitions, openReplayMaterialSurfaces, replayMaterialSc
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteMaterialPreparation, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
-import { assertSupportedWaterReplay, createWorldRenderTimeline, type WorldRenderTimelineInput } from './replay-world-timeline.ts';
+import { assertSupportedFieldReplay, createWorldRenderTimeline, type WorldRenderTimelineInput } from './replay-world-timeline.ts';
 
 type WorldRenderEpisode = WorldRenderTimelineInput & Pick<StoredWorldEpisode, 'playerInput'>;
 
@@ -73,7 +73,7 @@ export interface RenderReplayHost {
 
 export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode,
   constructionTrace?: ConstructionPresentationTrace, teleportTrace?: PlayerTeleportEpisodeCompanion): Promise<RenderReplayHost> {
-  assertSupportedWaterReplay(episode);
+  assertSupportedFieldReplay(episode);
   const gameEntry = '/game.js';
   const sceneEntry = '/scene.mjs';
   const worldEntry = '/world-state.mjs';
