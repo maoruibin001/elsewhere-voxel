@@ -1,0 +1,27 @@
+✔ fixed fire reverses directional advance and exact rain threshold without resetting its age (3.55575ms)
+✔ actual water-world sim suppresses fire from the same tick and uses surface height rather than visual labels (3.711583ms)
+✔ holes and the radius bound constrain spread and dirty terrain retains age (3.600333ms)
+✔ commit rejects stale, invalid, duplicate, out-of-phase and missing source requests (0.368625ms)
+✔ two restarts match the complete live field and replacing/releasing a source resets only the intended source (17.527167ms)
+✔ ordinary here placement snaps actual feet to negative absolute cells and derives a finite deterministic region (2.671625ms)
+✔ authorized source edits retain the same ID and do not move without verified ground (1.58875ms)
+✔ ground failure, blocked columns, player height and unrepresentable rates yield distinct safe refusals (0.491125ms)
+✔ fixed-step accounting preserves mass through saturation, barriers and excess drainage (1.047625ms)
+✔ opening a barrier lets water enter low ground while high ground blocks the route (0.278792ms)
+✔ row boundaries and diagonal corners are sealed and initial arrays are copied (0.116834ms)
+✔ the edge budget retains deterministic pending work without discarding water (0.311791ms)
+✔ internal transfers stop at receiver capacity and retry when a drain makes room (0.099833ms)
+✔ invalid setup, commands, skipped ticks and a full input queue leave valid state intact (0.771709ms)
+✔ two real kernel runs with identical seeded inputs match all 91 full-state hashes (39.072291ms)
+✔ the public service advances only in sim, with a consistent configured clock origin (5.357625ms)
+✔ configuration owns its seed and metadata, and rejected replacement preserves both (0.458208ms)
+✔ the registry creates detached solvers, and a hosted region can be replaced before sim only (0.329875ms)
+✔ the first sim pass closes configuration even when the module has no region (0.167583ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 214.987208

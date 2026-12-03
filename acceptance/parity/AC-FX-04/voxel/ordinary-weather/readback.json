@@ -1,0 +1,111 @@
+{
+  "candidate": "defd3ff39a5ffb9997435cbbc3589b638b37e50a",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary author controls and native fixed solver with one local water reply fixture",
+  "realModelCalls": 0,
+  "requests": [
+    {
+      "requestId": "adc1140b-b6ed-411a-a406-d9751657dd01",
+      "input": "在我这里引一处水源",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      }
+    }
+  ],
+  "dry": {
+    "simTick": 4,
+    "worldRevision": 1,
+    "weather": {
+      "rainRate": 0,
+      "windSpeedMetersPerSecond": 0,
+      "windYawDegrees": 0
+    },
+    "sources": [
+      {
+        "id": "fire-b4cc873c-0cd3-4363-95ed-c0b49e7ccb89",
+        "ageTicks": 2,
+        "burningCells": 1,
+        "waterCoveredCells": 0,
+        "seedHasTerrain": true
+      }
+    ]
+  },
+  "rainy": {
+    "simTick": 11,
+    "worldRevision": 2,
+    "weather": {
+      "rainRate": 0.8,
+      "windSpeedMetersPerSecond": 12,
+      "windYawDegrees": 180
+    },
+    "sources": [
+      {
+        "id": "fire-b4cc873c-0cd3-4363-95ed-c0b49e7ccb89",
+        "ageTicks": 9,
+        "burningCells": 0,
+        "waterCoveredCells": 0,
+        "seedHasTerrain": true
+      }
+    ]
+  },
+  "stopped": {
+    "simTick": 18,
+    "worldRevision": 3,
+    "weather": {
+      "rainRate": 0,
+      "windSpeedMetersPerSecond": 12,
+      "windYawDegrees": 180
+    },
+    "sources": [
+      {
+        "id": "fire-b4cc873c-0cd3-4363-95ed-c0b49e7ccb89",
+        "ageTicks": 16,
+        "burningCells": 4,
+        "waterCoveredCells": 0,
+        "seedHasTerrain": true
+      }
+    ]
+  },
+  "waterContact": {
+    "simTick": 30,
+    "worldRevision": 4,
+    "weather": {
+      "rainRate": 0,
+      "windSpeedMetersPerSecond": 12,
+      "windYawDegrees": 180
+    },
+    "sources": [
+      {
+        "id": "fire-b4cc873c-0cd3-4363-95ed-c0b49e7ccb89",
+        "ageTicks": 28,
+        "burningCells": 12,
+        "waterCoveredCells": 1,
+        "seedHasTerrain": true
+      }
+    ]
+  },
+  "removed": {
+    "simTick": 38,
+    "worldRevision": 5,
+    "weather": {
+      "rainRate": 0,
+      "windSpeedMetersPerSecond": 12,
+      "windYawDegrees": 180
+    },
+    "sources": []
+  },
+  "reopened": {
+    "simTick": 0,
+    "worldRevision": 5,
+    "weather": {
+      "rainRate": 0,
+      "windSpeedMetersPerSecond": 12,
+      "windYawDegrees": 180
+    },
+    "sources": []
+  },
+  "errors": []
+}

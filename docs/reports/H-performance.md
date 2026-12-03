@@ -129,3 +129,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 青铜和同源抢改候选
 
 `57eb54b` 的 20 项有头正式场景均通过。空场景 240 份，120.066 FPS，p95/p99 10.0/10.3 ms。普通青铜使用 3 次本地回包夹具，主游戏与伙伴争抢使用 5 次本地回包夹具，被拒的一次未出站。真实模型无样本。[正式性能](../../acceptance/infrastructure/57eb54b/perf-headed.json) · [主游戏与伙伴实际轨迹](../../acceptance/parity/AC-TX-01/voxel/companion-race/readback.json)
+
+## 火源与雨风候选
+
+`defd3ff` 的 21 项正式有头场景全部通过。空场景 240 份，119.922 FPS、p95/p99 10.1/10.3 ms。F 32 个火源各采样 625 格，240 份固定步计时，查询实际水面 480 万次，p95 0.400 ms。普通火场界面的引水回执用本地夹具，真实模型时延暂无。[正式样本](../../acceptance/infrastructure/defd3ff/perf-headed.json) · [原生逻辑读回](../../acceptance/parity/AC-FX-03/voxel/ordinary-field/readback.json)

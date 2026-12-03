@@ -286,7 +286,24 @@
       "acceptance/parity/AC-BL-10/voxel/ordinary-model/readback.json",
       "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
       "acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/readback.json"
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/readback.json",
+      "acceptance/infrastructure/defd3ff/d3-independent/readback.json"
+    ]
+  },
+  "FX-03": {
+    "summary": "普通菜单在实际脚底点火，真实固定场从干地火格切换到雨量抑火和水层接触，删源重开仍为空。引水经本地回执夹具，独立公开火场用同拍真实水场核对抑火。普通文字点火、原生可见效果、火盆和原版配对待验。",
+    "files": [
+      "acceptance/parity/AC-FX-03/voxel/ordinary-field/readback.json",
+      "acceptance/parity/AC-FX-03/voxel/ordinary-field/03-water-contact.png",
+      "acceptance/parity/AC-FX-03/voxel/fire-weather-service-154ddd8/perf-headed.json"
+    ]
+  },
+  "FX-04": {
+    "summary": "普通天气菜单一次提交雨量 0.8、风速 12 m/s、风向 180°；停雨保留风与源龄，重复停雨不写。存档重开保持同一雨风设置。可见随风雨、文字入口、真实模型与原版待验。",
+    "files": [
+      "acceptance/parity/AC-FX-04/voxel/ordinary-weather/readback.json",
+      "acceptance/parity/AC-FX-04/voxel/ordinary-weather/02-rain-and-wind.png",
+      "acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/readback.json"
     ]
   }
 }
