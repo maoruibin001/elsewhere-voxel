@@ -149,7 +149,7 @@ export async function openOwnedChunkProbe() {
           return hits.map(hit => ({ entity: hit.entity, fraction: hit.fraction, normal: Array.from(hit.normal) }));
         }
         const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from(color.bytes)));
-        const publication = renderer.dynamicGeometryReceipt(nativeGeometry);
+        const publication = renderer.dynamicGeometryReceipt(nativeGeometry!);
         if (!publication?.recordStageConsumed || publication.frameId !== receipt.frameId) {
           throw new Error('The current native submission did not consume the same chunk mesh');
         }
