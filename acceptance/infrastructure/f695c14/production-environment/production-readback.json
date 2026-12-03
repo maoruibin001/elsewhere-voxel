@@ -1,0 +1,110 @@
+{
+  "scope": "true production CLI on a C-generated synthetic environment journal",
+  "candidateId": "f695c146ea03ed9a51c55e5bc369d47952e4b0be",
+  "worldSha256": "241cdfd9c55ec88dfc9422188087a8c35b2f9ff15bab32735902b73635f7d9a4",
+  "states": [
+    {
+      "tick": 22,
+      "revision": 1,
+      "camera": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "channels": {
+        "camera": "fd741977e23bf0f72b8abb1a7a2a09b8efc7125bc85a0a7ce23694dd6c1be39e",
+        "rgb": "922946a3e891dae5f40f6afd28c9020c529252dd44eb8738650e39f5f0094479",
+        "depth": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "normal": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "instanceId": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "partId": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "semanticId": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "motionVector": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      }
+    },
+    {
+      "tick": 30,
+      "revision": 2,
+      "camera": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "channels": {
+        "camera": "dd1fccc36ed9bd59c6f36748715c95565a3e1d6944dda73025c629bb5ab99a73",
+        "rgb": "dcd3a8550c7c57f78868cbea23855ced4c9582013acd56933249cf6cce81a097",
+        "depth": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "normal": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "instanceId": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "partId": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "semanticId": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "motionVector": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      }
+    },
+    {
+      "tick": 42,
+      "revision": 3,
+      "camera": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        2,
+        9.75,
+        1
+      ],
+      "channels": {
+        "camera": "b0f5b7801ef4721075ec247b1d7407b63f3793f82c52db0df56474579242dac4",
+        "rgb": "922946a3e891dae5f40f6afd28c9020c529252dd44eb8738650e39f5f0094479",
+        "depth": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+        "normal": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+        "instanceId": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+        "partId": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+        "semanticId": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+        "motionVector": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea"
+      }
+    }
+  ],
+  "totalFrames": 14,
+  "independentlyVerifiedChannels": 112,
+  "manifestDataUse": {
+    "status": "internal-evaluation-only",
+    "decision": "D-29",
+    "legalReview": "pending"
+  }
+}

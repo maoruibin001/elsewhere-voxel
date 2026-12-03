@@ -223,7 +223,8 @@
       "acceptance/infrastructure/e8205d0/strong-preview-readback.json",
       "acceptance/infrastructure/c5c7254/environment-replay/readback.json",
       "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png",
-      "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png"
+      "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png",
+      "acceptance/infrastructure/f695c14/production-environment/production-readback.json"
     ]
   },
   "QS-07": {

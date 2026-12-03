@@ -93,3 +93,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 创作帮助与环境重放候选
 
 `c5c7254` 的 19 个有头 Chrome 场景通过。空场景 240 份，120.018 FPS、p95/p99 9.8/10.2 ms。普通改色 200/200，p50/p95 17.1/22.3 ms，输入反馈代理 p95 14.6 ms。RGB 读回 60 份，p95 21.1 ms。既有水场固定步场景 240 份，p95 0.200 ms。E2 创作帮助真实 Chrome 查询按 100 批每批 80 次采样，折算单次 p50/p95 0.0125/0.0150 ms。该指标为本地检索。[正式原始样本](../../acceptance/infrastructure/c5c7254/perf-headed.json) · [创作帮助测量原件](../../acceptance/parity/AC-QS-07/voxel/fixture-readback.json) · [黄昏八通道对齐](../../acceptance/infrastructure/c5c7254/environment-replay/readback.json)
+
+## 环境生产归档候选
+
+`f695c14` 的 19 项有头正式场景通过。空场景 240 份，120.018 FPS、p95/p99 9.9/10.3 ms。普通本地改色 200/200，p50/p95 17.2/24.4 ms，输入反馈代理 p95 14.5 ms。真 WebGPU 的 RGB 采集 60 份，p95 22.1 ms。另从合成权威日志生产导出 14 帧 720p30，端到端归档耗时 4.973 秒，含浏览器与写盘。真实模型时延暂无样本。[正式性能原样](../../acceptance/infrastructure/f695c14/perf-headed.json) · [生产批次日志](../../acceptance/infrastructure/f695c14/production-environment/production.log)

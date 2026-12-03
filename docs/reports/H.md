@@ -453,3 +453,9 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 同一冻结候选在普通入口建立小屋、保存黄昏并调至 −0.20 EV，在版本 2 原生采集 720p30 八帧。实际样本 tick 为 80、82、84、86、88、90、92、94。由玩家输入和已保存环境驱动的两次有头 Chrome 独立短档重渲，128 个媒体与相机摘要全部一致。末帧 PNG 已独立逐字节比较。该验证覆盖已保存环境的短档与八通道，完整生产批处理按环境事务切换的证据另行归档。[八通道逐帧对照](../../acceptance/infrastructure/c5c7254/environment-replay/readback.json) · [在线末帧](../../acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png) · [重渲末帧](../../acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png)
 
 C/F 水场恢复和固定步源、地形及浸水服务已合流。C 独立 Chrome IndexedDB 使用真实 F 固定步，复验水源删除后保留残水、存档重开以及检查点恢复和撤销。主游戏可见水面、实际玩家速度和普通指令入口继续装配。395 Node、1 Vitest、严格 TypeScript、架构边界、旧档迁移版本 6、模型设置回归及全部 19 项有头正式性能通过。25 项有体素侧记录，90 项待原版配对。[C/F 存储原件](../../acceptance/infrastructure/c5c7254/worker-water-store/readback.json) · [全量验证](../../acceptance/infrastructure/c5c7254/full-ci.log) · [正式性能](../../acceptance/infrastructure/c5c7254/perf-headed.json)
+
+## 已提交环境的生产批量重放
+
+I 单的生产驱动已合流。H 在冻结候选 `f695c14` 用合成权威世界日志，从正式命令导出 720p30 的 14 帧 WebDataset，原生 Chrome 批次耗时 4.973 秒。重新读取归档并计算 112 个实际通道摘要。tick 22 为已保存黄昏、tick 30 撤销回默认、tick 42 恢复检查点。固定机位的初始与恢复 PNG 字节一致，默认 RGB 摘要不同，场景深度、法线及三类 ID 保持一致。归档清单标明 D-29、内部试用和法务待确认。I 另在上一冻结候选两次重渲 14 帧，另验旧的真实无环境档。普通玩家的同次在线与离线证据见上一节。[H 生产归档读回](../../acceptance/infrastructure/f695c14/production-environment/production-readback.json) · [I 两次生产重渲](../../acceptance/infrastructure/f695c14/production-environment/worker-two-replays.json)
+
+固定 SDK、397 Node、1 Vitest、架构边界、普通创作帮助与全部 19 项有头 Chrome 性能通过。空场景 120.018 FPS，p95/p99 9.9/10.3 ms，RGB 采集 p95 22.1 ms。25 项有体素侧记录，90 项待原版成对签收。十分钟在线八通道需新增持续写入和核验路径，I 已开始实现。[性能总表](../../acceptance/infrastructure/f695c14/perf-headed.json)
