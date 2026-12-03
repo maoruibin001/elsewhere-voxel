@@ -4,6 +4,7 @@ import type { SurfaceRenderBinding, SurfaceRenderInput, SurfaceRenderResult, Sur
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 import type { PlayerTeleportEpisodeMetadata } from '../../src/contracts/player-teleport-episode.ts';
 import type { ServiceToken } from '../../src/contracts/kernel.ts';
+import type { MaterialTransition } from './replay-structure-preparation.ts';
 import type { WorldRenderTimelineInput } from './replay-world-timeline.ts';
 
 export interface NativeMaterialSurfaceScene {
@@ -14,7 +15,7 @@ export interface NativeMaterialSurfaceScene {
 export interface StagedSurfaceAssembly {
   createPrairieSurfaceHost?(catalog: MaterialRegistry, stored: StoredSurfaceService): {
     present(scene: NativeMaterialSurfaceScene, state: BrowserWorldState,
-      stamp: Pick<SurfaceRenderInput, 'worldId' | 'sessionEpoch' | 'worldRevision'>): unknown;
+      stamp: Pick<SurfaceRenderInput, 'worldId' | 'sessionEpoch' | 'worldRevision'>): { readonly changedSlots: number };
   };
 }
 
@@ -41,15 +42,21 @@ export function replayMaterialScope(episode: WorldRenderTimelineInput, recorded?
     worldId: recorded?.worldId ?? source ?? 'prairie', sessionEpoch: recorded?.sessionEpoch ?? 1 };
 }
 
-/** Until the frozen native scene can attest each preparation frame, only the initial material appearance can be warmed safely. */
-export function assertStableReplayMaterials(episode: WorldRenderTimelineInput): void {
-  const initial = JSON.stringify(episode.initialState.world.surfaceState ?? null);
+export function materialReplayTransitions(episode: WorldRenderTimelineInput) {
+  const transitions = new Map<number, MaterialTransition>();
+  let requiresPreparationHost = false;
+  let before = episode.initialState.world.surfaceState;
   for (const transaction of episode.transactions) {
-    if (transaction.kind === 'commit' && 'state' in transaction.payload &&
-        JSON.stringify(transaction.payload.state.surfaceState ?? null) !== initial) {
-      throw new Error(`Offline material change at tick ${transaction.admittedTick} requires native preparation frame evidence`);
+    if (transaction.kind !== 'commit' || !('state' in transaction.payload)) continue;
+    const after = transaction.payload.state.surfaceState;
+    if (before || after) {
+      if (JSON.stringify(before) !== JSON.stringify(after)) requiresPreparationHost = true;
+      const { worldRevision: transitionRevision, admittedTick, requestId } = transaction;
+      transitions.set(transitionRevision, { transitionRevision, admittedTick, requestId });
     }
+    before = after;
   }
+  return { transitions, requiresPreparationHost };
 }
 
 export async function openReplayMaterialSurfaces(game: StagedSurfaceAssembly,
@@ -71,8 +78,10 @@ export async function openReplayMaterialSurfaces(game: StagedSurfaceAssembly,
     renderer: runtime.read(SurfaceRenderService),
     present(scene: Partial<NativeMaterialSurfaceScene>, state: BrowserWorldState) {
       if (!scene.surfaceTargets || !scene.presentSurfaces) throw new Error('The frozen scene lacks native material slot synchronization');
-      host.present({ surfaceTargets: scene.surfaceTargets.bind(scene), presentSurfaces: scene.presentSurfaces.bind(scene) }, state,
-        { worldId: scope.worldId, sessionEpoch: scope.sessionEpoch, worldRevision: state.revision });
+      const { changedSlots } = host.present({ surfaceTargets: scene.surfaceTargets.bind(scene), presentSurfaces: scene.presentSurfaces.bind(scene) },
+        state, { worldId: scope.worldId, sessionEpoch: scope.sessionEpoch, worldRevision: state.revision });
+      if (!Number.isSafeInteger(changedSlots) || changedSlots < 0) throw new Error('The native material host omitted its applied slot count');
+      return changedSlots;
     },
   };
 }

@@ -1,7 +1,7 @@
 import type {
   CameraMetadata, CandidateManifest, CaptureChannelId, FrameChannelMetadata, FrameMetadata, JsonObject, TickHash,
 } from '../../contracts/index.ts';
-import type { RawCaptureReceipt, RawFrameIndex, RawStructurePreparationReceipt, rawFrameFiles } from '../raw-episode-format.ts';
+import type { RawCaptureReceipt, RawFrameIndex, RawMaterialPreparationReceipt, RawStructurePreparationReceipt, rawFrameFiles } from '../raw-episode-format.ts';
 
 export const pixelChannels = [
   'rgb', 'depth', 'normal', 'instanceId', 'partId', 'semanticId', 'motionVector',
@@ -22,6 +22,7 @@ export interface CapturedFrame {
     readonly sourceSha256: Readonly<Record<typeof rawFrameFiles[number], string>>;
     readonly covered: number;
     readonly structurePreparationFrames?: readonly RawStructurePreparationReceipt[];
+    readonly materialPreparationFrames?: readonly RawMaterialPreparationReceipt[];
   };
 }
 

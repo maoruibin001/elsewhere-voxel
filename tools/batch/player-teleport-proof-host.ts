@@ -28,7 +28,7 @@ export async function replayPlayerTeleportProof(episode: StoredWorldEpisode, com
   const sceneEntry = '/scene.mjs';
   const playerEntry = '/src/contracts/services/player-input.js';
   const [game, world, sceneModule, { PlayerInputService }] = await Promise.all([
-    import(gameEntry) as Promise<typeof import('../../game.ts') & StagedSurfaceAssembly>,
+    import(gameEntry) as Promise<Omit<typeof import('../../game.ts'), 'createPrairieSurfaceHost'> & StagedSurfaceAssembly>,
     import(worldEntry) as Promise<{ initialWorldState(): BrowserWorldState }>,
     import(sceneEntry) as Promise<{ createPrairieScene(canvas: HTMLCanvasElement, source: undefined, capture: undefined,
       structureHost?: Awaited<ReturnType<typeof import('../../game.ts')['createPrairieStructureHost']>>,

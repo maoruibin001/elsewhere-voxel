@@ -32,6 +32,13 @@ export interface RawStructurePreparationReceipt extends RawCaptureReceipt {
   readonly requestId: string | null;
 }
 
+export interface RawMaterialPreparationReceipt extends RawCaptureReceipt {
+  readonly transitionRevision: number;
+  readonly admittedTick: number;
+  readonly requestId: string;
+  readonly presentation: 'pending' | 'ready';
+}
+
 type AttachmentMetadata = FrameDomainObservation['metadata'];
 type RawAttachment = { readonly metadata: AttachmentMetadata; readonly bytes: Uint8Array };
 type Ids = Readonly<Record<keyof RawEpisodeIdMap, number>>;

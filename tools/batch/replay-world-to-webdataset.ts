@@ -10,7 +10,8 @@ import { decodePlayerTeleportEpisodeCompanion, decodeWorldEditEpisode, encodePla
   replayStoredWorldEpisode, validatePlayerTeleportEpisodeCompanion } from '../../src/kernel/index.ts';
 import type { CaptureEpisode } from '../../src/capture/internal/episode.ts';
 import { decodeConstructionPresentationTrace, maxConstructionTraceBytes } from './construction-presentation-trace.ts';
-import { rawMetadataLimit, rawRecordsLimit, type RawCaptureReceipt, type RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
+import { rawMetadataLimit, rawRecordsLimit, type RawCaptureReceipt, type RawMaterialPreparationReceipt,
+  type RawStructurePreparationReceipt } from '../../src/capture/raw-episode-format.ts';
 import { writeRawEpisodeWebDataset } from './raw-episode-webdataset.ts';
 import { serveFrozenStage, startReplayLoopback } from './replay-loopback.ts';
 import type { RenderReplayHost, RenderReplayPlan } from './replay-world-render-host.ts';
@@ -20,7 +21,7 @@ import { checkInitialStructurePreparations, checkStructurePreparationGap, struct
 import { structureReplayStates } from './replay-structure-surfaces.ts';
 import { verifyReplaySingleLevel } from './replay-level-base.ts';
 import { assertSupportedWaterReplay } from './replay-world-timeline.ts';
-import { assertStableReplayMaterials, replayMaterialScope } from './replay-material-surfaces.ts';
+import { materialReplayTransitions, replayMaterialScope } from './replay-material-surfaces.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -81,7 +82,6 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     throw new Error('Offline replay requires a 60 Hz authoritative world episode');
   }
   assertSupportedWaterReplay(logged);
-  assertStableReplayMaterials(logged);
   const materialScope = replayMaterialScope(logged);
   if (materialScope.usesMaterials && (!manifest.jsDigests['/src/contracts/services/stored-surface.js'] ||
       !manifest.jsDigests['/src/contracts/services/surface-render.js'])) {
@@ -216,6 +216,8 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     if (hasStructures !== Array.isArray(initialStructurePreparationFrames)) throw new Error('Missing or unexpected structure replay boot proof');
     const structureReplay = hasStructures ? { preRoll: preRoll.receipt, initialTick: metadata.firstTick - 1,
       transitions: structureReplayTransitions(logged) } : undefined;
+    const materialReplay = materialScope.usesMaterials ? { preRoll: preRoll.receipt, initialTick: metadata.firstTick - 1,
+      transitions: materialReplayTransitions(logged).transitions } : undefined;
     if (initialStructurePreparationFrames && structureReplay) {
       checkInitialStructurePreparations(initialStructurePreparationFrames, preRoll.receipt, structureReplay.initialTick, metadata.initialRevision);
     }
@@ -240,6 +242,7 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
     const link = transport;
     const start = process.hrtime.bigint();
     let tailStructurePreparationFrames: readonly RawStructurePreparationReceipt[] = [];
+    let tailMaterialPreparationFrames: readonly RawMaterialPreparationReceipt[] = [];
     let teleportAdmission: { applied: number; lastTick: number | null } | undefined;
     async function* frames(): AsyncGenerator<ReplayRawFrame> {
       let previousReceipt: RawCaptureReceipt = preRoll.receipt;
@@ -279,12 +282,16 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
         teleportAdmission = final.teleports;
       }
       tailStructurePreparationFrames = final.structurePreparationFrames ?? [];
-      checkStructurePreparationGap(previousReceipt, lastSampleTick, undefined, finalTick, tailStructurePreparationFrames, structureReplay?.transitions);
+      tailMaterialPreparationFrames = final.materialPreparationFrames ?? [];
+      if (tailMaterialPreparationFrames.length && !materialReplay) throw new Error('Unexpected material preparations after the final sampled tick');
+      checkStructurePreparationGap(previousReceipt, lastSampleTick, undefined, finalTick, tailStructurePreparationFrames, structureReplay?.transitions,
+        materialReplay && { proofs: tailMaterialPreparationFrames, transitions: materialReplay.transitions });
     }
-    const index = await writeRawEpisodeWebDataset({ destination, episode, idMap, replay, frames: frames(), structureReplay });
+    const index = await writeRawEpisodeWebDataset({ destination, episode, idMap, replay, frames: frames(), structureReplay, materialReplay });
     return { destination, candidateId, replaySourceSha256, firstSampleTick, lastSampleTick, frameCount: index.frameCount,
       shardCount: index.shards.length, elapsedMs: Number(process.hrtime.bigint() - start) / 1e6, chrome, scope: replay.hashWindow.scope,
       ...(hasStructures ? { tailStructurePreparationFrames } : {}),
+      ...(tailMaterialPreparationFrames.length ? { tailMaterialPreparationFrames } : {}),
       ...(construction ? { constructionTraceSha256: construction.sha256 } : {}),
       ...(teleport ? { teleportTraceSha256: teleport.sha256, teleportAdmission } : {}),
       ...(playerKinematics ? { playerKinematics } : {}) };
