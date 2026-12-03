@@ -104,14 +104,15 @@ async function replay(browser: Browser, origin: string, run: number) {
       canvas.height = height;
       document.body.append(canvas);
       const runtime = await startGameModules({ sample() { throw new Error('Unexpected dual-channel draw in all-channel replay'); } }, () => {});
-      let scene;
+      let closeScene: (() => void) | undefined;
       try {
         const environment = online.snapshot.environmentState?.current;
         const environmentContract = '/src/contracts/services/environment.js';
         const environmentRenderer = environment && runtime.read((await import(environmentContract)).EnvironmentRenderService);
-        scene = await createPrairieScene(canvas, undefined, {
+        const scene = await createPrairieScene(canvas, undefined, {
           createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings,
         }, undefined, undefined, undefined, environmentRenderer);
+        closeScene = scene.close.bind(scene);
         if (environment) scene.syncEnvironment(environment);
         await scene.apply(initialWorldState(), online.snapshot);
         bindPrairiePlayerCamera?.(runtime, scene);
@@ -181,7 +182,7 @@ async function replay(browser: Browser, origin: string, run: number) {
         }
       } finally {
         runtime.dispose();
-        scene?.close();
+        closeScene?.();
       }
     }, { online, metadata, log, manifest, construction });
     await writeFile(join(out, `pre-roll-${run}.json`), JSON.stringify(proof, null, 2) + '\n');
