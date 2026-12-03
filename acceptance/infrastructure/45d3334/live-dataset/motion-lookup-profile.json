@@ -1,0 +1,59 @@
+{
+  "scope": "CPU-only in-memory encoder hypothesis; never installed by product",
+  "candidate": "69f598494aa5efe8e991aaef52d3a495560e7cbd",
+  "check": "32 exact previously independently verified output hashes for each variant",
+  "warmup": [
+    {
+      "frameId": 0,
+      "variant": "baseline",
+      "ms": 383.67150000000004
+    },
+    {
+      "frameId": 0,
+      "variant": "exactLookup",
+      "ms": 250.89629200000013
+    }
+  ],
+  "timings": [
+    {
+      "frameId": 0,
+      "variant": "baseline",
+      "ms": 325.156917
+    },
+    {
+      "frameId": 0,
+      "variant": "exactLookup",
+      "ms": 232.06954100000007
+    },
+    {
+      "frameId": 1,
+      "variant": "exactLookup",
+      "ms": 233.81358299999988
+    },
+    {
+      "frameId": 1,
+      "variant": "baseline",
+      "ms": 320.86416699999995
+    },
+    {
+      "frameId": 2,
+      "variant": "baseline",
+      "ms": 310.6890840000001
+    },
+    {
+      "frameId": 2,
+      "variant": "exactLookup",
+      "ms": 228.5748749999998
+    },
+    {
+      "frameId": 3,
+      "variant": "exactLookup",
+      "ms": 224.84937499999978
+    },
+    {
+      "frameId": 3,
+      "variant": "baseline",
+      "ms": 327.47120799999993
+    }
+  ]
+}

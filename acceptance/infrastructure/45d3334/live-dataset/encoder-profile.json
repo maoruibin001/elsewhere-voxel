@@ -1,0 +1,549 @@
+{
+  "scope": "CPU-only profiling of the 4 archived 720p native frames used in the Chrome transport diagnostic",
+  "candidate": "69f598494aa5efe8e991aaef52d3a495560e7cbd",
+  "node": "v24.14.1",
+  "timings": [
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "ms": 427.5480829999999
+    },
+    {
+      "frameId": 1,
+      "simTick": 30,
+      "ms": 346.1049170000001
+    },
+    {
+      "frameId": 2,
+      "simTick": 32,
+      "ms": 331.9446250000001
+    },
+    {
+      "frameId": 3,
+      "simTick": 34,
+      "ms": 352.4793330000002
+    }
+  ],
+  "phases": {
+    "other": {
+      "totalMs": 83.58500000000001,
+      "zlibMs": 0
+    },
+    "raw prep and cross-attachment coverage": {
+      "totalMs": 120.416,
+      "zlibMs": 0
+    },
+    "encodeVisibleSurfaceIdPngs": {
+      "totalMs": 267.74899999999997,
+      "zlibMs": 144.541
+    },
+    "encodeDisplayRgbPng": {
+      "totalMs": 61.082000000000036,
+      "zlibMs": 36.458000000000006
+    },
+    "encodeDepthPng": {
+      "totalMs": 73.70900000000006,
+      "zlibMs": 24.334
+    },
+    "encodeVisibleSurfaceNormalPng": {
+      "totalMs": 258.125,
+      "zlibMs": 47.83300000000001
+    },
+    "encodeTemporalMotionExr": {
+      "totalMs": 636.9590000000003,
+      "zlibMs": 138.709
+    }
+  },
+  "topSelf": [
+    {
+      "name": "writeSync",
+      "ms": 386.3339999999998
+    },
+    {
+      "name": "numberToHalf",
+      "ms": 220.86799999999997
+    },
+    {
+      "name": "halfToNumber",
+      "ms": 120.04600000000002
+    },
+    {
+      "name": "visitVisibleSurface",
+      "ms": 116.79400000000003
+    },
+    {
+      "name": "encodeTemporalMotionExr",
+      "ms": 97.08700000000002
+    },
+    {
+      "name": "channel-encoders.ts:175",
+      "ms": 82.41199999999999
+    },
+    {
+      "name": "encodeRawFrameChannels",
+      "ms": 75.041
+    },
+    {
+      "name": "checkInt",
+      "ms": 46.418
+    },
+    {
+      "name": "post",
+      "ms": 42.5
+    },
+    {
+      "name": "encodeVisibleSurfaceNormalPng",
+      "ms": 33.794000000000004
+    },
+    {
+      "name": "encodeDepthPng",
+      "ms": 32.291999999999994
+    },
+    {
+      "name": "compressExrZipBlock",
+      "ms": 30.875
+    },
+    {
+      "name": "channel-encoders.ts:210",
+      "ms": 30.749000000000002
+    },
+    {
+      "name": "encodeDisplayRgbPng",
+      "ms": 24.624000000000112
+    },
+    {
+      "name": "writeUInt16LE",
+      "ms": 18.249000000000002
+    },
+    {
+      "name": "writeU_Int32BE",
+      "ms": 17.25
+    },
+    {
+      "name": "readFloatForwards",
+      "ms": 17.084
+    },
+    {
+      "name": "readUInt32LE",
+      "ms": 16.999
+    },
+    {
+      "name": "writeUInt16BE",
+      "ms": 15.042
+    },
+    {
+      "name": "resolveVisibleSurface",
+      "ms": 13.75
+    }
+  ],
+  "compression": [
+    {
+      "frameId": 0,
+      "channel": "rgb.png",
+      "scanlineBytes": 2765520,
+      "results": [
+        {
+          "level": 6,
+          "ms": 9.589125000000422,
+          "bytes": 58448
+        },
+        {
+          "level": 1,
+          "ms": 2.413749999999709,
+          "bytes": 92861
+        }
+      ]
+    },
+    {
+      "frameId": 0,
+      "channel": "depth.png",
+      "scanlineBytes": 1843920,
+      "results": [
+        {
+          "level": 6,
+          "ms": 5.773417000000336,
+          "bytes": 22816
+        },
+        {
+          "level": 1,
+          "ms": 1.254917000000205,
+          "bytes": 30793
+        }
+      ]
+    },
+    {
+      "frameId": 0,
+      "channel": "normal.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 11.589750000000095,
+          "bytes": 21465
+        },
+        {
+          "level": 1,
+          "ms": 2.7748750000000655,
+          "bytes": 44477
+        }
+      ]
+    },
+    {
+      "frameId": 0,
+      "channel": "instanceId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 10.75995899999998,
+          "bytes": 19653
+        },
+        {
+          "level": 1,
+          "ms": 2.6128749999998035,
+          "bytes": 40038
+        }
+      ]
+    },
+    {
+      "frameId": 0,
+      "channel": "partId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 11.090041000000383,
+          "bytes": 22315
+        },
+        {
+          "level": 1,
+          "ms": 2.673374999999851,
+          "bytes": 44007
+        }
+      ]
+    },
+    {
+      "frameId": 0,
+      "channel": "semanticId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 11.194667000000209,
+          "bytes": 21878
+        },
+        {
+          "level": 1,
+          "ms": 2.8268330000000788,
+          "bytes": 42757
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "rgb.png",
+      "scanlineBytes": 2765520,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.4739580000000387,
+          "bytes": 92741
+        },
+        {
+          "level": 6,
+          "ms": 9.089375000000018,
+          "bytes": 58216
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "depth.png",
+      "scanlineBytes": 1843920,
+      "results": [
+        {
+          "level": 1,
+          "ms": 1.1637500000001637,
+          "bytes": 30935
+        },
+        {
+          "level": 6,
+          "ms": 5.613957999999911,
+          "bytes": 22977
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "normal.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.7188750000000255,
+          "bytes": 45144
+        },
+        {
+          "level": 6,
+          "ms": 10.897249999999985,
+          "bytes": 22000
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "instanceId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.6534160000001066,
+          "bytes": 40245
+        },
+        {
+          "level": 6,
+          "ms": 11.02395800000022,
+          "bytes": 19670
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "partId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.7348329999999805,
+          "bytes": 44550
+        },
+        {
+          "level": 6,
+          "ms": 11.518875000000207,
+          "bytes": 22552
+        }
+      ]
+    },
+    {
+      "frameId": 1,
+      "channel": "semanticId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.6988750000000437,
+          "bytes": 43576
+        },
+        {
+          "level": 6,
+          "ms": 10.976540999999997,
+          "bytes": 22039
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "rgb.png",
+      "scanlineBytes": 2765520,
+      "results": [
+        {
+          "level": 6,
+          "ms": 9.388167000000067,
+          "bytes": 59112
+        },
+        {
+          "level": 1,
+          "ms": 2.3810410000000957,
+          "bytes": 94052
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "depth.png",
+      "scanlineBytes": 1843920,
+      "results": [
+        {
+          "level": 6,
+          "ms": 5.658167000000049,
+          "bytes": 23377
+        },
+        {
+          "level": 1,
+          "ms": 1.1371249999997417,
+          "bytes": 31260
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "normal.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 10.914374999999836,
+          "bytes": 22313
+        },
+        {
+          "level": 1,
+          "ms": 2.6778340000000753,
+          "bytes": 45045
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "instanceId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 10.834707999999864,
+          "bytes": 19708
+        },
+        {
+          "level": 1,
+          "ms": 2.653041999999914,
+          "bytes": 40057
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "partId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 11.202999999999975,
+          "bytes": 22398
+        },
+        {
+          "level": 1,
+          "ms": 2.6894579999998314,
+          "bytes": 44072
+        }
+      ]
+    },
+    {
+      "frameId": 2,
+      "channel": "semanticId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 6,
+          "ms": 11.582625000000007,
+          "bytes": 21903
+        },
+        {
+          "level": 1,
+          "ms": 2.633792000000085,
+          "bytes": 43005
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "rgb.png",
+      "scanlineBytes": 2765520,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.458625000000211,
+          "bytes": 95545
+        },
+        {
+          "level": 6,
+          "ms": 9.305374999999913,
+          "bytes": 59570
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "depth.png",
+      "scanlineBytes": 1843920,
+      "results": [
+        {
+          "level": 1,
+          "ms": 1.2990829999998823,
+          "bytes": 31549
+        },
+        {
+          "level": 6,
+          "ms": 5.955541000000267,
+          "bytes": 23864
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "normal.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 3.1251250000000255,
+          "bytes": 45970
+        },
+        {
+          "level": 6,
+          "ms": 12.480291999999736,
+          "bytes": 22595
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "instanceId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.836207999999715,
+          "bytes": 40736
+        },
+        {
+          "level": 6,
+          "ms": 11.64691700000003,
+          "bytes": 19879
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "partId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 3.0976670000000013,
+          "bytes": 44924
+        },
+        {
+          "level": 6,
+          "ms": 12.078958000000057,
+          "bytes": 22579
+        }
+      ]
+    },
+    {
+      "frameId": 3,
+      "channel": "semanticId.png",
+      "scanlineBytes": 5530320,
+      "results": [
+        {
+          "level": 1,
+          "ms": 2.795375000000149,
+          "bytes": 43500
+        },
+        {
+          "level": 6,
+          "ms": 12.807957999999871,
+          "bytes": 22008
+        }
+      ]
+    }
+  ]
+}

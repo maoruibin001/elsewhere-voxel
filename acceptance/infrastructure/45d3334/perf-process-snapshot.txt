@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+22210 266.8 node
+96521  84.9 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+24304  60.8 node
+  336  50.0 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+37271  44.2 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+24740  25.9 /Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node
+57877  24.7 /Applications/Gemini.app/Contents/MacOS/Gemini
+78496  19.7 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex
+23087  17.0 /Applications/.QQPCMgrModules/.QQPCPolicyMgr.app/Contents/MacOS/QQPCPolicyMgr
+35883  16.9 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+95655  16.1 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/claude
+  406  15.7 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  411  13.5 /usr/libexec/runningboardd
+78490  11.5 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+63222  10.7 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+69013   9.3 /System/Applications/Maps.app/Contents/MacOS/Maps
+78638   8.6 /Library/Application Support/clash-verge-service/cores/verge-mihomo

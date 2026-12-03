@@ -101,3 +101,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 水场恢复候选
 
 `8625937` 的 19 项有头 Chrome 正式场景通过。空场景 240 份，120.000 FPS、p95/p99 10.1/10.3 ms。普通本地改色 200/200，p50/p95 17.9/23.5 ms，输入反馈代理 p95 14.7 ms。RGB 采集 60 份，p95 19.4 ms。D3 独立的 480×270 水面实景 449 个帧时样本 p95 10.3 ms，四个满湿区块准备 240 次，p95 0.358 ms。两组帧时有不同分辨率和场景负载。[联合样本](../../acceptance/infrastructure/8625937/perf-headed.json) · [水面独立原样](../../acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/readback.json)
+
+## 普通文字水源候选
+
+`45d3334` 的 19 项有头正式场景通过。空场景 240 份，120.036 FPS、p95/p99 9.9/10.3 ms。普通改色 200/200，p50/p95 17.9/22.4 ms，反馈代理 p95 14.4 ms。D3 正式评审读回首轮 p95 21.2 ms，进程负载改变后同冻结包复验 p95 15.0 ms，门槛 20 ms，分别各 8 次。普通入口动态水面 240 份，119.994 FPS、p95/p99 10.0/10.3 ms。I 的有界传输四帧用时约 2.06 秒，编码与传输不满足连续 30 FPS。真实模型时延暂无。[首轮](../../acceptance/infrastructure/45d3334/perf-headed-first.json) · [复验](../../acceptance/infrastructure/45d3334/perf-headed.json) · [实际流水帧时](../../acceptance/infrastructure/45d3334/water-command/readback.json) · [传输样本](../../acceptance/infrastructure/45d3334/live-dataset/readback.json)

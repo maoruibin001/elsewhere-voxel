@@ -465,3 +465,11 @@ I 单的生产驱动已合流。H 在冻结候选 `f695c14` 用合成权威世�
 `8625937` 从通过正式存储和求解服务预备的有效 IndexedDB 存档进入正常游戏首页，恢复稳定水源 `historic-spring`、原生区块 `water/historic-prairie/0,0` 及实际 WebGPU 水面。干地和涉水场景的同机位截图有差异。玩家用正常撤销入口提交版本 2，原水源移除，残水 1,280 单位。页面重开后残水仍为 1,280 单位。用普通检查点菜单恢复后落在版本 3，取回原水源和可见水面。测试的初始存档为可复验的夹具，正常发令引水与运行时浸水减速另行验证。[普通首页读回](../../acceptance/infrastructure/8625937/recovery/readback.json) · [无水画面](../../acceptance/infrastructure/8625937/recovery/01-initial-dry.png) · [旧存档水面](../../acceptance/infrastructure/8625937/recovery/02-historic-water-restored.png)
 
 D3 隔离原生水面录像为 201 帧、6.613 秒。注水和地形编辑在相同机位改变实际画面，关闭场后恢复干地 PNG。480×270 隔离场 449 个帧时样本 p95 10.3 ms。H 冻结联合候选的 402 Node、1 Vitest、架构边界、环境和关卡回归、19 个有头 Chrome 正式场景通过。体素侧记录 26 项，正式对等 0/90，真实模型成功 0。[原始水面录像](../../acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm) · [联合性能](../../acceptance/infrastructure/8625937/perf-headed.json)
+
+## 玩家文字引水和在线暂存接口
+
+`45d3334` 从主游戏默认模型入口输入「在我这里引一处水源」。本地 Codex 协议回执夹具触发 F 受信位置预检、C 世界写入和 D3 原生出水。歧义首轮先澄清，未经授权的 `w32` 保持版本 1，明确移除当前水源后到版本 2。删源和重开的残水均为 282 单位，模型侧只取得本回合临时引用。测试范围涵盖普通 UI、受信世界事务、固定求解和真 WebGPU，真实供应方回合为 0。动态水面 240 个帧间隔，119.994 FPS、p95/p99 10.0/10.3 ms。[普通指令原件](../../acceptance/infrastructure/45d3334/water-command/readback.json) · [真实出水画面](../../acceptance/infrastructure/45d3334/water-command/02-source-visible.png) · [E2 同源夹具](../../acceptance/parity/AC-FX-02/voxel/model-fixture-readback.json)
+
+I 的有界同源暂存接口合流。真实 Chrome 上传四帧已录 720p 原件，独立核对 32 个通道，取消清理通过。本轮独立传输约 1.94 FPS，编码、传输和持续发布仍需达到项目目标。试验与此前十分钟离线导出分开记录。普通入口的连续十分钟在线采集、生产发布和同次逐帧对齐仍待验。[I 传输读回](../../acceptance/infrastructure/45d3334/live-dataset/readback.json) · [分段诊断](../../acceptance/infrastructure/45d3334/live-dataset/encoder-profile.json)
+
+固定 SDK、415 Node、1 Vitest、架构边界、真实 Chrome、伙伴、参考图、结构编辑、模型目录与场景查询回归通过。首轮 D3 读回 p95 21.2 ms 超线，原样已保留。在首轮占用较高的进程退出后，用同冻结候选及同阈值复测 15.0 ms，19 个有头场景全通过。体素侧记录 26 项，正式对等 0/90。下一步 D2 普通入口浸水与后续规则能力继续推进。[首轮正式样本](../../acceptance/infrastructure/45d3334/perf-headed-first.json) · [复验正式样本](../../acceptance/infrastructure/45d3334/perf-headed.json)

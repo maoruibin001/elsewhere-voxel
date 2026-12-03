@@ -1,0 +1,333 @@
+{
+  "scope": "real archived WebGPU raw readbacks through Chrome same-origin live transport; no new GPU draws and no same-session world proof",
+  "chrome": "158.0.8127.108",
+  "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/test-results/H/69f5984/full-capture/channels.tar",
+  "sourceFacts": {
+    "candidate": "69f598494aa5efe8e991aaef52d3a495560e7cbd",
+    "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "chrome": "158.0.8127.108",
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "frameCount": 8,
+    "worldRevision": 1,
+    "file": "channels.tar",
+    "byteLength": 236012032,
+    "sha256": "31e358add9268d504d4820d9a0ade3ff31557080ca18c23b35c89f865a077273"
+  },
+  "profile": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "tickRateHz": 60,
+  "frameCount": 4,
+  "originalReceipts": [
+    {
+      "frameId": 9,
+      "deviceGeneration": 0,
+      "graphGeneration": 2
+    },
+    {
+      "frameId": 10,
+      "deviceGeneration": 0,
+      "graphGeneration": 2
+    },
+    {
+      "frameId": 11,
+      "deviceGeneration": 0,
+      "graphGeneration": 2
+    },
+    {
+      "frameId": 12,
+      "deviceGeneration": 0,
+      "graphGeneration": 2
+    }
+  ],
+  "packetBytes": [
+    29497189,
+    29497198,
+    29497198,
+    29497197
+  ],
+  "browser": {
+    "samples": [
+      {
+        "simTick": 28,
+        "submitted": true,
+        "timeMs": 373.09999990463257
+      },
+      {
+        "simTick": 30,
+        "submitted": true,
+        "timeMs": 408.6999999284744
+      },
+      {
+        "simTick": 32,
+        "submitted": true,
+        "timeMs": 440.5
+      },
+      {
+        "simTick": 34,
+        "submitted": true,
+        "timeMs": 472.89999997615814
+      }
+    ],
+    "progress": [
+      {
+        "stage": "gpu-start",
+        "simTick": 28,
+        "gpuPending": 1,
+        "pending": 1,
+        "timeMs": 373.09999990463257
+      },
+      {
+        "stage": "gpu-settled",
+        "simTick": 28,
+        "gpuPending": 0,
+        "pending": 1,
+        "timeMs": 373.2999999523163
+      },
+      {
+        "stage": "upload-start",
+        "simTick": 28,
+        "gpuPending": 0,
+        "pending": 1,
+        "wireBytes": 29497189,
+        "timeMs": 382.5
+      },
+      {
+        "stage": "gpu-start",
+        "simTick": 30,
+        "gpuPending": 1,
+        "pending": 2,
+        "timeMs": 408.6999999284744
+      },
+      {
+        "stage": "gpu-settled",
+        "simTick": 30,
+        "gpuPending": 0,
+        "pending": 2,
+        "timeMs": 408.6999999284744
+      },
+      {
+        "stage": "gpu-start",
+        "simTick": 32,
+        "gpuPending": 1,
+        "pending": 3,
+        "timeMs": 440.5
+      },
+      {
+        "stage": "gpu-settled",
+        "simTick": 32,
+        "gpuPending": 0,
+        "pending": 3,
+        "timeMs": 440.5
+      },
+      {
+        "stage": "gpu-start",
+        "simTick": 34,
+        "gpuPending": 1,
+        "pending": 4,
+        "timeMs": 472.89999997615814
+      },
+      {
+        "stage": "gpu-settled",
+        "simTick": 34,
+        "gpuPending": 0,
+        "pending": 4,
+        "timeMs": 472.89999997615814
+      },
+      {
+        "stage": "upload-acked",
+        "simTick": 28,
+        "gpuPending": 0,
+        "pending": 3,
+        "wireBytes": 29497189,
+        "timeMs": 1081.5999999046326
+      },
+      {
+        "stage": "upload-start",
+        "simTick": 30,
+        "gpuPending": 0,
+        "pending": 3,
+        "wireBytes": 29497198,
+        "timeMs": 1088.8999999761581
+      },
+      {
+        "stage": "upload-acked",
+        "simTick": 30,
+        "gpuPending": 0,
+        "pending": 2,
+        "wireBytes": 29497198,
+        "timeMs": 1548.2999999523163
+      },
+      {
+        "stage": "upload-start",
+        "simTick": 32,
+        "gpuPending": 0,
+        "pending": 2,
+        "wireBytes": 29497198,
+        "timeMs": 1556.5999999046326
+      },
+      {
+        "stage": "upload-acked",
+        "simTick": 32,
+        "gpuPending": 0,
+        "pending": 1,
+        "wireBytes": 29497198,
+        "timeMs": 1995.5999999046326
+      },
+      {
+        "stage": "upload-start",
+        "simTick": 34,
+        "gpuPending": 0,
+        "pending": 1,
+        "wireBytes": 29497197,
+        "timeMs": 2001.7999999523163
+      },
+      {
+        "stage": "upload-acked",
+        "simTick": 34,
+        "gpuPending": 0,
+        "pending": 0,
+        "wireBytes": 29497197,
+        "timeMs": 2431.5999999046326
+      }
+    ]
+  },
+  "server": [
+    {
+      "stage": "packet-received",
+      "frameId": 0,
+      "simTick": 28,
+      "timeMs": 3004.137042
+    },
+    {
+      "stage": "frame-staged",
+      "frameId": 0,
+      "simTick": 28,
+      "timeMs": 3556.675917
+    },
+    {
+      "stage": "packet-received",
+      "frameId": 1,
+      "simTick": 30,
+      "timeMs": 3644.239917
+    },
+    {
+      "stage": "frame-staged",
+      "frameId": 1,
+      "simTick": 30,
+      "timeMs": 4023.4075
+    },
+    {
+      "stage": "packet-received",
+      "frameId": 2,
+      "simTick": 32,
+      "timeMs": 4093.372334
+    },
+    {
+      "stage": "frame-staged",
+      "frameId": 2,
+      "simTick": 32,
+      "timeMs": 4470.856334
+    },
+    {
+      "stage": "packet-received",
+      "frameId": 3,
+      "simTick": 34,
+      "timeMs": 4543.252875
+    },
+    {
+      "stage": "frame-staged",
+      "frameId": 3,
+      "simTick": 34,
+      "timeMs": 4906.620459
+    }
+  ],
+  "matched": [
+    {
+      "frameId": 0,
+      "simTick": 28,
+      "renderer": {
+        "frameId": 9,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "coverage": 746309,
+      "sha256": {
+        "rgb.png": "ad6967dadb769faad63d179273c27db7e9c18475fc00d8c00a41e3d3e9d3c4e9",
+        "depth.png": "bd9a075b3210b975625d906a09ec77d3ed01d83b538a1c6dd32116a11f4494aa",
+        "normal.png": "c4fd00e0b87ad76c7203efdb90461329c66f8fa1395641d8525e5acd989e4774",
+        "instanceId.png": "ba5b1b02d8e27f2fd1ee2cb9a87d155ba20420529cdf766b7c105785d36f88ca",
+        "partId.png": "a9fe909c0708c0926359cc0e74b127d4695f12a438f07d9a81db725de5a45abf",
+        "semanticId.png": "a8ba138069651cce20bfec7dff458947bc8da6a17e30107b858cfad7a84a3bf3",
+        "motionVector.exr": "696aa13576828f86ad5f680e651b72c8577cf007a2084896a7ff512b52b2c7c7",
+        "camera.jsonl": "5bdbac1e2c21a3227d01f8e5d8d764a42f05a2a508d4233d8e26acced8034b80"
+      }
+    },
+    {
+      "frameId": 1,
+      "simTick": 30,
+      "renderer": {
+        "frameId": 10,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "coverage": 748452,
+      "sha256": {
+        "rgb.png": "17ee2cbe19d039a5d1dd34d7ac7beb45574f604037a7fe05665a5d4842253736",
+        "depth.png": "c04a593461db9dbee4dc5b43d924623f6a9c3d79afd2f7f2151fca8cc002afb9",
+        "normal.png": "4eb3ee8577e91509c5ab0f80e4fbc2f4ff6770a3d44fa264f6f7c0240ed258a5",
+        "instanceId.png": "a3bf5baa060e669c27009f6587fcd62f434ff02dff75bf042f8d9a318ee0ba28",
+        "partId.png": "5d24337ffe5ca4c32f80bf9269ed71858e31df36e9a133ede2012c3f1dddaa39",
+        "semanticId.png": "56c664636c860bf64db6d18c9176981b5eef2b4bd3f615400549c7f8d4ba44cc",
+        "motionVector.exr": "d63d39d2d99c8977191fb87dbf377d0e4e1af09ba50239ce0a2cc23272afb76f",
+        "camera.jsonl": "dcd5a43aa4d0151119eecb1974b4edadd966b56b8d630c125afa7026a8b04f60"
+      }
+    },
+    {
+      "frameId": 2,
+      "simTick": 32,
+      "renderer": {
+        "frameId": 11,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "coverage": 750441,
+      "sha256": {
+        "rgb.png": "13ac313ef83c04544891827eae249dc4f4d3bd658c0d9bb47bbbcf6e16be235a",
+        "depth.png": "a50fb7584ff85521a78453afdbb0daf76a694ec7692088cb7e69e84b439c17d9",
+        "normal.png": "7a8e67dd8ba199a0070e5b00cccd6f25e9b14bfd24b7cb145489365c59b83edc",
+        "instanceId.png": "53ec9fbcca1dea36a5ee432512f0ce9d252b5e1e32d7c1a68e73425440f56959",
+        "partId.png": "dcdf528b5632d3ed422fe310ef1b8134c627a9972f477e06f5521645d4d6bb15",
+        "semanticId.png": "c4fc45eefda5ba428b8aa157d21b134095d7ee82d1b001443649a76293bb2f4d",
+        "motionVector.exr": "5861a8bb97dd85765cc55ef6add0f1662f5b5698ab0e0098446b1e721635c38b",
+        "camera.jsonl": "04c4baaa61c45abb549593770b1208775a724d0add8f667854e0473f80289ad3"
+      }
+    },
+    {
+      "frameId": 3,
+      "simTick": 34,
+      "renderer": {
+        "frameId": 12,
+        "deviceGeneration": 0,
+        "graphGeneration": 2
+      },
+      "coverage": 752645,
+      "sha256": {
+        "rgb.png": "eaad2648908d181aa524594d2bce6aec7df945c77e5ebe09bb7910bb93c03b06",
+        "depth.png": "4bfc222a64911048a3a29ec24d3a6746637c2354eadae2171c4394cc441aa441",
+        "normal.png": "6c6f9f3fbcdd1ec49e68ccf07654551193aded7c24b1daa6fd0a714af5c99bac",
+        "instanceId.png": "addf08205e4fbb3ca9b512e5c4a1646c0822d1bbbd6a21ffdb097a26e4c50242",
+        "partId.png": "0d2983c95f7a8bce00ce4d9e398225f9daf6bc84a5896ce3597456991eceb3db",
+        "semanticId.png": "5a00b266a047d1175005a0edbb69c32e7a5a1b45626a2b9c788ee8a76549b2dd",
+        "motionVector.exr": "804b8875262e57b02bef0a127aac12ca82d536fd09504cdb7fc16cd505324dd0",
+        "camera.jsonl": "2a4708675bb76409f7c329148a04aa5eb6ce881f077874b167862210a22c4ddb"
+      }
+    }
+  ],
+  "cleanup": true,
+  "published": false
+}

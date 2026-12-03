@@ -1,0 +1,18 @@
+  PID  %CPU COMM
+37271 159.4 /Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor
+63222  99.5 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+37967  86.4 /Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+57877  81.1 /Applications/Gemini.app/Contents/MacOS/Gemini
+96521  79.7 /opt/homebrew/Cellar/python@3.13/3.13.3/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python
+  406  36.4 /System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer
+  729  35.4 /usr/libexec/sysmond
+ 2990  23.2 /Applications/iOA/iOA.app/Contents/Applications/iOABus.app/Contents/MacOS/iOABus
+38018  21.2 node
+80607  19.9 /System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+35883  18.6 /Applications/iOA/iOA.app/Contents/Applications/iOABiz.app/Contents/Frameworks/NGNAuditXPCClient.framework/Versions/A/XPCServices/iOABiz.xpc/Contents/MacOS/iOABiz
+69001  16.7 /System/Applications/Utilities/Activity Monitor.app/Contents/MacOS/Activity Monitor
+23087  15.2 /Applications/.QQPCMgrModules/.QQPCPolicyMgr.app/Contents/MacOS/QQPCPolicyMgr
+78638  14.0 /Library/Application Support/clash-verge-service/cores/verge-mihomo
+78496  13.2 /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex
+78490  10.3 /Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.89/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)
+  604   6.9 /System/Library/DriverExtensions/com.apple.DriverKit-AppleBCMWLAN.dext/com.apple.DriverKit-AppleBCMWLAN

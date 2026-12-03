@@ -238,13 +238,17 @@
     ]
   },
   "FX-02": {
-    "summary": "普通主游戏从有效水场存档恢复原生可见水面，撤销源后保留 1280 单位残水，重开仍在，恢复检查点回到同一水源。真实输入引水、角色涉水速度及原版配对继续推进。",
+    "summary": "普通文本入口用协议夹具验证按发令位置引水、澄清与越权拒绝、同一临时引用删源、残水重开。真 WebGPU 水面与固定步求解参加验证。获授权的真实模型、完整地形旅程和原版配对继续推进。",
     "files": [
       "acceptance/infrastructure/8625937/recovery/readback.json",
       "acceptance/infrastructure/8625937/recovery/01-initial-dry.png",
       "acceptance/infrastructure/8625937/recovery/02-historic-water-restored.png",
       "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm",
-      "acceptance/infrastructure/c5c7254/worker-water-store/readback.json"
+      "acceptance/infrastructure/c5c7254/worker-water-store/readback.json",
+      "acceptance/infrastructure/45d3334/water-command/readback.json",
+      "acceptance/infrastructure/45d3334/water-command/02-source-visible.png",
+      "acceptance/infrastructure/45d3334/water-command/03-residual-water.png",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-readback.json"
     ]
   }
 }
