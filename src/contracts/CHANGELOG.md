@@ -1,5 +1,10 @@
 # 契约变更记录
 
+## v1.77 · 2026-12-03
+
+- 合入 `E2-11`（`planner@1` 火源与罗盘风向/降雨提议授权及 `claude-stream-json` 路由类型）与 `I-04`（`fire-weather-episode.ts` 稀疏火雨回放伴随、检查点/撤销边界源龄快照与原生表面绑定名册）。
+- 冻结全量缺口补齐阶段服务契约：`terrain-generator@1` / `turn-context@1`（FX-01、QS-01）、`structured-lgg-compiler@1` / `full-recipe-catalog@1` / `asset-library@1`（BL-03、BL-05、BL-07）、`physics@1`（PH-02..04、QS-05）、`view-selection@1`（QS-03）、`entity-change-stream@1`（QS-04）、`behavior@1`（PL-03、PH-05、BE-01..05、BL-11、RL-02..04）、`dynamics@1`（DY-01..05）、`arena@1`（CA-01..06）、`robocraft@1`（RC-01..12）与 `web-sandbox@1`（WB-01..16）。
+
 ## v1.76 · 2026-12-03
 
 - 传送伴随允许为实际接纳的请求附加同号玩家原话、Codex 路由和完整模型原文，沿内部数据政策保留。已有无规划来源的伴随字节继续兼容，重放仍使用固定步原生位姿。

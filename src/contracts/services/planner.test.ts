@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { LegacyModelResult, ModelPlanOptions, ModelPlanResponse, ModelResult, ModelStructureResult,
-  ModelSurfaceAuthorization, ModelSurfaceResult } from './planner.ts';
+import type { LegacyModelResult, ModelFireWeatherResult, ModelPlanOptions, ModelPlanResponse, ModelResult,
+  ModelStructureResult, ModelSurfaceAuthorization, ModelSurfaceResult } from './planner.ts';
 
 function describe(result: ModelResult): string {
   switch (result.kind) {
@@ -14,6 +14,10 @@ function describe(result: ModelResult): string {
     case 'water': return result.water.kind === 'place-here' ? result.water.kind : `${result.water.kind}/${result.water.sourceRef}`;
     case 'teleport': return result.teleport.targetRef;
     case 'surface': return result.surface.edits.map(({ targetRef, presetRef }) => `${targetRef}/${presetRef}`).join(',');
+    case 'fire-weather':
+      return result.fireWeather.kind === 'ignite-here'
+        ? `ignite/${result.fireWeather.targetRef}`
+        : `weather/${result.fireWeather.rain ?? '-'}/${result.fireWeather.windToward ?? '-'}`;
   }
 }
 
@@ -84,6 +88,13 @@ test('a surface proposal carries ordered temporary pairs and keeps authorized va
   const clarificationOnly: ModelPlanOptions = { surface: { pairs: [] } };
   assert.deepEqual(clarificationOnly.surface?.pairs, []);
   assert.equal(describe({ kind: 'clarification', message: '请指明要更改材质的表面。' }), '请指明要更改材质的表面。');
+});
+
+test('a fire-weather proposal carries only f1 ignition or finite weather directions', () => {
+  const ignite: ModelFireWeatherResult = { kind: 'fire-weather', fireWeather: { kind: 'ignite-here', targetRef: 'f1' } };
+  const weather: ModelFireWeatherResult = { kind: 'fire-weather', fireWeather: { kind: 'weather', rain: 'start', windToward: 'east' } };
+  assert.equal(describe(ignite), 'ignite/f1');
+  assert.equal(describe(weather), 'weather/start/east');
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {

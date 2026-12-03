@@ -122,8 +122,35 @@ export type ModelSurfaceResult = {
   readonly surface: { readonly edits: readonly Pick<ModelSurfacePair, 'targetRef' | 'presetRef'>[] };
 };
 
+export type ModelWindToward = 'east' | 'south' | 'west' | 'north';
+
+export interface ModelWeatherWish {
+  readonly kind: 'weather';
+  readonly rain?: 'start' | 'stop';
+  readonly windToward?: ModelWindToward;
+}
+
+export type ModelFireWeatherAuthorization =
+  | { readonly kind: 'ignite-here' }
+  | ModelWeatherWish
+  | { readonly kind: 'clarify' };
+
+export type ModelFireWeatherIntent =
+  | { readonly kind: 'ignite-here'; readonly targetRef: 'f1' }
+  | ModelWeatherWish;
+
+export interface ModelFireWeatherContext {
+  /** Null permits clarification only when no standing support or unambiguous target exists. */
+  readonly proposal: ModelFireWeatherIntent | null;
+}
+
+export type ModelFireWeatherResult = {
+  readonly kind: 'fire-weather';
+  readonly fireWeather: ModelFireWeatherIntent;
+};
+
 export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult |
-  ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult;
+  ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult | ModelFireWeatherResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -132,6 +159,8 @@ export interface ModelRoute {
   readonly threadId: string;
   readonly turnId: string;
 }
+
+export type PlannerAdapterKind = 'codex' | 'claude-stream-json';
 
 export interface ModelPlanSuccess {
   readonly ok: true;
@@ -154,7 +183,7 @@ export type ModelPlanResponse = ModelPlanSuccess | ModelPlanFailure;
 export interface ModelPlanStatus {
   readonly configured: boolean;
   readonly model?: string;
-  readonly provider?: 'openai';
+  readonly provider?: 'openai' | 'anthropic';
   readonly code?: string;
 }
 
@@ -189,6 +218,8 @@ export interface ModelPlanOptions {
   readonly teleport?: ModelTeleportContext;
   /** Material requests accept only a surface proposal or clarification. Incompatible with images, query-only and other write proposals. */
   readonly surface?: ModelSurfaceContext;
+  /** Fire/weather requests accept only repeating the authorized proposal or clarification. */
+  readonly fireWeather?: ModelFireWeatherContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
   /** Cancels this caller's pending response read. It stays local to the client. */
@@ -202,9 +233,11 @@ export interface PlannerService {
   teleportAuthorization?(input: string): ModelTeleportAuthorization | null;
   /** Reads explicit surface-edit authorization from the player's own input. A null result grants no preview or write. */
   surfaceAuthorization?(input: string): ModelSurfaceAuthorization | null;
+  /** Reads explicit fire or weather authorization from the player's own input (`E2-11`). */
+  fireWeatherAuthorization?(input: string): ModelFireWeatherAuthorization | null;
   /**
-   * Produces a validated wire result. Without accepts, imageInput, query, water, teleport or surface the legacy
-   * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
+   * Produces a validated wire result. Without accepts, imageInput, query, water, teleport, surface or fireWeather
+   * the legacy result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */
   plan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse>;
