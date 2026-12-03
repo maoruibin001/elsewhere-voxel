@@ -1,0 +1,607 @@
+{
+  "candidate": "8e382ac9aec3a74b52efa424358ad38d029956a7",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "isolated real F and WaterWorld with native WebGPU weather",
+  "realModelCalls": 0,
+  "steps": [
+    {
+      "name": "01-dry",
+      "frame": {
+        "ok": true,
+        "changed": false,
+        "frame": {
+          "simTick": 0,
+          "worldRevision": 0,
+          "weather": {
+            "rainRate": 0,
+            "windSpeedMetersPerSecond": 0,
+            "windYawDegrees": 0
+          },
+          "burningCells": 0,
+          "rainDrops": 0
+        },
+        "syncMs": 0.30000007152557373,
+        "frameId": 4,
+        "colorHash": "6e37e181e72eadfe31e07f926739af514190af4f4c526a7c2ce019702f0b372b",
+        "instances": []
+      },
+      "authority": {
+        "simTick": 0,
+        "worldRevision": 0,
+        "weather": {
+          "rainRate": 0,
+          "windSpeedMetersPerSecond": 0,
+          "windYawDegrees": 0
+        },
+        "sources": []
+      },
+      "wet": {
+        "waterDepthMeters": 0,
+        "simTick": 0,
+        "worldRevision": 0,
+        "rainRate": 0,
+        "windSpeedMetersPerSecond": 0,
+        "windYawDegrees": 0,
+        "burning": false
+      },
+      "water": {
+        "simTick": 0,
+        "totalUnits": 0,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 0
+      }
+    },
+    {
+      "name": "02-fire-both",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 64,
+          "worldRevision": 1,
+          "weather": {
+            "rainRate": 0,
+            "windSpeedMetersPerSecond": 0,
+            "windYawDegrees": 0
+          },
+          "burningCells": 82,
+          "rainDrops": 0
+        },
+        "syncMs": 4.399999976158142,
+        "frameId": 16,
+        "colorHash": "b29c7fc862efe0b12fe122a1eb2a5bbbfd45fec0d4a243cde059e48e83b8e3d0",
+        "instances": [
+          {
+            "entity": 3,
+            "instanceId": "fire/grass-east",
+            "partId": "fire/grass-east/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 41,
+            "coveredPixels": 834,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 4,
+            "instanceId": "fire/grass-west",
+            "partId": "fire/grass-west/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 41,
+            "coveredPixels": 834,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 64,
+        "worldRevision": 1,
+        "weather": {
+          "rainRate": 0,
+          "windSpeedMetersPerSecond": 0,
+          "windYawDegrees": 0
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 43,
+            "burningCells": 41,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 43,
+            "burningCells": 41,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0,
+        "simTick": 64,
+        "worldRevision": 1,
+        "rainRate": 0,
+        "windSpeedMetersPerSecond": 0,
+        "windYawDegrees": 0,
+        "burning": true
+      },
+      "water": {
+        "simTick": 64,
+        "totalUnits": 0,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 0
+      }
+    },
+    {
+      "name": "03-real-water",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 86,
+          "worldRevision": 2,
+          "weather": {
+            "rainRate": 0,
+            "windSpeedMetersPerSecond": 0,
+            "windYawDegrees": 0
+          },
+          "burningCells": 158,
+          "rainDrops": 0
+        },
+        "syncMs": 0.20000004768371582,
+        "frameId": 28,
+        "colorHash": "0d697afb8603f45b584093ac3382b1ce0e9b13793114f2644332fb8509d272d7",
+        "instances": [
+          {
+            "entity": 3,
+            "instanceId": "fire/grass-east",
+            "partId": "fire/grass-east/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 85,
+            "coveredPixels": 1661,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 4,
+            "instanceId": "fire/grass-west",
+            "partId": "fire/grass-west/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 73,
+            "coveredPixels": 1478,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 86,
+        "worldRevision": 2,
+        "weather": {
+          "rainRate": 0,
+          "windSpeedMetersPerSecond": 0,
+          "windYawDegrees": 0
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 65,
+            "burningCells": 85,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 65,
+            "burningCells": 73,
+            "waterCoveredCells": 12,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0.25,
+        "simTick": 86,
+        "worldRevision": 2,
+        "rainRate": 0,
+        "windSpeedMetersPerSecond": 0,
+        "windYawDegrees": 0,
+        "burning": false
+      },
+      "water": {
+        "simTick": 86,
+        "totalUnits": 25,
+        "addedUnits": 25,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 4,
+        "pendingEdges": 0,
+        "worldRevision": 2
+      }
+    },
+    {
+      "name": "04-eastward-rain",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 108,
+          "worldRevision": 3,
+          "weather": {
+            "rainRate": 0.4,
+            "windSpeedMetersPerSecond": 16,
+            "windYawDegrees": 0
+          },
+          "burningCells": 332,
+          "rainDrops": 64
+        },
+        "syncMs": 2,
+        "frameId": 40,
+        "colorHash": "ab64b55e155b766a18ce55f0f5982b8e2089c9cc1584273cb36c05180c7fbc3d",
+        "instances": [
+          {
+            "entity": 3,
+            "instanceId": "fire/grass-east",
+            "partId": "fire/grass-east/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 172,
+            "coveredPixels": 3425,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 4,
+            "instanceId": "fire/grass-west",
+            "partId": "fire/grass-west/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 160,
+            "coveredPixels": 2760,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 5,
+            "instanceId": "weather/rain",
+            "partId": "weather/rain/visible",
+            "semanticClass": "environment/rain",
+            "activeRows": 64,
+            "coveredPixels": 264,
+            "firstDirectionX": 0.4509676992893219,
+            "firstDirectionZ": 0
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 108,
+        "worldRevision": 3,
+        "weather": {
+          "rainRate": 0.4,
+          "windSpeedMetersPerSecond": 16,
+          "windYawDegrees": 0
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 87,
+            "burningCells": 172,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 87,
+            "burningCells": 160,
+            "waterCoveredCells": 12,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0.25,
+        "simTick": 108,
+        "worldRevision": 3,
+        "rainRate": 0.4,
+        "windSpeedMetersPerSecond": 16,
+        "windYawDegrees": 0,
+        "burning": false
+      },
+      "water": {
+        "simTick": 108,
+        "totalUnits": 25,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 2
+      }
+    },
+    {
+      "name": "05-westward-rain",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 130,
+          "worldRevision": 4,
+          "weather": {
+            "rainRate": 0.4,
+            "windSpeedMetersPerSecond": 16,
+            "windYawDegrees": 180
+          },
+          "burningCells": 456,
+          "rainDrops": 64
+        },
+        "syncMs": 0.2999999523162842,
+        "frameId": 52,
+        "colorHash": "c42adb47013cb29b02b8fa1e257dd6eaa292fc796a6317f286fa794ec6c6ac3d",
+        "instances": [
+          {
+            "entity": 3,
+            "instanceId": "fire/grass-east",
+            "partId": "fire/grass-east/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 234,
+            "coveredPixels": 3990,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 4,
+            "instanceId": "fire/grass-west",
+            "partId": "fire/grass-west/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 222,
+            "coveredPixels": 4523,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 5,
+            "instanceId": "weather/rain",
+            "partId": "weather/rain/visible",
+            "semanticClass": "environment/rain",
+            "activeRows": 64,
+            "coveredPixels": 744,
+            "firstDirectionX": -0.4509676992893219,
+            "firstDirectionZ": 5.52276168783318e-17
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 130,
+        "worldRevision": 4,
+        "weather": {
+          "rainRate": 0.4,
+          "windSpeedMetersPerSecond": 16,
+          "windYawDegrees": 180
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 109,
+            "burningCells": 234,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 109,
+            "burningCells": 222,
+            "waterCoveredCells": 12,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0.25,
+        "simTick": 130,
+        "worldRevision": 4,
+        "rainRate": 0.4,
+        "windSpeedMetersPerSecond": 16,
+        "windYawDegrees": 180,
+        "burning": false
+      },
+      "water": {
+        "simTick": 130,
+        "totalUnits": 25,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 2
+      }
+    },
+    {
+      "name": "06-heavy-rain",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 152,
+          "worldRevision": 5,
+          "weather": {
+            "rainRate": 0.85,
+            "windSpeedMetersPerSecond": 16,
+            "windYawDegrees": 180
+          },
+          "burningCells": 0,
+          "rainDrops": 136
+        },
+        "syncMs": 0.20000004768371582,
+        "frameId": 64,
+        "colorHash": "d4a19bd80131f8fc2a0b77ca4e2eae064861a5c1f145ad254885dc56bebb1448",
+        "instances": [
+          {
+            "entity": 5,
+            "instanceId": "weather/rain",
+            "partId": "weather/rain/visible",
+            "semanticClass": "environment/rain",
+            "activeRows": 136,
+            "coveredPixels": 694,
+            "firstDirectionX": -0.4509676992893219,
+            "firstDirectionZ": 5.52276168783318e-17
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 152,
+        "worldRevision": 5,
+        "weather": {
+          "rainRate": 0.85,
+          "windSpeedMetersPerSecond": 16,
+          "windYawDegrees": 180
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 131,
+            "burningCells": 0,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 131,
+            "burningCells": 0,
+            "waterCoveredCells": 12,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0.25,
+        "simTick": 152,
+        "worldRevision": 5,
+        "rainRate": 0.85,
+        "windSpeedMetersPerSecond": 16,
+        "windYawDegrees": 180,
+        "burning": false
+      },
+      "water": {
+        "simTick": 152,
+        "totalUnits": 25,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 2
+      }
+    },
+    {
+      "name": "07-stopped",
+      "frame": {
+        "ok": true,
+        "changed": true,
+        "frame": {
+          "simTick": 174,
+          "worldRevision": 6,
+          "weather": {
+            "rainRate": 0,
+            "windSpeedMetersPerSecond": 16,
+            "windYawDegrees": 180
+          },
+          "burningCells": 600,
+          "rainDrops": 0
+        },
+        "syncMs": 0.10000002384185791,
+        "frameId": 76,
+        "colorHash": "64b2ea1ee5ac01fe393729a9b53b0597f167816a50439f29f0f6222f84a46117",
+        "instances": [
+          {
+            "entity": 3,
+            "instanceId": "fire/grass-east",
+            "partId": "fire/grass-east/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 306,
+            "coveredPixels": 5455,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          },
+          {
+            "entity": 4,
+            "instanceId": "fire/grass-west",
+            "partId": "fire/grass-west/visible",
+            "semanticClass": "environment/fire",
+            "activeRows": 294,
+            "coveredPixels": 6012,
+            "firstDirectionX": 0,
+            "firstDirectionZ": 0
+          }
+        ]
+      },
+      "authority": {
+        "simTick": 174,
+        "worldRevision": 6,
+        "weather": {
+          "rainRate": 0,
+          "windSpeedMetersPerSecond": 16,
+          "windYawDegrees": 180
+        },
+        "sources": [
+          {
+            "id": "grass-east",
+            "ageTicks": 153,
+            "burningCells": 306,
+            "waterCoveredCells": 0,
+            "seedHasTerrain": true
+          },
+          {
+            "id": "grass-west",
+            "ageTicks": 153,
+            "burningCells": 294,
+            "waterCoveredCells": 12,
+            "seedHasTerrain": true
+          }
+        ]
+      },
+      "wet": {
+        "waterDepthMeters": 0.25,
+        "simTick": 174,
+        "worldRevision": 6,
+        "rainRate": 0,
+        "windSpeedMetersPerSecond": 16,
+        "windYawDegrees": 180,
+        "burning": false
+      },
+      "water": {
+        "simTick": 174,
+        "totalUnits": 25,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 0,
+        "edgesProcessed": 0,
+        "pendingEdges": 0,
+        "worldRevision": 2
+      }
+    }
+  ],
+  "errors": []
+}

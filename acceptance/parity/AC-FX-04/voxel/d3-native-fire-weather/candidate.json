@@ -1,0 +1,47 @@
+{
+  "gameSha": "8e382ac9aec3a74b52efa424358ad38d029956a7",
+  "trackedClean": true,
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "wasmDigests": {
+    "/sdk/node_modules/@forgeax/engine-physics-rapier3d/pkg/rapier.wasm": "0d52f44b7d393d58f6fecc63ff89f766b8905b03576c21659eb2a95ceedf4bdf",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/modeling-kernel-wasm/pkg/modeling_kernel.wasm": "09c99855a521b5c69a8eb25d7a62a988d67732fd0100cdccb92eabddcc021003",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/dist/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-render-kernel/wasm/forgeax_render_kernel_wasm_bg.wasm": "f8a77e815d39e7404b912dc1f24f49410150acdc6407f812f4663d0a6c63b049",
+    "/sdk/node_modules/@forgeax/engine-wgpu-wasm/pkg/wgpu_wasm_bg.wasm": "15261ad444f07d5d96147850c2c66c371df713a90bccfcb1db2b14d0aa5689a8"
+  },
+  "shaderDigest": "bf6a3924345b8a07ef5515241340981fe3fe6fd69e9a20f85a142de9bb491923",
+  "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+  "scope": "isolated actual F and WaterWorld plus native WebGPU",
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "backend": "webgpu",
+  "videoDurationSeconds": 15.72,
+  "jsDigests": {
+    "/src/contracts/services/fire-weather-render.js": "2808f78ebe9da29ae658ce40fd1bf1918806b923c1f0b5806cfbe96faf7c875e",
+    "/src/contracts/services/fire-weather.js": "892d6f0e2c7082614788e3fbd989864f02491c8509870ea15cb9a1d9e1953c0d",
+    "/src/contracts/services/stored-fire-weather.js": "59c8b09d1e41eb1705112c8bbca72f6b25a4ccb2606f0043ece943ca9bd2c9a0",
+    "/src/contracts/services/water-world.js": "2b0dc72b7becf817956ba1ea12c4432304f896fb8d2b0a596f583f191b9e1c0e",
+    "/src/kernel/stored-fire-weather.js": "2d39b3013d3bcd178d1750ef67bc1048a04365869b2e2dea2786bb0c88ca9a6b",
+    "/src/render/internal/fire-weather-render-probe.js": "d74190248855a4fa3a39b1dd259fdbead0d07c56fdd92e87fca7eeaecb3f96d9",
+    "/src/render/internal/fire-weather-render.js": "06469260ceb53f7a1608955a105b7a639a69d72ab845ce2cb28b74540ae0fa1d",
+    "/src/render/internal/fire-weather-visuals.js": "07effc6f82ac448986bbe6c2acdd55b0a632e14f30ea9e28a4a2afd9ff708fcd",
+    "/src/sim/internal/fire-weather-service.js": "2fa110e1694c6dd0f5a7f9e7e682c9f26d85b875355e5f84ea91ccd031898e0a",
+    "/src/sim/internal/fire-weather.js": "97d10b4a2fcc545317e9ae10a72949c8ebab8e46cae23b73ede70ff126c4c328",
+    "/src/sim/internal/world-water-session.js": "9ff144301d342b0bf1c82ec718f72210a7a4066a582f76bbb228fcc14fd52101"
+  },
+  "artifactSha256": {
+    "01-dry.png": "8be5d046b4e2d2eb5aca164c2cc32882c9dcff2e068e9f19732d0ad08c6129c4",
+    "04-eastward-rain.png": "c3d6b1069faf243d4d978b2d57c00481970e9af427bc5b12e4136a9e3d009161",
+    "05-westward-rain.png": "c25385cd25bad54e66c2ec12284513befb4da5368e7542dd110827d1c56375ea",
+    "06-heavy-rain.png": "bba3f2fd09e560f2513c9b7fa555edfd9d9ad3b62e4bc5f55a2c45d15cfe116a",
+    "07-stopped.png": "59fd688168f17aebff9d370d6f82e2e034565b082be8f2ebd19da355f6d29b4a",
+    "benchmark.ts": "a1fc9eb56d8df05bbbde2bc9fd7c5cbbd5210590278500e7efc59bfeff18408d",
+    "cpu-readback.json": "ed9243588b5c6f0b7a9e3aee3bb4dc6245f62282032047d83426aa75713dae99",
+    "readback.json": "154499d6f6d88578606e38e9a729cc1347d3830da115586986567ac6d0037ccd",
+    "run.ts": "b5ae67a281981d9d51e24394a5a47f9b0ba23e6dfac37687c154ee54bae307eb",
+    "session.webm": "8297c5826c96db9dea9a4ba9a55b2139e1144bc0e476328afaf6dcb3ecd67398"
+  }
+}
