@@ -15,7 +15,7 @@ import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraR
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
-import { createWorldRenderTimeline, type WorldRenderTimelineInput } from './replay-world-timeline.ts';
+import { assertSupportedWaterReplay, createWorldRenderTimeline, type WorldRenderTimelineInput } from './replay-world-timeline.ts';
 
 type WorldRenderEpisode = WorldRenderTimelineInput & Pick<StoredWorldEpisode, 'playerInput'>;
 
@@ -65,6 +65,7 @@ export interface RenderReplayHost {
 
 export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode,
   constructionTrace?: ConstructionPresentationTrace): Promise<RenderReplayHost> {
+  assertSupportedWaterReplay(episode);
   const gameEntry = '/game.js';
   const sceneEntry = '/scene.mjs';
   const worldEntry = '/world-state.mjs';

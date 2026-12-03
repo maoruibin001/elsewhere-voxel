@@ -4,6 +4,18 @@ import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 export type WorldRenderTimelineInput = Pick<StoredWorldEpisode, 'metadata' | 'initialState' | 'transactions'>;
 type WorldRenderCommit = WorldRenderTimelineInput['transactions'][number];
 
+/** The current render host cannot reconstruct the solver and its visible native surface. */
+export function assertSupportedWaterReplay(episode: WorldRenderTimelineInput): void {
+  if (episode.initialState.world.waterState !== undefined) {
+    throw new Error('Offline WebDataset cannot render water in the initial world without a verified water replay');
+  }
+  for (const transaction of episode.transactions) {
+    if (transaction.kind === 'commit' && 'state' in transaction.payload && transaction.payload.state.waterState !== undefined) {
+      throw new Error(`Offline WebDataset cannot render water in world revision ${transaction.worldRevision} at tick ${transaction.admittedTick} without a verified water replay`);
+    }
+  }
+}
+
 /** Apply durable publications in journal order before the kernel consumes their admitted input tick. */
 export function createWorldRenderTimeline(episode: WorldRenderTimelineInput, host: {
   stepTo(tick: number): void;

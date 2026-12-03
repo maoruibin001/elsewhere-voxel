@@ -6,7 +6,7 @@ import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase 
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation,
   structureReplayTransitions } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
-import { createWorldRenderTimeline } from './replay-world-timeline.ts';
+import { assertSupportedWaterReplay, createWorldRenderTimeline } from './replay-world-timeline.ts';
 
 const state = (revision: number): BrowserWorldState => ({ schemaVersion: 1, revision, houses: [], lastHouseId: null, undo: [] });
 const input: StoredWorldEpisode = {
@@ -23,6 +23,31 @@ const input: StoredWorldEpisode = {
       payload: { state: state(4), origin: 'fixture', receipt: { revision: 4 } } },
   ],
 };
+
+test('offline media preflight rejects water in the rendered timeline and accepts unused wet checkpoints', () => {
+  const wet = (revision: number): BrowserWorldState => ({ ...state(revision), waterState: {
+    schemaVersion: 1, region: { regionId: 'fixture', seed: 0, originCellX: 0, originCellZ: 0,
+      width: 2, height: 2, metersPerCell: 1, metersPerHeightUnit: 1 },
+    terrain: [], sources: [{ id: 'spring', cellX: 0, cellZ: 0, targetDepthUnits: 2, maxUnitsPerTick: 1 }], edits: [],
+  } });
+  const checkpoint = { name: 'water', state: wet(2) };
+  const dryEpisode = { ...input, initialState: { ...input.initialState, checkpoints: [checkpoint] } };
+  assert.doesNotThrow(() => assertSupportedWaterReplay(input));
+  assert.doesNotThrow(() => assertSupportedWaterReplay(dryEpisode));
+  assert.throws(() => assertSupportedWaterReplay({ ...input, initialState: { ...input.initialState, world: wet(2) } }),
+    /water in the initial world/);
+
+  const introduced = {
+    kind: 'commit', sequence: 0, admittedTick: 23, requestId: 'restore', baseRevision: 2, worldRevision: 3,
+    payload: { state: wet(3), origin: 'fixture', receipt: { type: 'restore-checkpoint', revision: 3 } },
+  } as const;
+  const cleared = {
+    kind: 'commit', sequence: 1, admittedTick: 23, requestId: 'undo', baseRevision: 3, worldRevision: 4,
+    payload: { state: state(4), origin: 'fixture', receipt: { type: 'undo-checkpoint-restore', revision: 4 } },
+  } as const;
+  assert.throws(() => assertSupportedWaterReplay({ ...dryEpisode, transactions: [introduced, cleared] }),
+    /water in world revision 3 at tick 23/);
+});
 
 test('offline world schedules publications before their input tick and holds checkpoint state across further edits', async () => {
   const trace: string[] = [];

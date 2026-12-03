@@ -39,6 +39,8 @@ Node 宿主通过 [`writeRawEpisodeWebDataset`](../tools/batch/raw-episode-webda
 
 结构编译所需的实际 SDK 辅助准备帧记录回执、设备与图代际、事务 ID、持久版本和绝对 tick。初始准备记录出现在场景清单，采样间准备记录出现在对应 `frame.json` 的 `provenance.structurePreparationFrames`。它们必须逐号解释采样帧间的回执，漏记、重复、错事务或切换设备使归档失败。辅助准备不占媒体帧序，仍每两个模拟 tick 采一帧。结束边界如有未采样的结构准备，CLI 结果保留其回执。现有无结构旅程继续要求相邻采样的连续 SDK 回执。
 
+包含显式水场状态的世界媒体任务在离线预检中拒绝。检查覆盖实际初始世界和每笔实际提交，含同 tick 创建又撤回的水场。未用于这次游玩的已有湿检查点仍可保留。C 的权威世界重放可独立核验这类记录，正式媒体归档须另有可恢复的水场模拟与同帧渲染证据。预检同时适用于 `--verify-only` 的媒体入口。
+
 ### 瞬态施工伴随原件
 
 `node tools/batch/verify-construction-replay.ts WORLD TRACE` 在 CPU 上重放同一次持久世界日志并读取可选施工伴随原件。伴随原件绑定实际世界文件摘要、候选、60 Hz 和绝对时间窗。连续活动槽记录实际呈现阶段及模块进度，编译盒和锚点只记一次。成功项必须对应同请求的持久结构事务，世界占用盒也逐项匹配。取消或失败项必须没有该请求的持久事务。`createConstructionPresentationReplay` 可用这些记录驱动既有 D3 视觉租约，在消失或消费异常时清理。正式 WebDataset 的世界日志和现有命令继续独立使用。

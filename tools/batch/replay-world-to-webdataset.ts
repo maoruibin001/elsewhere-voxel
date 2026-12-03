@@ -21,6 +21,7 @@ import type { ReplayRawFrame } from '../../src/capture/replay-frame-wire.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, structureReplayTransitions } from './replay-structure-preparation.ts';
 import { structureReplayStates } from './replay-structure-surfaces.ts';
 import { verifyReplaySingleLevel } from './replay-level-base.ts';
+import { assertSupportedWaterReplay } from './replay-world-timeline.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -79,6 +80,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
   if (logged.metadata.projection !== 'authoritative-world' || logged.metadata.tickRateHz !== 60) {
     throw new Error('Offline replay requires a 60 Hz authoritative world episode');
   }
+  assertSupportedWaterReplay(logged);
   const { firstTick, endTick, seed, candidateId } = logged.metadata;
   const firstSampleTick = firstTick + (firstTick % 2);
   const availableFrames = Math.floor((endTick - firstSampleTick) / 2) + 1;
