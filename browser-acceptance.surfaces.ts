@@ -44,6 +44,7 @@ try {
     return page.evaluate(() => (window as GameWindow).elsewhereObservation!);
   }
   async function shot(name: string) {
+    await page.getByRole('heading', { level: 1 }).click();
     await page.evaluate(() => new Promise<void>(done => {
       window.scrollTo(0, 0);
       requestAnimationFrame(() => requestAnimationFrame(() => done()));
