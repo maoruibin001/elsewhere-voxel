@@ -558,6 +558,74 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       ref: entityId ? { worldId, entityId } : null } };
   }
 
+  function nativeSolidRef(entity, worldId) {
+    if (entity === terrain) return { worldId, entityId: 'terrain/soil' };
+    for (const [entityId, house] of handles) {
+      if (entity === house.body) return { worldId, entityId };
+    }
+    return null;
+  }
+
+  function overlapTeleportCapsule(center, worldId, out) {
+    const result = physics.sweepShape({
+      origin: center, motion: [0, 0, 0], maxHits: 16, excludeEntities: [player], includeSensors: false,
+      shape: { kind: 'capsule', radius: playerCapsule.radiusMeters, halfHeight: playerCapsule.halfSegmentMeters },
+    });
+    if (!result.ok || result.value.truncated) return 'unavailable';
+    const blocking = result.value.hits[0];
+    out.ref = blocking ? nativeSolidRef(blocking.entity, worldId) : null;
+    return blocking ? 'blocked' : 'clear';
+  }
+
+  function readTeleportSupport(from, distance, worldId, out) {
+    const result = physics.sweepShape({
+      origin: from, motion: [0, -distance, 0], maxHits: 16, excludeEntities: [player], includeSensors: false,
+      initialOverlap: 'ignore', shape: { kind: 'sphere', radius: 0.001 },
+    });
+    if (!result.ok || result.value.truncated) return 'unavailable';
+    const ground = result.value.hits[0];
+    if (!ground) return 'miss';
+    out.yMeters = ground.point[1];
+    out.upNormal = ground.normal[1];
+    out.ref = nativeSolidRef(ground.entity, worldId);
+    return 'hit';
+  }
+
+  function commitTeleportLanding(center, grounded, feet) {
+    const halfHeight = playerCapsule.radiusMeters + playerCapsule.halfSegmentMeters;
+    const destination = vec3.create(...center);
+    if (Math.hypot(destination[0] - center[0], destination[1] - center[1], destination[2] - center[2]) > 0.005) return false;
+    const before = physics.getBodyMotion(player);
+    if (!before.ok) return false;
+    const oldGrounded = world.get(player, CharacterController).unwrap().grounded;
+    try {
+      physics.synchronizeCharacter(player, { position: destination, grounded });
+      const after = physics.getBodyMotion(player);
+      if (after.ok) {
+        const [x, y, z] = after.value.position;
+        const error = Math.hypot(x - center[0], y - center[1], z - center[2]);
+        if (Number.isFinite(error) && error <= 0.01) {
+          feet[0] = x;
+          feet[1] = y - halfHeight;
+          feet[2] = z;
+          verticalSpeed = 0;
+          return true;
+        }
+      }
+    } catch (error) {
+      console.error('未能同步原生角色落点', error);
+    }
+    const { position, rotation, linearVelocity, angularVelocity } = before.value;
+    try {
+      physics.synchronizeCharacter(player, { position: vec3.create(...position), grounded: oldGrounded });
+      physics.setBodyMotion(player, { position, rotation, linearVelocity, angularVelocity }).unwrap();
+    } catch (error) {
+      renderError = 'teleport-rollback-failed';
+      console.error('原生角色需要恢复', error);
+    }
+    return false;
+  }
+
   function readWaterColumn(region, cellX, cellZ) {
     const scale = region.metersPerCell;
     const origin = vec3.create((cellX + 0.5) * scale, 8193, (cellZ + 0.5) * scale);
@@ -621,6 +689,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       return feet;
     },
     readWaterBody,
+    readTeleportFeet(out) { return readWaterBody(out) / 2; },
+    overlapTeleportCapsule,
+    readTeleportSupport,
+    commitTeleportLanding,
     bindWaterSurface,
     refreshWaterSurface() { return waterSurface?.refresh(); },
     readWaterSurfaceBindings() { return waterSurface?.bindings() ?? []; },
