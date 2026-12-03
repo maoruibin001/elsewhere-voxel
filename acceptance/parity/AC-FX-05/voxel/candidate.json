@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "FX-05",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/10c05b0/environment/readback.json",
+    "acceptance/infrastructure/e8205d0/strong-preview-readback.json",
+    "acceptance/infrastructure/c5c7254/environment-replay/readback.json",
+    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png",
+    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png",
+    "acceptance/infrastructure/f695c14/production-environment/production-readback.json"
+  ]
+}

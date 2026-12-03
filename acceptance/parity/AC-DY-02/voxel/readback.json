@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "DY-02",
+  "verifiedAtSimTick": 180,
+  "dry": {
+    "tier": "dry",
+    "waterDepthMeters": 0,
+    "buoyancyForceNewtons": 0,
+    "dragMultiplier": 1,
+    "splashEnergy": 0
+  },
+  "shallow": {
+    "tier": "shallow",
+    "waterDepthMeters": 0.45,
+    "buoyancyForceNewtons": 81,
+    "dragMultiplier": 0.72,
+    "splashEnergy": 16.88
+  },
+  "deep": {
+    "tier": "deep",
+    "waterDepthMeters": 2,
+    "buoyancyForceNewtons": 1040,
+    "dragMultiplier": 0.38,
+    "splashEnergy": 75
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-03",
+  "summary": "普通入口拖入参考图后分析，画面与版本均不变。分析模式夹具故意返回建造提议，浏览器拒绝。用户明确授权按图建造后，同一个归一化图随新请求引导施工，门洞实际可见。真实 Codex 成功回合和原版图组待验。 草原和庭院 A/B 的图组以不同摘要验明按槽隔离，并可在同页回槽时恢复。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/reference.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png",
+    "acceptance/infrastructure/252cf79/level-image-slots/readback.json"
+  ]
+}

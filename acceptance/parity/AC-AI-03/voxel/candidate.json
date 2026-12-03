@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-03",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/reference.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png",
+    "acceptance/infrastructure/252cf79/level-image-slots/readback.json"
+  ]
+}

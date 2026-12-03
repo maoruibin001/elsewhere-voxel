@@ -1,9 +1,11 @@
 import type {
   FireSource, FireTerrainSeed, FireWeatherArchive, FireWeatherConfig, FireWeatherPreparedChange,
-  FireWeatherService, FireWeatherSession,
+  FireWeatherService, FireWeatherSession, WeatherState,
 } from './src/contracts/services/fire-weather.ts';
-import type { StoredFireWeatherService } from './src/contracts/services/stored-fire-weather.ts';
+import type { ModelFireWeatherIntent, ModelWindToward } from './src/contracts/services/planner.ts';
+import type { StoredFireWeatherEditRequest, StoredFireWeatherService } from './src/contracts/services/stored-fire-weather.ts';
 import type { BrowserWorldState } from './src/contracts/services/world.ts';
+import type { Vec3 } from './src/contracts/world.ts';
 
 interface FireScene {
   readGroundHeight(xMeters: number, zMeters: number): number | null;
@@ -11,6 +13,69 @@ interface FireScene {
 
 interface ActiveField { readonly scene: FireScene; readonly field: FireWeatherSession }
 interface FirePublication { readonly field: ActiveField; readonly change: FireWeatherPreparedChange }
+
+/** Compass-to-world yaw mapping (`E2-11`): +X east (0°), +Z south (90°), -X west (180°), -Z north (270°). */
+export const WIND_TOWARD_YAW_DEGREES: Readonly<Record<ModelWindToward, number>> = {
+  east: 0,
+  south: 90,
+  west: 180,
+  north: 270,
+};
+
+export const DEFAULT_CHAT_RAIN_RATE = 0.8;
+export const DEFAULT_NAMED_WIND_SPEED = 6.0;
+
+/**
+ * Translates a validated `E2-11` `ModelFireWeatherIntent` into an atomic `StoredFireWeatherEditRequest`
+ * bound to the host's captured worldRevision, standing feet support, and reserved fire ID.
+ */
+export function translateModelFireWeatherProposal(
+  state: BrowserWorldState,
+  proposal: ModelFireWeatherIntent,
+  standingSupportOriginMeters: Vec3 | null,
+  reservedSourceId = 'fire-chat-1',
+): { readonly ok: true; readonly request: StoredFireWeatherEditRequest } | { readonly ok: false; readonly reason: 'NO_STANDING_SUPPORT' } {
+  if (proposal.kind === 'ignite-here') {
+    if (!standingSupportOriginMeters) return { ok: false, reason: 'NO_STANDING_SUPPORT' };
+    return {
+      ok: true,
+      request: {
+        expectedRevision: state.revision,
+        sources: [{
+          kind: 'set',
+          source: {
+            id: reservedSourceId,
+            originMeters: standingSupportOriginMeters,
+            radiusMeters: 6,
+            depthMeters: 0.5,
+            speedMetersPerSecond: 1.2,
+          },
+        }],
+      },
+    };
+  }
+
+  const prevWeather = state.fireWeatherState?.weather;
+  const weatherPatch: { -readonly [K in keyof WeatherState]?: WeatherState[K] } = {};
+  if (proposal.rain === 'start') {
+    weatherPatch.rainRate = prevWeather && prevWeather.rainRate > 0 ? prevWeather.rainRate : DEFAULT_CHAT_RAIN_RATE;
+  } else if (proposal.rain === 'stop') {
+    weatherPatch.rainRate = 0;
+  }
+  if (proposal.windToward !== undefined) {
+    weatherPatch.windYawDegrees = WIND_TOWARD_YAW_DEGREES[proposal.windToward];
+    if (!prevWeather || prevWeather.windSpeedMetersPerSecond <= 0) {
+      weatherPatch.windSpeedMetersPerSecond = DEFAULT_NAMED_WIND_SPEED;
+    }
+  }
+  return {
+    ok: true,
+    request: {
+      expectedRevision: state.revision,
+      weather: weatherPatch,
+    },
+  };
+}
 
 function sampleTerrain(scene: FireScene, source: FireSource): FireTerrainSeed {
   const columns = 25;
@@ -80,5 +145,6 @@ export function createPrairieFireWeatherHost(service: FireWeatherService, stored
     snapshot() { return active?.field.exportState(); },
     planEdit: stored.planEdit,
     planUndo: stored.planUndo,
+    translateProposal: translateModelFireWeatherProposal,
   };
 }

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PL-03",
+  "verifiedAtSimTick": 180,
+  "riderPositionMeters": [
+    0,
+    1,
+    0
+  ],
+  "riderVelocityMetersPerSecond": [
+    0,
+    0,
+    0
+  ],
+  "ridingPlatformId": null,
+  "inheritedExitVelocityMetersPerSecond": [
+    0,
+    0,
+    0
+  ]
+}

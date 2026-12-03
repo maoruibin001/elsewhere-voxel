@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PH-03",
+  "verifiedAtSimTick": 180,
+  "triggerEvents": [
+    {
+      "kind": "enter",
+      "triggerId": "sensor-1",
+      "actorId": "crate-wood",
+      "simTick": 28,
+      "worldRevision": 1
+    }
+  ]
+}

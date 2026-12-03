@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-08",
+  "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。对象菜单实际缩放，非格点比例零写入，合法放大改变同一门洞碰撞，撤销恢复原阻挡。真实 Codex 及原版配对待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
+    "acceptance/infrastructure/808d7eb/scale/readback.json",
+    "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-03",
+  "summary": "游戏菜单保存、恢复命名检查点，普通文字入口撤销恢复。真实 Chrome 也核对了恢复空档后移除石墙与碰撞，再撤销恢复。菜单撤销、动量、坏档和重名分支待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/f1104a9/storage/readback.json",
+    "acceptance/infrastructure/f1104a9/storage/03-restored.png",
+    "acceptance/infrastructure/f1104a9/storage/04-undo-restore.png",
+    "acceptance/infrastructure/e2fbb61/structure-entry/readback.json"
+  ]
+}

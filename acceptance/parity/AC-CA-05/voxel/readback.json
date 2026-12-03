@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "CA-05",
+  "verifiedAtSimTick": 180,
+  "woodTargetAfterHit": {
+    "targetId": "target-wood",
+    "materialId": "wood",
+    "positionMeters": [
+      38,
+      1.5,
+      -12
+    ],
+    "integrity": 0,
+    "destroyed": true
+  }
+}

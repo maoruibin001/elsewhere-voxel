@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-02",
+  "verifiedAtSimTick": 180,
+  "valid": true,
+  "occupiedCells": 32,
+  "totalMassKg": 330,
+  "centerOfMassCells": [
+    0.947,
+    2.603,
+    1
+  ],
+  "disconnectedPartIds": [],
+  "overlappingPartIds": [],
+  "missingCoreRoles": []
+}

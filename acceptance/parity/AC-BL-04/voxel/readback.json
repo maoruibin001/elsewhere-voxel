@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-04",
+  "summary": "真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。 普通采集档得到实际原生生长的八帧，与两次离线逐通道一致。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/b774ea8/preview-ui/02-growth.png",
+    "acceptance/infrastructure/b774ea8/preview-ui/03-cancelled.png",
+    "acceptance/infrastructure/b774ea8/preview-ui/04-skipped-and-saved.png",
+    "acceptance/infrastructure/b774ea8/preview-ui/readback.json",
+    "acceptance/infrastructure/49bdb26/construction-episode/readback.json",
+    "acceptance/infrastructure/49bdb26/construction-episode/finished-before-admit.png",
+    "acceptance/infrastructure/49bdb26/construction-episode/webdataset-readback.json",
+    "acceptance/infrastructure/9d2792e/construction/replay-readback.json"
+  ]
+}

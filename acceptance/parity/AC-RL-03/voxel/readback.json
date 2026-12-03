@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RL-03",
+  "verifiedAtSimTick": 180,
+  "portalStatus": "teleported",
+  "portalTeleportTo": [
+    15,
+    0,
+    0
+  ]
+}

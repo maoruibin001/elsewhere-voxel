@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-12",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "applicable": true,
+  "events": [
+    "force-field.activated",
+    "strength:15"
+  ],
+  "bounds": {
+    "min": [
+      -8,
+      0,
+      -8
+    ],
+    "max": [
+      8,
+      6,
+      8
+    ]
+  }
+}

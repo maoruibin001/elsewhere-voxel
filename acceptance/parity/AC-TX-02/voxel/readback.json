@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-02",
+  "summary": "普通入口危险位置撤销被拒绝，回安全地后成功撤销。连续差分与其余分支待测。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/110120d/legacy-text-journey.json"
+  ]
+}

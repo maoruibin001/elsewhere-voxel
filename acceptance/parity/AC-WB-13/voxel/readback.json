@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-13",
+  "verifiedAtSimTick": 180,
+  "floodGrid": {
+    "ok": true,
+    "applicable": true,
+    "events": [
+      "hydro-thermal.applied:flood-grid"
+    ]
+  },
+  "riverOnFloodTown": {
+    "ok": true,
+    "applicable": false,
+    "events": [
+      "hydro-thermal.not-applicable:river-continuum-on-discrete-flood-grid"
+    ]
+  }
+}

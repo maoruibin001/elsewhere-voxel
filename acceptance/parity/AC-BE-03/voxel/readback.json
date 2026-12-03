@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BE-03",
+  "verifiedAtSimTick": 180,
+  "supportedKind": "proximity-threshold",
+  "hysteresisSupported": true
+}

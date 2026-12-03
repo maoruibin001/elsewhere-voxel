@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-07",
+  "verifiedAtSimTick": 180,
+  "velocityMetersPerSecond": [
+    0.054,
+    7.778,
+    -13.5
+  ]
+}

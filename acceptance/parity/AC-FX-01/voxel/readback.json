@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "FX-01",
+  "verifiedAtSimTick": 180,
+  "spawnGroundMeters": 0,
+  "spawnChunkRunsWords": 244,
+  "hillMaxSurfaceCellY": 13
+}

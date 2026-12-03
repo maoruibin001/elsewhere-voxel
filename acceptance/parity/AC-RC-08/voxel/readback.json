@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-08",
+  "verifiedAtSimTick": 180,
+  "altitudeMeters": 0.63,
+  "groundEffectFactor": 1.284
+}

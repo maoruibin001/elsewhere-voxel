@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "CA-06",
+  "verifiedAtSimTick": 180,
+  "patrolUnits": [
+    {
+      "unitId": "drone-alpha",
+      "kind": "patrol-drone",
+      "positionMeters": [
+        20.1,
+        1.5,
+        -40
+      ],
+      "headingRadians": 0,
+      "waypointIndex": 1,
+      "alertTargetId": "p1"
+    },
+    {
+      "unitId": "tower-east",
+      "kind": "turret-tower",
+      "positionMeters": [
+        32,
+        8,
+        -28
+      ],
+      "headingRadians": 2.159,
+      "waypointIndex": 0,
+      "alertTargetId": "p1"
+    }
+  ]
+}

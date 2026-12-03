@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "DY-04",
+  "verifiedAtSimTick": 180,
+  "sourceId": "em",
+  "anchorMeters": [
+    0,
+    1,
+    0
+  ],
+  "active": false,
+  "activeParticles": 10,
+  "afterglowTicksRemaining": 0
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "DY-05",
+  "verifiedAtSimTick": 180,
+  "particles": [
+    {
+      "particleId": 1,
+      "sourceId": "seek",
+      "positionMeters": [
+        -4,
+        1,
+        0
+      ],
+      "velocityMetersPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "targetId": "tgt",
+      "recalledSlot": 1
+    },
+    {
+      "particleId": 2,
+      "sourceId": "seek",
+      "positionMeters": [
+        -4,
+        1,
+        3
+      ],
+      "velocityMetersPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "targetId": "tgt",
+      "recalledSlot": 2
+    }
+  ]
+}

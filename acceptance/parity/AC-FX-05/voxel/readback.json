@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "FX-05",
+  "summary": "普通环境面板实测黄昏、雾、曝光、非法值和取消。预览保持版本 0，取消像素完全恢复。命名保存、页面重开、应用夜景与撤销得到可复验帧。原版工程及配对待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/10c05b0/environment/readback.json",
+    "acceptance/infrastructure/e8205d0/strong-preview-readback.json",
+    "acceptance/infrastructure/c5c7254/environment-replay/readback.json",
+    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png",
+    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png",
+    "acceptance/infrastructure/f695c14/production-environment/production-readback.json"
+  ]
+}

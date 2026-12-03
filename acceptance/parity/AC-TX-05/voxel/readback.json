@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-05",
+  "summary": "普通入口通过小屋配方另存、指定版本复制、发布新版、独立放置和改色、占地失败、撤销及续档。原版动态部件与绑定待对比。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/0b97e6e/recipes/readback.json",
+    "acceptance/infrastructure/0b97e6e/recipes/02-versioned-placement.png"
+  ]
+}

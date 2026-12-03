@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-05",
+  "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。 换关后按 Escape 收起对话，实际焦点回到新画布。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/0b97e6e/interaction/readback.json",
+    "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
+    "docs/reports/E3.md",
+    "acceptance/infrastructure/808d7eb/levels/readback.json"
+  ]
+}

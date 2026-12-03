@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-03",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "memberCount": 3,
+  "firstMember": "arcade/pillars[0]/col"
+}

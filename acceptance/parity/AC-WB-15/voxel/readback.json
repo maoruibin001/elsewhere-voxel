@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-15",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "applicable": true,
+  "events": [
+    "anchor.attached:gate-anchor"
+  ]
+}

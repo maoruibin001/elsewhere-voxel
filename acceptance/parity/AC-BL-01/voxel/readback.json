@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-01",
+  "summary": "普通文字入口可建小屋。石门廊的普通玩家路径实际显示施工粗框，规划回包来自本地夹具。大小两类真实模型方案与热配方粗框待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/110120d/legacy-text-journey.json",
+    "acceptance/infrastructure/b774ea8/preview-ui/01-coarse.png",
+    "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
+  ]
+}

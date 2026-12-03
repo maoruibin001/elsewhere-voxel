@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "CA-04",
+  "verifiedAtSimTick": 180,
+  "wheelSouthTrench": {
+    "positionMeters": [
+      0,
+      0,
+      33.5
+    ],
+    "grounded": true,
+    "insideFortressBounds": true,
+    "activeZones": []
+  },
+  "trackSouthTrench": {
+    "positionMeters": [
+      0,
+      0,
+      40
+    ],
+    "grounded": true,
+    "insideFortressBounds": true,
+    "activeZones": [
+      "south-trench"
+    ]
+  }
+}

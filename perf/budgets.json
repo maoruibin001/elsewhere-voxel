@@ -16,6 +16,11 @@
         "commitMs": { "minSamples": 30, "p95Max": 350 }
       }
     },
+    "C-terrain-chunk": {
+      "metrics": {
+        "chunkMs": { "minSamples": 64, "p95Max": 120 }
+      }
+    },
     "D1-recipe-storage": {
       "metrics": {
         "copyMs": { "minSamples": 30, "p95Max": 100 }
@@ -26,6 +31,11 @@
         "previewMs": { "minSamples": 120, "p95Max": 5 }
       }
     },
+    "D1-lgg-30floor": {
+      "metrics": {
+        "compileMs": { "minSamples": 40, "p95Max": 50 }
+      }
+    },
     "D2-input": {
       "metrics": {
         "tickMs": { "minSamples": 240, "max": 6 }
@@ -34,6 +44,11 @@
     "D2-overview": {
       "metrics": {
         "overviewBatchMs": { "minSamples": 200, "p95Max": 3 }
+      }
+    },
+    "D2-dynamic-200": {
+      "metrics": {
+        "stepMs": { "minSamples": 120, "p95Max": 4 }
       }
     },
     "D3-observation": {
@@ -61,6 +76,11 @@
         "previewMs": { "minSamples": 160, "p95Max": 4 }
       }
     },
+    "G2-damage-propagation": {
+      "metrics": {
+        "damageMs": { "minSamples": 200, "p95Max": 2 }
+      }
+    },
     "E1-local-parser": {
       "metrics": {
         "parseMs": { "minSamples": 200, "p95Max": 1 }
@@ -75,6 +95,11 @@
     "G1-fixed-match": {
       "metrics": {
         "stepMs": { "minSamples": 240, "p95Max": 0.2 }
+      }
+    },
+    "G1-arena-full": {
+      "metrics": {
+        "stepMs": { "minSamples": 240, "p95Max": 1 }
       }
     },
     "H-local-edit": {
@@ -94,6 +119,11 @@
         "tickMs": { "minSamples": 240, "p95Max": 1 }
       }
     },
+    "J-behaviors-20hz": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 1 }
+      }
+    },
     "F-water-field": {
       "metrics": {
         "tickMs": { "minSamples": 240, "p95Max": 2 }
@@ -104,10 +134,20 @@
         "tickMs": { "minSamples": 240, "p95Max": 5 }
       }
     },
+    "F-dynamics-step": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 2 }
+      }
+    },
     "W-scene-manifest": {
       "metrics": {
         "loadMs": { "minSamples": 160, "p95Max": 4 },
         "registryLoadMs": { "minSamples": 160, "p95Max": 4 }
+      }
+    },
+    "W-flood-town": {
+      "metrics": {
+        "branchMs": { "minSamples": 160, "p95Max": 4 }
       }
     }
   }

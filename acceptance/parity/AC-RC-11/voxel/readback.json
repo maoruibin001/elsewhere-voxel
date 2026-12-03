@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-11",
+  "verifiedAtSimTick": 180,
+  "vehicleId": "m1",
+  "hitPartId": "pelvis",
+  "destroyedPartIds": [
+    "pelvis"
+  ],
+  "severedPartIds": [
+    "leg-l",
+    "leg-r"
+  ],
+  "lostCapabilities": [
+    "mobility"
+  ],
+  "remainingIntegrityRatio": 0.219
+}

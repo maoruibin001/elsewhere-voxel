@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PH-05",
+  "verifiedAtSimTick": 180,
+  "healthyBoxPos": [
+    1.333,
+    0,
+    0
+  ],
+  "teleportAttemptFaulted": true
+}

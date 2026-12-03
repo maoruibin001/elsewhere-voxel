@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-14",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "applicable": true,
+  "events": [
+    "barrage.spawned:12",
+    "swarm.settled"
+  ]
+}

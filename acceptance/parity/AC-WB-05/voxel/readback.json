@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-05",
+  "summary": "同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/9d2792e/levels/readback.json",
+    "acceptance/infrastructure/7a2f387/levels/readback.json",
+    "acceptance/infrastructure/7a2f387/levels/01-yard-a-edited.png",
+    "acceptance/infrastructure/7a2f387/levels/03-yard-a-restored.png",
+    "acceptance/infrastructure/369054a/overview/readback.json"
+  ]
+}

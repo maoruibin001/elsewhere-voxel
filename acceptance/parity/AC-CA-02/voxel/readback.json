@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "CA-02",
+  "verifiedAtSimTick": 180,
+  "triggers": [
+    {
+      "event": "enter",
+      "zoneId": "west-track",
+      "actorId": "p1",
+      "simTick": 0
+    },
+    {
+      "event": "enter",
+      "zoneId": "gantry-sensor",
+      "actorId": "p1",
+      "simTick": 0
+    },
+    {
+      "event": "enter",
+      "zoneId": "south-trench",
+      "actorId": "t1",
+      "simTick": 0
+    },
+    {
+      "event": "enter",
+      "zoneId": "patrol-sector",
+      "actorId": "p1",
+      "simTick": 0
+    },
+    {
+      "event": "exit",
+      "zoneId": "west-track",
+      "actorId": "p1",
+      "simTick": 0
+    },
+    {
+      "event": "exit",
+      "zoneId": "gantry-sensor",
+      "actorId": "p1",
+      "simTick": 0
+    }
+  ]
+}

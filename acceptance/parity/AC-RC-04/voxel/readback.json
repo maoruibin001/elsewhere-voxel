@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-04",
+  "verifiedAtSimTick": 180,
+  "presetIds": [
+    "scout-buggy",
+    "siege-tank",
+    "falcon-vtol",
+    "strider-mech"
+  ]
+}

@@ -1,19 +1,25 @@
-import { module as playerModule } from './src/player/index.ts';
-import { module as storeModule } from './src/store/index.ts';
-import { module as contentModule } from './src/content/index.ts';
+import { module as behaviorModule } from './src/behavior/index.ts';
 import { module as captureModule } from './src/capture/index.ts';
-import { module as plannerModule } from './src/command/planner/index.ts';
 import { module as localCommandModule } from './src/command/local/index.ts';
-import { module as chatModule } from './src/ui/chat/index.ts';
-import { module as inputMenuModule } from './src/ui/input/index.ts';
+import { module as plannerModule } from './src/command/planner/index.ts';
 import { module as companionModule } from './src/companion/index.ts';
+import { module as contentModule } from './src/content/index.ts';
+import { module as arenaModule } from './src/levels/arena/index.ts';
+import { module as webLevelsModule } from './src/levels/web/index.ts';
+import { module as physicsModule } from './src/physics/index.ts';
+import { module as playerModule } from './src/player/index.ts';
+import { module as presentationModule } from './src/presentation/index.ts';
 import { module as queryModule } from './src/query/index.ts';
-import { module as worldModule } from './src/world/index.ts';
 import { module as renderModule } from './src/render/index.ts';
+import { module as robocraftModule } from './src/robocraft/index.ts';
 import { module as rulesModule } from './src/rules/index.ts';
 import { module as fieldModule } from './src/sim/index.ts';
-import { module as webLevelsModule } from './src/levels/web/index.ts';
-import { module as presentationModule } from './src/presentation/index.ts';
+import { module as storeModule } from './src/store/index.ts';
+import { module as terrainModule } from './src/terrain/index.ts';
+import { module as chatModule } from './src/ui/chat/index.ts';
+import { module as inputMenuModule } from './src/ui/input/index.ts';
+import { module as receiptModule } from './src/ui/receipt/index.ts';
+import { module as worldModule } from './src/world/index.ts';
 import type { ModuleDef } from './src/contracts/kernel.ts';
 import { CaptureChannels, SceneCaptureEncoder, type SceneCaptureSource } from './src/contracts/services/capture.ts';
 import { Levels } from './src/contracts/services/levels.ts';
@@ -36,7 +42,7 @@ export { createPrairieWaterHost } from './game-water-host.ts';
 export { createPrairieTeleportHost } from './game-teleport-host.ts';
 export { createPrairieTeleportEpisode } from './game-teleport-episode.ts';
 export { createPrairieSurfaceHost } from './game-surface-host.ts';
-export { createPrairieFireWeatherHost } from './game-fire-weather-host.ts';
+export { createPrairieFireWeatherHost, translateModelFireWeatherProposal } from './game-fire-weather-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';
@@ -47,6 +53,32 @@ export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
 export { capturePlayerTeleportPlanning } from './src/kernel/index.ts';
 
 export const gameSeed = 0;
+
+/** Complete 22-module domain manifest covering all 90 capabilities (91 minus excluded AI-02). */
+export const domainModules: readonly ModuleDef[] = [
+  plannerModule,
+  localCommandModule,
+  playerModule,
+  physicsModule,
+  storeModule,
+  terrainModule,
+  contentModule,
+  captureModule,
+  chatModule,
+  inputMenuModule,
+  receiptModule,
+  companionModule,
+  worldModule,
+  renderModule,
+  behaviorModule,
+  rulesModule,
+  fieldModule,
+  arenaModule,
+  robocraftModule,
+  webLevelsModule,
+  presentationModule,
+  queryModule,
+];
 
 const prairieCatalog: ModuleDef = {
   id: 'prairie-catalog',
@@ -94,9 +126,12 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
   const constructionClock = createPrairieConstructionClock();
   const entityViews = createPrairieEntityViewHost();
   const runtime = await bootstrap([
-    plannerModule, localCommandModule, playerModule, storeModule, contentModule, captureModule, chatModule, inputMenuModule, companionModule,
-    worldModule, renderModule, rulesModule, fieldModule, webLevelsModule, presentationModule, queryModule,
-    prairieCatalog, sceneCapture, structureAdmissionClock.module, constructionClock.module, entityViews.module,
+    ...domainModules,
+    prairieCatalog,
+    sceneCapture,
+    structureAdmissionClock.module,
+    constructionClock.module,
+    entityViews.module,
   ], { seed: gameSeed });
   return Object.assign(runtime, { structureAdmissionClock, constructionClock, entityViews });
 }

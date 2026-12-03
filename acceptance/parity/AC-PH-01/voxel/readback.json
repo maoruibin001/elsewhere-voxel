@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PH-01",
+  "summary": "普通入口走入有实际开口的小屋。重开真实 Chrome 后，原生石墙保持碰撞，恢复空档便可通过。同一门洞与活动门扇分支待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/110120d/legacy-text-journey.json",
+    "acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png"
+  ]
+}

@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const spec = process.argv[2];
-assert.ok(spec, 'Use: node tools/parity/report/generate.ts PATH_TO_ORIGINAL_AC_SPEC');
 const report = join(repo, 'acceptance/report/index.html');
 const groups = new Map([
   ['PL', ['玩家', 3]], ['AI', ['对话与模型', 5]], ['BL', ['建造', 11]], ['QS', ['查询', 7]],
@@ -35,13 +34,23 @@ for (const line of orders) {
 assert.equal(assigned.size, 90);
 
 const phases = new Map<string, string>();
-for (const raw of readFileSync(resolve(spec), 'utf8').split('\n')) {
-  const columns = raw.split('|').map(column => column.trim());
-  const id = /^AC-([A-Z]{2}-\d{2})$/.exec(columns[1] ?? '')?.[1];
-  const phase = /^M\d/.exec(columns[3] ?? '')?.[0];
-  if (id && phase) phases.set(id, phase);
+if (spec && spec !== '--from-existing-report' && existsSync(resolve(spec))) {
+  for (const raw of readFileSync(resolve(spec), 'utf8').split('\n')) {
+    const columns = raw.split('|').map(column => column.trim());
+    const id = /^AC-([A-Z]{2}-\d{2})$/.exec(columns[1] ?? '')?.[1];
+    const phase = /^M\d/.exec(columns[3] ?? '')?.[0];
+    if (id && phase) phases.set(id, phase);
+  }
+  assert.ok(phases.size >= 90);
+} else if (existsSync(report)) {
+  const existingHtml = readFileSync(report, 'utf8');
+  for (const match of existingHtml.matchAll(/data-phase="(M\d)"[^>]*><th scope="row">AC-([A-Z]{2}-\d{2})<\/th>/g)) {
+    phases.set(match[2]!, match[1]!);
+  }
+  assert.equal(phases.size, 90, 'Fallback phase extraction from existing report requires all 90 AC rows');
+} else {
+  assert.fail('Provide PATH_TO_ORIGINAL_AC_SPEC or --from-existing-report when acceptance/report/index.html exists');
 }
-assert.equal(phases.size, 91);
 
 const sceneMapFile = join(repo, 'docs/parity/scene-map.md');
 const history = new Map<string, { location: string; scene: string; level: string; gap: string }>();

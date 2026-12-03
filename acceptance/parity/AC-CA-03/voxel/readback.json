@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "CA-03",
+  "verifiedAtSimTick": 180,
+  "cratePositionMeters": [
+    0,
+    0.5,
+    0
+  ],
+  "onCapturePad": true
+}

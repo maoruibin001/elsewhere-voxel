@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-02",
+  "verifiedAtSimTick": 180,
+  "scenarioId": "red-cliff",
+  "stormOutcome": "extinguished",
+  "baselineOutcome": "spread"
+}

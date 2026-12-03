@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BE-02",
+  "verifiedAtSimTick": 180,
+  "supportedKind": "follow-articulated",
+  "smoothShortestAngle": true
+}

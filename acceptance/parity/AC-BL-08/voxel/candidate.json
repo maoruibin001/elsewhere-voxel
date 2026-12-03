@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-08",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
+    "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
+    "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
+    "acceptance/infrastructure/808d7eb/scale/readback.json",
+    "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
+  ]
+}

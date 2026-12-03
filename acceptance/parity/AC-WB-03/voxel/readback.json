@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-03",
+  "verifiedAtSimTick": 180,
+  "scenarioId": "flood-lab",
+  "leveeOutcome": "protected-by-levee"
+}

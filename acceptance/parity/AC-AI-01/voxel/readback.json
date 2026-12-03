@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-01",
+  "summary": "从普通主游戏打开同源伙伴页，以同一个请求编号将首轮小屋加到二层，原件 ID 不变。取消在主游戏真实 HTTP 上中止且零写入，持久化后断开并重开主游戏，原编号只查询回执且不重发。规划使用本地回包夹具，真实模型与原版对照待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/252cf79/companion/readback.json",
+    "acceptance/infrastructure/252cf79/companion/01-companion-same-house.png",
+    "acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png"
+  ]
+}

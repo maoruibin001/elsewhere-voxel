@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-03",
+  "verifiedAtSimTick": 180,
+  "passesOuterGap": true,
+  "passesHollowInterior": true
+}

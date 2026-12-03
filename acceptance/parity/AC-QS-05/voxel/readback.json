@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-05",
+  "verifiedAtSimTick": 180,
+  "traversable": true,
+  "mode": "walk",
+  "minHeadroomMeters": 10,
+  "minWidthMeters": 1.5
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-16",
+  "verifiedAtSimTick": 180,
+  "branchId": "cf-flood-town-1",
+  "baseRevision": 2,
+  "previewOutcome": {
+    "scenarioId": "flood-town",
+    "outcome": "protected-by-levee",
+    "floodedLandmarks": [],
+    "dryLandmarks": [
+      "west-market",
+      "central-plaza",
+      "bell-tower"
+    ],
+    "peakWaterDepthMeters": 0.6,
+    "worldRevision": 2
+  },
+  "committedToMainWorld": false
+}

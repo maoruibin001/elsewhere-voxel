@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-06",
+  "summary": "真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。 同源伙伴的原编号在中断后由新宿主读取已存回执，模型 POST 无重发。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/2094372/planning-cancel/readback.json",
+    "docs/reports/E2.md",
+    "acceptance/infrastructure/252cf79/companion/readback.json"
+  ]
+}

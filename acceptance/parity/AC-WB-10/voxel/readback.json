@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-10",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "applicable": true,
+  "events": [
+    "material.defined:wood",
+    "flammable:true"
+  ],
+  "material": "wood"
+}

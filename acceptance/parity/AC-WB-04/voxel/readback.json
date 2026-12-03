@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-04",
+  "verifiedAtSimTick": 180,
+  "baseline": {
+    "scenarioId": "flood-town",
+    "outcome": "breached",
+    "floodedLandmarks": [
+      "west-market",
+      "central-plaza"
+    ],
+    "dryLandmarks": [
+      "bell-tower"
+    ],
+    "peakWaterDepthMeters": 2.75,
+    "worldRevision": 1
+  },
+  "towerProtected": {
+    "scenarioId": "flood-town",
+    "outcome": "protected-by-levee",
+    "floodedLandmarks": [],
+    "dryLandmarks": [
+      "west-market",
+      "central-plaza",
+      "bell-tower"
+    ],
+    "peakWaterDepthMeters": 0.6,
+    "worldRevision": 2
+  }
+}

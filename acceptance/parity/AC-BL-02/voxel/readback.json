@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-02",
+  "summary": "普通入口用真实 Chrome 验证渐进形体、预览中断网零写入、一次耐久提交和整件撤销。规划回执为本地夹具。逐模块草案修改、规划中断线及真实模型待验。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
+    "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
+    "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
+    "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
+    "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json",
+    "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
+  ]
+}

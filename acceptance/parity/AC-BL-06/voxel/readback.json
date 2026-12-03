@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-06",
+  "summary": "同一原件加层，进入二层后回到安全地面撤销。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/110120d/legacy-text-journey.json"
+  ]
+}

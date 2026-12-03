@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "DY-03",
+  "verifiedAtSimTick": 180,
+  "beforeSoftening": {
+    "id": "sh",
+    "softened": false,
+    "localCompressionMeters": [
+      0.4,
+      0,
+      0
+    ],
+    "reboundVelocityMetersPerSecond": [
+      -5.6569,
+      0,
+      0
+    ]
+  },
+  "afterSoftening": {
+    "id": "sh",
+    "softened": true,
+    "localCompressionMeters": [
+      1.6,
+      0,
+      0
+    ],
+    "reboundVelocityMetersPerSecond": [
+      -11.3137,
+      0,
+      0
+    ]
+  }
+}

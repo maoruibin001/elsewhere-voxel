@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-06",
+  "verifiedAtSimTick": 180,
+  "controlWeights": {
+    "drive": 0.381,
+    "steer": 0.127,
+    "lift": 0.492
+  }
+}

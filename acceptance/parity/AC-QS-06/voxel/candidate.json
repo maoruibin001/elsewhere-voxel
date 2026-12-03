@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-06",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/7815636/scene-review/readback.json",
+    "acceptance/infrastructure/7815636/scene-review/view-A.png",
+    "acceptance/infrastructure/7815636/scene-review/view-B.png",
+    "acceptance/infrastructure/7815636/scene-review/frame-times.json",
+    "acceptance/infrastructure/0b97e6e/perf-report.json",
+    "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
+    "acceptance/infrastructure/0b97e6e/capture/readback.json",
+    "acceptance/infrastructure/2240c9d/capture/preview.mp4",
+    "acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json",
+    "acceptance/infrastructure/df577af/channels/manifest.json",
+    "acceptance/infrastructure/df577af/h-check.json",
+    "acceptance/infrastructure/2094372/full-capture-replay/readback.json",
+    "docs/reports/D3.md",
+    "acceptance/infrastructure/9d2792e/construction/replay-readback.json",
+    "acceptance/infrastructure/9d2792e/construction/eighth-frame-part-id.png"
+  ]
+}

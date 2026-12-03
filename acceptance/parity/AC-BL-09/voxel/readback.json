@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-09",
+  "summary": "已有小屋门框改色子集。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/110120d/legacy-text-journey.json",
+    "acceptance/infrastructure/719fe62/text-latency/readback.json"
+  ]
+}

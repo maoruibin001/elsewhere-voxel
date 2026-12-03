@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-10",
+  "verifiedAtSimTick": 180,
+  "validatorReady": true,
+  "maxCells": 8192
+}

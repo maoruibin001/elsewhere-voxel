@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PH-04",
+  "verifiedAtSimTick": 180,
+  "crateMidPosition": [
+    1.1245894799808933,
+    0,
+    0
+  ],
+  "crateVelocity": [
+    0.05180628808406783,
+    0,
+    0
+  ]
+}

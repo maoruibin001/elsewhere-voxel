@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-03",
+  "verifiedAtSimTick": 180,
+  "status": "selected",
+  "target": {
+    "worldId": "prairie",
+    "entityId": "pillar-left"
+  },
+  "selectionToken": "sel:2:60:1:pillar-left",
+  "issuedAtTick": 60,
+  "expiresAtTick": 7260,
+  "screenX": -0.359,
+  "distanceMeters": 10.126
+}

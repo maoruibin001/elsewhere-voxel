@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-02",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
+    "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
+    "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
+    "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
+    "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json",
+    "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
+  ]
+}

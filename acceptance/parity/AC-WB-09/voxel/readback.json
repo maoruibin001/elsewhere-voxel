@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-09",
+  "verifiedAtSimTick": 180,
+  "fastPathReady": true,
+  "offlineFallbackZeroWrite": true
+}

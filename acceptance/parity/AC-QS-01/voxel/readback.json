@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-01",
+  "verifiedAtSimTick": 180,
+  "coordinateFrame": "meters-z-up",
+  "playerFeetZUpMeters": [
+    0.125,
+    6.5,
+    0
+  ],
+  "utf8ByteLength": 442
+}

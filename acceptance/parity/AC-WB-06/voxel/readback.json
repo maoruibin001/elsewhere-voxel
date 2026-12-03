@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-06",
+  "verifiedAtSimTick": 180,
+  "pairedCheckpoints": [
+    "A",
+    "B"
+  ],
+  "busyGuardCode": "TURN_BUSY"
+}

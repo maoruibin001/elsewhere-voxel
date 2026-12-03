@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BL-05",
+  "verifiedAtSimTick": 180,
+  "recipeCount": 12,
+  "house30MaxCellY": 392,
+  "unsupportedRejected": true
+}

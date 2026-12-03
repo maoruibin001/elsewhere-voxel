@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-12",
+  "verifiedAtSimTick": 180,
+  "lostCapabilities": [
+    "mobility"
+  ],
+  "remainingIntegrityRatio": 0.219
+}

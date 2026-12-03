@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RL-04",
+  "verifiedAtSimTick": 180,
+  "effectiveSpeedMultiplier": 1.08,
+  "accelerationBonus": [
+    1,
+    0,
+    0
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-11",
+  "verifiedAtSimTick": 180,
+  "ok": true,
+  "applicable": true,
+  "events": [
+    "nav.link.reachable"
+  ],
+  "bounds": {
+    "min": [
+      -4,
+      0,
+      -4
+    ],
+    "max": [
+      4,
+      3,
+      4
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-05",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/9d2792e/levels/readback.json",
+    "acceptance/infrastructure/7a2f387/levels/readback.json",
+    "acceptance/infrastructure/7a2f387/levels/01-yard-a-edited.png",
+    "acceptance/infrastructure/7a2f387/levels/03-yard-a-restored.png",
+    "acceptance/infrastructure/369054a/overview/readback.json"
+  ]
+}

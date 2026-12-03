@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-04",
+  "summary": "两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。覆盖固定出生点的持久结构重开后保留。损坏入口、异常退出及动态刚体存档待测。",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/f1104a9/storage/readback.json",
+    "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
+    "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
+    "acceptance/infrastructure/f1104a9/text/journey.json",
+    "acceptance/infrastructure/2094372/safe-spawn/readback.json"
+  ]
+}

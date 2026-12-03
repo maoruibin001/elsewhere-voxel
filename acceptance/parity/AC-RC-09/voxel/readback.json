@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-09",
+  "verifiedAtSimTick": 180,
+  "preset": "strider-mech",
+  "jointSupport": true
+}

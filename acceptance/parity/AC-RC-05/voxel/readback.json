@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RC-05",
+  "verifiedAtSimTick": 180,
+  "driverActorId": "pilot",
+  "dismountCooldownTicks": 0
+}

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "BE-05",
+  "verifiedAtSimTick": 180,
+  "behaviors": [
+    {
+      "id": "bad-script",
+      "kind": "script-rule",
+      "entityId": "bad",
+      "status": "faulted",
+      "elapsedTicks": 1,
+      "lastError": "DIRECT_TELEPORT_FORBIDDEN_BY_PH05"
+    },
+    {
+      "id": "good-script",
+      "kind": "script-rule",
+      "entityId": "good",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "good",
+        "mode": "velocity_m_s",
+        "vector": [
+          2,
+          0,
+          0
+        ],
+        "headingRadians": 0
+      }
+    },
+    {
+      "id": "orb-1",
+      "kind": "orbit",
+      "entityId": "orb",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "orb",
+        "mode": "velocity_m_s",
+        "vector": [
+          -0.329,
+          0,
+          -12.561
+        ],
+        "headingRadians": 4.712
+      }
+    }
+  ]
+}

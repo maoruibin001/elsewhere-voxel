@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-04",
+  "contractVersion": "v1.77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkVersion": "0.0.0-dev.aca315b7e93a",
+  "linkedArtifacts": [
+    "acceptance/infrastructure/f1104a9/storage/readback.json",
+    "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
+    "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
+    "acceptance/infrastructure/f1104a9/text/journey.json",
+    "acceptance/infrastructure/2094372/safe-spawn/readback.json"
+  ]
+}
