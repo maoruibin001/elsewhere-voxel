@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AssetRegistry } from '@forgeax/engine/assets-runtime';
+import { World } from '@forgeax/engine/ecs';
+import { Materials, MeshFilter, MeshRenderer } from '@forgeax/engine/render';
+import { defaultAssetDecoderContributions } from '@forgeax/engine/runtime';
 import type { ChunkDiff } from '../contracts/command.ts';
 import type { ChunkPatchSnapshot } from '../contracts/services/chunk-patch.ts';
 import type { ChunkKey, ChunkRecord } from '../contracts/world.ts';
 import type { WorkerJob } from '../contracts/workers.ts';
 import { dirtyChunkSurfaceKeys, prepareChunkSurface, prepareChunkSurfaceInWorker, readChunkSurfaceInput,
   type ChunkSurfaceCandidate, type ChunkSurfaceInput } from './chunk-surface.ts';
-import { toForgeaxChunkMesh } from './forgeax-chunk-mesh.ts';
+import { toForgeaxChunkMesh, toOwnedForgeaxChunkMesh } from './forgeax-chunk-mesh.ts';
+import { twoOwnedPillars } from './internal/chunk-owned-surface-fixture.ts';
+import { surfaceRender } from './internal/surface-render.ts';
 
 const volume = 32 ** 3;
 const emptyNeighbors = [undefined, undefined, undefined, undefined, undefined, undefined] as const;
@@ -103,6 +108,80 @@ function meshFaces(candidate: ChunkSurfaceCandidate): Set<string> {
   }
   return faces;
 }
+
+test('named touching pillars keep exact exterior geometry and Rapier regions with one selected native slot', () => {
+  const { input, left, right, interior } = twoOwnedPillars();
+  const { ownership, ...unowned } = input;
+  const baseline = prepareChunkSurface(unowned);
+  const candidate = prepareChunkSurface(input);
+  assert.ok(candidate.geometry && baseline.geometry);
+  assert.deepEqual(meshFaces(candidate), meshFaces(baseline));
+  assert.deepEqual(candidate.collisionRegions, baseline.collisionRegions);
+  assert.equal(candidate.collisionRegions.length / 6, 1);
+  assert.equal(candidate.geometry.groups.length, 2);
+  assert.ok(baseline.geometry.indices.length < candidate.geometry.indices.length);
+
+  const shared = toOwnedForgeaxChunkMesh(candidate, []);
+  const selected = toOwnedForgeaxChunkMesh(candidate, [{ entityId: left.entityId }, interior]);
+  assert.ok(shared.mesh && selected.mesh);
+  assert.deepEqual(shared.materialIds, ['stone']);
+  assert.deepEqual(selected.materialIds, ['stone', 'stone']);
+  assert.deepEqual(shared.mesh.indices, selected.mesh.indices);
+  assert.deepEqual(shared.mesh.vertices, selected.mesh.vertices);
+  assert.deepEqual(shared.drawBindings.map(row => row.ref), selected.drawBindings.map(row => row.ref));
+  assert.deepEqual(selected.drawBindings.map(row => [row.ref, row.drawItemIndex, row.slot, row.independent]),
+    [[left, 0, 0, true], [right, 1, 1, false]]);
+  assert.equal(new Set(selected.mesh.materialSlots.map(row => row.sourceKey)).size, 2);
+
+  const assets = new AssetRegistry();
+  for (const { kind, decoder } of defaultAssetDecoderContributions) {
+    assets.installDecoder(kind as Parameters<typeof assets.installDecoder>[0], decoder);
+  }
+  const world = new World();
+  world.bindAssets(assets).unwrap();
+  const nativeGeometry = assets.create(selected.mesh).unwrap();
+  const stone = assets.create(Materials.standard({ baseColor: [.35, .35, .35, 1] })).unwrap();
+  const visual = world.spawn({ component: MeshFilter, data: { assetHandle: nativeGeometry } },
+    { component: MeshRenderer, data: { materials: [stone, stone] } }).unwrap();
+  const session = surfaceRender.bind({ world, assets });
+  try {
+    const stamp = { worldId: 'd3-owned-columns', worldRevision: candidate.worldRevision, sessionEpoch: 1 };
+    const ref = { worldId: stamp.worldId, ...left };
+    const appearance = { preset: { id: 'metal-brass', revision: 1 }, category: 'metal' as const,
+      tint: [.8, .52, .12] as const, metallic: 1, roughness: .3, emissive: 0, normalStrength: .25, wetness: 0 };
+    const bound = { ...stamp, bindings: [{ ref, entity: visual, slot: selected.drawBindings[0]!.slot, baseMaterial: stone }] };
+    assert.deepEqual(session.present({ ...bound,
+      preview: { scope: { ...stamp, selectionToken: 'left-pillar' }, changes: [{ ref, appearance }] } }), { ok: true, changedSlots: 1 });
+    assert.notEqual(world.get(visual, MeshRenderer).unwrap().materials[0], stone);
+    assert.equal(world.get(visual, MeshRenderer).unwrap().materials[1], stone);
+    assert.deepEqual(session.present(bound), { ok: true, changedSlots: 1 });
+    assert.deepEqual(Array.from(world.get(visual, MeshRenderer).unwrap().materials), [stone, stone]);
+  } finally { session.dispose(); }
+});
+
+test('owner table ordering does not influence geometry; same-material owner replacement updates IDs', () => {
+  const { input, left, right, interior, labels } = twoOwnedPillars();
+  const first = prepareChunkSurface(input);
+  const reordered = prepareChunkSurface({ ...input, ownership: { owners: [interior, right, left],
+    labels: Uint16Array.from(labels, label => label === 1 ? 3 : label === 3 ? 1 : label) } });
+  assert.deepEqual(first, reordered);
+
+  const replacement = { ...right, entityId: 'structure-4' };
+  const next = prepareChunkSurface({ ...input, ownership: { owners: [left, replacement, interior], labels } });
+  assert.deepEqual(meshFaces(first), meshFaces(next));
+  assert.deepEqual(first.collisionRegions, next.collisionRegions);
+  assert.deepEqual(toOwnedForgeaxChunkMesh(next, [right]).drawBindings.map(row => [row.ref, row.independent]),
+    [[left, false], [replacement, false]]);
+  assert.deepEqual(toOwnedForgeaxChunkMesh(next, [replacement]).drawBindings.map(row => [row.ref, row.independent]),
+    [[left, false], [replacement, true]]);
+
+  const stale = labels.slice();
+  stale[0] = 1;
+  assert.throws(() => prepareChunkSurface({ ...input, ownership: { owners: [left, right, interior], labels: stale } }),
+    /do not match authoritative occupancy/);
+  assert.throws(() => prepareChunkSurface({ ...input, ownership: { owners: [left, left, interior], labels } }),
+    /Duplicate chunk surface owner identity/);
+});
 
 function collisionOccupied(regions: Int32Array): Uint8Array {
   const occupied = new Uint8Array(volume);

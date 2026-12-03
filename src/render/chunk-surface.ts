@@ -5,6 +5,7 @@ import type { WorkerPool } from '../contracts/workers.ts';
 import { mergeChunkOccupancy } from './internal/chunk-collision.ts';
 import { meshChunkFaces, type ChunkSurfaceGeometry } from './internal/chunk-faces.ts';
 import { cellMeters, chunkCoordinates, chunkEdge, chunkNeighborKeys, chunkVolume, isChunkCoordinate } from './internal/chunk-grid.ts';
+import type { ChunkSurfaceOwners } from './internal/chunk-surface-owners.ts';
 
 type SurfaceChunk = Pick<ChunkRecord, 'key' | 'revision'> & (ChunkCells | ChunkRuns);
 type Neighbor = SurfaceChunk | undefined;
@@ -16,6 +17,8 @@ export interface ChunkSurfaceInput {
   readonly center: SurfaceChunk | undefined;
   /** Explicit neighbours from the same snapshot, in -X, +X, -Y, +Y, -Z, +Z order. */
   readonly neighbors: readonly [Neighbor, Neighbor, Neighbor, Neighbor, Neighbor, Neighbor];
+  /** Detached provenance for the center only. Neighbor labels never affect face occlusion. */
+  readonly ownership?: ChunkSurfaceOwners;
 }
 
 export interface ChunkSurfaceCandidate {
@@ -108,13 +111,14 @@ export function dirtyChunkSurfaceKeys(changes: readonly (ChunkKey | Pick<ChunkDi
 }
 
 /** CPU-only mesh and collision preparation. Use a Worker for interactive edits. */
-export function prepareChunkSurface({ key, worldRevision, center, neighbors }: ChunkSurfaceInput): ChunkSurfaceCandidate {
+export function prepareChunkSurface({ key, worldRevision, center, neighbors, ownership }: ChunkSurfaceInput): ChunkSurfaceCandidate {
   if (!Number.isSafeInteger(worldRevision) || worldRevision < 0 || !Array.isArray(neighbors) || neighbors.length !== 6) {
     throw new RangeError('Chunk surfaces require a world revision and six explicit neighbours');
   }
   const coordinates = chunkCoordinates(key);
   const adjacent = chunkNeighborKeys(coordinates);
   const core = center && readCells(center, key, worldRevision);
+  if (ownership && !core?.occupied) throw new RangeError('Cannot bind owners to an empty chunk surface');
   const surrounding = adjacent.map((neighborKey, index) => {
     const record: Neighbor = neighbors[index];
     return record && readCells(record, neighborKey, worldRevision).cells;
@@ -129,7 +133,7 @@ export function prepareChunkSurface({ key, worldRevision, center, neighbors }: C
     originMeters: [coordinates[0] * edgeMeters, coordinates[1] * edgeMeters, coordinates[2] * edgeMeters],
     voxelSize: [cellMeters, cellMeters, cellMeters],
     dependencies,
-    geometry: core?.occupied ? meshChunkFaces(core.cells, surrounding, core.palette) : null,
+    geometry: core?.occupied ? meshChunkFaces(core.cells, surrounding, core.palette, ownership) : null,
     collisionRegions: core?.occupied ? mergeChunkOccupancy(core.cells, core.occupied) : new Int32Array(0),
   };
 }

@@ -1,5 +1,6 @@
 import type { ChunkRecord, MaterialId } from '../../contracts/world.ts';
 import { cellMeters, chunkArea, chunkEdge, chunkVolume } from './chunk-grid.ts';
+import { prepareOwnedFaceGroups, type ChunkSurfaceGroupIdentity, type ChunkSurfaceOwners } from './chunk-surface-owners.ts';
 
 type Cells = ChunkRecord['cells'];
 type EmitFace = (axis: number, plane: number, u: number, v: number, width: number, height: number, material: number) => void;
@@ -10,17 +11,16 @@ export interface ChunkSurfaceGeometry {
   /** Chunk-local metres. Each vertex is XYZ, normal XYZ, UV. */
   readonly vertices: Float32Array<ArrayBuffer>;
   readonly indices: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
-  /** One contiguous draw per material, in canonical material ID order. */
-  readonly groups: readonly {
-    readonly materialId: MaterialId;
+  /** One contiguous draw per base material and, when supplied, actual surface owner. */
+  readonly groups: readonly (ChunkSurfaceGroupIdentity & {
     readonly indexOffset: number;
     readonly indexCount: number;
     readonly vertexCount: number;
-  }[];
+  })[];
 }
 
 function collectFaces(cells: Cells, neighbors: readonly (Cells | undefined)[], materialOrder: Uint16Array,
-  mask: Int32Array, emit: EmitFace): void {
+  mask: Int32Array, emit: EmitFace, cellGroup?: Uint16Array): void {
   for (let axis = 0; axis < 3; axis++) {
     const stride = strides[axis]!;
     const strideU = strides[(axis + 1) % 3]!;
@@ -37,8 +37,10 @@ function collectFaces(cells: Cells, neighbors: readonly (Cells | undefined)[], m
           const offset = u * strideU + v * strideV;
           const before = negative[negativeStart + offset]!;
           const after = positive[positiveStart + offset]!;
-          mask[index] = negativeIsLocal && before !== 0 && after === 0 ? materialOrder[before]!
-            : positiveIsLocal && after !== 0 && before === 0 ? -materialOrder[after]! : 0;
+          mask[index] = negativeIsLocal && before !== 0 && after === 0
+            ? (cellGroup?.[negativeStart + offset] ?? materialOrder[before]!)
+            : positiveIsLocal && after !== 0 && before === 0
+              ? -(cellGroup?.[positiveStart + offset] ?? materialOrder[after]!) : 0;
         }
       }
 
@@ -73,24 +75,26 @@ function collectFaces(cells: Cells, neighbors: readonly (Cells | undefined)[], m
 }
 
 export function meshChunkFaces(cells: Cells, neighbors: readonly (Cells | undefined)[],
-  palette: readonly MaterialId[]): ChunkSurfaceGeometry | null {
+  palette: readonly MaterialId[], ownership?: ChunkSurfaceOwners): ChunkSurfaceGeometry | null {
   const orderedMaterials = [...palette].sort();
   const ordinals = new Map(orderedMaterials.map((id, index) => [id, index + 1]));
   const materialOrder = new Uint16Array(palette.length + 1);
   for (let index = 0; index < palette.length; index++) materialOrder[index + 1] = ordinals.get(palette[index]!)!;
 
+  const owned = ownership && prepareOwnedFaceGroups(cells, materialOrder, orderedMaterials, ownership);
   const mask = new Int32Array(chunkArea);
-  const counts = new Uint32Array(materialOrder.length);
+  const counts = new Uint32Array(owned ? owned.groups.length + 1 : materialOrder.length);
   collectFaces(cells, neighbors, materialOrder, mask, (_axis, _plane, _u, _v, _width, _height, material) => {
     counts[Math.abs(material)]!++;
-  });
+  }, owned?.indices);
   const groups: ChunkSurfaceGeometry['groups'][number][] = [];
   const offsets = new Uint32Array(counts.length);
   let quadCount = 0;
   for (let index = 1; index < counts.length; index++) {
     if (counts[index] === 0) continue;
     const count = counts[index]!;
-    groups.push({ materialId: orderedMaterials[index - 1]!, indexOffset: quadCount * 6, indexCount: count * 6, vertexCount: count * 4 });
+    const identity = owned?.groups[index - 1] ?? { materialId: orderedMaterials[index - 1]! };
+    groups.push({ ...identity, indexOffset: quadCount * 6, indexCount: count * 6, vertexCount: count * 4 });
     offsets[index] = quadCount;
     quadCount += count;
   }
@@ -124,6 +128,6 @@ export function meshChunkFaces(cells: Cells, neighbors: readonly (Cells | undefi
     indices[offset + 3] = base;
     indices[offset + 4] = base + (normal > 0 ? 2 : 3);
     indices[offset + 5] = base + (normal > 0 ? 3 : 2);
-  });
+  }, owned?.indices);
   return { vertices, indices, groups };
 }
