@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { LegacyModelResult, ModelPlanOptions, ModelPlanResponse, ModelResult, ModelStructureResult } from './planner.ts';
+import type { LegacyModelResult, ModelPlanOptions, ModelPlanResponse, ModelResult, ModelStructureResult,
+  ModelSurfaceAuthorization, ModelSurfaceResult } from './planner.ts';
 
 function describe(result: ModelResult): string {
   switch (result.kind) {
@@ -12,6 +13,7 @@ function describe(result: ModelResult): string {
     case 'query': return result.query.filters?.name ?? 'entity query';
     case 'water': return result.water.kind === 'place-here' ? result.water.kind : `${result.water.kind}/${result.water.sourceRef}`;
     case 'teleport': return result.teleport.targetRef;
+    case 'surface': return result.surface.edits.map(({ targetRef, presetRef }) => `${targetRef}/${presetRef}`).join(',');
   }
 }
 
@@ -62,6 +64,26 @@ test('a teleport result carries only the host-issued reference and uses the exis
   assert.equal(describe(proposal), 't1');
   assert.deepEqual(Object.keys(proposal.teleport), ['targetRef']);
   assert.equal(describe({ kind: 'clarification', message: '请明确传送目标。' }), '请明确传送目标。');
+});
+
+test('a surface proposal carries ordered temporary pairs and keeps authorized values out of the model result', () => {
+  const authorization: ModelSurfaceAuthorization = { edits: [
+    { targetText: '柱身', presetText: '青铜', values: { roughness: 0.3 } },
+    { targetText: '地面', presetText: '石灰石' },
+  ] };
+  const options = { surface: { pairs: [
+    { targetRef: 's1', targetLabel: '柱身', presetRef: 'p1', presetLabel: '青铜' },
+    { targetRef: 's2', targetLabel: '地面', presetRef: 'p2', presetLabel: '石灰石' },
+  ] } } satisfies ModelPlanOptions;
+  const proposal: ModelSurfaceResult = { kind: 'surface', surface: { edits: options.surface.pairs.map(
+    ({ targetRef, presetRef }) => ({ targetRef, presetRef }),
+  ) } };
+  assert.deepEqual(options.surface.pairs.map(({ targetLabel }) => targetLabel), authorization.edits.map(({ targetText }) => targetText));
+  assert.equal(describe(proposal), 's1/p1,s2/p2');
+  assert.ok(proposal.surface.edits.every(edit => Object.keys(edit).length === 2));
+  const clarificationOnly: ModelPlanOptions = { surface: { pairs: [] } };
+  assert.deepEqual(clarificationOnly.surface?.pairs, []);
+  assert.equal(describe({ kind: 'clarification', message: '请指明要更改材质的表面。' }), '请指明要更改材质的表面。');
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {

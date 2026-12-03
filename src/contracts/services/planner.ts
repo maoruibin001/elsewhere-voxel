@@ -2,6 +2,7 @@ import type { LggModule, LggPlan } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Vec3 } from '../world.ts';
 import type { EntityQueryFilters, EntityQueryRequest } from './entity-query.ts';
+import type { SurfacePatch } from './material.ts';
 
 export type DoorColor = '#aa3a2b' | '#315ebf' | '#307e57' | '#cb9129' | '#995d39';
 
@@ -91,8 +92,38 @@ export interface ModelTeleportContext {
 /** The provider proposes a reference. The host supplies authorization and resolves the real landing point. */
 export type ModelTeleportResult = { readonly kind: 'teleport'; readonly teleport: { readonly targetRef: string } };
 
+/** Authorized clauses in the player's own words, in their original order, with at most eight edits. */
+export interface ModelSurfaceAuthorization {
+  readonly edits: readonly {
+    readonly targetText: string;
+    readonly presetText: string;
+    /** Explicit parameter values from this clause. The host resolves the preset and keeps these values local. */
+    readonly values?: Omit<NonNullable<SurfacePatch['values']>, 'preset' | 'category'>;
+  }[];
+}
+
+interface ModelSurfacePair {
+  /** A request-local surface reference from s1 through s8, unique in this batch. */
+  readonly targetRef: string;
+  readonly targetLabel: string;
+  /** A request-local reference from p1 through p8. A named preset can be shared by multiple surfaces. */
+  readonly presetRef: string;
+  readonly presetLabel: string;
+}
+
+export interface ModelSurfaceContext {
+  /** All authorized clauses in order, or an empty list for a material request that requires clarification. */
+  readonly pairs: readonly ModelSurfacePair[];
+}
+
+/** A preview proposal repeats the complete ordered pairs. The host owns real refs, versions, values and confirmation. */
+export type ModelSurfaceResult = {
+  readonly kind: 'surface';
+  readonly surface: { readonly edits: readonly Pick<ModelSurfacePair, 'targetRef' | 'presetRef'>[] };
+};
+
 export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult |
-  ModelQueryResult | ModelWaterResult | ModelTeleportResult;
+  ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -156,6 +187,8 @@ export interface ModelPlanOptions {
   readonly water?: ModelWaterContext;
   /** Enables a teleport proposal from the provided target context. Incompatible with query-only and image input. */
   readonly teleport?: ModelTeleportContext;
+  /** Material requests accept only a surface proposal or clarification. Incompatible with images, query-only and other write proposals. */
+  readonly surface?: ModelSurfaceContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
   /** Cancels this caller's pending response read. It stays local to the client. */
@@ -167,8 +200,10 @@ export interface PlannerService {
   models?(): Promise<ModelCatalogStatus>;
   /** Interprets the player's own teleport command synchronously, returning null when authorization is absent. */
   teleportAuthorization?(input: string): ModelTeleportAuthorization | null;
+  /** Reads explicit surface-edit authorization from the player's own input. A null result grants no preview or write. */
+  surfaceAuthorization?(input: string): ModelSurfaceAuthorization | null;
   /**
-   * Produces a validated wire result. Without accepts, imageInput, query, water or teleport the legacy
+   * Produces a validated wire result. Without accepts, imageInput, query, water, teleport or surface the legacy
    * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */
