@@ -1,0 +1,300 @@
+{
+  "scope": "Chrome isolated help entry with the actual staged E2 planner, D1 compiler and C rules modules, plus a second host that excludes the latter modules. Read-only fixture.",
+  "gameSha": "c9498cf8adf8e033e009480fe11e533ae02c7250",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "modelRequests": 0,
+  "compilerWorkerRequests": 0,
+  "errors": [],
+  "readbacks": {
+    "structured": {
+      "query": "查一下部件结构与相似设计",
+      "indexRevision": "help-v1:grid-structure:part-dependencies:rule-periodic-trigger",
+      "topics": [
+        {
+          "id": "grid-structure",
+          "title": "部件结构与几何规则",
+          "summary": "用网格盒描述不同部件，给门洞和通道留空间。",
+          "body": [
+            "先给整体和每个部件写下 XYZ 整数格范围。每格 0.25 米，Y 向上。范围包含最小值，最大边界留给相邻部件。",
+            "一个部件可由体素盒表达。门洞或窗口可在本部件盒内声明切口，切口至少要留下一部分实心结构，原有世界体素会保留。",
+            "两个实心部件不要占同一格。部件范围和切口用于表达设计，通行还要通过游戏入口核实。"
+          ],
+          "source": {
+            "label": "体素盒编译器",
+            "path": "src/contracts/services/content.ts",
+            "revision": "lgg-compiler@1"
+          }
+        }
+      ],
+      "cases": [
+        {
+          "id": "offset-court-screens",
+          "title": "错位庭院隔墙",
+          "summary": "两段错位的矮墙围出缓冲区，用缺口给行走留出转角。",
+          "tags": [
+            "庭院",
+            "隔墙",
+            "围合",
+            "墙体",
+            "墙",
+            "门洞",
+            "转角",
+            "courtyard",
+            "wall",
+            "clearance"
+          ],
+          "reviewStatus": "candidate",
+          "source": {
+            "label": "elsewhere-voxel 原创白盒设计",
+            "path": "src/command/planner/help/examples.ts",
+            "revision": "candidate-1"
+          }
+        },
+        {
+          "id": "twin-pier-canopy",
+          "title": "双柱雨棚",
+          "summary": "用两根立柱托住顶板，保留一条直通过道。",
+          "tags": [
+            "廊柱",
+            "立柱",
+            "顶板",
+            "雨棚",
+            "入口",
+            "走廊",
+            "过道",
+            "可达",
+            "column",
+            "canopy",
+            "entrance"
+          ],
+          "reviewStatus": "candidate",
+          "source": {
+            "label": "elsewhere-voxel 原创白盒设计",
+            "path": "src/command/planner/help/examples.ts",
+            "revision": "candidate-1"
+          }
+        },
+        {
+          "id": "two-level-landing",
+          "title": "两级平台过渡",
+          "summary": "用两个不同高度的原件组合出带落脚面的小平台。",
+          "tags": [
+            "平台",
+            "台阶",
+            "楼梯",
+            "高差",
+            "落脚",
+            "可达",
+            "stairs",
+            "elevation",
+            "landing"
+          ],
+          "reviewStatus": "candidate",
+          "source": {
+            "label": "elsewhere-voxel 原创白盒设计",
+            "path": "src/command/planner/help/examples.ts",
+            "revision": "candidate-1"
+          }
+        }
+      ],
+      "status": "ok"
+    },
+    "rules": {
+      "query": "周期规则",
+      "indexRevision": "help-v1:grid-structure:part-dependencies:rule-periodic-trigger",
+      "topics": [
+        {
+          "id": "rule-periodic-trigger",
+          "title": "周期触发规则",
+          "body": [
+            "规则由固定步推进。首次触发安排在当前步之后，随后按周期和冷却时间产生触发请求。",
+            "触发请求进入队列，由游戏根据当前授权配置决定后续动作。"
+          ],
+          "summary": "在固定步上按周期和冷却时间读取触发行为。",
+          "source": {
+            "label": "当前已启用规则",
+            "path": "src/contracts/services/rules.ts",
+            "revision": "rule-kinds@1"
+          }
+        }
+      ],
+      "cases": [],
+      "status": "ok"
+    },
+    "disabled": {
+      "query": "lgg_card",
+      "indexRevision": "help-v1:grid-structure:part-dependencies:rule-periodic-trigger",
+      "topics": [],
+      "cases": [],
+      "status": "disabled-tool",
+      "message": "此版本未启用该旧规划工具。可查看已启用的部件结构与案例帮助。"
+    },
+    "unknown": {
+      "query": "雾海织梦器",
+      "indexRevision": "help-v1:grid-structure:part-dependencies:rule-periodic-trigger",
+      "topics": [],
+      "cases": [],
+      "status": "unknown-topic",
+      "message": "当前已启用的帮助与案例里没有找到这个主题。"
+    },
+    "opened": {
+      "status": "ok",
+      "indexRevision": "help-v1:grid-structure:part-dependencies:rule-periodic-trigger",
+      "entry": {
+        "id": "twin-pier-canopy",
+        "title": "双柱雨棚",
+        "summary": "用两根立柱托住顶板，保留一条直通过道。",
+        "tags": [
+          "廊柱",
+          "立柱",
+          "顶板",
+          "雨棚",
+          "入口",
+          "走廊",
+          "过道",
+          "可达",
+          "column",
+          "canopy",
+          "entrance"
+        ],
+        "design": [
+          "示例以 0.25 米为一格，起点为 (0, 0, 0)。X 表示左右，Y 向上，Z 为进深。",
+          "两根柱分别占 X [0,2) 和 [12,14)，Y [0,10)，Z [0,3)。顶板占 X [0,14)，Y [10,12)，Z [0,10)。",
+          "顶板在计划中依赖两个柱部件。中间留空，避免用整块盒覆盖通道。通行与落脚需在自己的世界实测。"
+        ],
+        "reviewStatus": "candidate",
+        "source": {
+          "label": "elsewhere-voxel 原创白盒设计",
+          "path": "src/command/planner/help/examples.ts",
+          "revision": "candidate-1"
+        }
+      }
+    },
+    "minimal": {
+      "help": {
+        "query": "部件结构与相似设计",
+        "indexRevision": "help-v1",
+        "topics": [],
+        "cases": [],
+        "status": "unknown-topic",
+        "message": "当前已启用的帮助与案例里没有找到这个主题。"
+      },
+      "opened": {
+        "status": "unknown-case",
+        "indexRevision": "help-v1",
+        "message": "此案例不存在或未随当前创作能力启用。"
+      }
+    }
+  },
+  "timing": {
+    "scope": "browser local lookup averaged per query in a batch",
+    "samples": [
+      0.013750000298023224,
+      0.013750000298023224,
+      0.0125,
+      0.0125,
+      0.013749998807907105,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.015000000596046448,
+      0.011249999701976775,
+      0.011249999701976775,
+      0.015000000596046448,
+      0.011249999701976775,
+      0.0125,
+      0.013750000298023224,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.011249999701976775,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.010000000894069671,
+      0.013749998807907105,
+      0.011250001192092896,
+      0.013749998807907105,
+      0.0125,
+      0.0125,
+      0.011250001192092896,
+      0.013749998807907105,
+      0.011250001192092896,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.011249999701976775,
+      0.0125,
+      0.011249999701976775,
+      0.0125,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.0125,
+      0.011249999701976775,
+      0.0125,
+      0.011250001192092896,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.009999999403953552,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.0125,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.013750000298023224,
+      0.011249999701976775,
+      0.0125,
+      0.013750000298023224,
+      0.0125,
+      0.0125,
+      0.013749998807907105,
+      0.010000000894069671,
+      0.013750000298023224,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.0125,
+      0.011249999701976775,
+      0.013750000298023224,
+      0.009999999403953552
+    ],
+    "count": 100,
+    "iterationsPerSample": 80,
+    "warmup": 20,
+    "p50Ms": 0.0125,
+    "p95Ms": 0.013750000298023224
+  }
+}
