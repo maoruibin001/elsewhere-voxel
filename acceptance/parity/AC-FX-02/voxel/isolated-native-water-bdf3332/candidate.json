@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "abilityId": "FX-02",
+  "acceptanceId": "AC-FX-02",
+  "scope": "isolated fixture with real fixed F water solver and native D3 WebGPU rendering; ordinary game entry and original comparison pending",
+  "gameSha": "bdf3332c224337c16dc5e98984978f0e2b2d5b13",
+  "fieldSha": "8a0e63890bf8d97a93ce78ef0f9f26423e565c84",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "shaderDigest": "bf6a3924345b8a07ef5515241340981fe3fe6fd69e9a20f85a142de9bb491923",
+  "diagnosticSha": "29d46589fd55384283a7f120d35e65b13d6afec372700179ce6440ba51bdb504",
+  "fieldBundleSha": "0268ff1740e678478f1d270276932f3000dffdad391cfa60d02ff66437fba75a",
+  "chromium": "158.0.8127.108",
+  "backend": "webgpu",
+  "fixedCamera": {
+    "positionMeters": [
+      0,
+      4.3,
+      6
+    ],
+    "tilt": -0.62,
+    "width": 480,
+    "height": 270
+  },
+  "video": {
+    "path": "04-native-water.webm",
+    "codec": "vp9",
+    "videoFrames": 201,
+    "lastFrameSeconds": 6.613,
+    "sha256": "4191fcdb5efb6fb244acf452c9a05b8649ece319903173490549f3f74bf2d429"
+  },
+  "readbackSha256": "05c8b3394f8406334fc1df655cd18b868f63c94ede7d6706154429976211dec7"
+}
