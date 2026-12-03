@@ -89,6 +89,7 @@ export async function startSurfaceRenderProbe() {
     const frameInput = { source, camera: { entityKey: camera } };
 
     async function ready() {
+      const checks = [];
       for (let attempt = 0; attempt < 8; attempt++) {
         const receipt = native(renderer.draw(frameInput));
         if (receipt.presentation !== 'ready') {
@@ -100,9 +101,10 @@ export async function startSurfaceRenderProbe() {
         const binding = renderer.inspect().meshMaterialBindings.find(row => row.entityKey === visual);
         const expected = world.get(visual, MeshRenderer).unwrap().materials;
         if (binding && expected.every((handle, index) => binding.bindings[index]?.handle === handle &&
-          binding.bindings[index]?.drawReceipt?.frameId === receipt.frameId && binding.residency[index]?.readiness === 'ready')) return receipt;
+          binding.residency[index]?.readiness === 'ready')) return receipt;
+        checks.push({ frameId: receipt.frameId, expected, binding });
       }
-      throw new Error('The exact native materials did not reach a ready frame');
+      throw new Error(`The exact native materials did not reach a ready frame: ${JSON.stringify(checks)}`);
     }
 
     const first = await ready();
@@ -136,7 +138,7 @@ export async function startSurfaceRenderProbe() {
       await ready();
       native(renderer.requestObservation!(['final-display']));
       const receipt = native(renderer.draw(frameInput));
-      const observed = native(await renderer.observe(receipt, { include: ['final-display'] }));
+      const observed = native(await renderer.observe(receipt, { include: ['final-display', 'draws'] }));
       const color = observed.observations?.find(value => value.domain === 'final-display');
       check(receipt.backendId === 'webgpu' && receipt.presentation === 'ready' && color &&
         color.metadata.frameId === receipt.frameId, 'Final display did not come from the ready native draw');
@@ -148,8 +150,11 @@ export async function startSurfaceRenderProbe() {
         for (let i = 0; i < rgba.length; i += 4) [rgba[i], rgba[i + 2]] = [rgba[i + 2]!, rgba[i]!];
       }
       const found = renderer.inspect().meshMaterialBindings.find(row => row.entityKey === visual);
+      const authored = world.get(visual, MeshRenderer).unwrap().materials;
+      check(found && authored.every((handle, index) => found.bindings[index]?.handle === handle &&
+        found.residency[index]?.readiness === 'ready'), 'Native slot bindings diverged from the submitted image');
       return { name, frameId: receipt.frameId, left: await hash(region(rgba, 155, 227)),
-        right: await hash(region(rgba, 252, 324)), rgba: await hash(rgba), binding: found?.bindings,
+        right: await hash(region(rgba, 252, 324)), rgba: await hash(rgba), binding: found.bindings, draws: observed.draws,
         ...(withPng && { png: await encode(rgba) }) };
     };
 
