@@ -1,8 +1,9 @@
-import type { DoorColor, ModelEditContext, ModelImageInput, ModelPlanOptions, ModelResult, ModelRoute } from '../../contracts/services/planner.ts';
+import type { DoorColor, ModelEditContext, ModelImageInput, ModelPlanOptions, ModelResult, ModelRoute, ModelWaterContext } from '../../contracts/services/planner.ts';
 import { isRecord } from './json.ts';
 import { readModelEntityQuery } from './query-candidate.ts';
 import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
 import { readModelEditContext, readModelStructureEdit } from './structure-edit-candidate.ts';
+import { readModelWaterIntent } from './water-candidate.ts';
 
 export { isRecord } from './json.ts';
 export type {
@@ -60,14 +61,20 @@ function imageAnalysis(kind: unknown, message: unknown): ModelResult | undefined
   return undefined;
 }
 
-export function readModelResult(value: unknown, format: ModelWireFormat, imageMode?: ModelImageMode, queryMode?: ModelQueryMode): ModelResult | undefined {
-  if (!isRecord(value) || (imageMode && queryMode)) return undefined;
+export function readModelResult(value: unknown, format: ModelWireFormat, imageMode?: ModelImageMode, queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext): ModelResult | undefined {
+  if (!isRecord(value) || (imageMode && (queryMode || waterContext)) || (queryMode === 'only' && waterContext)) return undefined;
   if (imageMode === 'analyze') return Object.keys(value).length === 2 ? imageAnalysis(value.kind, value.message) : undefined;
   if (imageMode === 'author' && value.kind !== 'structure' && value.kind !== 'clarification') return undefined;
   if (value.kind === 'query') {
     if (!queryMode || imageMode || Object.keys(value).length !== 2) return undefined;
     const query = readModelEntityQuery(value.query);
     return query ? { kind: 'query', query } : undefined;
+  }
+  if (value.kind === 'water') {
+    if (!waterContext || Object.keys(value).length !== 2) return undefined;
+    const water = readModelWaterIntent(value.water, waterContext);
+    return water ? { kind: 'water', water } : undefined;
   }
   if (queryMode === 'only' && value.kind !== 'clarification') return undefined;
   if (value.kind === 'edit') {
@@ -80,13 +87,13 @@ export function readModelResult(value: unknown, format: ModelWireFormat, imageMo
     return readStructure({ plan: value.plan, modules: value.modules });
   }
   if (value.kind === 'clarification') {
-    if (queryMode && Object.keys(value).length !== 2) return undefined;
+    if ((queryMode || waterContext) && Object.keys(value).length !== 2) return undefined;
     if (typeof value.message === 'string' && value.message.trim().length > 0 && value.message.length <= 240) {
       return { kind: 'clarification', message: value.message };
     }
     return undefined;
   }
-  if (value.kind !== 'command' || !isRecord(value.command) || (queryMode && Object.keys(value).length !== 2)) return undefined;
+  if (value.kind !== 'command' || !isRecord(value.command) || ((queryMode || waterContext) && Object.keys(value).length !== 2)) return undefined;
   const command = value.command;
   if (command.type === 'paint-door' && Object.keys(command).length === 2) {
     const color = doorColors.find(color => color === command.color);
@@ -107,8 +114,8 @@ function readStructure(value: unknown): ModelResult | undefined {
 
 /** Interpret the final assistant text without rewriting the text used as provenance. */
 export function parseModelOutput(output: string, format: ModelWireFormat = false, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode): ModelResult | undefined {
-  if (imageMode && queryMode) return undefined;
+  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext): ModelResult | undefined {
+  if ((imageMode && (queryMode || waterContext)) || (queryMode === 'only' && waterContext)) return undefined;
   const byteLimit = queryMode === 'only' ? 8_192 : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
   if (output.length > byteLimit || encoder.encode(output).byteLength > byteLimit) return undefined;
   let value: unknown;
@@ -130,9 +137,18 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
     return query ? { kind: 'query', query } : undefined;
   }
   const editNegotiated = typeof format === 'object';
-  const fieldCount = 3 + Number(format !== false) + Number(editNegotiated) + Number(queryMode === 'allow');
+  const fieldCount = 3 + Number(format !== false) + Number(editNegotiated) + Number(queryMode === 'allow') + Number(!!waterContext);
   if (!isRecord(value) || Object.keys(value).length !== fieldCount) return undefined;
   if (imageMode === 'author' && value.action !== 'structure' && value.action !== 'clarify') return undefined;
+  if (waterContext) {
+    if (value.action === 'water') {
+      if (value.message !== null || value.color !== null || (format !== false && value.structure !== null) ||
+          (editNegotiated && value.edit !== null) || (queryMode === 'allow' && value.query !== null)) return undefined;
+      const water = readModelWaterIntent(value.water, waterContext, true);
+      return water ? { kind: 'water', water } : undefined;
+    }
+    if (value.water !== null) return undefined;
+  }
   if (queryMode === 'allow') {
     if (value.action === 'query') {
       if (value.message !== null || value.color !== null || (format !== false && value.structure !== null) ||
@@ -171,9 +187,9 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
 }
 
 export function isModelOutputFor(output: unknown, result: ModelResult, format: ModelWireFormat, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode): output is string {
+  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext): output is string {
   if (typeof output !== 'string') return false;
-  const parsed = parseModelOutput(output, format, imageMode, queryMode);
+  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext);
   if (!parsed || parsed.kind !== result.kind) return false;
   if (parsed.kind === 'clarification') {
     return result.kind === 'clarification' && parsed.message === result.message;
@@ -186,6 +202,7 @@ export function isModelOutputFor(output: unknown, result: ModelResult, format: M
   if (parsed.kind === 'edit') return result.kind === 'edit' && JSON.stringify(parsed.edit) === JSON.stringify(result.edit);
   if (parsed.kind === 'image-analysis') return result.kind === 'image-analysis' && parsed.message === result.message;
   if (parsed.kind === 'query') return result.kind === 'query' && JSON.stringify(parsed.query) === JSON.stringify(result.query);
+  if (parsed.kind === 'water') return result.kind === 'water' && JSON.stringify(parsed.water) === JSON.stringify(result.water);
   return result.kind === 'command' && parsed.command.type === result.command.type &&
     (parsed.command.type !== 'paint-door' ||
       (result.command.type === 'paint-door' && parsed.command.color === result.command.color));

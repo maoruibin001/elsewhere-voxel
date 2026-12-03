@@ -4,6 +4,7 @@ import {
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
+import { readModelWaterContext } from './water-candidate.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
 const maxHttpReplyBytes = 2 * maxModelProtocolBytes;
@@ -82,13 +83,15 @@ export async function requestModelPlan(requestId: string, input: string, options
   const image = options?.imageInput;
   const query = options?.query;
   const model = options?.model;
+  const water = options?.water === undefined ? undefined : readModelWaterContext(options.water);
   if (format === undefined || (query !== undefined && (!isModelQueryMode(query) || image)) ||
-      (model !== undefined && !isModelId(model))) {
+      (model !== undefined && !isModelId(model)) ||
+      (options?.water !== undefined && (!water || image || query === 'only'))) {
     return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_REQUEST', message: '规划请求格式不正确。' };
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
-    imageMode: image?.mode, query, model,
+    imageMode: image?.mode, query, model, water,
   };
   let body: string | FormData;
   if (image) {
@@ -124,11 +127,11 @@ export async function requestModelPlan(requestId: string, input: string, options
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }
-    const result = readModelResult(data.result, format, image?.mode, query);
+    const result = readModelResult(data.result, format, image?.mode, query, water);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
-    if (!Object.hasOwn(data, 'rawOutput')) return image || query || model || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
-    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query) ? { ...success, rawOutput: data.rawOutput } : failure;
+    if (!Object.hasOwn(data, 'rawOutput')) return image || query || model || water || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return cancellation?.aborted ? cancelled : failure;
   }

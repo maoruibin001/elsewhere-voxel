@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ModelCatalogStatus } from '../../src/contracts/services/planner.ts';
+import type { ModelCatalogStatus, ModelWaterContext } from '../../src/contracts/services/planner.ts';
 import {
   isModelId, isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
+import { readModelWaterContext } from '../../src/command/planner/water-candidate.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
 import { runCodexCatalog, runCodexPlan } from './codex.ts';
 import { unapprovedModel } from './catalog.ts';
@@ -12,8 +13,9 @@ import { planCancelled, PlanningError } from './errors.ts';
 import { readReferenceImages, type ReferenceImage } from './reference-images.ts';
 
 const MAX_REQUEST_BYTES = 4_096;
+const MAX_WATER_REQUEST_BYTES = 12_288;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
-const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model']);
+const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model', 'water']);
 
 interface PlanRequest {
   requestId: string;
@@ -22,6 +24,7 @@ interface PlanRequest {
   formatKey: string;
   query?: ModelQueryMode;
   model?: string;
+  water?: ModelWaterContext;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
@@ -80,14 +83,16 @@ function invalidRequest() {
   return new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
 }
 
+function requestTooLarge() {
+  return new PlanningError('MODEL_PLAN_INVALID_REQUEST', 413, '规划请求太长。');
+}
+
 async function readRequestBytes(req: IncomingMessage, limit: number): Promise<Buffer<ArrayBuffer>> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterable<Buffer>) {
     total += chunk.length;
-    if (total > limit) {
-      throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 413, '规划请求太长。');
-    }
+    if (total > limit) throw requestTooLarge();
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
@@ -100,7 +105,7 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   if (!multipart && type !== 'application/json') {
     throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 415, '请发送 JSON 或参考图规划请求。');
   }
-  const bytes = await readRequestBytes(req, multipart ? MAX_IMAGE_REQUEST_BYTES : MAX_REQUEST_BYTES);
+  const bytes = await readRequestBytes(req, multipart ? MAX_IMAGE_REQUEST_BYTES : MAX_WATER_REQUEST_BYTES);
   let text: string;
   let parts: readonly FormDataEntryValue[] = [];
   if (multipart) {
@@ -120,19 +125,24 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
     text = bytes.toString('utf8');
   }
   let data: unknown;
-  try { data = JSON.parse(text); } catch { throw invalidRequest(); }
+  try { data = JSON.parse(text); } catch {
+    throw !multipart && bytes.length > MAX_REQUEST_BYTES ? requestTooLarge() : invalidRequest();
+  }
+  if (!multipart && bytes.length > MAX_REQUEST_BYTES && (!isRecord(data) || data.water === undefined)) throw requestTooLarge();
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > 140) throw invalidRequest();
   const { requestId, imageMode, query, model } = data;
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
+  const water = data.water === undefined ? undefined : readModelWaterContext(data.water);
   if (format === undefined || (!input && imageMode !== 'analyze') ||
       (query !== undefined && (!isModelQueryMode(query) || multipart)) ||
-      (model !== undefined && !isModelId(model))) throw invalidRequest();
+      (model !== undefined && !isModelId(model)) ||
+      (data.water !== undefined && (!water || multipart || query === 'only'))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, model, formatKey: JSON.stringify({ format, query }) };
+    return { requestId, input, format, query, model, water, formatKey: JSON.stringify({ format, query, water }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
@@ -215,7 +225,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const controller = new AbortController();
         const started: SharedPlan = {
           input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query, plan.model)
+          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query, plan.model, plan.water)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))

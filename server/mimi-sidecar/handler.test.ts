@@ -30,6 +30,7 @@ const relativeEdit = {
 };
 const queryPayload = { filters: { name: null, role: 'wall', area: 'courtyard', source: null }, order: 'distance', limit: 2 };
 const queryResult = { kind: 'query', query: { filters: { role: 'wall', area: 'courtyard' }, order: 'distance', limit: 2 } };
+const waterSources = { sources: [{ ref: 'w1', label: '近处木桥旁的水源' }, { ref: 'w2', label: '远处矮墙旁的水源' }] };
 const defaultFixtureModel = 'approved-fixture-model';
 const alternateFixtureModel = 'alternate-low-fixture-model';
 const fixturePngs = [
@@ -56,9 +57,12 @@ async function fakeCodex(t: TestContext, variant: string) {
     const structure = ${JSON.stringify(structure)};
     const relativeEdit = ${JSON.stringify(relativeEdit)};
     const editContext = ${JSON.stringify(editContext)};
-    const edits = variant.startsWith('edit-') || variant === 'query-allow-edit';
-    const query = variant.startsWith('query-');
-    const queryOnly = query && !variant.startsWith('query-allow');
+    const water = variant.startsWith('water-');
+    const waterCombined = variant === 'water-combined';
+    const waterSources = ${JSON.stringify(waterSources)};
+    const edits = variant.startsWith('edit-') || variant === 'query-allow-edit' || waterCombined;
+    const query = variant.startsWith('query-') || waterCombined;
+    const queryOnly = variant.startsWith('query-') && !variant.startsWith('query-allow');
     const queryPayload = ${JSON.stringify(queryPayload)};
     const images = variant.startsWith('image-');
     const imageAuthor = variant === 'image-author';
@@ -108,6 +112,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.serviceTier, 'default');
         assert.equal(params.developerInstructions.includes('One cell is 0.25 m'), optedIn);
         assert.equal(params.developerInstructions.includes('find, list or count'), query);
+        assert.equal(params.developerInstructions.includes('Never guess a water source'), water);
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
           modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
@@ -128,6 +133,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         if (optedIn) required.push('structure');
         if (edits) required.push('edit');
         if (query) required.push('query');
+        if (water) required.push('water');
         assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
@@ -139,8 +145,22 @@ async function fakeCodex(t: TestContext, variant: string) {
           assert.deepEqual(payload.required, ['filters','order','limit']);
           assert.deepEqual(payload.properties.filters.anyOf[1].required, ['name','role','area','source']);
           assert.equal(params.input.length, 1);
-          assert.equal(params.clientUserMessageId.startsWith('query-'), true);
+          assert.equal(params.clientUserMessageId.startsWith(waterCombined?'water-':'query-'), true);
           if (queryOnly) assert.equal(params.input[0].text, '查找庭院两面墙，按距离排序');
+        }
+        if (water) {
+          const input=JSON.parse(params.input[0].text);
+          const places=variant==='water-place';
+          assert.deepEqual(Object.keys(input),waterCombined?['playerRequest','editContext','waterContext']:['playerRequest','waterContext']);
+          assert.deepEqual(input.waterContext,places?{sources:[]}:waterSources);
+          assert.equal(input.playerRequest.length>0,true);
+          const variants=params.outputSchema.properties.water.anyOf;
+          assert.equal(variants.length,places?2:4);
+          assert.deepEqual(variants[1].properties.kind.enum,['place-here']);
+          if(!places){
+            assert.deepEqual(variants[2].properties.sourceRef.enum,['w1','w2']);
+            assert.deepEqual(variants[3].properties.sourceRef.enum,['w1','w2']);
+          }
         }
         if (images) {
           assert.notEqual(variant, 'image-unsupported');
@@ -191,7 +211,13 @@ async function fakeCodex(t: TestContext, variant: string) {
           : optedIn || variant === 'legacy-structure' ? {action:'structure',color:null,message:null,structure}
           : {action:'paint-door',color:'#cb9129',message:null};
         const queryPlan = {action:'query',message:null,query:queryPayload};
-        const plan = variant === 'query-allow-edit' ? {...legacyPlan,query:null}
+        const waterBase={action:'water',color:null,message:null};
+        const waterPlan=variant==='water-place' ? {...waterBase,water:{kind:'place-here',depthMeters:null,inletMetersPerSecond:null}}
+          : variant==='water-ambiguous' ? {...waterBase,action:'clarify',message:'要删除木桥旁还是矮墙旁的水源？',water:null}
+          : variant==='water-combined' ? {...waterBase,action:'query',structure:null,edit:null,query:queryPayload,water:null}
+          : {...waterBase,water:{kind:'remove',sourceRef:variant==='water-wrong-ref'?'w3':'w1',
+              ...(variant==='water-injection'?{worldId:'other',cellX:20}: {})}};
+        const plan = water ? waterPlan : variant === 'query-allow-edit' ? {...legacyPlan,query:null}
           : variant === 'query-allow' ? {...queryPlan,color:null}
           : variant === 'query-clarify' ? {action:'clarify',message:'要查哪片区域？',query:null}
           : variant === 'query-forbidden-write' ? {action:'undo',message:null,query:null}
@@ -200,7 +226,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         const prefix = variant === 'oversized' ? ' '.repeat(1_048_576)
           : variant === 'structured-oversized' ? '界'.repeat(22_000) : '  ';
         const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
-        if (optedIn || query) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
+        if (optedIn || query || water) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
           type:'agentMessage',phase:'final_answer',text:variant==='query-other-turn' ? text : 'wrong-turn-placeholder',
         }}});
         if (variant !== 'query-other-turn') send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
@@ -248,10 +274,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
     status: () => fetch(origin + '/api/model-plan/status'),
     models: () => fetch(origin + '/api/model-plan/status?models=1'),
     post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown,
-      model?: string) => fetch(origin + '/api/model-plan', {
+      model?: string, water?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts,editContext,query,model}),
+      body: JSON.stringify({requestId,input,accepts,editContext,query,model,water}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -328,6 +354,71 @@ test('malformed query negotiation and image plus query requests fail before taki
   form.append('reference', referenceBlobs()[0]!, 'reference.png');
   assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
   assert.equal((await site.post('query-not-charged', queryInput, undefined, undefined, undefined, 'only')).status, 200);
+});
+
+test('same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'water-place'));
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const options = { water: { sources: [] } } as const;
+  const id = 'water-here';
+  const input = '这里引水';
+  const [first, duplicate] = await Promise.all([requestModelPlan(id, input, options), requestModelPlan(id, input, options)]);
+  assert.ok(first.ok);
+  assert.deepEqual(first.result, { kind: 'water', water: { kind: 'place-here' } });
+  assert.equal(first.rawOutput, '  ' + JSON.stringify({ action: 'water', color: null, message: null,
+    water: { kind: 'place-here', depthMeters: null, inletMetersPerSecond: null } }, null, 2) + '\n');
+  assert.deepEqual(duplicate, first);
+  const changed = await requestModelPlan(id, input, { water: waterSources });
+  assert.ok(!changed.ok && changed.code === 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('water targeting supports approved aliases and ambiguity, including the combined query and structure schemas', async t => {
+  const remove = await startHandler(t, await fakeCodex(t, 'water-remove'));
+  const clarify = await startHandler(t, await fakeCodex(t, 'water-ambiguous'));
+  const combined = await startHandler(t, await fakeCodex(t, 'water-combined'));
+  const removed = await remove.post('water-remove-exact', '删掉近处木桥旁的水源', undefined, undefined, undefined, undefined, undefined, waterSources);
+  assert.equal(removed.status, 200);
+  assert.deepEqual((await removed.json()).result, { kind: 'water', water: { kind: 'remove', sourceRef: 'w1' } });
+  const asked = await clarify.post('water-remove-unclear', '水源给我删了', undefined, undefined, undefined, undefined, undefined, waterSources);
+  assert.equal(asked.status, 200);
+  assert.deepEqual((await asked.json()).result, { kind: 'clarification', message: '要删除木桥旁还是矮墙旁的水源？' });
+  const query = await combined.post('water-query-coexist', queryInput, 'structure-edit-v1', undefined, editContext, 'allow', undefined, waterSources);
+  assert.equal(query.status, 200);
+  assert.deepEqual((await query.json()).result, queryResult);
+});
+
+test('out-of-scope water replies expose neither raw instructions nor a usable plan', async t => {
+  for (const variant of ['water-wrong-ref', 'water-injection']) {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post(variant, '删掉木桥旁的水源', undefined, undefined, undefined, undefined, undefined, waterSources);
+    assert.equal(response.status, 502);
+    const result = await response.json();
+    assert.equal(result.code, 'MODEL_PLAN_INVALID_OUTPUT');
+    assert.deepEqual(Object.keys(result).sort(), ['code', 'message', 'ok', 'requestId']);
+  }
+});
+
+test('invalid water negotiation stays local and valid maximal aliases fit alongside old structures', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'water-place'));
+  const invalidQuery = await site.post('water-in-query-only', '查水源', undefined, undefined, undefined, 'only', undefined, { sources: [] });
+  assert.equal(invalidQuery.status, 400);
+  const image = new FormData();
+  image.append('plan', JSON.stringify({ requestId: 'water-image', input: '', imageMode: 'analyze', water: { sources: [] } }));
+  image.append('reference', referenceBlobs()[0]!, 'reference.png');
+  assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: image })).status, 400);
+  const malformed = await site.post('water-durable-id', '删选中的水源', undefined, undefined, undefined, undefined, undefined,
+    { sources: [{ ref: 'water-internal', label: '选中水源' }] });
+  assert.equal(malformed.status, 400);
+  const success = await site.post('water-first-valid', '这里引水', undefined, undefined, undefined, undefined, undefined, { sources: [] });
+  assert.equal(success.status, 200);
+
+  const unavailable = await startHandler(t, {});
+  const maximum = { sources: Array.from({ length: 32 }, (_, i) => ({ ref: `w${i + 1}`, label: '屋'.repeat(80) })) };
+  const limited = await unavailable.post('water-chinese-full', '这里引水', 'structure-edit-v1', undefined, editContext, 'allow', undefined, maximum);
+  assert.equal(limited.status, 503);
+  assert.equal((await limited.json()).code, 'MODEL_PLAN_NOT_CONFIGURED');
+  assert.equal((await unavailable.post('legacy-body-limit', '屋'.repeat(4_200))).status, 413);
 });
 
 const approvedSelections = [defaultFixtureModel, alternateFixtureModel, 'metadata-hidden-fixture-model',
