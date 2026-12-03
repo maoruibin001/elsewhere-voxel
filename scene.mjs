@@ -606,6 +606,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     describeWorldEntities,
     readEnvironment,
     readWaterColumn,
+    readPlayerFeet() {
+      const { x, y, z } = position();
+      return [x, y - playerCapsule.radiusMeters - playerCapsule.halfSegmentMeters, z];
+    },
     bindWaterSurface,
     refreshWaterSurface() { return waterSurface?.refresh(); },
     readWaterSurfaceBindings() { return waterSurface?.bindings() ?? []; },

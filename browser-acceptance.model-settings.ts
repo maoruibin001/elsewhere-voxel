@@ -12,7 +12,7 @@ interface Observation {
   readonly receipt?: { readonly modelRoute?: { readonly model: string; readonly turnId: string }; readonly requestId: string };
 }
 type GameWindow = Window & { elsewhereObservation?: Observation };
-type ModelRequest = { requestId: string; input: string; model?: string; query?: string };
+type ModelRequest = { requestId: string; input: string; model?: string; query?: string; water?: unknown };
 const [stageArg, outArg] = process.argv.slice(2);
 assert.ok(stageArg && outArg, 'Use: node browser-acceptance.model-settings.ts STAGE OUTPUT');
 const stage = resolve(stageArg), out = resolve(outArg);
@@ -53,7 +53,7 @@ try {
     const model = request.input.includes('错误路由') ? modelA : request.model;
     return route.fulfill({ json: { ok: true, requestId: request.requestId, route: { kind: 'codex', provider: 'openai', model,
       threadId: 'fixture-thread', turnId: `fixture-turn-${requests.length}` }, result: { kind: 'command', command },
-    rawOutput: JSON.stringify({ action, color, message: null, structure: null, ...(request.query === 'allow' && { query: null }) }) } });
+    rawOutput: JSON.stringify({ action, color, message: null, structure: null, ...(request.query === 'allow' && { query: null }), ...(request.water ? { water: null } : {}) }) } });
   });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const settings = page.locator('#model-settings');

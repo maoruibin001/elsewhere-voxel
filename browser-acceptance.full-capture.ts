@@ -61,14 +61,14 @@ try {
   let fixtureRequests = 0;
   if (construction) await page.route(origin + '/api/model-plan', async route => {
     fixtureRequests++;
-    const { requestId, query } = route.request().postDataJSON();
+    const { requestId, query, water } = route.request().postDataJSON();
     const bounds = { min: [-8, 0, 0], max: [8, 8, 2] };
     const structure = { plan: { planId: 'captured-wall', bounds, modules: [{ moduleId: 'wall', bounds, dependsOn: [] }] },
       modules: [{ moduleId: 'wall', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } }] };
     await route.fulfill({ json: { ok: true, requestId, route: { kind: 'codex', provider: 'openai', model: 'local-acceptance-fixture',
       threadId: 'fixture-thread', turnId: 'fixture-turn' }, result: { kind: 'structure', ...structure },
       rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure,
-        ...(query === 'allow' && { query: null }) }) } });
+        ...(query === 'allow' && { query: null }), ...(water && { water: null }) }) } });
   });
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await page.getByText('RGB 与相机试采集', { exact: true }).click({ timeout: 25_000 });

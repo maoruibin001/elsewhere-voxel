@@ -39,7 +39,7 @@ try {
     await route.fulfill({ json: { ok: true, requestId: request.requestId, route: { kind: 'codex', provider: 'openai',
       model: 'local-acceptance-fixture', threadId: 'fixture-thread', turnId: `fixture-turn-${allRequests.length}` },
     result: { kind: 'query', query },
-    rawOutput: JSON.stringify({ action: 'query', color: null, message: null, structure: null, query: wireQuery }) } });
+    rawOutput: JSON.stringify({ action: 'query', color: null, message: null, structure: null, query: wireQuery, ...(request.water && { water: null }) }) } });
   });
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const lane = page.getByLabel('指令处理');

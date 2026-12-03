@@ -91,6 +91,7 @@ let sceneReview;
 let environmentRenderer;
 let environmentStore;
 let waterHost;
+let gameSeedForWorld;
 let lastWaterRefresh;
 let waterPreparing = false;
 let waterRedraw = false;
@@ -906,7 +907,7 @@ async function submit(text, origin, companionRequest) {
     return commandReceipt('rejected', reason);
   }
   message('player', input || '分析参考图');
-  let command, structure, edit, editContext, planning;
+  let command, structure, edit, editContext, waterEdit, waterContext, planning;
   const remoteSignal = companionRequest?.signal;
   let requestId = companionRequest?.requestId;
   if (useModel) {
@@ -924,12 +925,16 @@ async function submit(text, origin, companionRequest) {
       const queryPosition = imageInput ? null : readQueryPosition();
       const queryStamp = queryPosition ? queryService?.readStamp() : null;
       if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
+      if (waterHost && !imageInput) waterContext = {
+        ...waterHost.captureText(scene, store.state, gameSeedForWorld),
+        scene, slot: worldSlot, writerEpoch: activeWriterEpoch, revision: store.state.revision,
+      };
       const planner = await planningService();
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       const plan = await planner.plan(requestId, input, {
         ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
-        ...(modelForTurn && { model: modelForTurn.model }), signal,
+        ...(modelForTurn && { model: modelForTurn.model }), ...(waterContext && { water: waterContext.wire }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -957,6 +962,7 @@ async function submit(text, origin, companionRequest) {
       }
       if (plan.result.kind === 'structure') structure = plan.result;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
+      else if (plan.result.kind === 'water') waterEdit = plan.result.water;
       else command = plan.result.command;
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
@@ -980,7 +986,7 @@ async function submit(text, origin, companionRequest) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command && !structure && !edit) {
+  if (!command && !structure && !edit && !waterEdit) {
     const failure = '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。';
     message('error', failure);
     return commandReceipt('rejected', failure);
@@ -1001,6 +1007,12 @@ async function submit(text, origin, companionRequest) {
     const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
     const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
+    if (waterEdit && (!waterContext || scene !== waterContext.scene || worldSlot !== waterContext.slot ||
+        activeWriterEpoch !== waterContext.writerEpoch || before.revision !== waterContext.revision)) {
+      const reason = '场景或水源已变化，请重新发令。';
+      message('error', reason);
+      return commandReceipt('rejected', reason);
+    }
     if (edit && !selectedEdit) {
       const failure = '无法在发令时的场景找到对象或位置。请重新选择。';
       message('error', failure);
@@ -1013,7 +1025,8 @@ async function submit(text, origin, companionRequest) {
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
     let plan;
-    if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
+    if (waterEdit) plan = waterContext.plan(waterEdit, requestId);
+    else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
     else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
@@ -1066,7 +1079,7 @@ async function submit(text, origin, companionRequest) {
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
-      fingerprint: JSON.stringify({ command, structure, edit, revision: before.revision }),
+      fingerprint: JSON.stringify({ command, structure, edit, waterEdit, revision: before.revision }),
       onSaved: construction ? (admittedTick, worldRevision) => {
         closeConstruction(construction, { kind: 'committed', admittedTick, worldRevision });
       } : undefined,
@@ -1077,6 +1090,9 @@ async function submit(text, origin, companionRequest) {
         : waterUndo ? '已撤销刚才的水场修改。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
+        : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
+        : waterEdit?.kind === 'remove' ? '已移除水源，已有的水仍会流动。'
+        : waterEdit ? '已调整水源。'
         : outcome(command, committed.state, committed.receipt);
       message('mimi', feedback);
       if (origin !== 'companion') {
@@ -1815,7 +1831,7 @@ try {
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
       { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
-      { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }] = await Promise.all([
+      { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }, { WaterAuthoringService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1837,6 +1853,7 @@ try {
       import('./src/contracts/services/water-world.js'),
       import('./src/contracts/services/stored-water.js'),
       import('./src/contracts/services/water-surface-render.js'),
+      import('./src/contracts/services/water-authoring.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1882,7 +1899,8 @@ try {
     environmentRenderer = moduleRuntime.read(EnvironmentRenderService);
     environmentStore = moduleRuntime.read(StoredEnvironmentService);
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
-      moduleRuntime.read(WaterSurfaceRenderService));
+      moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
+    gameSeedForWorld = gameSeed;
     window.elsewhereWaterView = () => ({
       account: waterHost.account(),
       sources: store?.state.waterState?.sources.map(({ id }) => id) ?? [],

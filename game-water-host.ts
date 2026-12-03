@@ -1,3 +1,6 @@
+import type { ModelWaterIntent } from './src/contracts/services/planner.ts';
+import type { WaterAuthoringContext, WaterAuthoringService, WaterSourceIntent } from './src/contracts/services/water-authoring.ts';
+import type { Vec3 } from './src/contracts/world.ts';
 import type { StoredWaterRegion, StoredWaterService } from './src/contracts/services/stored-water.ts';
 import type { WaterSurfaceRenderService, WaterSurfaceUpdate } from './src/contracts/services/water-surface-render.ts';
 import type {
@@ -6,6 +9,7 @@ import type {
 import type { BrowserWorldState, StoredWaterArchiveReadback } from './src/contracts/services/world.ts';
 
 interface WaterScene {
+  readPlayerFeet(): Vec3;
   readWaterColumn(region: StoredWaterRegion, cellX: number, cellZ: number): WaterTerrainChange | null;
   bindWaterSurface(renderer: WaterSurfaceRenderService, region: StoredWaterRegion, field?: WaterWorldSession): void;
   refreshWaterSurface(): Promise<WaterSurfaceUpdate> | undefined;
@@ -50,7 +54,8 @@ function fieldConfig(scene: WaterScene, region: StoredWaterRegion, revision: num
   return { ...region, worldRevision: revision, floor, barriers, sources: authored?.sources };
 }
 
-export function createPrairieWaterHost(world: WaterWorldService, stored: StoredWaterService, renderer: WaterSurfaceRenderService) {
+export function createPrairieWaterHost(world: WaterWorldService, stored: StoredWaterService, renderer: WaterSurfaceRenderService,
+  authoring: WaterAuthoringService) {
   let active: ActiveWater | undefined;
 
   function close() {
@@ -74,6 +79,46 @@ export function createPrairieWaterHost(world: WaterWorldService, stored: StoredW
 
   return {
     account: () => active?.field.account() ?? null,
+    captureText(scene: WaterScene, state: BrowserWorldState, worldSeed: number) {
+      const playerFeetMeters = scene.readPlayerFeet();
+      const activeRegion = active?.scene === scene ? active.region : undefined;
+      const storedField = state.waterState;
+      const distance = (cellX: number, cellZ: number) => {
+        const scale = storedField!.region.metersPerCell;
+        return Math.hypot((cellX + 0.5) * scale - playerFeetMeters[0], (cellZ + 0.5) * scale - playerFeetMeters[2]);
+      };
+      const entries = (storedField?.sources ?? []).map(source => ({ id: source.id, distance: distance(source.cellX, source.cellZ) }))
+        .sort((left, right) => left.distance - right.distance || left.id.localeCompare(right.id, 'en')).slice(0, 32);
+      const sourceIds = new Map(entries.map((source, index) => [`w${index + 1}`, source.id]));
+      const wire = { sources: entries.map((source, index) => ({
+        ref: `w${index + 1}`,
+        label: `水源 ${index + 1}（距发令位置约 ${source.distance.toFixed(1)} 米）`,
+      })) };
+      const context: WaterAuthoringContext = {
+        state, worldSeed, playerFeetMeters, activeRegion, authorizedSourceIds: entries.map(source => source.id),
+      };
+      return {
+        wire,
+        plan(edit: ModelWaterIntent, requestId: string) {
+          let intent: WaterSourceIntent;
+          if (edit.kind === 'place-here') intent = { ...edit, requestId };
+          else {
+            const sourceId = sourceIds.get(edit.sourceRef);
+            if (!sourceId) return { ok: false as const, message: '请选择发令时可用的水源。' };
+            if (edit.kind === 'remove') intent = { kind: 'remove', sourceId };
+            else intent = { kind: 'update', sourceId, moveHere: edit.moveHere,
+              depthMeters: edit.depthMeters, inletMetersPerSecond: edit.inletMetersPerSecond };
+          }
+          const resolved = authoring.resolveRegion(context);
+          if (!resolved.ok) return resolved;
+          const planned = authoring.planSource(intent, context, (x, z) => scene.readWaterColumn(resolved.region, x, z));
+          if (!planned.ok) return planned;
+          const plan = stored.planEdit(state, planned.request);
+          if (plan.ok && !active) open(scene, planned.request.region, state.revision, state.waterState);
+          return plan;
+        },
+      };
+    },
     planUndo: stored.planUndo,
     close,
     restore(scene: WaterScene, state: BrowserWorldState, readback?: StoredWaterArchiveReadback) {

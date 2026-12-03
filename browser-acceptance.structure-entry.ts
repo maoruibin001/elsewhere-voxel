@@ -113,7 +113,7 @@ try {
     else structure = fixtureWall(request.input.includes('不可放置') ? 26 : 0);
     const result = { kind: 'structure', ...structure };
     const rawOutput = JSON.stringify({ action: 'structure', color: null, message: null, structure,
-      ...(request.accepts === 'structure-edit-v1' && { edit: null }), ...(request.query === 'allow' && { query: null }) });
+      ...(request.accepts === 'structure-edit-v1' && { edit: null }), ...(request.query === 'allow' && { query: null }), ...(request.water && { water: null }) });
     const response = { json: { ok: true, requestId: request.requestId, route: routeIdentity, result, rawOutput } };
     if (mode === '--cancel-planning') {
       await heldPlan;
