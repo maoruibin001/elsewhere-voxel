@@ -44,6 +44,10 @@ try {
     return page.evaluate(() => (window as GameWindow).elsewhereObservation!);
   }
   async function shot(name: string) {
+    await page.evaluate(() => new Promise<void>(done => {
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    }));
     const png = await canvas.screenshot({ path: join(out, name + '.png') });
     return createHash('sha256').update(png).digest('hex');
   }
