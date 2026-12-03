@@ -1,21 +1,24 @@
 import type {
   BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
+import type { FireWeatherArchive } from '../../contracts/services/fire-weather.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import { isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
-  normalizeStoredWaterArchive } from '../../kernel/index.ts';
+  normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
 export interface WorldRecord {
   readonly writerEpoch: number;
   readonly state: BrowserWorldState;
   readonly settledWater?: WaterWorldArchive;
+  readonly settledFireWeather?: FireWeatherArchive;
 }
 
 export interface CheckpointRecord {
   readonly name: string;
   readonly state: BrowserWorldState;
   readonly settledWater?: WaterWorldArchive;
+  readonly settledFireWeather?: FireWeatherArchive;
 }
 
 export interface LogRecord {
@@ -27,6 +30,7 @@ export interface LogRecord {
     readonly state: BrowserWorldState;
     readonly checkpointId: string | null;
     readonly settledWater?: WaterWorldArchive;
+    readonly settledFireWeather?: FireWeatherArchive;
   };
 }
 
@@ -80,6 +84,13 @@ export function checkWorld(value: unknown, validate: OpenWorldOptions['validateS
       !unsigned(value.settledWater.worldRevision) || value.settledWater.worldRevision > state.revision)) {
     throw storageError('CORRUPT_SAVE', '水场快照与存档版本不一致。原档已保留。');
   }
+  if (value.settledFireWeather !== undefined) {
+    const revision = isRecord(value.settledFireWeather) ? value.settledFireWeather.worldRevision : undefined;
+    if (!unsigned(revision) || revision > state.revision) {
+      throw storageError('CORRUPT_FIRE_WEATHER_SNAPSHOT', '火场快照与存档版本不一致。原档已保留。');
+    }
+    readSettledFireWeather(value.settledFireWeather, revision === state.revision ? state : undefined);
+  }
   return value as unknown as WorldRecord;
 }
 
@@ -127,13 +138,29 @@ export async function readCheckpoint(
   }
   const state = validateState(checkpoint.state, validate, slot);
   const settledWater = readSettledWater(checkpoint.settledWater, state);
-  return { name, state, ...(settledWater ? { settledWater } : {}) };
+  const settledFireWeather = readCheckpointFireWeather(checkpoint.settledFireWeather, state);
+  return { name, state, ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
 }
 
 export function readSettledWater(value: unknown, state?: BrowserWorldState): WaterWorldArchive | undefined {
   if (value === undefined) return undefined;
   const archive = normalizeStoredWaterArchive(value, state);
   if (!archive) throw storageError('CORRUPT_WATER_SNAPSHOT', '水场快照损坏或与世界配置不匹配。原档已保留。');
+  return archive;
+}
+
+export function readSettledFireWeather(value: unknown, state?: BrowserWorldState): FireWeatherArchive | undefined {
+  if (value === undefined) return undefined;
+  const archive = normalizeStoredFireWeatherArchive(value, state);
+  if (!archive) throw storageError('CORRUPT_FIRE_WEATHER_SNAPSHOT', '火场快照损坏或与世界配置不匹配。原档已保留。');
+  return archive;
+}
+
+function readCheckpointFireWeather(value: unknown, state: BrowserWorldState): FireWeatherArchive | undefined {
+  const archive = readSettledFireWeather(value, state);
+  if (!archive && state.fireWeatherState) {
+    throw storageError('CORRUPT_FIRE_WEATHER_SNAPSHOT', '检查点缺少当前的火场快照。原档已保留。');
+  }
   return archive;
 }
 
@@ -155,5 +182,7 @@ export async function readLatestRestore(
     throw storageError('CORRUPT_SAVE', '恢复之前的快照版本有误。原档已保留。');
   }
   const settledWater = readSettledWater(row.restoreBefore.settledWater, state);
-  return { state, checkpointId: row.restoreBefore.checkpointId, ...(settledWater ? { settledWater } : {}) };
+  const settledFireWeather = readCheckpointFireWeather(row.restoreBefore.settledFireWeather, state);
+  return { state, checkpointId: row.restoreBefore.checkpointId,
+    ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
 }

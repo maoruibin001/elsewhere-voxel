@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { StoredEnvironmentService } from '../contracts/services/environment.ts';
-import type { FireSource } from '../contracts/services/fire-weather.ts';
+import type { FireSource, FireWeatherArchive } from '../contracts/services/fire-weather.ts';
 import { StoredFireWeatherService } from '../contracts/services/stored-fire-weather.ts';
 import { StoredStructureService } from '../contracts/services/stored-structures.ts';
 import { StoredWaterService } from '../contracts/services/stored-water.ts';
 import type { BrowserWorldState, CheckpointPlan } from '../contracts/services/world.ts';
-import { bootstrap, createStoredWorldEpisodeRecorder, isStoredFireWeatherSnapshot,
+import { bootstrap, createStoredWorldEpisodeRecorder, isStoredFireWeatherSnapshot, normalizeStoredFireWeatherArchive,
   replayStoredWorldEpisode, validStoredFireWeatherTransition } from '../kernel/index.ts';
 import { module } from './index.ts';
 
@@ -138,5 +138,25 @@ test('there is a replayable authoritative fire edit and two matching hashes thro
     const rows = await replayStoredWorldEpisode(blob);
     assert.deepEqual(await replayStoredWorldEpisode(blob), rows);
     assert.equal(new Set(rows.map(row => row.sha256)).size, 3);
+  } finally { runtime.dispose(); }
+});
+
+test('settled fire snapshots require the exact revision and source roster, and keep solver ages separate', async () => {
+  const runtime = await bootstrap([module]);
+  try {
+    const service = runtime.read(StoredFireWeatherService);
+    const added = checked(initial, service.planEdit(initial, { expectedRevision: 0, sources: [set] })).nextState;
+    const archive: FireWeatherArchive = { schemaVersion: 1, worldRevision: 1, localTick: 10, ages: [{ id: fire.id, ageTicks: 6 }] };
+    assert.deepEqual(normalizeStoredFireWeatherArchive(archive, added), archive);
+    assert.notEqual(normalizeStoredFireWeatherArchive(archive, added)?.ages, archive.ages);
+    assert.equal(normalizeStoredFireWeatherArchive(archive, { ...added, revision: 2 }), null);
+    for (const wrong of [
+      { ...archive, ages: [] },
+      { ...archive, ages: [{ id: 'unregistered', ageTicks: 6 }] },
+      { ...archive, ages: [{ id: fire.id, ageTicks: 11 }] },
+      { ...archive, ages: [{ id: fire.id, ageTicks: 6 }, { id: fire.id, ageTicks: 3 }] },
+      { ...archive, terrain: [] },
+    ]) assert.equal(normalizeStoredFireWeatherArchive(wrong, added), null);
+    assert.equal(Object.hasOwn(added.fireWeatherState!, 'localTick'), false);
   } finally { runtime.dispose(); }
 });

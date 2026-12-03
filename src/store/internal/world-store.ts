@@ -1,10 +1,12 @@
 import type {
   BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
+import type { FireWeatherArchive } from '../../contracts/services/fire-weather.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import {
   isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
-  normalizeStoredWaterArchive, sameStoredLevelBase, validStoredEnvironmentTransition, validStoredFireWeatherTransition, validStoredStructureTransition,
+  normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive, sameStoredLevelBase,
+  validStoredEnvironmentTransition, validStoredFireWeatherTransition, validStoredStructureTransition,
   validStoredSurfaceTransition, validStoredWaterTransition,
 } from '../../kernel/index.ts';
 import {
@@ -12,7 +14,7 @@ import {
 } from './database.ts';
 import {
   type CheckpointRecord, type LogRecord, type WorldRecord, checkHead, checkWorld, fail, isRecord, mapStorageFailure,
-  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledWater, unsigned, validateState,
+  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledFireWeather, readSettledWater, unsigned, validateState,
 } from './records.ts';
 
 type PlayerPosition = Parameters<BrowserWorldStore['planUndoCheckpointRestore']>[0];
@@ -26,9 +28,10 @@ function checkpointName(name: unknown): string {
 }
 
 function restorePlan(
-  state: BrowserWorldState, snapshot: BrowserWorldState, type: string,
-  player: PlayerPosition, settledWater?: WaterWorldArchive, name?: string,
+  state: BrowserWorldState, target: Pick<WorldRecord, 'state' | 'settledWater' | 'settledFireWeather'>,
+  type: string, player: PlayerPosition, name?: string,
 ): CheckpointPlan {
+  const { state: snapshot, settledWater, settledFireWeather } = target;
   if (!sameStoredLevelBase(state, snapshot)) {
     return fail('CORRUPT_CHECKPOINT', '检查点的关卡底图与当前存档不同。原档已保留。');
   }
@@ -60,6 +63,7 @@ function restorePlan(
     nextState: { ...snapshot, revision },
     receipt: { type, houseId: snapshot.lastHouseId, revision, ...(name ? { checkpointName: name } : {}) },
     ...(settledWater ? { restoredWater: { ...settledWater, worldRevision: revision } } : {}),
+    ...(settledFireWeather ? { restoredFireWeather: { ...settledFireWeather, worldRevision: revision } } : {}),
   };
 }
 
@@ -82,6 +86,25 @@ function requireCurrentWater(world: WorldRecord, input?: WaterWorldArchive): Wat
     throw storageError('WATER_SNAPSHOT_REQUIRED', '请先等水场应用当前世界变更。');
   }
   return archive;
+}
+
+function currentFireWeather(world: WorldRecord, input: FireWeatherArchive): FireWeatherArchive {
+  const archive = normalizeStoredFireWeatherArchive(input, world.state);
+  if (!archive) throw storageError('FIRE_WEATHER_SNAPSHOT_MISMATCH', '火场快照与当前已保存的世界不匹配。');
+  const previous = world.settledFireWeather;
+  if (previous?.worldRevision === world.state.revision && (archive.localTick < previous.localTick ||
+      (archive.localTick === previous.localTick && JSON.stringify(archive) !== JSON.stringify(previous)))) {
+    throw storageError('STALE_FIRE_WEATHER_SNAPSHOT', '已保存了更新的火场状态。');
+  }
+  return archive;
+}
+
+function requireCurrentFireWeather(world: WorldRecord, input?: FireWeatherArchive): FireWeatherArchive | undefined {
+  if (input !== undefined) return currentFireWeather(world, input);
+  if (world.state.fireWeatherState) {
+    throw storageError('FIRE_WEATHER_SNAPSHOT_REQUIRED', '请先等火场应用当前世界变更，再保存运行状态。');
+  }
+  return undefined;
 }
 
 async function claimWorld(
@@ -145,7 +168,7 @@ function createWorldStore(
   db.onversionchange = () => { void close().catch(() => {}); };
 
   async function write(request: WorldStoreCommit) {
-    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt, waterBeforeRestore } = request;
+    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt, waterBeforeRestore, fireWeatherBeforeRestore } = request;
     return transact(db, [...ownedStores, REQUESTS, LOG, CHECKPOINTS], 'readwrite', async transaction => {
       const { world, head } = await readOwnedWorld(transaction, slot, epoch, validate);
       const requests = transaction.objectStore(REQUESTS);
@@ -170,24 +193,32 @@ function createWorldStore(
       if (waterBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
         return fail('INVALID_WATER_SNAPSHOT', '恢复前的水场快照只随恢复检查点提交。');
       }
+      if (fireWeatherBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
+        return fail('INVALID_FIRE_WEATHER_SNAPSHOT', '恢复前的火场快照只随恢复检查点提交。');
+      }
 
       let checkpointId = head.checkpointId;
       let restoreBefore: LogRecord['restoreBefore'];
       let targetState: BrowserWorldState | undefined;
       let targetWater: WaterWorldArchive | undefined;
+      let targetFireWeather: FireWeatherArchive | undefined;
       if (accepted.type === 'restore-checkpoint') {
         const name = checkpointName(accepted.checkpointName);
         const target = await readCheckpoint(transaction, slot, name, validate);
         targetState = target.state;
         targetWater = target.settledWater;
+        targetFireWeather = target.settledFireWeather;
         const settledWater = requireCurrentWater(world, waterBeforeRestore);
-        restoreBefore = { state: world.state, checkpointId, ...(settledWater ? { settledWater } : {}) };
+        const settledFireWeather = requireCurrentFireWeather(world, fireWeatherBeforeRestore);
+        restoreBefore = { state: world.state, checkpointId,
+          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
         checkpointId = name;
       } else if (accepted.type === 'undo-checkpoint-restore') {
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
         if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');
         targetState = previous.state;
         targetWater = previous.settledWater;
+        targetFireWeather = previous.settledFireWeather;
         checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
           accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface' ||
@@ -205,9 +236,11 @@ function createWorldStore(
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
-      const { settledWater: previousWater, ...worldRecord } = world;
+      const { settledWater: previousWater, settledFireWeather: previousFireWeather, ...worldRecord } = world;
       const nextWater = targetState ? targetWater && { ...targetWater, worldRevision: nextState.revision } : previousWater;
-      const savedWorld: WorldRecord = { ...worldRecord, state: nextState, ...(nextWater ? { settledWater: nextWater } : {}) };
+      const nextFireWeather = targetState ? targetFireWeather && { ...targetFireWeather, worldRevision: nextState.revision } : previousFireWeather;
+      const savedWorld: WorldRecord = { ...worldRecord, state: nextState,
+        ...(nextWater ? { settledWater: nextWater } : {}), ...(nextFireWeather ? { settledFireWeather: nextFireWeather } : {}) };
       await requestResult(transaction.objectStore(WORLDS).put(savedWorld, slot));
       await requestResult(requests.add({ requestId, fingerprint, revision: nextState.revision, receipt: accepted }, key));
       const log: LogRecord = { revision: nextState.revision, requestId, admittedTick: admittedTick ?? null,
@@ -292,9 +325,11 @@ function createWorldStore(
       }));
     },
 
-    saveCheckpoint(name, water) {
+    saveCheckpoint(name, water, fireWeather) {
       const detached = water === undefined ? undefined : normalizeStoredWaterArchive(water);
       if (detached === null) return Promise.resolve(fail('INVALID_WATER_SNAPSHOT', '水场快照无效。'));
+      const detachedFireWeather = fireWeather === undefined ? undefined : normalizeStoredFireWeatherArchive(fireWeather);
+      if (detachedFireWeather === null) return Promise.resolve(fail('INVALID_FIRE_WEATHER_SNAPSHOT', '火场快照无效。'));
       return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readwrite', async transaction => {
         const normal = checkpointName(name);
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
@@ -304,8 +339,11 @@ function createWorldStore(
           return fail('CHECKPOINT_EXISTS', '已存在同名检查点。');
         }
         const settledWater = requireCurrentWater(world, detached);
-        const checkpoint: CheckpointRecord = { name: normal, state: world.state, ...(settledWater ? { settledWater } : {}) };
+        const settledFireWeather = requireCurrentFireWeather(world, detachedFireWeather);
+        const checkpoint: CheckpointRecord = { name: normal, state: world.state,
+          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
         await requestResult(rows.add(checkpoint, key));
+        if (settledFireWeather) await requestResult(transaction.objectStore(WORLDS).put({ ...world, settledFireWeather }, slot));
         return { ok: true as const, checkpoint: { name: normal, revision: world.state.revision } };
       })).catch(mapStorageFailure);
     },
@@ -314,7 +352,7 @@ function createWorldStore(
       return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readonly', async transaction => {
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
         const checkpoint = await readCheckpoint(transaction, slot, checkpointName(name), validate);
-        return restorePlan(world.state, checkpoint.state, 'restore-checkpoint', player, checkpoint.settledWater, checkpoint.name);
+        return restorePlan(world.state, checkpoint, 'restore-checkpoint', player, checkpoint.name);
       })).catch(mapStorageFailure);
     },
 
@@ -322,7 +360,7 @@ function createWorldStore(
       return enqueue(() => transact(db, [...ownedStores, LOG], 'readonly', async transaction => {
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
-        return previous ? restorePlan(world.state, previous.state, 'undo-checkpoint-restore', player, previous.settledWater) : null;
+        return previous ? restorePlan(world.state, previous, 'undo-checkpoint-restore', player) : null;
       })).catch(mapStorageFailure);
     },
 
@@ -344,6 +382,28 @@ function createWorldStore(
         if (!world.settledWater) return { status: 'missing', worldRevision } as const;
         const stale = world.settledWater.worldRevision !== worldRevision;
         const archive = readSettledWater(world.settledWater, stale ? undefined : world.state)!;
+        return { status: stale ? 'stale' : 'settled', worldRevision, archive };
+      }));
+    },
+
+    saveSettledFireWeather(archive) {
+      const detached = normalizeStoredFireWeatherArchive(archive);
+      if (!detached) return Promise.resolve(fail('INVALID_FIRE_WEATHER_SNAPSHOT', '火场快照无效。'));
+      return enqueue(() => transact(db, ownedStores, 'readwrite', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const settledFireWeather = currentFireWeather(world, detached);
+        await requestResult(transaction.objectStore(WORLDS).put({ ...world, settledFireWeather }, slot));
+        return { ok: true as const };
+      })).catch(mapStorageFailure);
+    },
+
+    loadSettledFireWeather() {
+      return enqueue(() => transact(db, ownedStores, 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const worldRevision = world.state.revision;
+        if (!world.settledFireWeather) return { status: 'missing', worldRevision } as const;
+        const stale = world.settledFireWeather.worldRevision !== worldRevision;
+        const archive = readSettledFireWeather(world.settledFireWeather, stale ? undefined : world.state)!;
         return { status: stale ? 'stale' : 'settled', worldRevision, archive };
       }));
     },

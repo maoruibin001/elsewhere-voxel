@@ -1,4 +1,4 @@
-import type { FireSource, FireSourceChange, FireTerrainSeed, WeatherState } from '../contracts/services/fire-weather.ts';
+import type { FireSource, FireSourceChange, FireTerrainSeed, FireWeatherArchive, WeatherState } from '../contracts/services/fire-weather.ts';
 import type { StoredFireSource, StoredFireSourceChange, StoredFireWeatherService,
   StoredFireWeatherSnapshot } from '../contracts/services/stored-fire-weather.ts';
 import type { BrowserWorldState, StoredEditReceipt, WorldStoreFailure } from '../contracts/services/world.ts';
@@ -262,4 +262,23 @@ export function validStoredFireWeatherTransition(before: BrowserWorldState, afte
   const previous = before.fireWeatherState ?? empty;
   const expected = storedFireWeather.planEdit(before, { expectedRevision: before.revision, weather: target.weather, sources: changesOf(previous, target) });
   return expected.ok && same(expected.nextState, after) && same(expected.receipt, receipt);
+}
+
+/** Validates closed archive shape and, when supplied, the durable revision and active source roster. */
+export function normalizeStoredFireWeatherArchive(value: unknown, state?: BrowserWorldState): FireWeatherArchive | null {
+  if (!record(value, ['schemaVersion', 'worldRevision', 'localTick', 'ages']) || value.schemaVersion !== 1 ||
+      !isStructureRevision(value.worldRevision) || !isStructureRevision(value.localTick) || value.localTick >= Number.MAX_SAFE_INTEGER ||
+      !list(value.ages, maxSources)) return null;
+  const { worldRevision, localTick } = value;
+  const sources = state?.fireWeatherState?.sources ?? [];
+  if (state && (worldRevision !== state.revision || value.ages.length !== sources.length)) return null;
+  const ages: { id: string; ageTicks: number }[] = [];
+  let previous = '';
+  for (const [index, row] of value.ages.entries()) {
+    if (!record(row, ['id', 'ageTicks']) || !id(row.id) || compare(previous, row.id) >= 0 ||
+        !isStructureRevision(row.ageTicks) || row.ageTicks > localTick || (state && sources[index]?.source.id !== row.id)) return null;
+    previous = row.id;
+    ages.push({ id: row.id, ageTicks: row.ageTicks });
+  }
+  return { schemaVersion: 1, worldRevision, localTick, ages };
 }

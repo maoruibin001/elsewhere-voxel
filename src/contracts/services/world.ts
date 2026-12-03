@@ -1,6 +1,7 @@
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
+import type { FireWeatherArchive } from './fire-weather.ts';
 import type { StoredFireWeatherState } from './stored-fire-weather.ts';
 import type { StoredSurfaceState } from './stored-surface.ts';
 import type { StoredWaterState } from './stored-water.ts';
@@ -162,6 +163,8 @@ export interface WorldStoreCommit {
   readonly admittedTick?: number;
   /** Optional exact pre-restore solver state used when undoing this checkpoint restore. */
   readonly waterBeforeRestore?: WaterWorldArchive;
+  /** Required for restoring away from an authored fire/weather world. Export immediately before the restore. */
+  readonly fireWeatherBeforeRestore?: FireWeatherArchive;
 }
 
 export interface CheckpointInfo {
@@ -185,11 +188,15 @@ export interface AuthoritativeReplayBase {
 export type CheckpointPlan =
   | WorldStoreFailure
   | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt;
-      readonly restoredWater?: WaterWorldArchive };
+      readonly restoredWater?: WaterWorldArchive; readonly restoredFireWeather?: FireWeatherArchive };
 
 export type StoredWaterArchiveReadback =
   | { readonly status: 'missing'; readonly worldRevision: number }
   | { readonly status: 'stale' | 'settled'; readonly worldRevision: number; readonly archive: WaterWorldArchive };
+
+export type StoredFireWeatherArchiveReadback =
+  | { readonly status: 'missing'; readonly worldRevision: number }
+  | { readonly status: 'stale' | 'settled'; readonly worldRevision: number; readonly archive: FireWeatherArchive };
 
 export interface BrowserWorldStore {
   readonly state: BrowserWorldState;
@@ -203,13 +210,17 @@ export interface BrowserWorldStore {
     readonly receipt: StoredEditReceipt;
   }>;
   listCheckpoints(): Promise<readonly CheckpointInfo[]>;
-  /** Optional water snapshot must already reflect this exact committed world revision. */
-  saveCheckpoint(name: string, water?: WaterWorldArchive): Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
+  /** Solver snapshots must reflect the committed revision. An authored fire/weather world requires a fresh export. */
+  saveCheckpoint(name: string, water?: WaterWorldArchive, fireWeather?: FireWeatherArchive):
+    Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
   planCheckpointRestore(name: string, player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan>;
   planUndoCheckpointRestore(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
   /** Stores a settled solver snapshot without creating an edit or changing the authoritative world projection. */
   saveSettledWater?(archive: WaterWorldArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
   loadSettledWater?(): Promise<StoredWaterArchiveReadback>;
+  /** Persists a completed fixed step without advancing the authoritative revision. */
+  saveSettledFireWeather?(archive: FireWeatherArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
+  loadSettledFireWeather?(): Promise<StoredFireWeatherArchiveReadback>;
   close(): Promise<void>;
 }
 
