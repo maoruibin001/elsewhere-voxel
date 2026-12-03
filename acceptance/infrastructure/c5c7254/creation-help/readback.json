@@ -1,0 +1,13 @@
+{
+  "candidate": "c5c72544bf0f2cff89fdd7dcdbbf0c7d5469e7bb",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "index": "帮助索引 help-v1:entity-query:grid-structure:part-dependencies:rule-periodic-trigger",
+  "match": "0 个帮助主题 · 1 个相关案例",
+  "source": "来源 elsewhere-voxel 原创白盒设计 · src/command/planner/help/examples.ts · candidate-1",
+  "disabled": "此版本未启用该旧规划工具。可查看已启用的部件结构与案例帮助。",
+  "unknown": "当前已启用的帮助与案例里没有找到这个主题。",
+  "revision": 0,
+  "modelRequests": 0,
+  "errors": []
+}

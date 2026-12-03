@@ -1,0 +1,29 @@
+{
+  "candidate": "1960b5c7d5d8e796da873324083d8063d793ecf0",
+  "fieldCandidate": "8a0e63890bf8d97a93ce78ef0f9f26423e565c84",
+  "browser": "158.0.8127.108",
+  "revisions": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "localTicks": [
+    20,
+    22,
+    22
+  ],
+  "residualUnits": 160,
+  "hashes": 7,
+  "timings": {
+    "water-add": 2.700000047683716,
+    "water-remove": 3.1999999284744263,
+    "water-restore": 1.7999999523162842,
+    "water-undo-restore": 3
+  },
+  "episodeSize": 5035,
+  "companionSize": 1916,
+  "newBrowser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "storage": "native IndexedDB + Web Locks + actual fixed solver"
+}

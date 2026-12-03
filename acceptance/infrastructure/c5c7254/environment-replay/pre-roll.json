@@ -1,0 +1,110 @@
+{
+  "event": "raw-pre-roll",
+  "frame": {
+    "candidateId": "c5c72544bf0f2cff89fdd7dcdbbf0c7d5469e7bb",
+    "episodeId": "7c51dcee-2166-4dba-a8cf-fb65a8cf80a8",
+    "worldRevision": 2,
+    "width": 1280,
+    "height": 720,
+    "frameId": 0,
+    "simTick": 74
+  },
+  "preRoll": {
+    "camera": {
+      "candidateId": "c5c72544bf0f2cff89fdd7dcdbbf0c7d5469e7bb",
+      "episodeId": "7c51dcee-2166-4dba-a8cf-fb65a8cf80a8",
+      "worldRevision": 2,
+      "width": 1280,
+      "height": 720,
+      "frameId": 0,
+      "simTick": 74,
+      "intrinsics": {
+        "fx": 661.0708324061503,
+        "fy": 661.0708373315118,
+        "cx": 640,
+        "cy": 360
+      },
+      "cameraToWorld": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0.963770866394043,
+        -0.2667314410209656,
+        0,
+        0,
+        0.2667314410209656,
+        0.963770866394043,
+        0,
+        0.125,
+        1.9600998163223267,
+        9.64799976348877,
+        1
+      ],
+      "nearMeters": 0.06499999761581421,
+      "farMeters": 140
+    },
+    "receipt": {
+      "frameId": 12,
+      "deviceGeneration": 0,
+      "graphGeneration": 3
+    },
+    "historyVersion": 1
+  },
+  "snapshot": {
+    "schemaVersion": 1,
+    "revision": 2,
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "lastHouseId": "house-1",
+    "undo": [
+      {
+        "type": "build",
+        "houseId": "house-1",
+        "before": null,
+        "lastHouseId": null
+      }
+    ],
+    "environmentState": {
+      "schemaVersion": 1,
+      "current": {
+        "preset": "golden-hour",
+        "sunAzimuth": 1.5,
+        "sunElevation": 0.22,
+        "fog": {
+          "density": 0.018,
+          "height": 1,
+          "color": [
+            0.56,
+            0.31,
+            0.19
+          ]
+        },
+        "exposure": -0.2,
+        "sky": "atmosphere",
+        "sunIntensity": 2,
+        "sunColor": [
+          1,
+          0.55,
+          0.23
+        ]
+      },
+      "presets": [],
+      "edits": [
+        {
+          "revision": 2,
+          "houseUndoDepth": 1,
+          "before": null
+        }
+      ]
+    }
+  }
+}

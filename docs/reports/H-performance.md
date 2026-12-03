@@ -89,3 +89,7 @@ Chrome 158.0.8127.108，Apple M2 Pro。主表为候选 `2094372f1562d50e5e52ab48
 ## 环境与模型设置候选
 
 `10c05b0` 的 19 个有头 Chrome 正式场景通过。空场景 240 个样本，119.922 FPS、p95/p99 10.1/10.3 ms。普通本地改色 200/200，p50/p95 16.9/24.6 ms，输入反馈代理 p95 14.9 ms。RGB 采集样本 60 个，p95 23.4 ms。较早的 `05a8cc9` RGB 采集 p95 33.5 ms，超过 33 ms 预算。真实模型时延暂无。E2 同源低成本模型目录夹具 20 个本地往返，p50/p95 117.2/403.0 ms，含夹具进程启动。[正式原样](../../acceptance/infrastructure/10c05b0/perf-headed.json) · [首次超线原样](../../acceptance/infrastructure/05a8cc9/perf-headed.json) · [E2 本地往返原样](../../acceptance/parity/AC-AI-04/voxel/fixture-readback.json)
+
+## 创作帮助与环境重放候选
+
+`c5c7254` 的 19 个有头 Chrome 场景通过。空场景 240 份，120.018 FPS、p95/p99 9.8/10.2 ms。普通改色 200/200，p50/p95 17.1/22.3 ms，输入反馈代理 p95 14.6 ms。RGB 读回 60 份，p95 21.1 ms。既有水场固定步场景 240 份，p95 0.200 ms。E2 创作帮助真实 Chrome 查询按 100 批每批 80 次采样，折算单次 p50/p95 0.0125/0.0150 ms。该指标为本地检索。[正式原始样本](../../acceptance/infrastructure/c5c7254/perf-headed.json) · [创作帮助测量原件](../../acceptance/parity/AC-QS-07/voxel/fixture-readback.json) · [黄昏八通道对齐](../../acceptance/infrastructure/c5c7254/environment-replay/readback.json)

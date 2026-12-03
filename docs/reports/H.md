@@ -440,8 +440,16 @@ I 从同一次实录离线导出 250 帧 720p30 干净 RGB、深度、法线、�
 
 ## 环境预览与模型设置
 
-固定候选 `10c05b0` 从普通环境面板预览黄昏。雾浓度从 0.018 调至 0.1，曝光分别从 −0.25 调至 +10 和 −0.20 EV，同一机位均有实际像素变化。越界值 1001 m 给出反馈。取消恢复初始 PNG，世界预览保持版本 0。命名保存后重开与已保存 PNG 逐字节一致。应用夜景版本 2 后撤销到版本 3，恢复已保存的黄昏画面。先前的曝光无差异原样也已保留。该问题由固定 SDK 的线性色调路径修复。[普通环境读回](../../acceptance/parity/AC-FX-05/voxel/readback.json) · [修复前原样](../../acceptance/infrastructure/e8205d0/strong-preview-readback.json)
+固定候选 `10c05b0` 从普通环境面板预览黄昏。雾浓度从 0.018 调至 0.1，曝光分别从 −0.25 调至 +10 和 −0.20 EV，同一机位均有实际像素变化。越界值 1001 m 给出反馈。取消恢复初始 PNG，世界预览保持版本 0。命名保存后重开与已保存 PNG 逐字节一致。应用夜景版本 2 后撤销到版本 3，恢复已保存的黄昏画面。先前的曝光无差异原样也已保留。该问题由固定 SDK 的线性色调路径修复。[普通环境读回](../../acceptance/infrastructure/10c05b0/environment/readback.json) · [修复前原样](../../acceptance/infrastructure/e8205d0/strong-preview-readback.json)
 
-普通模型设置用本地回执夹具验证 B 建小屋、A 给同一小屋加层、所选 B 收到 A 的回执而拒绝、B 下架后明确重新选 A 再改门色。与所选 B 不兼容的参考图请求零出站。E2 另用本地 Codex 协议夹具验证了同源包内侧车的模型申请及取消替代回合。真实模型成功 **0**，正常无配置请求返回 503，仍需获授权的低成本探针。没有其他思考档位和 Claude 设置证据。[主游戏设置](../../acceptance/parity/AC-AI-04/voxel/readback.json) · [侧车原件](../../acceptance/parity/AC-AI-04/voxel/fixture-readback.json) · [无配置读回](../../acceptance/infrastructure/10c05b0/model-unconfigured/readback.json)
+普通模型设置用本地回执夹具验证 B 建小屋、A 给同一小屋加层、所选 B 收到 A 的回执而拒绝、B 下架后明确重新选 A 再改门色。与所选 B 不兼容的参考图请求零出站。E2 另用本地 Codex 协议夹具验证了同源包内侧车的模型申请及取消替代回合。真实模型成功 **0**，正常无配置请求返回 503，仍需获授权的低成本探针。没有其他思考档位和 Claude 设置证据。[主游戏设置](../../acceptance/infrastructure/10c05b0/model-settings/readback.json) · [侧车原件](../../acceptance/parity/AC-AI-04/voxel/fixture-readback.json) · [无配置读回](../../acceptance/infrastructure/10c05b0/model-unconfigured/readback.json)
 
 固定 SDK、382 Node、1 Vitest、严格 TypeScript、架构边界、真实 Chrome WebGPU、环境与伙伴复验通过。19 项有头正式性能都通过，RGB 采集 p95 23.4 ms。之前环境候选的同一场景 p95 33.5 ms，原样保留。体素侧记录 24 项，正式对等 0/90。[正式原始样本](../../acceptance/infrastructure/10c05b0/perf-headed.json) · [首次超线](../../acceptance/infrastructure/05a8cc9/perf-headed.json)
+
+## 玩家创作帮助与环境八通道重放
+
+`c5c7254` 从主游戏打开创作帮助，按主题查部件结构和几何规则，再按「入口」打开「双柱雨棚」。案例标出原创、来源文件、版本和待审核状态。返回列表恢复按钮焦点。停用的旧工具明确提示不可用，未启用的传送规则及其他未知主题没有可选择案例。全过程版本 0、真实模型请求 0。已准备的普通入口可与模型创作并用，原版对照待验。[普通入口读回](../../acceptance/infrastructure/c5c7254/creation-help/readback.json) · [实际打开案例](../../acceptance/infrastructure/c5c7254/creation-help/01-relevant-case.png) · [E2 原始操作录像](../../acceptance/parity/AC-QS-07/voxel/fixture-help-session.webm)
+
+同一冻结候选在普通入口建立小屋、保存黄昏并调至 −0.20 EV，在版本 2 原生采集 720p30 八帧。实际样本 tick 为 80、82、84、86、88、90、92、94。由玩家输入和已保存环境驱动的两次有头 Chrome 独立短档重渲，128 个媒体与相机摘要全部一致。末帧 PNG 已独立逐字节比较。该验证覆盖已保存环境的短档与八通道，完整生产批处理按环境事务切换的证据另行归档。[八通道逐帧对照](../../acceptance/infrastructure/c5c7254/environment-replay/readback.json) · [在线末帧](../../acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png) · [重渲末帧](../../acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png)
+
+C/F 水场恢复和固定步源、地形及浸水服务已合流。C 独立 Chrome IndexedDB 使用真实 F 固定步，复验水源删除后保留残水、存档重开以及检查点恢复和撤销。主游戏可见水面、实际玩家速度和普通指令入口继续装配。395 Node、1 Vitest、严格 TypeScript、架构边界、旧档迁移版本 6、模型设置回归及全部 19 项有头正式性能通过。25 项有体素侧记录，90 项待原版配对。[C/F 存储原件](../../acceptance/infrastructure/c5c7254/worker-water-store/readback.json) · [全量验证](../../acceptance/infrastructure/c5c7254/full-ci.log) · [正式性能](../../acceptance/infrastructure/c5c7254/perf-headed.json)
