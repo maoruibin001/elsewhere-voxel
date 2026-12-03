@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import type { PlayerTeleportEpisodeCompanion, PlayerTeleportReplayEvent, PlayerTeleportReplayIdentity } from '../contracts/player-teleport-episode.ts';
+import type { ModelPlanSuccess } from '../contracts/services/planner.ts';
 import type { BrowserWorldState } from '../contracts/services/world.ts';
 import { createStoredWorldEpisodeRecorder } from './stored-world-episode.ts';
-import { decodePlayerTeleportEpisodeCompanion, encodePlayerTeleportEpisodeCompanion,
+import { capturePlayerTeleportPlanning, decodePlayerTeleportEpisodeCompanion, encodePlayerTeleportEpisodeCompanion,
   validatePlayerTeleportEpisodeCompanion } from './player-teleport-episode.ts';
 
 const identity: PlayerTeleportReplayIdentity = { candidateId: 'fixed-teleport-fixture', worldId: 'prairie', sessionEpoch: 7, sdkSha256: 'b'.repeat(64) };
@@ -85,4 +86,28 @@ test('teleport replay rejects mismatched SDK, scene, exact bytes, EWPS row and w
   await assert.rejects(validatePlayerTeleportEpisodeCompanion(falsePoseHash, { identity, world, poses: otherPoses }), /recorded pose at tick 11/u);
   const stale = { ...companion, events: [{ ...event, worldRevision: 0 }] };
   await assert.rejects(validatePlayerTeleportEpisodeCompanion(stale, { identity, world, poses }), /wrong world revision at tick 11/u);
+});
+
+test('teleport planning source preserves the actual request and reply bytes through the validated companion', async () => {
+  const { world, poses, companion } = await fixture();
+  const input = ' 传送到门口\r\n';
+  const rawOutput = ' \r\n{"action":"teleport","teleport":{"targetRef":"t1"}}\n';
+  const reply: ModelPlanSuccess = { ok: true, requestId: event.requestId,
+    route: { kind: 'codex', provider: 'openai', model: 'fixture', threadId: 'fixture-thread', turnId: 'fixture-turn' },
+    result: { kind: 'teleport', teleport: { targetRef: 't1' } }, rawOutput };
+  const planning = capturePlayerTeleportPlanning(event.requestId, input, reply);
+  const archived = { ...companion, events: [{ ...event, planning }] };
+  const parsed = await decodePlayerTeleportEpisodeCompanion(encodePlayerTeleportEpisodeCompanion(archived));
+  const checked = await validatePlayerTeleportEpisodeCompanion(parsed, { world, poses, identity });
+  assert.deepEqual(checked, archived);
+  const captured = checked.events[0]?.planning;
+  assert.ok(captured);
+  assert.deepEqual(Buffer.from(captured.input), Buffer.from(input));
+  assert.deepEqual(Buffer.from(captured.rawOutput), Buffer.from(rawOutput));
+  assert.deepEqual(captured.route, reply.route);
+  assert.throws(() => capturePlayerTeleportPlanning('other-request', input, reply), /does not match/u);
+  assert.throws(() => capturePlayerTeleportPlanning(event.requestId, input, { ...reply, result: { kind: 'clarification', message: 'Which door?' } }), /does not match/u);
+  assert.throws(() => capturePlayerTeleportPlanning(event.requestId, input, { ...reply, rawOutput: ' ' }), /route or source text/u);
+  const unknownField = { ...planning, targetRef: 't1' };
+  assert.throws(() => encodePlayerTeleportEpisodeCompanion({ ...companion, events: [{ ...event, planning: unknownField }] }), /planning proof/u);
 });

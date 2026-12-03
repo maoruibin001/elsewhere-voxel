@@ -26,5 +26,5 @@ export { decodeStoredWaterEpisodeCompanion, encodeStoredWaterEpisodeCompanion, i
   normalizeStoredWaterArchive, storedWater, validStoredWaterTransition } from './stored-water.ts';
 export { isStoredSurfaceSnapshot, storedSurface, validStoredSurfaceTransition } from './stored-surface.ts';
 export { isStoredFireWeatherSnapshot, normalizeStoredFireWeatherArchive, storedFireWeather, validStoredFireWeatherTransition } from './stored-fire-weather.ts';
-export { decodePlayerTeleportEpisodeCompanion, encodePlayerTeleportEpisodeCompanion,
+export { capturePlayerTeleportPlanning, decodePlayerTeleportEpisodeCompanion, encodePlayerTeleportEpisodeCompanion,
   validatePlayerTeleportEpisodeCompanion } from './player-teleport-episode.ts';

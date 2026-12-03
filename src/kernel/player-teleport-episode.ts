@@ -1,5 +1,6 @@
-import type { PlayerTeleportEpisodeCompanion, PlayerTeleportEpisodeMetadata, PlayerTeleportReplayEvent,
+import type { PlayerTeleportEpisodeCompanion, PlayerTeleportEpisodeMetadata, PlayerTeleportPlanningProvenance, PlayerTeleportReplayEvent,
   PlayerTeleportReplayIdentity } from '../contracts/player-teleport-episode.ts';
+import type { ModelPlanResponse } from '../contracts/services/planner.ts';
 import type { StoredWorldEpisodePayload, StoredWorldEpisodeSnapshot } from '../contracts/stored-world-episode.ts';
 import type { JsonValue, Ref } from '../contracts/world.ts';
 import { validatePlayerInputEpisodeMetadata } from './player-input-episode.ts';
@@ -8,6 +9,9 @@ import { decodeWorldEditEpisode } from './world-edit-episode.ts';
 
 const maxSteps = 36_000;
 const maxCompanionBytes = 32 * 1024 * 1024;
+const maxPromptCharacters = 16_384;
+const maxReplyBytes = 1_048_576;
+const encoder = new TextEncoder();
 const poseMagic = 0x45575053;
 const poseHeaderBytes = 24;
 const poseRowBytes = 81;
@@ -69,8 +73,30 @@ function readMetadata(value: unknown): PlayerTeleportEpisodeMetadata {
   return { ...base, tickRateHz: 60, worldId, sessionEpoch, sdkSha256, sourceWorldSha256, sourcePoseSha256 };
 }
 
+function readPlanning(value: unknown): PlayerTeleportPlanningProvenance {
+  if (!fields(value, ['route', 'input', 'rawOutput'])) throw new TypeError('Invalid player teleport planning proof');
+  const { route, input, rawOutput } = value;
+  if (!fields(route, ['kind', 'provider', 'model', 'threadId', 'turnId']) || route.kind !== 'codex' || route.provider !== 'openai' ||
+      !label(route.model) || !label(route.threadId) || !label(route.turnId) ||
+      typeof input !== 'string' || input.length > maxPromptCharacters || !input.trim() ||
+      typeof rawOutput !== 'string' || rawOutput.length > maxReplyBytes || !rawOutput.trim() || encoder.encode(rawOutput).byteLength > maxReplyBytes) {
+    throw new RangeError('Invalid player teleport planning route or source text');
+  }
+  return { route: { kind: 'codex', provider: 'openai', model: route.model, threadId: route.threadId, turnId: route.turnId }, input, rawOutput };
+}
+
+/** Cold snapshot of the already validated planner response for the request that is eligible to be recorded. */
+export function capturePlayerTeleportPlanning(requestId: string, originalInput: string, reply: ModelPlanResponse): PlayerTeleportPlanningProvenance {
+  if (!label(requestId) || !reply?.ok || reply.requestId !== requestId || reply.result.kind !== 'teleport') {
+    throw new RangeError('Player teleport planning response does not match the successful request');
+  }
+  return readPlanning({ route: reply.route, input: originalInput, rawOutput: reply.rawOutput });
+}
+
 function readEvent(value: unknown, metadata: PlayerTeleportEpisodeMetadata): PlayerTeleportReplayEvent {
-  if (!fields(value, ['simTick', 'requestId', 'worldRevision', 'target', 'centerMeters', 'landedFeetMeters', 'rotation', 'grounded']) ||
+  const required = ['simTick', 'requestId', 'worldRevision', 'target', 'centerMeters', 'landedFeetMeters', 'rotation', 'grounded'];
+  const hasPlanning = !!value && typeof value === 'object' && Object.hasOwn(value, 'planning');
+  if (!fields(value, hasPlanning ? [...required, 'planning'] : required) ||
       !integer(value.simTick, metadata.firstTick) || value.simTick > metadata.endTick || !label(value.requestId) ||
       !integer(value.worldRevision, 0) || typeof value.grounded !== 'boolean') throw new RangeError('Invalid player teleport event');
   const { simTick, requestId, worldRevision, grounded } = value;
@@ -80,7 +106,8 @@ function readEvent(value: unknown, metadata: PlayerTeleportEpisodeMetadata): Pla
   const rotation = nativeVector(value.rotation, 4, true);
   if (landedFeetMeters[0] !== centerMeters[0] || landedFeetMeters[1] >= centerMeters[1] || landedFeetMeters[2] !== centerMeters[2] ||
       Math.abs(Math.hypot(...rotation) - 1) > 1e-5) throw new RangeError('Invalid player teleport landing or rotation');
-  return { simTick, requestId, worldRevision, target, centerMeters, landedFeetMeters, rotation, grounded };
+  return { simTick, requestId, worldRevision, target, centerMeters, landedFeetMeters, rotation, grounded,
+    ...(hasPlanning ? { planning: readPlanning(value.planning) } : {}) };
 }
 
 function normalize(value: unknown): PlayerTeleportEpisodeCompanion {

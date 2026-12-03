@@ -1,4 +1,5 @@
 import type { PlayerInputEpisodeMetadata } from './replay.ts';
+import type { EditPlanningProvenance } from './world-edit-episode.ts';
 import type { Quaternion, Ref, Vec3 } from './world.ts';
 
 export interface PlayerTeleportEpisodeMetadata extends PlayerInputEpisodeMetadata {
@@ -11,6 +12,9 @@ export interface PlayerTeleportEpisodeMetadata extends PlayerInputEpisodeMetadat
   readonly sourcePoseSha256: string;
 }
 
+/** Exact source from the same successfully accepted request, retained under the episode's internal-data policy. */
+export type PlayerTeleportPlanningProvenance = Required<EditPlanningProvenance>;
+
 /** Synchronous native readback of one successful teleport in fixed admit. */
 export interface PlayerTeleportReplayEvent {
   readonly simTick: number;
@@ -22,6 +26,8 @@ export interface PlayerTeleportReplayEvent {
   readonly landedFeetMeters: Vec3;
   readonly rotation: Quaternion;
   readonly grounded: boolean;
+  /** Omit for non-model diagnostics. Replay consumes the native event and never runs its planner. */
+  readonly planning?: PlayerTeleportPlanningProvenance;
 }
 
 /** A sparse companion for this exact world and EWPS trace. Legacy EWPI and EWPS bytes are unchanged. */
