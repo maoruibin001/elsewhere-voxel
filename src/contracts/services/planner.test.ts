@@ -10,6 +10,7 @@ function describe(result: ModelResult): string {
     case 'edit': return `${result.edit.operation}/${result.edit.objectRef}`;
     case 'image-analysis': return result.message;
     case 'query': return result.query.filters?.name ?? 'entity query';
+    case 'water': return result.water.kind === 'place-here' ? result.water.kind : `${result.water.kind}/${result.water.sourceRef}`;
   }
 }
 
@@ -39,6 +40,17 @@ test('entity query proposes semantic filters without supplying a location or aut
   const result: ModelResult = { kind: 'query', query: { filters: { name: '庭院墙', role: 'wall' }, order: 'distance' } };
   assert.equal(describe(result), '庭院墙');
   assert.deepEqual(Object.keys(result.query), ['filters', 'order']);
+});
+
+test('water proposals use request-local references and permit new sources with an empty roster', () => {
+  const empty: ModelPlanOptions = { water: { sources: [] } };
+  const existing: ModelPlanOptions = { query: 'allow', water: { sources: [{ ref: 'w1', label: '庭院水源' }] } };
+  assert.deepEqual(empty.water?.sources, []);
+  const sourceRef = existing.water?.sources[0]?.ref;
+  assert.ok(sourceRef);
+  assert.equal(describe({ kind: 'water', water: { kind: 'place-here', depthMeters: 0.5 } }), 'place-here');
+  assert.equal(describe({ kind: 'water', water: { kind: 'update', sourceRef, moveHere: true, inletMetersPerSecond: 1.2 } }), 'update/w1');
+  assert.equal(describe({ kind: 'water', water: { kind: 'remove', sourceRef } }), 'remove/w1');
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {

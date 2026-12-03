@@ -56,7 +56,27 @@ export interface ModelEntityQuery {
 
 export type ModelQueryResult = { readonly kind: 'query'; readonly query: ModelEntityQuery };
 
-export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult | ModelQueryResult;
+export interface ModelWaterContext {
+  /** Up to 32 request-local references, issued in w1..w32 order by the host. */
+  readonly sources: readonly { readonly ref: string; readonly label: string }[];
+}
+
+interface ModelWaterRates {
+  /** Target depth from 0.05 to 2 metres. Omit to use the field's default or existing value. */
+  readonly depthMeters?: number;
+  /** Inlet rate from 0.1 to 3 metres per second, subject to the field's resolution. */
+  readonly inletMetersPerSecond?: number;
+}
+
+export type ModelWaterIntent =
+  | ({ readonly kind: 'place-here' } & ModelWaterRates)
+  | ({ readonly kind: 'update'; readonly sourceRef: string; readonly moveHere?: true } & ModelWaterRates)
+  | { readonly kind: 'remove'; readonly sourceRef: string };
+
+/** The host resolves a source reference or the player's position before field planning and admission. */
+export type ModelWaterResult = { readonly kind: 'water'; readonly water: ModelWaterIntent };
+
+export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult | ModelQueryResult | ModelWaterResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -116,6 +136,8 @@ export interface ModelPlanOptions {
   readonly imageInput?: ModelImageInput;
   /** `only` permits a read-only entity query or clarification. `allow` adds queries to the enabled result set. */
   readonly query?: 'allow' | 'only';
+  /** Enables water proposals. Empty sources still allows place-here. Incompatible with query-only and image input. */
+  readonly water?: ModelWaterContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
   /** Cancels this caller's pending response read. It stays local to the client. */
@@ -126,7 +148,7 @@ export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
   models?(): Promise<ModelCatalogStatus>;
   /**
-   * Produces a validated wire result. Without accepts, imageInput or query the legacy
+   * Produces a validated wire result. Without accepts, imageInput, query or water the legacy
    * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */
