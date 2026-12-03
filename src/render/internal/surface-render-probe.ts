@@ -17,6 +17,11 @@ function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
 
+function native<T>(result: { ok: true; value: T } | { ok: false; error: unknown }): T {
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.value;
+}
+
 async function hash(data: Uint8Array<ArrayBuffer>) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   return Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
@@ -64,8 +69,10 @@ export async function startSurfaceRenderProbe() {
     const baseColor = assets.create(Materials.standard({ baseColor: [.25, .26, .29, 1], roughness: .76 })).unwrap();
     const newBase = assets.create(Materials.standard({ baseColor: [.13, .26, .11, 1], roughness: .7 })).unwrap();
     const box = createBoxGeometry(.95, .95, .95).unwrap();
+    const position = box.attributes.position;
+    check(position instanceof Float32Array, 'Authoring fixture requires floating-point positions');
     const section = (x: number, materialSlot: number) => ({ materialSlot, indices: box.indices!, attributes: {
-      ...box.attributes, position: Float32Array.from(box.attributes.position!, (value, index) => index % 3 === 0 ? value + x : value),
+      ...box.attributes, position: Float32Array.from(position, (value, index) => index % 3 === 0 ? value + x : value),
     } });
     const mesh = createMeshBuilder({ sections: [section(-.72, 0), section(.72, 1)],
       materialSlots: [{ slotName: 'left', sourceKey: 'left' }, { slotName: 'right', sourceKey: 'right' }] }).build().unwrap();
@@ -78,12 +85,12 @@ export async function startSurfaceRenderProbe() {
     world.spawn({ component: DirectionalLight, data: { direction: [-.25, -.3, -.95], intensity: 3.5 } }).unwrap();
     world.update(1 / 60).unwrap();
     propagateTransforms(world).unwrap();
-    const source = renderer.attach(world).unwrap();
+    const source = native(renderer.attach(world));
     const frameInput = { source, camera: { entityKey: camera } };
 
     async function ready() {
       for (let attempt = 0; attempt < 8; attempt++) {
-        const receipt = renderer.draw(frameInput).unwrap();
+        const receipt = native(renderer.draw(frameInput));
         if (receipt.presentation !== 'ready') {
           (await receipt.completed).unwrap();
           if (receipt.preparationCompleted) (await receipt.preparationCompleted).unwrap();
@@ -102,13 +109,17 @@ export async function startSurfaceRenderProbe() {
     const newMesh = assets.create(mesh).unwrap();
     const dynamic = renderer.prepareDynamicGeometryCandidates([{ world, entity: visual,
       meshHandle: newMesh, revision: 1, topologyRevision: 1 }]).unwrap();
-    (await renderer.prepareDynamicGeometryPipelines(dynamic)).unwrap();
+    let preparing = true;
+    const pipelines = renderer.prepareDynamicGeometryPipelines(dynamic).finally(() => { preparing = false; });
+    while (preparing) await ready();
+    (await pipelines).unwrap();
     const [admitted] = renderer.acceptDynamicGeometryCandidates(dynamic,
       { world, fixedStep: world.getResource(FixedTime).tick }).unwrap();
     check(admitted, 'The independent material-slot mesh could not enter dynamic geometry');
     const dynamicFrame = await ready();
     const meshReceipt = renderer.dynamicGeometryReceipt(admitted);
     check(meshReceipt && meshReceipt.frameId === dynamicFrame.frameId, 'Dynamic geometry and slot draw receipts disagree');
+    const dynamicFrameId = meshReceipt.frameId;
 
     const stone: SurfaceAppearance = { preset: { id: 'stone-limestone', revision: 1 }, category: 'stone',
       tint: [.65, .58, .43], roughness: .8, metallic: 0, emissive: 0, normalStrength: .25, wetness: 0 };
@@ -123,9 +134,9 @@ export async function startSurfaceRenderProbe() {
     const nativeMs: number[] = [];
     const normalSample = async (name: string, withPng = false) => {
       await ready();
-      renderer.requestObservation!(['final-display']).unwrap();
-      const receipt = renderer.draw(frameInput).unwrap();
-      const observed = (await renderer.observe(receipt, { include: ['final-display'] })).unwrap();
+      native(renderer.requestObservation!(['final-display']));
+      const receipt = native(renderer.draw(frameInput));
+      const observed = native(await renderer.observe(receipt, { include: ['final-display'] }));
       const color = observed.observations?.find(value => value.domain === 'final-display');
       check(receipt.backendId === 'webgpu' && receipt.presentation === 'ready' && color &&
         color.metadata.frameId === receipt.frameId, 'Final display did not come from the ready native draw');
@@ -150,32 +161,36 @@ export async function startSurfaceRenderProbe() {
       return result.changedSlots;
     }
 
-    async function run() {
-      const stages = [];
-      stages.push(await normalSample('01-base', true));
+    async function run(show?: (name: string) => Promise<void>) {
+      const stages: Awaited<ReturnType<typeof normalSample>>[] = [];
+      async function save(name: string, withPng = false) {
+        stages.push(await normalSample(name, withPng));
+        if (withPng && show) await show(name);
+      }
+      await save('01-base', true);
       check(change({ ...base, preview: plan([{ ref: left, appearance: brass }]) }) === 1, 'Only the selected slot should change');
-      stages.push(await normalSample('02-preview-brass', true));
+      await save('02-preview-brass', true);
       check(stages[1]!.left !== stages[0]!.left && stages[1]!.right === stages[0]!.right, 'Preview changed an unselected slot or no pixels');
       const stale = session.present({ ...base, preview: plan([{ ref: left, appearance: stone }], 1) });
       const invalid = session.present({ ...base, preview: plan([{ ref: left, appearance: { ...stone, metallic: 2 } }]) });
       check(!stale.ok && stale.reason === 'STALE_SCOPE' && !invalid.ok && invalid.reason === 'INVALID_BINDING', 'Invalid plans must not write');
-      stages.push(await normalSample('03-rejected-keeps-preview'));
+      await save('03-rejected-keeps-preview');
       check(stages[2]!.rgba === stages[1]!.rgba, 'Rejected plan changed pixels');
       change(base);
-      stages.push(await normalSample('04-cancel', true));
+      await save('04-cancel', true);
       check(stages[3]!.rgba === stages[0]!.rgba, 'Cancelling did not restore all original pixels');
 
       const committed = { worldId, worldRevision: 1, read: (ref: Ref) => ref.partId === 'left' ? brass : null };
       const saved = { ...base, worldRevision: 1, committed };
       change(saved);
-      stages.push(await normalSample('05-commit-brass', true));
+      await save('05-commit-brass', true);
       check(stages[4]!.rgba === stages[1]!.rgba, 'Committed material did not match its preview');
 
       const rootPlan = (overrides: Partial<SurfaceAppearance>) => plan([
         { ref: root, appearance: { ...stone, ...overrides } }, { ref: left, appearance: brass },
       ], 1);
       change({ ...saved, preview: rootPlan({}) });
-      stages.push(await normalSample('06-root-and-part', true));
+      await save('06-root-and-part', true);
       check(stages[5]!.left === stages[4]!.left && stages[5]!.right !== stages[4]!.right, 'Part preview must take precedence over the root');
       const variants: readonly (readonly [string, Partial<SurfaceAppearance>])[] = [
         ['tint', { tint: [.14, .24, .66] }], ['roughness', { roughness: .13 }], ['metallic', { metallic: .9 }],
@@ -190,13 +205,13 @@ export async function startSurfaceRenderProbe() {
 
       world.set(visual, MeshRenderer, { materials: [newBase, baseColor] }).unwrap();
       change({ ...saved, bindings: [binding(left, 0, newBase), binding(right, 1)] });
-      stages.push(await normalSample('07-rebased-commit', true));
+      await save('07-rebased-commit', true);
       check(stages.at(-1)!.rgba === stages[4]!.rgba, 'Refresh did not reapply persisted surface over new base');
       change({ ...base, worldRevision: 2, bindings: [binding(left, 0, newBase), binding(right, 1)] });
-      stages.push(await normalSample('08-restore-new-base', true));
+      await save('08-restore-new-base', true);
       check(stages.at(-1)!.left !== stages[0]!.left && stages.at(-1)!.right === stages[0]!.right, 'Removing material did not reveal the new base');
       return { nativeMs, dimensions: { width, height }, firstFrame: first.frameId,
-        dynamic: { frameId: meshReceipt.frameId, materialSlots: mesh.materialSlots.map(slot => slot.slotName),
+        dynamic: { frameId: dynamicFrameId, materialSlots: mesh.materialSlots.map(slot => slot.slotName),
           submeshes: mesh.submeshes.map(draw => draw.materialSlot) }, stages, stale, invalid };
     }
 
