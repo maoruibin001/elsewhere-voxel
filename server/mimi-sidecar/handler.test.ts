@@ -31,6 +31,11 @@ const relativeEdit = {
 const queryPayload = { filters: { name: null, role: 'wall', area: 'courtyard', source: null }, order: 'distance', limit: 2 };
 const queryResult = { kind: 'query', query: { filters: { role: 'wall', area: 'courtyard' }, order: 'distance', limit: 2 } };
 const waterSources = { sources: [{ ref: 'w1', label: '近处木桥旁的水源' }, { ref: 'w2', label: '远处矮墙旁的水源' }] };
+const teleportTarget = { targets: [{ ref: 't1', label: '靠近入口的喷泉边' }] };
+const teleportAirTarget = { targets: [{ ref: 't1', label: '喷泉上空' }] };
+const teleportCandidates = { targets: [...teleportTarget.targets, { ref: 't2', label: '中央的喷泉边' }] };
+const teleportInput = '现在把我送到喷泉边';
+const teleportAirInput = '把我传送到喷泉上空，让我从那里落下';
 const defaultFixtureModel = 'approved-fixture-model';
 const alternateFixtureModel = 'alternate-low-fixture-model';
 const fixturePngs = [
@@ -57,11 +62,19 @@ async function fakeCodex(t: TestContext, variant: string) {
     const structure = ${JSON.stringify(structure)};
     const relativeEdit = ${JSON.stringify(relativeEdit)};
     const editContext = ${JSON.stringify(editContext)};
-    const water = variant.startsWith('water-');
+    const teleport = variant.startsWith('teleport-');
+    const teleportCombined = variant==='teleport-combined';
+    const teleportTarget = ${JSON.stringify(teleportTarget)};
+    const teleportAirTarget = ${JSON.stringify(teleportAirTarget)};
+    const teleportCandidates = ${JSON.stringify(teleportCandidates)};
+    const teleportInput = ${JSON.stringify(teleportInput)};
+    const teleportAirInput = ${JSON.stringify(teleportAirInput)};
+    const teleportAmbiguous = variant==='teleport-multi' || variant==='teleport-alternative-write';
+    const water = variant.startsWith('water-') || teleportCombined;
     const waterCombined = variant === 'water-combined';
     const waterSources = ${JSON.stringify(waterSources)};
-    const edits = variant.startsWith('edit-') || variant === 'query-allow-edit' || waterCombined;
-    const query = variant.startsWith('query-') || waterCombined;
+    const edits = variant.startsWith('edit-') || variant === 'query-allow-edit' || waterCombined || teleportCombined;
+    const query = variant.startsWith('query-') || waterCombined || teleportCombined;
     const queryOnly = variant.startsWith('query-') && !variant.startsWith('query-allow');
     const queryPayload = ${JSON.stringify(queryPayload)};
     const images = variant.startsWith('image-');
@@ -113,6 +126,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.developerInstructions.includes('One cell is 0.25 m'), optedIn);
         assert.equal(params.developerInstructions.includes('find, list or count'), query);
         assert.equal(params.developerInstructions.includes('Never guess a water source'), water);
+        assert.equal(params.developerInstructions.includes('unique confirmed target'), teleport);
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
           modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
@@ -134,6 +148,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         if (edits) required.push('edit');
         if (query) required.push('query');
         if (water) required.push('water');
+        if (teleport) required.push('teleport');
         assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
@@ -145,13 +160,14 @@ async function fakeCodex(t: TestContext, variant: string) {
           assert.deepEqual(payload.required, ['filters','order','limit']);
           assert.deepEqual(payload.properties.filters.anyOf[1].required, ['name','role','area','source']);
           assert.equal(params.input.length, 1);
-          assert.equal(params.clientUserMessageId.startsWith(waterCombined?'water-':'query-'), true);
+          assert.equal(params.clientUserMessageId.startsWith(teleportCombined?'teleport-':waterCombined?'water-':'query-'), true);
           if (queryOnly) assert.equal(params.input[0].text, '查找庭院两面墙，按距离排序');
         }
         if (water) {
           const input=JSON.parse(params.input[0].text);
           const places=variant==='water-place';
-          assert.deepEqual(Object.keys(input),waterCombined?['playerRequest','editContext','waterContext']:['playerRequest','waterContext']);
+          assert.deepEqual(Object.keys(input),teleportCombined?['playerRequest','editContext','waterContext','teleportContext']:
+            waterCombined?['playerRequest','editContext','waterContext']:['playerRequest','waterContext']);
           assert.deepEqual(input.waterContext,places?{sources:[]}:waterSources);
           assert.equal(input.playerRequest.length>0,true);
           const variants=params.outputSchema.properties.water.anyOf;
@@ -160,6 +176,21 @@ async function fakeCodex(t: TestContext, variant: string) {
           if(!places){
             assert.deepEqual(variants[2].properties.sourceRef.enum,['w1','w2']);
             assert.deepEqual(variants[3].properties.sourceRef.enum,['w1','w2']);
+          }
+        }
+        if (teleport) {
+          const input=JSON.parse(params.input[0].text);
+          const empty=variant==='teleport-empty';
+          assert.deepEqual(input.teleportContext,empty?{targets:[]}:teleportAmbiguous?teleportCandidates:
+            variant==='teleport-airborne'?teleportAirTarget:teleportTarget);
+          assert.equal(input.playerRequest,variant==='teleport-airborne'?teleportAirInput:teleportInput);
+          const variants=params.outputSchema.properties.teleport;
+          if(empty||teleportAmbiguous){
+            assert.deepEqual(variants,{type:'null'});
+            assert.deepEqual(params.outputSchema.properties.action.enum,['clarify']);
+          }else{
+            assert.deepEqual(variants.anyOf[1].required,['targetRef']);
+            assert.deepEqual(variants.anyOf[1].properties.targetRef.enum,['t1']);
           }
         }
         if (images) {
@@ -217,7 +248,13 @@ async function fakeCodex(t: TestContext, variant: string) {
           : variant==='water-combined' ? {...waterBase,action:'query',structure:null,edit:null,query:queryPayload,water:null}
           : {...waterBase,water:{kind:'remove',sourceRef:variant==='water-wrong-ref'?'w3':'w1',
               ...(variant==='water-injection'?{worldId:'other',cellX:20}: {})}};
-        const plan = water ? waterPlan : variant === 'query-allow-edit' ? {...legacyPlan,query:null}
+        const teleportBase={action:'teleport',color:null,message:null,teleport:{targetRef:'t1'}};
+        const teleportPlan=teleportCombined?{...teleportBase,structure:null,edit:null,query:null,water:null}:
+          variant==='teleport-alternative-write'?{...teleportBase,action:'build',teleport:null}:
+          teleportAmbiguous||variant==='teleport-empty'?{...teleportBase,action:'clarify',teleport:null,message:'要传送到哪一座喷泉边？'}:
+          variant==='teleport-wrong-ref'?{...teleportBase,teleport:{targetRef:'t2'}}:
+          variant==='teleport-injected-flight'?{...teleportBase,teleport:{targetRef:'t1',allowAirborne:true}}:teleportBase;
+        const plan = teleport ? teleportPlan : water ? waterPlan : variant === 'query-allow-edit' ? {...legacyPlan,query:null}
           : variant === 'query-allow' ? {...queryPlan,color:null}
           : variant === 'query-clarify' ? {action:'clarify',message:'要查哪片区域？',query:null}
           : variant === 'query-forbidden-write' ? {action:'undo',message:null,query:null}
@@ -226,7 +263,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         const prefix = variant === 'oversized' ? ' '.repeat(1_048_576)
           : variant === 'structured-oversized' ? '界'.repeat(22_000) : '  ';
         const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
-        if (optedIn || query || water) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
+        if (optedIn || query || water || teleport) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
           type:'agentMessage',phase:'final_answer',text:variant==='query-other-turn' ? text : 'wrong-turn-placeholder',
         }}});
         if (variant !== 'query-other-turn') send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
@@ -274,10 +311,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
     status: () => fetch(origin + '/api/model-plan/status'),
     models: () => fetch(origin + '/api/model-plan/status?models=1'),
     post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown,
-      model?: string, water?: unknown) => fetch(origin + '/api/model-plan', {
+      model?: string, water?: unknown, teleport?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts,editContext,query,model,water}),
+      body: JSON.stringify({requestId,input,accepts,editContext,query,model,water,teleport}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -419,6 +456,75 @@ test('invalid water negotiation stays local and valid maximal aliases fit alongs
   assert.equal(limited.status, 503);
   assert.equal((await limited.json()).code, 'MODEL_PLAN_NOT_CONFIGURED');
   assert.equal((await unavailable.post('legacy-body-limit', '屋'.repeat(4_200))).status, 413);
+});
+
+test('one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'teleport-direct'));
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const conditions = { teleport: teleportTarget };
+  const id = 'teleport-direct-1';
+  const [first, second] = await Promise.all([requestModelPlan(id, teleportInput, conditions), requestModelPlan(id, teleportInput, conditions)]);
+  assert.ok(first.ok && first.rawOutput);
+  assert.deepEqual(first.result, { kind: 'teleport', teleport: { targetRef: 't1' } });
+  assert.equal(first.rawOutput, '  ' + JSON.stringify({ action: 'teleport', color: null, message: null, teleport: { targetRef: 't1' } }, null, 2) + '\n');
+  assert.equal(first.route.turnId, 'fixture-turn');
+  assert.deepEqual(first, second);
+  const changed = await requestModelPlan(id, teleportInput, { teleport: teleportCandidates });
+  assert.ok(!changed.ok && changed.code === 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model', async t => {
+  const combined = await startHandler(t, await fakeCodex(t, 'teleport-combined'));
+  const mix = await combined.post('teleport-composite', teleportInput, 'structure-edit-v1', undefined, editContext, 'allow', undefined,
+    waterSources, teleportTarget);
+  assert.equal(mix.status, 200);
+  const receipt = await mix.json();
+  assert.equal(JSON.parse(receipt.rawOutput).water, null);
+  assert.deepEqual(receipt.result, { kind: 'teleport', teleport: { targetRef: 't1' } });
+  const air = await startHandler(t, await fakeCodex(t, 'teleport-airborne'));
+  const drop = await air.post('teleport-allow-drop', teleportAirInput, undefined, undefined, undefined, undefined, undefined, undefined,
+    { ...teleportAirTarget, allowAirborne: true });
+  assert.equal(drop.status, 200);
+  const dropReply = await drop.json();
+  assert.deepEqual(dropReply.result, receipt.result);
+  assert.equal(dropReply.rawOutput.includes('allowAirborne'), false);
+});
+
+test('unresolved teleport destinations allow clarification alone, never a fallback world write', async t => {
+  for (const [variant, context] of [['teleport-empty', { targets: [] }], ['teleport-multi', teleportCandidates]] as const) {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post(variant, teleportInput, undefined, undefined, undefined, undefined, undefined, undefined, context);
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).result, { kind: 'clarification', message: '要传送到哪一座喷泉边？' });
+  }
+  for (const [variant, context] of [['teleport-alternative-write', teleportCandidates], ['teleport-wrong-ref', teleportTarget],
+    ['teleport-injected-flight', teleportTarget]] as const) {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const response = await site.post(variant, teleportInput, undefined, undefined, undefined, undefined, undefined, undefined, context);
+    assert.equal(response.status, 502);
+    const receipt = await response.json();
+    assert.equal(receipt.code, 'MODEL_PLAN_INVALID_OUTPUT');
+    assert.deepEqual(Object.keys(receipt).sort(), ['code', 'message', 'ok', 'requestId']);
+  }
+});
+
+test('HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'teleport-direct'));
+  const post = (input: string, teleport: unknown, query?: string) => site.post('teleport-gated', input, undefined, undefined, undefined,
+    query, undefined, undefined, teleport);
+  for (const text of ['能把我送到喷泉边吗？', '如果安全就把我送到喷泉边', '别把我送到喷泉边', '「现在把我送到喷泉边」', '把我送到那边']) {
+    const denied = await post(text, teleportTarget);
+    assert.equal(denied.status, 400);
+    assert.equal((await denied.json()).code, 'MODEL_PLAN_TELEPORT_NOT_AUTHORIZED');
+  }
+  assert.equal((await post(teleportInput, { ...teleportTarget, allowAirborne: true })).status, 400);
+  assert.equal((await post(teleportInput, teleportTarget, 'only')).status, 400);
+  const form = new FormData();
+  form.append('plan', JSON.stringify({ requestId: 'teleport-image', input: teleportInput, imageMode: 'analyze', teleport: teleportTarget }));
+  form.append('reference', referenceBlobs()[0]!, 'reference.png');
+  assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
+  assert.equal((await post(teleportInput, teleportTarget)).status, 200);
 });
 
 const approvedSelections = [defaultFixtureModel, alternateFixtureModel, 'metadata-hidden-fixture-model',

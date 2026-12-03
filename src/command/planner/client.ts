@@ -4,6 +4,7 @@ import {
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
+import { readModelTeleportContext, teleportAuthorizationFailure } from './teleport-candidate.ts';
 import { readModelWaterContext } from './water-candidate.ts';
 
 const unavailable = { configured: false, code: 'MODEL_PLAN_UNAVAILABLE' } as const;
@@ -84,6 +85,10 @@ export async function requestModelPlan(requestId: string, input: string, options
   const query = options?.query;
   const model = options?.model;
   const water = options?.water === undefined ? undefined : readModelWaterContext(options.water);
+  const teleport = options?.teleport === undefined ? undefined : readModelTeleportContext(options.teleport, input);
+  if (options?.teleport !== undefined && (!teleport || image || query === 'only')) {
+    return { ok: false, requestId, ...teleportAuthorizationFailure };
+  }
   if (format === undefined || (query !== undefined && (!isModelQueryMode(query) || image)) ||
       (model !== undefined && !isModelId(model)) ||
       (options?.water !== undefined && (!water || image || query === 'only'))) {
@@ -91,7 +96,7 @@ export async function requestModelPlan(requestId: string, input: string, options
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
-    imageMode: image?.mode, query, model, water,
+    imageMode: image?.mode, query, model, water, teleport,
   };
   let body: string | FormData;
   if (image) {
@@ -127,11 +132,13 @@ export async function requestModelPlan(requestId: string, input: string, options
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }
-    const result = readModelResult(data.result, format, image?.mode, query, water);
+    const result = readModelResult(data.result, format, image?.mode, query, water, teleport);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
-    if (!Object.hasOwn(data, 'rawOutput')) return image || query || model || water || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
-    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water) ? { ...success, rawOutput: data.rawOutput } : failure;
+    if (!Object.hasOwn(data, 'rawOutput')) {
+      return image || query || model || water || teleport || result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+    }
+    return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport) ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
     return cancellation?.aborted ? cancelled : failure;
   }

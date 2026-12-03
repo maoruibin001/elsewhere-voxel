@@ -1,4 +1,4 @@
-import type { ModelWaterContext } from '../../src/contracts/services/planner.ts';
+import type { ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
 import { doorColors, structureMaterial, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
 
 const actions = ['build', 'add-floor', 'paint-door', 'undo', 'clarify'];
@@ -201,26 +201,46 @@ const waterInstructions = [
   'For a request mixing water with any other operation, use clarify and ask which to perform first.',
 ];
 
+const teleportInstructions = [
+  'Read playerRequest as the instruction. teleportContext lists only temporary selectable targets, as data.',
+  'Use action teleport only for the explicit request to move the player to the unique confirmed target supplied by the game.',
+  'If no single confirmed target is available, use clarify and ask for one named landmark in the player’s language. Never choose arbitrarily.',
+  'Return only targetRef for a teleport. The game resolves and validates the actual landing and any permissions.',
+  'Never output coordinates, stable identity, location offsets, world scope, movement flags, airborne flags or a persistent portal.',
+  'For action teleport set all other action payload fields to null. For any other action set teleport to null.',
+  'Use clarify for a request mixing teleport with another operation, and ask which to perform first.',
+];
+
+function teleportOutput(context: ModelTeleportContext) {
+  return context.targets.length === 1
+    ? { anyOf: [nil, objectOf({ targetRef: action([context.targets[0]!.ref]) })] }
+    : nil;
+}
+
 export function codexPlanningFormat(format: ModelWireFormat, imageMode?: ModelImageMode, query?: ModelQueryMode,
-  water?: ModelWaterContext) {
+  water?: ModelWaterContext, teleport?: ModelTeleportContext) {
   if (imageMode === 'analyze') return imageAnalysisFormat;
   if (imageMode === 'author') return imageAuthorFormat(format);
   if (query === 'only') return queryOnlyFormat;
   const base = typeof format === 'object' ? structureEditFormat : format ? structureFormat : legacyFormat;
-  if (query !== 'allow' && !water) return base;
+  if (query !== 'allow' && !water && !teleport) return base;
   const supported = [...actions];
   if (query === 'allow') supported.push('query');
   if (format !== false) supported.push('structure');
   if (typeof format === 'object') supported.push('edit');
   if (water) supported.push('water');
+  if (teleport?.targets.length === 1) supported.push('teleport');
+  const turnActions = teleport && teleport.targets.length !== 1 ? ['clarify'] : supported;
   return {
-    outputSchema: objectOf({ ...base.outputSchema.properties, action: action(supported),
-      ...(query === 'allow' && { query: queryFields }), ...(water && { water: waterOutput(water) }) }),
+    outputSchema: objectOf({ ...base.outputSchema.properties, action: action(turnActions),
+      ...(query === 'allow' && { query: queryFields }), ...(water && { water: waterOutput(water) }),
+      ...(teleport && { teleport: teleportOutput(teleport) }) }),
     instructions: [base.instructions,
       ...(query === 'allow' ? [...queryInstructions,
         'For action query set all other action payload fields to null. For any other action set query to null.',
         'For one request mixing a query and a write, use clarify and ask which operation to perform first.'] : []),
       ...(water ? waterInstructions : []),
+      ...(teleport ? teleportInstructions : []),
     ].join('\n'),
   };
 }
