@@ -1,6 +1,7 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
 import { EnvironmentRenderService } from '../contracts/services/environment.ts';
 import { SceneReviewService } from '../contracts/services/scene-review.ts';
+import { SurfaceRenderService } from '../contracts/services/surface-render.ts';
 import { WaterSurfaceRenderService } from '../contracts/services/water-surface-render.ts';
 import {
   ChunkSurfaceAdmissionService, ChunkSurfaceService, ConstructionCaptureGeometryService, ConstructionPreviewRenderService,
@@ -11,12 +12,13 @@ import { createConstructionCaptureGeometry } from './internal/construction-captu
 import { createSceneReviewService } from './internal/scene-review.ts';
 import { createConstructionPreviewRenderer } from './internal/construction-preview.ts';
 import { environmentRender } from './internal/environment-render.ts';
+import { surfaceRender } from './internal/surface-render.ts';
 import { waterSurfaceRender } from './internal/water-surface-render.ts';
 
 export const module: ModuleDef = {
   id: 'render',
   provides: [ChunkSurfaceService, ChunkSurfaceAdmissionService, ConstructionPreviewRenderService, ConstructionCaptureGeometryService,
-    SceneReviewService, EnvironmentRenderService, WaterSurfaceRenderService],
+    SceneReviewService, EnvironmentRenderService, WaterSurfaceRenderService, SurfaceRenderService],
   install(ctx) {
     ctx.provide(ChunkSurfaceService, createChunkSurfaceService(ctx.workers));
     ctx.provide(ChunkSurfaceAdmissionService, { create: createChunkSurfaceAdmission });
@@ -25,5 +27,6 @@ export const module: ModuleDef = {
     ctx.provide(SceneReviewService, createSceneReviewService());
     ctx.provide(EnvironmentRenderService, environmentRender);
     ctx.provide(WaterSurfaceRenderService, waterSurfaceRender);
+    ctx.provide(SurfaceRenderService, surfaceRender);
   },
 };
