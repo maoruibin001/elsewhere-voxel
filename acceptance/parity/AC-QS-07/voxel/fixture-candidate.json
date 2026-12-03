@@ -1,12 +1,12 @@
 {
-  "gameSha": "c9498cf8adf8e033e009480fe11e533ae02c7250",
+  "gameSha": "348dd5c7a547895881ef86f3d6f92b053b545f89",
   "trackedClean": true,
   "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
   "nodeVersion": "v24.14.1",
   "chrome": "158.0.8127.108",
   "browserBackend": "headless Chrome with GPU disabled",
   "stagedFiles": {
-    "src/command/planner/index.js": "1160218ae7ed7b139464cfe1ebffc4cf1394bbb89ff7387265a6e4a57446821a",
+    "src/command/planner/index.js": "dd3610943aa1310024fb5bb9e025e53c47fc246979edb2276c88cafdfca5a1fd",
     "src/command/planner/help/panel.js": "146830378e4c81c28254a11072ed7858580bd29a9213506903e70254ffdd7a13",
     "src/content/index.js": "99eaddf6cf31f05d07a093fc9437605f3c8da22fd711ae199ae7ffa402b96bcd",
     "src/rules/index.js": "2a9de8b7bfcd0cbe16ac08f18ba9f441a093de561b413a078e26e68581afbe23"
