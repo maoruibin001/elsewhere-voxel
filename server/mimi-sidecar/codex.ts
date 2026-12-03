@@ -3,10 +3,11 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import type { ModelCatalogStatus, ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
+import type { ModelCatalogStatus, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
 import {
   isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
+import { readModelSurfaceContext, surfaceAuthorizationFailure, surfacePlayerRequest } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import type { CodexConfig } from './config.ts';
 import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts';
@@ -75,8 +76,13 @@ interface ImageTurn {
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
   cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode, selectedModel?: string, water?: ModelWaterContext,
-  teleport?: ModelTeleportContext,
+  teleport?: ModelTeleportContext, surface?: ModelSurfaceContext,
 ): Promise<CodexPlanReceipt> {
+  const surfaceScope = readModelSurfaceContext(surface, input);
+  if ((surface && !surfaceScope) || (surfaceScope && (image || query === 'only' || water || teleport ||
+      (typeof format === 'object' && format.editContext)))) {
+    throw new PlanningError(surfaceAuthorizationFailure.code, 400, surfaceAuthorizationFailure.message);
+  }
   if (teleport && (image || query === 'only' || !readModelTeleportContext(teleport, input))) {
     throw new PlanningError(teleportAuthorizationFailure.code, 400, teleportAuthorizationFailure.message);
   }
@@ -107,7 +113,7 @@ export async function runCodexPlan(
     }
     if (signal.aborted) throw aborted();
     const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
-      model, verifyCatalog, water, teleport);
+      model, verifyCatalog, water, teleport, surfaceScope);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -219,12 +225,13 @@ async function runPrivateTurn(
   cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
   attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
   query: ModelQueryMode | undefined, model: string, verifyCatalog: boolean, water: ModelWaterContext | undefined,
-  teleport: ModelTeleportContext | undefined,
+  teleport: ModelTeleportContext | undefined, surface: ModelSurfaceContext | undefined,
 ): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport);
+  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
   const edit = typeof format === 'object' && !imageMode && query !== 'only';
-  const playerText = edit || water || teleport ? JSON.stringify({
+  const playerText = surface ? JSON.stringify({ playerRequest: surfacePlayerRequest(input), surfaceContext: surface }) :
+    edit || water || teleport ? JSON.stringify({
     playerRequest: userText, editContext: edit ? format.editContext : undefined, waterContext: water,
     teleportContext: teleport ? { targets: teleport.targets } : undefined,
   }) : userText;
@@ -281,7 +288,7 @@ async function runPrivateTurn(
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         verifyTurnRoute(params.turn, model);
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
-        const result = parseModelOutput(output, format, imageMode, query, water, teleport);
+        const result = parseModelOutput(output, format, imageMode, query, water, teleport, surface);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }

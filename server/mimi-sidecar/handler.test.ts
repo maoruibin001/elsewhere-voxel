@@ -36,6 +36,12 @@ const teleportAirTarget = { targets: [{ ref: 't1', label: '喷泉上空' }] };
 const teleportCandidates = { targets: [...teleportTarget.targets, { ref: 't2', label: '中央的喷泉边' }] };
 const teleportInput = '现在把我送到喷泉边';
 const teleportAirInput = '把我传送到喷泉上空，让我从那里落下';
+const surfaceInput = '把柱身改成青铜，粗糙度 .82，地面用石灰石，金属度 0';
+const surfaceContext = { pairs: [
+  { targetRef: 's1', targetLabel: '柱身', presetRef: 'p1', presetLabel: '青铜' },
+  { targetRef: 's2', targetLabel: '庭院 · 地面', presetRef: 'p2', presetLabel: '石灰石' },
+] };
+const surfaceProposal = { edits: surfaceContext.pairs.map(({ targetRef, presetRef }) => ({ targetRef, presetRef })) };
 const defaultFixtureModel = 'approved-fixture-model';
 const alternateFixtureModel = 'alternate-low-fixture-model';
 const fixturePngs = [
@@ -70,6 +76,11 @@ async function fakeCodex(t: TestContext, variant: string) {
     const teleportInput = ${JSON.stringify(teleportInput)};
     const teleportAirInput = ${JSON.stringify(teleportAirInput)};
     const teleportAmbiguous = variant==='teleport-multi' || variant==='teleport-alternative-write';
+    const surface = variant.startsWith('surface-');
+    const surfaceCombined = variant === 'surface-combined';
+    const surfaceEmpty = variant === 'surface-empty' || variant === 'surface-empty-write' || variant === 'surface-conditional';
+    const surfaceScope = ${JSON.stringify(surfaceContext)};
+    const surfaceProposal = ${JSON.stringify(surfaceProposal)};
     const water = variant.startsWith('water-') || teleportCombined;
     const waterCombined = variant === 'water-combined';
     const waterSources = ${JSON.stringify(waterSources)};
@@ -127,6 +138,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         assert.equal(params.developerInstructions.includes('find, list or count'), query);
         assert.equal(params.developerInstructions.includes('Never guess a water source'), water);
         assert.equal(params.developerInstructions.includes('unique confirmed target'), teleport);
+        assert.equal(params.developerInstructions.includes('game-authorized pairs'), surface);
         respond({
           model: variant === 'different-model' ? 'incorrect-model' : params.model,
           modelProvider: variant === 'different-provider' ? 'unknown' : 'openai',
@@ -149,6 +161,8 @@ async function fakeCodex(t: TestContext, variant: string) {
         if (query) required.push('query');
         if (water) required.push('water');
         if (teleport) required.push('teleport');
+        if (surfaceCombined) required.push('structure','edit','query');
+        if (surface) required.push('surface');
         assert.deepEqual(params.outputSchema.required, required);
         assert.equal(params.outputSchema.properties.action.enum.includes('structure'), optedIn);
         assert.equal(params.outputSchema.properties.action.enum.includes('edit'), edits);
@@ -192,6 +206,20 @@ async function fakeCodex(t: TestContext, variant: string) {
             assert.deepEqual(variants.anyOf[1].required,['targetRef']);
             assert.deepEqual(variants.anyOf[1].properties.targetRef.enum,['t1']);
           }
+        }
+        if (surface) {
+          const input=JSON.parse(params.input[0].text);
+          assert.deepEqual(Object.keys(input),['playerRequest','surfaceContext']);
+          assert.deepEqual(input.surfaceContext,surfaceEmpty?{pairs:[]}:surfaceScope);
+          if(variant!=='surface-conditional') assert.equal(input.playerRequest,'把柱身改成青铜，把地面改成石灰石');
+          else assert.match(input.playerRequest,/需要澄清/);
+          assert.ok(!params.input[0].text.includes('.82') && !params.input[0].text.includes('金属度'));
+          const output=params.outputSchema.properties;
+          assert.deepEqual(output.action.enum,surfaceEmpty?['clarify']:['surface','clarify']);
+          if(surfaceEmpty) assert.deepEqual(output.surface,{type:'null'});
+          else assert.deepEqual(output.surface.anyOf[1].properties.edits.items.anyOf.map(x=>[
+            x.properties.targetRef.enum[0],x.properties.presetRef.enum[0]]),[['s1','p1'],['s2','p2']]);
+          if(surfaceCombined) for(const name of ['structure','edit','query']) assert.deepEqual(output[name],{type:'null'});
         }
         if (images) {
           assert.notEqual(variant, 'image-unsupported');
@@ -254,7 +282,14 @@ async function fakeCodex(t: TestContext, variant: string) {
           teleportAmbiguous||variant==='teleport-empty'?{...teleportBase,action:'clarify',teleport:null,message:'要传送到哪一座喷泉边？'}:
           variant==='teleport-wrong-ref'?{...teleportBase,teleport:{targetRef:'t2'}}:
           variant==='teleport-injected-flight'?{...teleportBase,teleport:{targetRef:'t1',allowAirborne:true}}:teleportBase;
-        const plan = teleport ? teleportPlan : water ? waterPlan : variant === 'query-allow-edit' ? {...legacyPlan,query:null}
+        const surfaceBase={action:'surface',color:null,message:null,surface:surfaceProposal};
+        const surfacePlan=surfaceCombined?{...surfaceBase,structure:null,edit:null,query:null}:
+          variant==='surface-empty-write'?{...surfaceBase,action:'build',surface:null}:
+          surfaceEmpty?{...surfaceBase,action:'clarify',message:'要改变哪个表面并用哪种预设？',surface:null}:
+          variant==='surface-reorder'?{...surfaceBase,surface:{edits:surfaceProposal.edits.toReversed()}}:
+          variant==='surface-injected'?{...surfaceBase,surface:{edits:[surfaceProposal.edits[0],{...surfaceProposal.edits[1],position:[0,0,0]}]}}:
+          surfaceBase;
+        const plan = surface ? surfacePlan : teleport ? teleportPlan : water ? waterPlan : variant === 'query-allow-edit' ? {...legacyPlan,query:null}
           : variant === 'query-allow' ? {...queryPlan,color:null}
           : variant === 'query-clarify' ? {action:'clarify',message:'要查哪片区域？',query:null}
           : variant === 'query-forbidden-write' ? {action:'undo',message:null,query:null}
@@ -263,7 +298,7 @@ async function fakeCodex(t: TestContext, variant: string) {
         const prefix = variant === 'oversized' ? ' '.repeat(1_048_576)
           : variant === 'structured-oversized' ? '界'.repeat(22_000) : '  ';
         const text = prefix + JSON.stringify(plan, null, 2) + '\\n';
-        if (optedIn || query || water || teleport) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
+        if (optedIn || query || water || teleport || surface) send({method:'item/completed',params:{...ref,turnId:'wrong-turn',item:{
           type:'agentMessage',phase:'final_answer',text:variant==='query-other-turn' ? text : 'wrong-turn-placeholder',
         }}});
         if (variant !== 'query-other-turn') send({method:'item/completed',params:{...ref,item:{type:'agentMessage',phase:'final_answer',text}}});
@@ -311,10 +346,10 @@ async function startHandler(t: TestContext, config: NodeJS.ProcessEnv) {
     status: () => fetch(origin + '/api/model-plan/status'),
     models: () => fetch(origin + '/api/model-plan/status?models=1'),
     post: (requestId: string, input: string, accepts?: string, signal?: AbortSignal, editContext?: unknown, query?: unknown,
-      model?: string, water?: unknown, teleport?: unknown) => fetch(origin + '/api/model-plan', {
+      model?: string, water?: unknown, teleport?: unknown, surface?: unknown) => fetch(origin + '/api/model-plan', {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({requestId,input,accepts,editContext,query,model,water,teleport}),
+      body: JSON.stringify({requestId,input,accepts,editContext,query,model,water,teleport,surface}),
       signal,
     }),
     async waitForPosts(count: number) {
@@ -525,6 +560,70 @@ test('HTTP independently denies unauthorized language, artificial air permission
   form.append('reference', referenceBlobs()[0]!, 'reference.png');
   assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
   assert.equal((await post(teleportInput, teleportTarget)).status, 200);
+});
+
+test('BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'surface-combined'));
+  const original = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
+  const options = { accepts: 'structure-edit-v1', query: 'allow', surface: surfaceContext } as const;
+  const id = 'surface-two-1';
+  const [first, duplicate] = await Promise.all([requestModelPlan(id, surfaceInput, options), requestModelPlan(id, surfaceInput, options)]);
+  assert.ok(first.ok && first.rawOutput && first.route.turnId === 'fixture-turn');
+  assert.deepEqual(first.result, { kind: 'surface', surface: surfaceProposal });
+  assert.equal(first.rawOutput, '  ' + JSON.stringify({ action: 'surface', color: null, message: null, surface: surfaceProposal,
+    structure: null, edit: null, query: null }, null, 2) + '\n');
+  assert.deepEqual(first, duplicate);
+  const changed = await requestModelPlan(id, surfaceInput, { ...options, surface: { pairs: [] } });
+  assert.ok(!changed.ok && changed.code === 'MODEL_PLAN_REQUEST_CONFLICT');
+});
+
+test('BL-10 no bindings and a conditional material wish receive clarification only', async t => {
+  const unbound = await startHandler(t, await fakeCodex(t, 'surface-empty'));
+  const conditional = await startHandler(t, await fakeCodex(t, 'surface-conditional'));
+  const alternative = await startHandler(t, await fakeCodex(t, 'surface-empty-write'));
+  for (const [site, input] of [[unbound, surfaceInput], [conditional, '如果合适，' + surfaceInput]] as const) {
+    const res = await site.post('surface-implicit-clarification', input);
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json()).result, { kind: 'clarification', message: '要改变哪个表面并用哪种预设？' });
+  }
+  const rejected = await alternative.post('surface-no-fallback', surfaceInput);
+  assert.equal(rejected.status, 502);
+  assert.equal((await rejected.json()).code, 'MODEL_PLAN_INVALID_OUTPUT');
+});
+
+test('BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output', async t => {
+  for (const variant of ['surface-reorder', 'surface-injected']) {
+    const site = await startHandler(t, await fakeCodex(t, variant));
+    const rejected = await site.post(variant, surfaceInput, undefined, undefined, undefined, undefined, undefined,
+      undefined, undefined, surfaceContext);
+    assert.equal(rejected.status, 502);
+    const body = await rejected.json();
+    assert.equal(body.code, 'MODEL_PLAN_INVALID_OUTPUT');
+    assert.deepEqual(Object.keys(body).sort(), ['code', 'message', 'ok', 'requestId']);
+  }
+});
+
+test('BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken', async t => {
+  const site = await startHandler(t, await fakeCodex(t, 'surface-valid'));
+  const request = (overrides: Record<string, unknown>) => fetch(site.origin + '/api/model-plan', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestId: 'surface-request-authorization', input: surfaceInput, surface: surfaceContext, ...overrides }),
+  });
+  for (const overrides of [
+    { input: '造一间小屋' }, { input: '如果合适，' + surfaceInput }, { query: 'only' }, { water: { sources: [] } },
+    { teleport: teleportTarget }, { accepts: 'structure-edit-v1', editContext }, { surface: { pairs: [surfaceContext.pairs[0]] } },
+    { surface: { ...surfaceContext, values: { roughness: .82 } } },
+  ]) {
+    const res = await request(overrides);
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).code, 'MODEL_PLAN_SURFACE_NOT_AUTHORIZED');
+  }
+  const form = new FormData();
+  form.append('plan', JSON.stringify({ requestId: 'surface-image', input: surfaceInput, imageMode: 'analyze', surface: surfaceContext }));
+  form.append('reference', referenceBlobs()[0]!, 'reference.png');
+  assert.equal((await fetch(site.origin + '/api/model-plan', { method: 'POST', body: form })).status, 400);
+  assert.equal((await request({})).status, 200);
 });
 
 const approvedSelections = [defaultFixtureModel, alternateFixtureModel, 'metadata-hidden-fixture-model',

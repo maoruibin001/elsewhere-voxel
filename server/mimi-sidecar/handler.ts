@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ModelCatalogStatus, ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
+import type { ModelCatalogStatus, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext } from '../../src/contracts/services/planner.ts';
 import {
   isModelId, isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
+import { maxSurfaceRequestCharacters, readModelSurfaceContext, surfaceAuthorizationFailure } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import { readModelWaterContext } from '../../src/command/planner/water-candidate.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
@@ -16,7 +17,7 @@ import { readReferenceImages, type ReferenceImage } from './reference-images.ts'
 const MAX_REQUEST_BYTES = 4_096;
 const MAX_WORLD_ACTION_REQUEST_BYTES = 24_576;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
-const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model', 'water', 'teleport']);
+const requestFields = new Set(['requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model', 'water', 'teleport', 'surface']);
 
 interface PlanRequest {
   requestId: string;
@@ -27,6 +28,7 @@ interface PlanRequest {
   model?: string;
   water?: ModelWaterContext;
   teleport?: ModelTeleportContext;
+  surface?: ModelSurfaceContext;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
 }
 
@@ -131,25 +133,31 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
     throw !multipart && bytes.length > MAX_REQUEST_BYTES ? requestTooLarge() : invalidRequest();
   }
   if (!multipart && bytes.length > MAX_REQUEST_BYTES && (!isRecord(data) ||
-      (data.water === undefined && data.teleport === undefined))) throw requestTooLarge();
+      (data.water === undefined && data.teleport === undefined && data.surface === undefined))) throw requestTooLarge();
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
-      typeof data.input !== 'string' || data.input.length > 140) throw invalidRequest();
+      typeof data.input !== 'string' || data.input.length > maxSurfaceRequestCharacters) throw invalidRequest();
   const { requestId, imageMode, query, model } = data;
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
   const water = data.water === undefined ? undefined : readModelWaterContext(data.water);
   const teleport = data.teleport === undefined ? undefined : readModelTeleportContext(data.teleport, input);
+  const surface = readModelSurfaceContext(data.surface, input);
+  if ((data.surface !== undefined && !surface) || (surface && (multipart || query === 'only' || data.water !== undefined ||
+      data.teleport !== undefined || data.editContext !== undefined))) {
+    throw new PlanningError(surfaceAuthorizationFailure.code, 400, surfaceAuthorizationFailure.message);
+  }
   if (data.teleport !== undefined && (!teleport || multipart || query === 'only')) {
     throw new PlanningError(teleportAuthorizationFailure.code, 400, teleportAuthorizationFailure.message);
   }
-  if (format === undefined || (!input && imageMode !== 'analyze') ||
+  if (format === undefined || (!input && imageMode !== 'analyze') || (!surface && data.input.length > 140) ||
       (query !== undefined && (!isModelQueryMode(query) || multipart)) ||
       (model !== undefined && !isModelId(model)) ||
       (data.water !== undefined && (!water || multipart || query === 'only'))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, model, water, teleport, formatKey: JSON.stringify({ format, query, water, teleport }) };
+    return { requestId, input, format, query, model, water, teleport, surface,
+      formatKey: JSON.stringify({ format, query, water, teleport, surface }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
@@ -232,7 +240,8 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         const controller = new AbortController();
         const started: SharedPlan = {
           input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query, plan.model, plan.water, plan.teleport)
+          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query,
+            plan.model, plan.water, plan.teleport, plan.surface)
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))

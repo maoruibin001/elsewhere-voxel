@@ -7,6 +7,7 @@ import { RuleKinds, RuleService } from '../../contracts/services/rules.ts';
 import { getModelCatalog, getModelPlanStatus, requestModelPlan } from './client.ts';
 import { createHelpCatalog } from './help/catalog.ts';
 import { connectHelpPanel } from './help/panel.ts';
+import { surfaceAuthorization } from './surface-candidate.ts';
 import { teleportAuthorization } from './teleport-candidate.ts';
 
 export const module: ModuleDef = {
@@ -16,7 +17,9 @@ export const module: ModuleDef = {
   deterministic: false,
 
   install(ctx) {
-    ctx.provide(PlannerService, { status: getModelPlanStatus, models: getModelCatalog, plan: requestModelPlan, teleportAuthorization });
+    ctx.provide(PlannerService, {
+      status: getModelPlanStatus, models: getModelCatalog, plan: requestModelPlan, teleportAuthorization, surfaceAuthorization,
+    });
     const registry = ctx.registry(RuleKinds);
     let catalog: ReturnType<typeof createHelpCatalog> | undefined;
     let previous = '';

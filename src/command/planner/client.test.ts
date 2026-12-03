@@ -113,6 +113,50 @@ test('client query negotiation requires the same request ID and matching read-on
   assert.ok(!combined.ok && combined.code === 'MODEL_PLAN_INVALID_REQUEST');
 });
 
+test('BL-10 browser requires the exact same ordered proposal in the verified assistant text', async t => {
+  const text = '把柱身改成青铜，粗糙度设为0.4，地面用石灰石';
+  const surface = { pairs: [
+    { targetRef: 's1', targetLabel: '柱身', presetRef: 'p1', presetLabel: '青铜' },
+    { targetRef: 's2', targetLabel: '地面', presetRef: 'p2', presetLabel: '石灰石' },
+  ] };
+  const proposed = { edits: surface.pairs.map(({ targetRef, presetRef }) => ({ targetRef, presetRef })) };
+  const result = { kind: 'surface', surface: proposed };
+  const raw = (value: unknown) => '\t' + JSON.stringify({ action: 'surface', color: null, message: null, surface: value }, null, 2) + '\n';
+  const response = { ...success, result, rawOutput: raw(proposed) };
+  const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, surface });
+    return Response.json(response);
+  });
+  assert.deepEqual(await requestModelPlan(requestId, text, { surface }), response);
+  for (const invalid of [
+    { ...response, rawOutput: undefined }, { ...response, requestId: 'previous-id' },
+    { ...response, rawOutput: raw({ edits: proposed.edits.toReversed() }) },
+    { ...response, rawOutput: raw({ edits: [proposed.edits[0], { ...proposed.edits[1], worldId: 'world-1' }] }) },
+    { ...response, result: { kind: 'command', command: { type: 'build' } } },
+  ]) {
+    transport.mock.mockImplementation(async () => Response.json(invalid));
+    assert.equal((await requestModelPlan(requestId, text, { surface })).ok, false);
+  }
+  const calls = transport.mock.callCount();
+  for (const options of [{ surface, water: { sources: [] } }, { surface, query: 'only' } as const, { surface, teleport: { targets: [] } }]) {
+    const refused = await requestModelPlan(requestId, text, options);
+    assert.ok(!refused.ok && refused.code === 'MODEL_PLAN_SURFACE_NOT_AUTHORIZED');
+  }
+  assert.equal(transport.mock.callCount(), calls);
+});
+
+test('BL-10 ordinary material text without host bindings sends only an empty shortlist', async t => {
+  const text = '把柱身改成没有登记的材质';
+  const message = '请选择可用材质。';
+  const result = { kind: 'clarification', message };
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, surface: { pairs: [] } });
+    return Response.json({ ...success, result, rawOutput: JSON.stringify({ action: 'clarify', color: null, message, surface: null }) });
+  });
+  const clarified = await requestModelPlan(requestId, text);
+  assert.ok(clarified.ok && clarified.result.kind === 'clarification');
+});
+
 test('an already cancelled planner call returns its original ID without sending an HTTP request', async t => {
   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
   const cancel = new AbortController();

@@ -1,8 +1,12 @@
-import type { DoorColor, ModelEditContext, ModelImageInput, ModelPlanOptions, ModelResult, ModelRoute, ModelTeleportContext, ModelWaterContext } from '../../contracts/services/planner.ts';
+import type {
+  DoorColor, ModelEditContext, ModelImageInput, ModelPlanOptions, ModelResult, ModelRoute, ModelSurfaceContext,
+  ModelTeleportContext, ModelWaterContext,
+} from '../../contracts/services/planner.ts';
 import { isRecord } from './json.ts';
 import { readModelEntityQuery } from './query-candidate.ts';
 import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
 import { readModelEditContext, readModelStructureEdit } from './structure-edit-candidate.ts';
+import { readModelSurface } from './surface-candidate.ts';
 import { readModelTeleport } from './teleport-candidate.ts';
 import { readModelWaterIntent } from './water-candidate.ts';
 
@@ -63,9 +67,16 @@ function imageAnalysis(kind: unknown, message: unknown): ModelResult | undefined
 }
 
 export function readModelResult(value: unknown, format: ModelWireFormat, imageMode?: ModelImageMode, queryMode?: ModelQueryMode,
-  waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext): ModelResult | undefined {
-  const hasWorldAction = waterContext || teleportContext;
+  waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext, surfaceContext?: ModelSurfaceContext): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext;
   if (!isRecord(value) || (imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
+  if (surfaceContext) {
+    if (waterContext || teleportContext || (typeof format === 'object' && format.editContext) || Object.keys(value).length !== 2) return;
+    if (value.kind === 'clarification') return imageAnalysis(value.kind, value.message);
+    if (value.kind !== 'surface') return;
+    const surface = readModelSurface(value.surface, surfaceContext);
+    return surface ? { kind: 'surface', surface } : undefined;
+  }
   if (teleportContext && teleportContext.targets.length !== 1 && value.kind !== 'clarification') return undefined;
   if (imageMode === 'analyze') return Object.keys(value).length === 2 ? imageAnalysis(value.kind, value.message) : undefined;
   if (imageMode === 'author' && value.kind !== 'structure' && value.kind !== 'clarification') return undefined;
@@ -122,10 +133,11 @@ function readStructure(value: unknown): ModelResult | undefined {
 
 /** Interpret the final assistant text without rewriting the text used as provenance. */
 export function parseModelOutput(output: string, format: ModelWireFormat = false, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext): ModelResult | undefined {
-  const hasWorldAction = waterContext || teleportContext;
+  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext;
   if ((imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
-  const byteLimit = queryMode === 'only' ? 8_192 : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
+  const byteLimit = queryMode === 'only' || surfaceContext ? 8_192 : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
   if (output.length > byteLimit || encoder.encode(output).byteLength > byteLimit) return undefined;
   let value: unknown;
   try {
@@ -147,8 +159,17 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
   }
   const editNegotiated = typeof format === 'object';
   const fieldCount = 3 + Number(format !== false) + Number(editNegotiated) + Number(queryMode === 'allow') +
-    Number(!!waterContext) + Number(!!teleportContext);
+    Number(!!waterContext) + Number(!!teleportContext) + Number(!!surfaceContext);
   if (!isRecord(value) || Object.keys(value).length !== fieldCount) return undefined;
+  if (surfaceContext) {
+    if (waterContext || teleportContext || (editNegotiated && format.editContext) || value.color !== null ||
+        (format !== false && value.structure !== null) || (editNegotiated && value.edit !== null) ||
+        (queryMode === 'allow' && value.query !== null)) return;
+    if (value.action === 'clarify' && value.surface === null) return imageAnalysis('clarification', value.message);
+    if (value.action !== 'surface' || value.message !== null) return;
+    const surface = readModelSurface(value.surface, surfaceContext);
+    return surface ? { kind: 'surface', surface } : undefined;
+  }
   if (teleportContext && teleportContext.targets.length !== 1 && value.action !== 'clarify') return undefined;
   if (imageMode === 'author' && value.action !== 'structure' && value.action !== 'clarify') return undefined;
   if (teleportContext) {
@@ -208,9 +229,10 @@ export function parseModelOutput(output: string, format: ModelWireFormat = false
 }
 
 export function isModelOutputFor(output: unknown, result: ModelResult, format: ModelWireFormat, imageMode?: ModelImageMode,
-  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext): output is string {
+  queryMode?: ModelQueryMode, waterContext?: ModelWaterContext, teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext): output is string {
   if (typeof output !== 'string') return false;
-  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext, teleportContext);
+  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext, teleportContext, surfaceContext);
   if (!parsed || parsed.kind !== result.kind) return false;
   if (parsed.kind === 'clarification') {
     return result.kind === 'clarification' && parsed.message === result.message;
@@ -225,6 +247,7 @@ export function isModelOutputFor(output: unknown, result: ModelResult, format: M
   if (parsed.kind === 'query') return result.kind === 'query' && JSON.stringify(parsed.query) === JSON.stringify(result.query);
   if (parsed.kind === 'water') return result.kind === 'water' && JSON.stringify(parsed.water) === JSON.stringify(result.water);
   if (parsed.kind === 'teleport') return result.kind === 'teleport' && parsed.teleport.targetRef === result.teleport.targetRef;
+  if (parsed.kind === 'surface') return result.kind === 'surface' && JSON.stringify(parsed.surface) === JSON.stringify(result.surface);
   return result.kind === 'command' && parsed.command.type === result.command.type &&
     (parsed.command.type !== 'paint-door' ||
       (result.command.type === 'paint-door' && parsed.command.color === result.command.color));
