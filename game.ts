@@ -36,6 +36,7 @@ export { createPrairieWaterHost } from './game-water-host.ts';
 export { createPrairieTeleportHost } from './game-teleport-host.ts';
 export { createPrairieTeleportEpisode } from './game-teleport-episode.ts';
 export { createPrairieSurfaceHost } from './game-surface-host.ts';
+export { createPrairieFireWeatherHost } from './game-fire-weather-host.ts';
 export { createForgeaxSceneCaptureSource } from './src/capture/forgeax-source.ts';
 export { createRgbCameraSession } from './src/capture/rgb-camera-session.ts';
 export { describeStableSurfaceBindings, openBrowserRawEpisode } from './src/capture/raw-episode.ts';

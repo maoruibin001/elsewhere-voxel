@@ -47,6 +47,13 @@ const environmentFogHeight = $('environment-fog-height');
 const environmentExposure = $('environment-exposure');
 const environmentName = $('environment-name');
 const environmentStatus = $('environment-status');
+const fireWeatherPanel = $('fire-weather-panel');
+const fireWeatherForm = $('fire-weather-form');
+const fireWeatherStatus = $('fire-weather-status');
+const rainField = $('weather-rain');
+const windField = $('weather-wind');
+const windYawField = $('weather-yaw');
+const fireTarget = $('fire-target');
 const surfacePanel = $('surface-panel');
 const surfaceForm = $('surface-form');
 const surfaceTarget = $('surface-target');
@@ -102,6 +109,7 @@ let environmentStore;
 let surfaceRenderer;
 let surfaceHost;
 let waterHost;
+let fireWeatherHost;
 let teleportHost;
 let entityView;
 let teleportMoved = false;
@@ -324,6 +332,7 @@ function controls() {
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
   environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
+  fireWeatherPanel.inert = environmentPanel.inert;
   surfacePanel.inert = environmentPanel.inert;
   surfaceCancel.disabled = surfaceApply.disabled = !surfaceHost?.readPreview();
   entityQuery.inert = awaitingEntityView || !store;
@@ -346,7 +355,7 @@ function controls() {
   fullCaptureStart.disabled = !scene?.fullCapture || (changing && !constructionForCapture()) || reviewCaptureBusy || previewing || Boolean(capturePreparation || activeCapture);
   episodeStart.disabled = !playerInput || !scene || changing || savingInputEpisode || Boolean(activeInputEpisode);
   worldEpisodeStart.hidden = !createWorldEpisodeRecorder || !store?.readAuthoritativeReplayBase;
-  worldEpisodeStart.disabled = episodeStart.disabled || previewing || Boolean(capturePreparation || activeCapture || store?.state.surfaceState);
+  worldEpisodeStart.disabled = episodeStart.disabled || previewing || Boolean(capturePreparation || activeCapture || store?.state.fireWeatherState);
   episodeCancel.hidden = !activeInputEpisode;
 }
 
@@ -455,6 +464,58 @@ async function saveEnvironment(saveNamed) {
 
 $('environment-apply').addEventListener('click', () => { void saveEnvironment(false); });
 $('environment-save').addEventListener('click', () => { void saveEnvironment(true); });
+
+function refreshFireWeatherControls() {
+  if (!fireWeatherHost || !store) return;
+  const state = store.state.fireWeatherState;
+  rainField.value = state?.weather.rainRate ?? 0;
+  windField.value = state?.weather.windSpeedMetersPerSecond ?? 0;
+  windYawField.value = state?.weather.windYawDegrees ?? 0;
+  const selected = fireTarget.value;
+  const sources = state?.sources ?? [];
+  fireTarget.replaceChildren(...sources.map(({ source }, index) => new Option('火源 ' + (index + 1), source.id)));
+  if (sources.some(({ source }) => source.id === selected)) fireTarget.value = selected;
+  $('fire-remove').disabled = !sources.length;
+  fireWeatherPanel.hidden = false;
+}
+
+async function saveFireWeather(edit, feedback, requestId = crypto.randomUUID()) {
+  if (!fireWeatherHost || fireWeatherPanel.inert) return;
+  const before = store.state;
+  const plan = fireWeatherHost.planEdit(before, { expectedRevision: before.revision, ...edit });
+  if (!plan.ok) {
+    fireWeatherStatus.textContent = plan.reason === 'NO_CHANGE' ? '天气已是该设置。' : plan.message;
+    return;
+  }
+  setChanging(true);
+  try {
+    const committed = await commitWorldPlan(before, plan, { requestId, origin: 'menu', fingerprint: JSON.stringify(edit) });
+    if (running) fireWeatherStatus.textContent = committed ? feedback : '未能保存火源与天气。';
+  } catch (error) { if (running) fireWeatherStatus.textContent = error.message; }
+  finally { if (running) setChanging(false); }
+}
+
+fireWeatherForm.addEventListener('submit', event => {
+  event.preventDefault();
+  void saveFireWeather({ weather: { rainRate: rainField.valueAsNumber, windSpeedMetersPerSecond: windField.valueAsNumber,
+    windYawDegrees: windYawField.valueAsNumber } }, '已应用雨风。');
+});
+$('weather-stop').addEventListener('click', () => { void saveFireWeather({ weather: { rainRate: 0 } }, '已停雨。'); });
+$('fire-ignite').addEventListener('click', () => {
+  if (!scene || !fireWeatherHost || fireWeatherPanel.inert) return;
+  const [x, y, z] = scene.readPlayerFeet();
+  const ground = scene.readGroundHeight(x, z);
+  if (ground === null || Math.abs(ground - y) > 0.6) {
+    fireWeatherStatus.textContent = '请先站到可点火的地面。';
+    return;
+  }
+  const requestId = crypto.randomUUID();
+  const source = { id: 'fire-' + requestId, originMeters: [x, ground, z], radiusMeters: 8, depthMeters: 1, speedMetersPerSecond: 3 };
+  void saveFireWeather({ sources: [{ kind: 'set', source }] }, '已在脚下点火。', requestId);
+});
+$('fire-remove').addEventListener('click', () => {
+  if (fireTarget.value) void saveFireWeather({ sources: [{ kind: 'remove', id: fireTarget.value }] }, '已移除火源。');
+});
 
 function surfaceStamp(state = store.state) {
   return { worldId: worldSlot, sessionEpoch: activeWriterEpoch, worldRevision: state.revision };
@@ -749,6 +810,24 @@ async function restoreActiveWater() {
   waterHost.restore(currentScene, currentStore.state, saved);
 }
 
+function restoreActiveFireWeather() {
+  fireWeatherHost?.restore(scene, store.state);
+  refreshFireWeatherControls();
+}
+
+function changedFireTerrain(before, after) {
+  const sources = after.fireWeatherState?.sources;
+  if (!sources?.length) return undefined;
+  const geometry = state => JSON.stringify({
+    houses: state.houses.map(({ id, x, z, floors }) => [id, x, z, floors]),
+    structures: state.structureState?.structures.map(({ id, ops }) => [id, ops]),
+    level: state.levelBase,
+  });
+  if (geometry(before) === geometry(after)) return undefined;
+  return sources.filter(({ source, generation }) => before.fireWeatherState?.sources.some(previous =>
+    previous.source.id === source.id && previous.generation === generation)).map(({ source }) => source.id);
+}
+
 async function saveActiveWater(currentStore = store) {
   const archive = waterHost?.snapshot();
   if (!archive || !currentStore?.saveSettledWater) return;
@@ -827,6 +906,7 @@ async function enterSelectedLevel() {
     surfaceStatus.textContent = '';
     refreshSurfaceTargets();
     await restoreActiveWater();
+    restoreActiveFireWeather();
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
     sceneReview?.reset();
@@ -1199,8 +1279,9 @@ async function submit(text, origin, companionRequest) {
     const playerBoundsMeters = playerBounds(player);
     const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
     const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
-    const surfaceUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? surfaceHost?.planUndo(before) : null;
-    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && !surfaceUndo && command?.type === 'undo'
+    const fireUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? fireWeatherHost?.planUndo(before) : null;
+    const surfaceUndo = !checkpointUndo && !environmentUndo && !waterUndo && !fireUndo && command?.type === 'undo' ? surfaceHost?.planUndo(before) : null;
+    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && !fireUndo && !surfaceUndo && command?.type === 'undo'
       ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (waterEdit && (!waterContext || scene !== waterContext.scene || worldSlot !== waterContext.slot ||
@@ -1225,7 +1306,8 @@ async function submit(text, origin, companionRequest) {
     else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
       { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
-    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? surfaceUndo ?? structureUndo ?? planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
+    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? fireUndo ?? surfaceUndo ?? structureUndo ??
+      planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
@@ -1283,7 +1365,8 @@ async function submit(text, origin, companionRequest) {
     if (committed) {
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
         : environmentUndo ? '已撤销刚才的环境修改。'
-        : waterUndo ? '已撤销刚才的水场修改。' : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
+        : waterUndo ? '已撤销刚才的水场修改。' : fireUndo ? '已撤销刚才的火源与天气。'
+          : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
         : structure ? '结构已经建好。'
         : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
@@ -1325,21 +1408,31 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
   try {
     let committed;
     let waterTick;
+    let admittedFieldTick;
     const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore';
     const waterBeforeRestore = plan.receipt?.type === 'restore-checkpoint' ? waterHost?.snapshot() : undefined;
     await scene.apply(before, plan.nextState, async () => {
       const waterChange = restoring ? undefined : waterHost?.prepare(before, plan.nextState);
+      const fireChange = restoring ? undefined : fireWeatherHost?.prepare(scene, before, plan.nextState,
+        changedFireTerrain(before, plan.nextState));
       committed = await store.commit({
         requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
         receipt: plan.receipt, admittedTick: scene.observe().tick,
         ...(waterBeforeRestore && { waterBeforeRestore }),
       });
       if (!committed.ok) throw new Error(committed.message);
-      if (restoring) await restoreActiveWater();
-      if (waterChange && !committed.duplicate) {
+      if (restoring) {
+        await restoreActiveWater();
+        restoreActiveFireWeather();
+      }
+      if ((waterChange || fireChange) && !committed.duplicate) {
         await moduleRuntime.structureAdmissionClock.schedule(tick => {
-          waterHost.publish(waterChange, tick);
-          waterTick = tick;
+          if (waterChange) {
+            waterHost.publish(waterChange, tick);
+            waterTick = tick;
+          }
+          if (fireChange) fireWeatherHost.publish(fireChange, tick);
+          admittedFieldTick = tick;
         });
       }
       const priorEnvironment = before.environmentState?.current;
@@ -1348,7 +1441,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       if (resetPreview || JSON.stringify(priorEnvironment) !== JSON.stringify(newEnvironment)) scene.syncEnvironment(newEnvironment);
       const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
-      }, waterTick);
+      }, admittedFieldTick);
       lastReceipt = { ...committed.receipt, requestId, origin, status: 'committed' };
       if (planning) lastReceipt.modelRoute = planning.route;
       onSaved?.(recordedTick ?? (moduleRuntime?.simTick ?? 0) + 1, committed.state.revision);
@@ -1364,6 +1457,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     refresh();
     refreshSurfaceTargets();
     refreshEnvironmentControls();
+    refreshFireWeatherControls();
     updateEntityView();
     companionHost?.publish();
     return committed;
@@ -1377,6 +1471,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       scene.setPending(changing);
       await scene.apply(initialWorldState(), authoritative);
       await restoreActiveWater();
+      restoreActiveFireWeather();
       restorePrairiePlayerSpawn?.(moduleRuntime, scene, authoritative);
       surfaceHost?.cancel();
       syncSurfaces(scene, authoritative, surfaceStamp(authoritative));
@@ -2022,6 +2117,7 @@ window.addEventListener('pagehide', () => {
   cancelModelPlanning();
   closeConstruction(activeConstruction);
   levelHost?.session.close();
+  fireWeatherHost?.close();
   waterHost?.close();
   teleportHost?.close();
   moduleRuntime?.dispose();
@@ -2053,14 +2149,14 @@ try {
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
-      createPrairieTeleportHost, createPrairieTeleportEpisode, createPrairieSurfaceHost, gameSeed },
+      createPrairieTeleportHost, createPrairieTeleportEpisode, createPrairieSurfaceHost, createPrairieFireWeatherHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
       { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
       { WaterWorldService }, { StoredWaterService }, { WaterSurfaceRenderService }, { WaterAuthoringService },
       { PlayerTeleportService }, { WorldEntityViewService }, { MaterialRegistry }, { StoredSurfaceService },
-      { SurfaceRenderService }] = await Promise.all([
+      { SurfaceRenderService }, { FireWeatherService }, { StoredFireWeatherService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -2088,6 +2184,8 @@ try {
       import('./src/contracts/services/material.js'),
       import('./src/contracts/services/stored-surface.js'),
       import('./src/contracts/services/surface-render.js'),
+      import('./src/contracts/services/fire-weather.js'),
+      import('./src/contracts/services/stored-fire-weather.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -2138,6 +2236,12 @@ try {
     surfacePreset.replaceChildren(...surfaceHost.presets.map(({ name, revision }, index) => new Option(`${name} v${revision}`, index)));
     waterHost = createPrairieWaterHost(moduleRuntime.read(WaterWorldService), moduleRuntime.read(StoredWaterService),
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
+    const fireWeather = moduleRuntime.tryRead(FireWeatherService);
+    const storedFireWeather = moduleRuntime.tryRead(StoredFireWeatherService);
+    if (fireWeather && storedFireWeather) {
+      fireWeatherHost = createPrairieFireWeatherHost(fireWeather, storedFireWeather, waterHost.readSurfaceMeters);
+      window.elsewhereFireWeatherView = () => fireWeatherHost.read();
+    }
     teleportHost = createPrairieTeleportHost(moduleRuntime.read(PlayerTeleportService), event => {
       if (activeInputEpisode && (!event || !activeInputEpisode.teleport?.admit(event))) teleportMoved = true;
     });
@@ -2210,6 +2314,7 @@ try {
   scene = await openPrairieScene();
   await scene.apply(initialWorldState(), store.state);
   await restoreActiveWater();
+  restoreActiveFireWeather();
   restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   if (createLevelHost && playerCamera?.resetForScene) {
     const head = await storeService.head(worldSlot);

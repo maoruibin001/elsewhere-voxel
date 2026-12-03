@@ -161,6 +161,23 @@
         <button id="environment-save" type="button">保存为预设</button>
         <output id="environment-status" aria-live="polite"></output>
       </details>
+      <details id="fire-weather-panel" hidden>
+        <summary>火源与天气</summary>
+        <form id="fire-weather-form">
+          <label>降雨强度<input id="weather-rain" type="number" min="0" max="1" step="any" required></label>
+          <label>风速（m/s）<input id="weather-wind" type="number" min="0" max="50" step="any" required></label>
+          <label>风向（°）<input id="weather-yaw" type="number" min="-360" max="360" step="any" required></label>
+          <div class="environment-actions">
+            <button type="submit">应用雨风</button>
+            <button id="weather-stop" type="button">停雨</button>
+          </div>
+        </form>
+        <button id="fire-ignite" type="button">在脚下点火</button>
+        <label for="fire-target">已有火源</label>
+        <select id="fire-target"></select>
+        <button id="fire-remove" type="button">移除火源</button>
+        <output id="fire-weather-status" aria-live="polite"></output>
+      </details>
       <details id="surface-panel" hidden>
         <summary>材质</summary>
         <form id="surface-form">

@@ -51,7 +51,7 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 #construction-status { flex-basis: 100%; color: #d4dec5; font-size: 12px; }
 #construction-controls button { padding: 5px 8px; font: inherit; font-size: 12px; }
-#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review, #entity-query, #environment-panel, #surface-panel, #creation-help { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review, #entity-query, #environment-panel, #fire-weather-panel, #surface-panel, #creation-help { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
 #environment-panel label, #environment-panel select, #environment-panel input { display: block; margin-top: 5px; }
 #environment-panel input, #environment-panel select { width: 100%; }
 #environment-panel :is(input, button, select) { padding: 5px 6px; font: inherit; }
@@ -63,6 +63,10 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #surface-form input { display: block; width: 100%; }
 #surface-form .environment-actions { flex-wrap: wrap; }
 #surface-status:not(:empty) { display: block; margin-top: 6px; }
+#fire-weather-panel :is(label, select, input, #fire-weather-status:not(:empty)) { display: block; margin-top: 5px; }
+#fire-weather-panel :is(select, input) { width: 100%; }
+#fire-weather-panel :is(input, button, select) { padding: 5px 6px; font: inherit; }
+#fire-ignite, #fire-remove { margin-top: 6px; }
 .creation-help form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; align-items: end; margin-top: 7px; }
 .creation-help input { display: block; width: 100%; }
 .creation-help :is(input, button) { padding: 5px 6px; font: inherit; }
