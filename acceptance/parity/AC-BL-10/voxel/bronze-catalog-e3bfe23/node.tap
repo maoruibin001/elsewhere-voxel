@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: the module exposes all named presets, physical materials and an independent historical revision
+ok 1 - the module exposes all named presets, physical materials and an independent historical revision
+  ---
+  duration_ms: 3.414584
+  type: 'test'
+  ...
+# Subtest: the shared catalog gives bronze, brass and limestone distinct exact names and preview appearances
+ok 2 - the shared catalog gives bronze, brass and limestone distinct exact names and preview appearances
+  ---
+  duration_ms: 0.765875
+  type: 'test'
+  ...
+# Subtest: preview, explicit commit preparation and cancellation do not publish or mutate the source
+ok 3 - preview, explicit commit preparation and cancellation do not publish or mutate the source
+  ---
+  duration_ms: 0.818542
+  type: 'test'
+  ...
+# Subtest: a mixed group keeps the old valid overlay when any material value is invalid
+ok 4 - a mixed group keeps the old valid overlay when any material value is invalid
+  ---
+  duration_ms: 0.563375
+  type: 'test'
+  ...
+# Subtest: same-revision selection changes and stale world scope never grant a commit
+ok 5 - same-revision selection changes and stale world scope never grant a commit
+  ---
+  duration_ms: 0.4255
+  type: 'test'
+  ...
+# Subtest: native material slots isolate parts, cancel, rebase, and retire owned assets
+ok 6 - native material slots isolate parts, cancel, rebase, and retire owned assets
+  ---
+  duration_ms: 11.538292
+  type: 'test'
+  ...
+# Subtest: native presentation rejects stale, foreign, unbound, and duplicate targets atomically
+ok 7 - native presentation rejects stale, foreign, unbound, and duplicate targets atomically
+  ---
+  duration_ms: 2.607041
+  type: 'test'
+  ...
+# Subtest: durable material retains full linear values, exact preset version and batch independence across JSON reload
+ok 8 - durable material retains full linear values, exact preset version and batch independence across JSON reload
+  ---
+  duration_ms: 3.202875
+  type: 'test'
+  ...
+# Subtest: whole objects and parts project in edit order, survive moves and names, and reappear only on a restored live Ref
+ok 9 - whole objects and parts project in edit order, survive moves and names, and reappear only on a restored live Ref
+  ---
+  duration_ms: 2.947917
+  type: 'test'
+  ...
+# Subtest: unauthorized roster, stale fields, unknown catalog versions, oversize batches and changed unrelated state fail closed
+ok 10 - unauthorized roster, stale fields, unknown catalog versions, oversize batches and changed unrelated state fail closed
+  ---
+  duration_ms: 1.640417
+  type: 'test'
+  ...
+# Subtest: surface, water, environment, structure and house histories obey a shared last-edit order
+ok 11 - surface, water, environment, structure and house histories obey a shared last-edit order
+  ---
+  duration_ms: 1.892208
+  type: 'test'
+  ...
+# Subtest: authoritative episode stores material, checkpoints and undo, with identical replay digests
+ok 12 - authoritative episode stores material, checkpoints and undo, with identical replay digests
+  ---
+  duration_ms: 9.52375
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 474.862417

@@ -1,0 +1,14 @@
+{
+  "gameSha": "e3bfe23a1a0b31491be8da0eae11671aa8aefe77",
+  "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "lockDigest": "d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979",
+  "nodeVersion": "v24.14.1",
+  "trackedClean": true,
+  "scope": "Node catalog and preview tests, renderer mapping fixture, state and replay tests",
+  "realModelCalls": 0,
+  "testCommand": "node --test --test-reporter=tap --experimental-strip-types src/content/material-registry.test.ts src/world/stored-surface.test.ts src/render/surface-render.test.ts",
+  "rawSha256": {
+    "node.tap": "4249b2bf4319ed80b6726c9dcb9062ac0f280683e6b24d9a7d09edf3ac296da7"
+  }
+}
