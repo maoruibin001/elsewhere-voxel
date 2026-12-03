@@ -50,10 +50,10 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     try {
       await page.goto(transport.origin + '/perf/runner/browser.html', { waitUntil: 'domcontentloaded', timeout: 20_000 });
-      const result = await page.evaluate(async ({ modulePath, episode, events, recorded }) => {
+      const result = await page.evaluate(async ({ modulePath, episode, companion, recorded }) => {
         const { replayPlayerTeleportProof } = await import(modulePath) as typeof import('./player-teleport-proof-host.ts');
-        return replayPlayerTeleportProof(episode, events, recorded);
-      }, { modulePath: transport.modulePath, episode, events: trace.events, recorded: poses.toString('base64') });
+        return replayPlayerTeleportProof(episode, companion, recorded);
+      }, { modulePath: transport.modulePath, episode, companion: trace, recorded: poses.toString('base64') });
       if (errors.length) throw new Error(errors.join('\n'));
       return result;
     } finally { await page.close(); }

@@ -2,6 +2,7 @@ import type { CameraMetadata, FrameMetadata } from '../../src/contracts/capture.
 import type { ConstructionPresentationTrace } from '../../src/contracts/construction-presentation.ts';
 import type { PlayerTeleportEpisodeCompanion } from '../../src/contracts/player-teleport-episode.ts';
 import type { EnvironmentRenderService } from '../../src/contracts/services/environment.ts';
+import type { SurfaceRenderService } from '../../src/contracts/services/surface-render.ts';
 import type { PlayerInputService as PlayerInput } from '../../src/contracts/services/player-input.ts';
 import type { BrowserWorldState } from '../../src/contracts/services/world.ts';
 import type { StoredWorldEpisode } from '../../src/contracts/stored-world-episode.ts';
@@ -14,6 +15,8 @@ import { hasReplayStructureLayer, verifyReplaySingleLevel, type ReplayLevelBase 
 import { createNativeConstructionCapture, type NativeConstructionRenderer } from './construction-native-capture.ts';
 import { assertReplayCameraBaseline, type ReplayCameraAnchor, type ReplayCameraReader } from './replay-player-camera.ts';
 import { createPlayerTeleportReplay, type NativeTeleportScene } from './replay-player-teleports.ts';
+import { assertStableReplayMaterials, openReplayMaterialSurfaces, replayMaterialScope,
+  type NativeMaterialSurfaceScene, type StagedSurfaceAssembly } from './replay-material-surfaces.ts';
 import { checkInitialStructurePreparations, checkStructurePreparationGap, noteStructurePreparation, structureReplayTransitions,
   type StagedPreparationFrame, type StructureTransition } from './replay-structure-preparation.ts';
 import { mergeReplaySurfaceMaps, structureReplayStates, verifyReplaySurfaceMap } from './replay-structure-surfaces.ts';
@@ -24,7 +27,7 @@ type WorldRenderEpisode = WorldRenderTimelineInput & Pick<StoredWorldEpisode, 'p
 type PreRoll = { camera: CameraMetadata; receipt: RawCaptureReceipt; historyVersion: number };
 type Surfaces = { idMap: RawEpisodeIdMap; entries: readonly RawEntityBinding[] };
 type Runtime = Awaited<ReturnType<typeof import('../../game.ts')['startGameModules']>>;
-type StagedGame = typeof import('../../game.ts') & {
+type StagedGame = typeof import('../../game.ts') & StagedSurfaceAssembly & {
   restorePrairiePlayerSpawn?(runtime: Runtime, scene: Scene, state?: BrowserWorldState): void | Promise<void>;
   bindPrairiePlayerCamera?(runtime: Runtime, scene: Scene): ReplayCameraReader | void | Promise<ReplayCameraReader | void>;
   openPrairieConstructionCapture?(runtime: Runtime, scene: Scene): NativeConstructionRenderer | Promise<NativeConstructionRenderer>;
@@ -45,7 +48,7 @@ type Scene = {
     sample(frame: FrameMetadata): Promise<Omit<RawEpisodeFrame, 'bindings'>>;
     warmup(frame: FrameMetadata, options?: { historyVersion: number }): Promise<PreRoll>;
   };
-} & Partial<NativeTeleportScene>;
+} & Partial<NativeTeleportScene> & Partial<NativeMaterialSurfaceScene>;
 
 export interface RenderReplayPlan {
   readonly firstSampleTick: number;
@@ -69,6 +72,7 @@ export interface RenderReplayHost {
 export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRenderEpisode,
   constructionTrace?: ConstructionPresentationTrace, teleportTrace?: PlayerTeleportEpisodeCompanion): Promise<RenderReplayHost> {
   assertSupportedWaterReplay(episode);
+  assertStableReplayMaterials(episode);
   const gameEntry = '/game.js';
   const sceneEntry = '/scene.mjs';
   const worldEntry = '/world-state.mjs';
@@ -79,7 +83,8 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     import(gameEntry) as Promise<StagedGame>,
     import(sceneEntry) as Promise<{ createPrairieScene(canvas: HTMLCanvasElement, unused: undefined,
       host: { createAttachments: StagedGame['createForgeaxAttachmentCapture']; describeBindings: StagedGame['describeStableSurfaceBindings'] },
-      structureHost?: unknown, previewService?: unknown, levelBase?: ReplayLevelBase, environment?: EnvironmentRenderService): Promise<Scene> }>,
+      structureHost?: unknown, previewService?: unknown, levelBase?: ReplayLevelBase, environment?: EnvironmentRenderService,
+      surfaces?: SurfaceRenderService): Promise<Scene> }>,
     import(worldEntry) as Promise<{ initialWorldState(): BrowserWorldState }>,
     import(playerContract) as Promise<typeof import('../../src/contracts/services/player-input.ts')>,
   ]);
@@ -103,6 +108,8 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     ? (await (import(environmentContract) as Promise<typeof import('../../src/contracts/services/environment.ts')>)
       .catch(error => { throw new Error('The frozen stage lacks the recorded environment render contract', { cause: error }); })).EnvironmentRenderService
     : undefined;
+  const materialScope = replayMaterialScope(episode, teleportTrace?.metadata);
+  if (materialScope.usesMaterials && !game.createPrairieSurfaceHost) throw new Error('The frozen stage cannot render the recorded durable material slots');
   const canvas = document.createElement('canvas');
   canvas.width = plan.width;
   canvas.height = plan.height;
@@ -128,12 +135,15 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
   }
   try {
     const projectedMaps: RawEpisodeIdMap[] = [];
-    if (hasStructures || usesEnvironment) runtime = await startRuntime();
+    if (hasStructures || usesEnvironment || game.createPrairieSurfaceHost) runtime = await startRuntime();
     const environmentRenderer = environmentToken && runtime?.tryRead(environmentToken);
     if (usesEnvironment && !environmentRenderer) throw new Error('The frozen stage lacks the recorded environment render service');
+    const materials = runtime && await openReplayMaterialSurfaces(game, runtime, materialScope);
     function createScene(structureHost?: unknown) {
       const create = sceneModule.createPrairieScene;
-      if (environmentRenderer) return create(canvas, undefined, fullCaptureHost, structureHost, undefined, levelBase, environmentRenderer);
+      if (environmentRenderer || materials) {
+        return create(canvas, undefined, fullCaptureHost, structureHost, undefined, levelBase, environmentRenderer, materials?.renderer);
+      }
       if (levelBase) return create(canvas, undefined, fullCaptureHost, structureHost, undefined, levelBase);
       return structureHost ? create(canvas, undefined, fullCaptureHost, structureHost) : create(canvas, undefined, fullCaptureHost);
     }
@@ -168,7 +178,7 @@ export async function openRenderReplay(plan: RenderReplayPlan, episode: WorldRen
     }
     async function applySceneSnapshot(before: BrowserWorldState, after: BrowserWorldState, transition?: StructureTransition) {
       activeTransition = transition;
-      try { await scene.apply(before, after); }
+      try { await scene.apply(before, after); materials?.present(scene, after); }
       finally { activeTransition = undefined; }
     }
     if (usesEnvironment) {

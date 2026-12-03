@@ -20,6 +20,7 @@ import { checkInitialStructurePreparations, checkStructurePreparationGap, struct
 import { structureReplayStates } from './replay-structure-surfaces.ts';
 import { verifyReplaySingleLevel } from './replay-level-base.ts';
 import { assertSupportedWaterReplay } from './replay-world-timeline.ts';
+import { assertStableReplayMaterials, replayMaterialScope } from './replay-material-surfaces.ts';
 
 declare global { interface Window { offlineWorldRender?: RenderReplayHost } }
 
@@ -80,6 +81,12 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     throw new Error('Offline replay requires a 60 Hz authoritative world episode');
   }
   assertSupportedWaterReplay(logged);
+  assertStableReplayMaterials(logged);
+  const materialScope = replayMaterialScope(logged);
+  if (materialScope.usesMaterials && (!manifest.jsDigests['/src/contracts/services/stored-surface.js'] ||
+      !manifest.jsDigests['/src/contracts/services/surface-render.js'])) {
+    throw new Error('The frozen stage lacks native material contracts for the recorded durable material slots');
+  }
   const { firstTick, endTick, seed, candidateId } = logged.metadata;
   const firstSampleTick = firstTick + (firstTick % 2);
   const availableFrames = Math.floor((endTick - firstSampleTick) / 2) + 1;
@@ -140,6 +147,7 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
       world: source, poses: new Blob([new Uint8Array(poses)]),
       identity: { candidateId, sdkSha256: manifest.sdkDigest, worldId: teleportProof.worldId, sessionEpoch: teleportProof.sessionEpoch },
     });
+    replayMaterialScope(logged, trace.metadata);
     teleport = { bytes, trace, sha256: digest };
   }
   const replay = {
@@ -150,9 +158,10 @@ async function preflight(stage: string, world: string, requestedFrames?: number,
     capturedHashes: logged.hashes, replayedHashes: replayed, hashWindow: { firstInputTick: firstTick, endTick, scope: logged.metadata.projection },
   };
   const full = frameCount === availableFrames;
-  const episodeId = `world-${replaySourceSha256.slice(0, 24)}${teleport ? '-teleport-' + teleport.sha256.slice(0, 16) : ''}${full ? '' : '-pilot-' + frameCount}`;
+  const sourceId = teleport ? 't-' + sha256(Buffer.from(replaySourceSha256 + teleport.sha256)).slice(0, 24) : replaySourceSha256.slice(0, 24);
+  const episodeId = `world-${sourceId}${full ? '' : '-pilot-' + frameCount}`;
   return { stage, logged, manifest, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase, teleport };
+    lastSampleTick: firstSampleTick + 2 * (frameCount - 1), episodeId, planning, playerKinematics, construction, levelBase, teleport, materialScope };
 }
 
 async function bounded<T>(task: Promise<T>, milliseconds: number, context: string): Promise<T> {
@@ -176,7 +185,7 @@ async function checkDestination(destination: string) {
 async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, destination: string) {
   await checkDestination(destination);
   const { stage, manifest, logged, replay, replaySourceSha256, seed, candidateId, full, frameCount, firstSampleTick,
-    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase, teleport } = input;
+    lastSampleTick, episodeId, planning, playerKinematics, construction, levelBase, teleport, materialScope } = input;
   const [module] = (await build({ entryPoints: [join(dirname(fileURLToPath(import.meta.url)), 'replay-world-render-host.ts')],
     bundle: true, format: 'esm', platform: 'browser', write: false, logLevel: 'silent', target: 'es2023' })).outputFiles;
   const staged = await serveFrozenStage(stage);
@@ -222,6 +231,7 @@ async function renderArchive(input: Awaited<ReturnType<typeof preflight>>, desti
           presentations: construction.trace.presentations.length } } : {}),
         ...(teleport ? { teleportCapture: { traceSha256: teleport.sha256, profile: 'fixed-admit-native',
           events: teleport.trace.events.length } } : {}),
+        ...(materialScope.usesMaterials ? { surfaceCapture: { profile: 'native-durable-material-slots', worldId: materialScope.worldId } } : {}),
         ...(initialStructurePreparationFrames ? { structureSurfaceIdentity: 'chunk',
           initialStructurePreparationFrames: initialStructurePreparationFrames.map(frame => ({ ...frame })) } : {}) },
       seed, profile: { width, height, fps: 30 }, tickRateHz: logged.metadata.tickRateHz, firstTick: firstSampleTick, frameCount, planning,
@@ -310,6 +320,7 @@ const input = await preflight(resolve(stageArg), resolve(worldArg), requestedFra
 const result = verifyOnly ? {
   candidateId: input.candidateId, replaySourceSha256: input.replaySourceSha256, hashesVerified: input.replay.replayedHashes.length,
   hashWindow: input.replay.hashWindow, frameCount: input.frameCount, firstSampleTick: input.firstSampleTick, lastSampleTick: input.lastSampleTick,
+  ...(input.teleport ? { teleportTraceSha256: input.teleport.sha256, teleportEvents: input.teleport.trace.events.length } : {}),
   ...(input.playerKinematics ? { playerKinematics: input.playerKinematics } : {}),
   ...(input.construction ? { constructionTraceSha256: input.construction.sha256,
     constructionPresentations: input.construction.trace.presentations.length } : {}),
