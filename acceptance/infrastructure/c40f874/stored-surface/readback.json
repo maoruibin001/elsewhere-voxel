@@ -1,0 +1,74 @@
+{
+  "candidate": "c40f8744fabfebe115f173470bb337535d8162a3",
+  "catalogCandidate": "26454d409da6a8b5e840a0ea8931d80cb02c3cc8",
+  "browser": "158.0.8127.108",
+  "scope": "native IndexedDB and Web Locks, fixed C and D1, GPU disabled, no game entry",
+  "revisions": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "exactReadback": {
+    "brass": {
+      "preset": {
+        "id": "metal-brass",
+        "revision": 1
+      },
+      "category": "metal",
+      "tint": [
+        0.123456789,
+        0.32,
+        0.7654321
+      ],
+      "roughness": 0.37,
+      "metallic": 0.77,
+      "emissive": 0.46,
+      "normalStrength": 1.2,
+      "wetness": 0.5
+    },
+    "glass": {
+      "preset": {
+        "id": "glass-frosted",
+        "revision": 1
+      },
+      "category": "glass",
+      "tint": [
+        0.4910208498478356,
+        0.6307571363461468,
+        0.6938717612919899
+      ],
+      "roughness": 0.44,
+      "metallic": 0,
+      "emissive": 0,
+      "normalStrength": 0.25,
+      "wetness": 0
+    }
+  },
+  "checks": [
+    "D1 real registry and preview",
+    "request dedupe",
+    "cross-slot rejection",
+    "IndexedDB reopen",
+    "restore and undo restore",
+    "ordinary undo priority",
+    "original absent field",
+    "two full replay digests"
+  ],
+  "timings": {
+    "build": 2.8000000715255737,
+    "brass": 8.699999928474426,
+    "glass": 1.600000023841858,
+    "restore": 2.700000047683716,
+    "undo-restore": 0.8999999761581421,
+    "undo-glass": 1.100000023841858,
+    "undo-brass": 7.199999928474426
+  },
+  "episodeSize": 7477,
+  "replayTickCount": 8,
+  "navigator": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+}
