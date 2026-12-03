@@ -5,11 +5,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright';
-import type { FireWeatherReadback } from './src/contracts/services/fire-weather.ts';
+import type { FireWeatherArchive, FireWeatherReadback } from './src/contracts/services/fire-weather.ts';
+import type { FireWeatherRenderBinding, FireWeatherRenderFrame } from './src/contracts/services/fire-weather-render.ts';
 
-type GameWindow = Window & { elsewhereObservation?: { revision: number }; elsewhereFireWeatherView?: () => FireWeatherReadback | null };
-const [stageArg, outArg] = process.argv.slice(2);
-assert.ok(stageArg && outArg, 'Use: node browser-acceptance.fire-weather.ts STAGE OUTPUT');
+type GameWindow = Window & { elsewhereObservation?: { revision: number }; elsewhereFireWeatherView?: () => FireWeatherReadback | null;
+  elsewhereFireWeatherRestore?: () => FireWeatherArchive | undefined;
+  elsewhereFireWeatherRender?: () => { frame: FireWeatherRenderFrame; bindings: FireWeatherRenderBinding[] } | undefined };
+const [stageArg, outArg, checkpointArg] = process.argv.slice(2);
+assert.ok(stageArg && outArg && (!checkpointArg || checkpointArg === '--checkpoint'),
+  'Use: node browser-acceptance.fire-weather.ts STAGE OUTPUT [--checkpoint]');
 const stage = resolve(stageArg), out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
 assert.equal(candidate.trackedClean, true);
@@ -45,12 +49,22 @@ try {
   const panel = page.locator('#fire-weather-panel');
   const status = page.locator('#fire-weather-status');
   const state = () => page.evaluate(() => (window as GameWindow).elsewhereFireWeatherView!()!);
+  const lastRestore = () => page.evaluate(() => (window as GameWindow).elsewhereFireWeatherRestore?.());
   async function observe(revision: number) {
     await page.waitForFunction(expected => {
       const game = window as GameWindow;
       return game.elsewhereObservation?.revision === expected && game.elsewhereFireWeatherView?.()?.worldRevision === expected;
     }, revision);
     return state();
+  }
+  async function observeVisual(revision: number) {
+    await page.waitForFunction(expected => {
+      const game = window as GameWindow;
+      const native = game.elsewhereFireWeatherRender?.();
+      const field = game.elsewhereFireWeatherView?.();
+      return native?.frame.worldRevision === expected && field?.worldRevision === expected && native.frame.simTick === field.simTick;
+    }, revision);
+    return page.evaluate(() => (window as GameWindow).elsewhereFireWeatherRender!()!);
   }
   await panel.locator('summary').click();
   await panel.getByRole('button', { name: '在脚下点火', exact: true }).click();
@@ -59,6 +73,8 @@ try {
   assert.equal(dry.sources.length, 1);
   assert.ok(dry.sources[0]!.burningCells > 0);
   assert.equal(dry.sources[0]!.waterCoveredCells, 0);
+  const dryVisual = checkpointArg ? await observeVisual(1) : undefined;
+  if (dryVisual) assert.deepEqual(dryVisual.bindings.map(binding => binding.semanticClass), ['environment/fire']);
   await page.screenshot({ path: join(out, '01-source-controls.png') });
 
   await panel.getByLabel('降雨强度').fill('0.8');
@@ -70,6 +86,12 @@ try {
   assert.deepEqual(rainy.weather, { rainRate: 0.8, windSpeedMetersPerSecond: 12, windYawDegrees: 180 });
   assert.equal(rainy.sources[0]!.burningCells, 0);
   assert.ok(rainy.sources[0]!.ageTicks > dry.sources[0]!.ageTicks);
+  const rainVisual = checkpointArg ? await observeVisual(2) : undefined;
+  if (rainVisual) {
+    assert.equal(rainVisual.frame.burningCells, 0);
+    assert.ok(rainVisual.frame.rainDrops > 0);
+    assert.deepEqual(rainVisual.bindings.map(binding => binding.semanticClass), ['environment/rain']);
+  }
   await page.screenshot({ path: join(out, '02-rain-and-wind.png') });
 
   await panel.getByRole('button', { name: '停雨', exact: true }).click();
@@ -78,9 +100,33 @@ try {
   assert.deepEqual(stopped.weather, { rainRate: 0, windSpeedMetersPerSecond: 12, windYawDegrees: 180 });
   assert.ok(stopped.sources[0]!.burningCells > 0);
   assert.ok(stopped.sources[0]!.ageTicks >= rainy.sources[0]!.ageTicks);
+  const stoppedVisual = checkpointArg ? await observeVisual(3) : undefined;
+  if (stoppedVisual) {
+    assert.equal(stoppedVisual.frame.rainDrops, 0);
+    assert.ok(stoppedVisual.frame.burningCells > 0);
+    assert.deepEqual(stoppedVisual.bindings.map(binding => binding.semanticClass), ['environment/fire']);
+  }
   await panel.getByRole('button', { name: '停雨', exact: true }).click();
   await status.getByText('天气已是该设置。', { exact: true }).waitFor();
   await observe(3);
+
+  const checkpointName = '干地火源';
+  const checkpointPanel = page.locator('#checkpoint-panel');
+  let activeReopen, checkpointRestore, checkpointUndo;
+  if (checkpointArg) {
+    await checkpointPanel.locator('summary').click();
+    await checkpointPanel.getByLabel('检查点名称', { exact: true }).fill(checkpointName);
+    await checkpointPanel.getByRole('button', { name: '保存检查点', exact: true }).click();
+    await checkpointPanel.getByText('已保存检查点「' + checkpointName + '」。', { exact: true }).waitFor();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const current = await observe(3);
+    const archived = await lastRestore();
+    assert.equal(archived?.worldRevision, 3);
+    assert.equal(archived.ages[0]?.id, dry.sources[0]?.id);
+    assert.ok(archived.ages[0]!.ageTicks >= stopped.sources[0]!.ageTicks);
+    assert.equal(current.sources[0]!.ageTicks, archived.ages[0]!.ageTicks + current.simTick - archived.localTick);
+    activeReopen = { current, archived };
+  }
 
   await page.getByLabel('世界指令').fill('在我这里引一处水源');
   await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -92,17 +138,45 @@ try {
   assert.ok(waterContact.sources[0]!.waterCoveredCells > 0);
   await page.screenshot({ path: join(out, '03-water-contact.png') });
 
+  if (checkpointArg) {
+    await checkpointPanel.locator('summary').click();
+    await checkpointPanel.getByLabel('恢复目标', { exact: true }).selectOption(checkpointName);
+    await checkpointPanel.getByRole('button', { name: '恢复检查点', exact: true }).click();
+    await checkpointPanel.getByText('已恢复检查点「' + checkpointName + '」。', { exact: true }).waitFor();
+    const active = await observe(5);
+    const archived = await lastRestore();
+    assert.deepEqual(archived, { ...activeReopen?.archived, worldRevision: 5 });
+    assert.equal(active.sources[0]?.waterCoveredCells, 0);
+    checkpointRestore = { active, archived };
+
+    await page.getByLabel('指令处理').selectOption('local');
+    await page.getByLabel('世界指令').fill('撤销刚才的操作');
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await page.getByRole('log').getByText('已撤销检查点恢复。', { exact: true }).waitFor();
+    const undo = await observe(6);
+    const restored = await lastRestore();
+    assert.equal(restored?.worldRevision, 6);
+    assert.equal(restored.ages[0]?.id, dry.sources[0]?.id);
+    assert.ok(restored.ages[0]!.ageTicks >= waterContact.sources[0]!.ageTicks);
+    assert.ok(undo.sources[0]!.waterCoveredCells > 0);
+    checkpointUndo = { undo, restored };
+    await page.screenshot({ path: join(out, '04-solver-checkpoint-undo.png') });
+    await panel.locator('summary').click();
+  }
+
   await panel.getByRole('button', { name: '移除火源', exact: true }).click();
   await status.getByText('已移除火源。', { exact: true }).waitFor();
-  const removed = await observe(5);
+  const finalRevision = checkpointArg ? 7 : 5;
+  const removed = await observe(finalRevision);
   assert.deepEqual(removed.sources, []);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  const reopened = await observe(5);
+  const reopened = await observe(finalRevision);
   assert.deepEqual(reopened.weather, removed.weather);
   assert.deepEqual(reopened.sources, []);
   await writeFile(join(out, 'readback.json'), JSON.stringify({ candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest,
     chrome: browser.version(), scope: 'ordinary author controls and native fixed solver with one local water reply fixture',
-    realModelCalls: 0, requests, dry, rainy, stopped, waterContact, removed, reopened, errors,
+    realModelCalls: 0, requests, dry, rainy, stopped, ...(activeReopen && { activeReopen }), waterContact,
+    ...(checkpointRestore && { checkpointRestore, checkpointUndo, nativeVisuals: { dryVisual, rainVisual, stoppedVisual } }), removed, reopened, errors,
   }, null, 2) + '\n');
   assert.equal(requests.length, 1);
   assert.deepEqual(errors, []);

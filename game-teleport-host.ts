@@ -1,4 +1,5 @@
 import type { PendingTeleportEvent } from './game-teleport-episode.ts';
+import type { PlayerTeleportPlanningProvenance } from './src/contracts/player-teleport-episode.ts';
 import type { PlayerKinematicState } from './src/contracts/services/player-input.ts';
 import type { ModelTeleportAuthorization, ModelTeleportContext } from './src/contracts/services/planner.ts';
 import type {
@@ -136,11 +137,12 @@ export function createPrairieTeleportHost(service: PlayerTeleportService, moved:
     };
 
     async function request(input: { requestId: string; targetRef: string; origin: 'ui.text' | 'companion.text';
-      rawText: string; signal: AbortSignal }) {
+      rawText: string; signal: AbortSignal; planning?: PlayerTeleportPlanningProvenance }) {
       if (!view || !target || !anchor || input.targetRef !== 't1' || input.signal.aborted || !isCurrent() || pending) return;
       const session = sessionFor(scene);
       const event: PendingTeleportEvent = { simTick: 0, requestId: input.requestId, worldRevision: view.worldRevision,
-        target: target.ref, centerMeters: [0, 0, 0], landedFeetMeters: [0, 0, 0], rotation: [0, 0, 0, 1], grounded: false };
+        target: target.ref, centerMeters: [0, 0, 0], landedFeetMeters: [0, 0, 0], rotation: [0, 0, 0, 1], grounded: false,
+        ...(input.planning && { planning: input.planning }) };
       const operation: PendingAnchor = { target: target.ref, anchor, view, event, current: () => !input.signal.aborted && isCurrent() };
       pending = operation;
       try {

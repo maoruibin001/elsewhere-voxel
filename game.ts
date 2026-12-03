@@ -44,6 +44,7 @@ export { createForgeaxAttachmentCapture } from './src/render/forgeax-attachments
 export { encodePlayerInputEpisode } from './src/kernel/index.ts';
 export { defaultStoredStructureName } from './src/kernel/index.ts';
 export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
+export { capturePlayerTeleportPlanning } from './src/kernel/index.ts';
 
 export const gameSeed = 0;
 

@@ -164,6 +164,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   const surfaceLabels = attachmentCapture ? new Map() : undefined;
   let surfaceSnapshot;
   let waterSurface;
+  let fireWeatherSurface;
+  let boundFireField;
+  let drawnFireWeather;
+  const weatherFocus = [0, 0, 0];
   function spawnVisual(handle, materials, pos, components, instance, part, semantic, draws) {
     const entity = world.spawn(
       { component: Transform, data: { pos } },
@@ -481,6 +485,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
 
   async function drawScene(rendererForDraw) {
+    syncFireWeatherSurface();
     updateCamera();
     propagateTransforms(world).unwrap();
     const frame = await drawReadyFrame(rendererForDraw, { source }, undefined, { timeoutMs: 16000 });
@@ -540,6 +545,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     renderer, world, camera, source, canvas,
     prepare() {
       if (renderError || (pending && !captureConstruction)) throw new Error('草原场景尚未准备好采集。');
+      syncFireWeatherSurface();
       updateCamera();
       propagateTransforms(world).unwrap();
     },
@@ -692,6 +698,29 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     if (field) waterSurface = service.bind({ world, assets, renderer }, region, field);
   }
 
+  function bindFireWeatherSurface(service, field, seed) {
+    if (boundFireField === field) return;
+    fireWeatherSurface?.dispose();
+    fireWeatherSurface = undefined;
+    boundFireField = undefined;
+    drawnFireWeather = undefined;
+    if (!field || !service) return;
+    fireWeatherSurface = service.bind({ world, assets }, field, seed);
+    boundFireField = field;
+  }
+
+  function syncFireWeatherSurface() {
+    if (!fireWeatherSurface) return false;
+    readWaterBody(weatherFocus);
+    const result = fireWeatherSurface.sync(weatherFocus);
+    if (!result.ok) {
+      drawnFireWeather = undefined;
+      throw new Error(result.message);
+    }
+    drawnFireWeather = result.frame;
+    return result.changed;
+  }
+
   function describeWorldEntities(area) {
     const observations = [];
     for (const house of houses) {
@@ -755,6 +784,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     readTeleportSupport,
     commitTeleportLanding,
     bindWaterSurface,
+    bindFireWeatherSurface,
+    syncFireWeatherSurface,
+    readFireWeatherRender() {
+      return drawnFireWeather && { frame: drawnFireWeather, bindings: fireWeatherSurface.bindings() };
+    },
     refreshWaterSurface() { return waterSurface?.refresh(); },
     readWaterSurfaceBindings() { return waterSurface?.bindings() ?? []; },
     previewEnvironment,
@@ -813,8 +847,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
           try {
             try { waterSurface?.dispose(); }
             finally {
-              try { environmentSession?.dispose(); }
-              finally { materialScene?.dispose(); }
+              try { fireWeatherSurface?.dispose(); }
+              finally {
+                try { environmentSession?.dispose(); }
+                finally { materialScene?.dispose(); }
+              }
             }
           }
           finally {

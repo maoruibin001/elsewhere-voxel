@@ -76,6 +76,7 @@ export function createPrairieFireWeatherHost(service: FireWeatherService, stored
       }
     },
     read() { return active?.field.read() ?? null; },
+    sampler() { return active?.field; },
     snapshot() { return active?.field.exportState(); },
     planEdit: stored.planEdit,
     planUndo: stored.planUndo,
