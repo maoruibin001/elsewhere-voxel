@@ -170,3 +170,11 @@ I 接收 C 的有界伴随编解码。CLI 将真实原件和双重 Rapier 证明
 ### BL-10 已存材质初态
 
 用冻结游戏 `103094d` 的原生 WebGPU 主游戏场景和合成的有效持久黄铜墙面初态，CLI 真实导出 720p30 两帧、八通道共 16 项，独立校验分片成员与摘要，读回及编码用时 0.769 秒。本轮另保存中段材质临时产生新原生管线时的真实失败。未就绪的绘制被采样器拒绝，也未发布归档。已存外观初态在预热前恢复。中段变化在拿到可验证的同设备准备帧之前会在预检拒绝。20 项定向 Node、TypeScript 和架构边界通过。两类短试验各一次，未计算 p50 或 p95。D-29 状态为内部试用。[初态材质与分片](../../acceptance/infrastructure/103094d/i-material-replay/archive-check.json) · [中段初测](../../acceptance/infrastructure/103094d/i-material-replay/production-surface.log)
+
+### BL-10 材质中段切换与原生准备回执
+
+正式材质切换先应用已提交版本，再从冻结场景读取每次真实准备绘制。相同设备的 renderer frame ID 连续，提交请求、版本、绝对 tick、设备与图代可核对，准备以 ready 收尾。八通道仍由指定采样帧独立采集。归档对材质和结构准备统一检查，原始帧元数据分别保留来源。缺回执、错事务、不同设备或末次仍在准备都会拒绝发布。
+
+冻结候选 `671f9fe` 在 Chrome `158.0.8127.108` 处理两笔受控持久材质事务。tick 5 的应用有原生第 10 帧 pending、第 11 帧 ready。tick 11 的撤销有原生第 15 帧 ready。生产真 WebGPU 离线归档共 7 帧、56 个通道及相机文件，一片，GPU 读回及编码 4.141 秒，未计算分位数。相同机位 RGB 变化后撤销到初态同摘要。深度、几何法线、实例 ID、部件 ID、语义 ID 同摘要。测试采用合成的有效持久事务，真实模型调用 0。30 项 Node 定向、联合 TypeScript、架构边界和固定 SDK 构建通过。[中段准备及分片核验](../../acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json)
+
+旧 `f695c14` 无伴随档的 29 条权威摘要继续通过 CPU 预检。旧包的 Chrome 复测尝试在 H 的 SDK 工作树依赖重装窗口内未能加载 `scene.mjs`，保留首次失败和挂载路径。D-29 仍限内部试用。真实模型产生的即时动作须补齐来源索引。[I-03 请求](../contract-requests/I-03-teleport-planning-provenance.md) · [旧包首次失败](../../acceptance/infrastructure/671f9fe/i-material-timeline/old-render.log)

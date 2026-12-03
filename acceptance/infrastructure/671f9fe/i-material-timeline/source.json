@@ -1,0 +1,41 @@
+{
+  "scope": "synthetic trusted material transactions, a real native batch renderer candidate",
+  "candidate": "671f9fe4b5613c883471a42e20b7697c4ce60f46",
+  "worldId": "prairie",
+  "sessionEpoch": 3,
+  "ref": {
+    "worldId": "prairie",
+    "entityId": "house-1",
+    "partId": "wall-south"
+  },
+  "appearance": {
+    "preset": {
+      "id": "metal-brass",
+      "revision": 1
+    },
+    "category": "metal",
+    "tint": [
+      0.585,
+      0.295,
+      0.084
+    ],
+    "roughness": 0.32,
+    "metallic": 1,
+    "emissive": 0,
+    "normalStrength": 0.25,
+    "wetness": 0
+  },
+  "admitted": [
+    5,
+    11
+  ],
+  "rendered": [
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14
+  ]
+}

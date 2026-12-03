@@ -1,0 +1,39 @@
+✔ offline loopback accepts only a demanded binary frame within budget and preserves every attachment (31.7365ms)
+✔ named world-role IDs survive handle changes and rejects a known same-kind hash collision (0.2175ms)
+✔ records two ordered frames even if readback settles in reverse and encodes all outputs (46.016042ms)
+✔ backpressure stops without a third source submission or a committed archive (0.462292ms)
+✔ two readback slots are independent of a bounded storage queue and writer progress is reported (1.26125ms)
+✔ opt-in 720p burst buffers eight frames across a blocked writer and accounts for every TAR byte (8.143458ms)
+✔ burst refuses a ninth configured frame, a third GPU readback, and oversized record ownership (0.572959ms)
+✔ wrong attachment receipt aborts, and coverage or missing draw rejects offline publication (58.949125ms)
+✔ writes synthetic raw frames directly into shards without prefetch and preserves raw receipt provenance (1800.89925ms)
+✔ live loopback ACKs validated staged writes and publishes the identical WDS only when replay proof is supplied (746.918625ms)
+✔ live loopback rejects missing and corrupt raw attachments, timeout and mismatched replay without publishing (557.546458ms)
+✔ browser live queue stops on backpressure and a missed tick without inventing further draws (11.849292ms)
+✔ dry old stages omit material render assembly, while active overrides fail closed on a missing stage host (2.133791ms)
+✔ surface and structure draw receipts explain one ordered gap, with an exact material transition and a ready receipt (0.429916ms)
+✔ teleport consumes only one fixed admit after same-tick world publication and before the record phase (1.047916ms)
+✔ teleport refuses a stale world and a one-bit signed-zero native divergence (0.342125ms)
+✔ offline media preflight rejects water in the rendered timeline and accepts unused wet checkpoints (0.746167ms)
+✔ offline world schedules publications before their input tick and holds checkpoint state across further edits (1.412375ms)
+✔ offline world stops at the first failed scene publication and cannot resume past it (0.166792ms)
+✔ structure replay settles an initial snapshot, immediate replacement and clear in recorded order before input (0.324625ms)
+✔ episode surface union keeps removed and replacement chunks mapped but rejects unknown identities and collisions (0.35175ms)
+✔ structure preparation only accounts for observed receipt gaps in the matching transactions (0.310917ms)
+✔ a revision-zero level seeds stable surfaces and preparation, while later snapshots keep the same base (0.373958ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (427.246834ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (8.819917ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (39.011875ms)
+✔ absolute authoritative hashes require the initial boundary, continuity, and final sampled tick (149.275292ms)
+✔ EWPS evidence rejects bad absolute ticks, bad rows and mismatched proof identity or replay results (0.774417ms)
+✔ another writer cannot replace an already published episode (51.560375ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (89.4475ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3895.585167
+TypeScript module boundaries, manifests, and annotated paths passed
