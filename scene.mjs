@@ -735,6 +735,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     describeWorldEntities,
     surfaceTargets,
     presentSurfaces(input) { return materialScene?.present(input); },
+    async prepareSurfacePresentation(onFrame) { await paintPreparation(onFrame); },
     readEnvironment,
     readWaterColumn,
     readPlayerFeet() {
