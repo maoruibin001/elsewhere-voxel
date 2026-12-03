@@ -1,0 +1,17 @@
+{
+  "candidate": "90a5c10fa8043c689f3ae9a5fe396bfe625f4616",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "trackedClean": true,
+  "chrome": "158.0.8127.108",
+  "artifactDigests": {
+    "serve.mjs": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489",
+    ".server/model-plan.mjs": "ed8a2b04938dcd52937b753a872988724786dd9023a4fae4a9dd13ca90ba110d",
+    "/src/command/planner/index.js": "45f2e08ce6afdeb1607688a8a34f76428d570064dc716ee92b60650e7323920c",
+    "/src/command/planner/protocol.js": "c625b61d53cdb5807682f3cbdae2706efb031cd95719018bbcbf234d5558c4bc",
+    "/src/command/planner/client.js": "7d7feef3de9333b482c781b8b20bc09b799f23babc1405bade53552cc7f1f459",
+    "/src/command/planner/surface-candidate.js": "021faad66ef240bd04949078e6f3abd5f867838efc6ee31fdf2eb72cf8e05e7d"
+  },
+  "realProviderCalls": 0,
+  "actualWorldWrites": 0,
+  "scope": "isolated form, bundled same-origin plan service and local Codex protocol process fixture"
+}

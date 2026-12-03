@@ -1,0 +1,1072 @@
+{
+  "candidate": "90a5c10fa8043c689f3ae9a5fe396bfe625f4616",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "isolated form, bundled same-origin plan service and local Codex protocol process fixture",
+  "realProviderCalls": 0,
+  "actualWorldWrites": 0,
+  "bodies": [
+    {
+      "requestId": "surface-ui-1",
+      "input": "把柱身改成青铜，粗糙度 .82，地面用石灰石，金属度 0",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": [
+          {
+            "targetRef": "s1",
+            "targetLabel": "柱身",
+            "presetRef": "p1",
+            "presetLabel": "青铜"
+          },
+          {
+            "targetRef": "s2",
+            "targetLabel": "地面",
+            "presetRef": "p2",
+            "presetLabel": "石灰石"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "surface-ui-1",
+      "input": "把柱身改成青铜，粗糙度 .82，地面用石灰石，金属度 0",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": [
+          {
+            "targetRef": "s1",
+            "targetLabel": "柱身",
+            "presetRef": "p1",
+            "presetLabel": "青铜"
+          },
+          {
+            "targetRef": "s2",
+            "targetLabel": "地面",
+            "presetRef": "p2",
+            "presetLabel": "石灰石"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "surface-ui-2",
+      "input": "把东墙改成不存在的材质",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": []
+      }
+    },
+    {
+      "requestId": "surface-ui-3",
+      "input": "如果合适就把柱身改成青铜",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": []
+      }
+    },
+    {
+      "requestId": "surface-ui-4",
+      "input": "把西墙改成青铜，地面用石灰石",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": [
+          {
+            "targetRef": "s1",
+            "targetLabel": "西墙",
+            "presetRef": "p1",
+            "presetLabel": "青铜"
+          },
+          {
+            "targetRef": "s2",
+            "targetLabel": "地面",
+            "presetRef": "p2",
+            "presetLabel": "石灰石"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "surface-ui-5",
+      "input": "把南墙改成钢",
+      "accepts": "structure-edit-v1",
+      "query": "allow",
+      "surface": {
+        "pairs": [
+          {
+            "targetRef": "s1",
+            "targetLabel": "南墙",
+            "presetRef": "p1",
+            "presetLabel": "钢"
+          }
+        ]
+      }
+    },
+    {
+      "requestId": "surface-ui-6",
+      "input": "把门涂成黄色"
+    }
+  ],
+  "statuses": [
+    200,
+    200,
+    200,
+    200,
+    502,
+    502,
+    200
+  ],
+  "receipts": [
+    {
+      "requestId": "surface-ui-1",
+      "input": "把柱身改成青铜，粗糙度 .82，地面用石灰石，金属度 0",
+      "authority": {
+        "edits": [
+          {
+            "targetText": "柱身",
+            "presetText": "青铜",
+            "values": {
+              "roughness": 0.82
+            }
+          },
+          {
+            "targetText": "地面",
+            "presetText": "石灰石",
+            "values": {
+              "metallic": 0
+            }
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "requestId": "surface-ui-1",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-material-low",
+          "threadId": "bl10-fixture-thread",
+          "turnId": "surface-ui-1-turn"
+        },
+        "result": {
+          "kind": "surface",
+          "surface": {
+            "edits": [
+              {
+                "targetRef": "s1",
+                "presetRef": "p1"
+              },
+              {
+                "targetRef": "s2",
+                "presetRef": "p2"
+              }
+            ]
+          }
+        },
+        "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"surface\",\n  \"message\": null,\n  \"surface\": {\n    \"edits\": [\n      {\n        \"targetRef\": \"s1\",\n        \"presetRef\": \"p1\"\n      },\n      {\n        \"targetRef\": \"s2\",\n        \"presetRef\": \"p2\"\n      }\n    ]\n  }\n}\n"
+      }
+    },
+    {
+      "requestId": "surface-ui-1",
+      "input": "把柱身改成青铜，粗糙度 .82，地面用石灰石，金属度 0",
+      "authority": {
+        "edits": [
+          {
+            "targetText": "柱身",
+            "presetText": "青铜",
+            "values": {
+              "roughness": 0.82
+            }
+          },
+          {
+            "targetText": "地面",
+            "presetText": "石灰石",
+            "values": {
+              "metallic": 0
+            }
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "requestId": "surface-ui-1",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-material-low",
+          "threadId": "bl10-fixture-thread",
+          "turnId": "surface-ui-1-turn"
+        },
+        "result": {
+          "kind": "surface",
+          "surface": {
+            "edits": [
+              {
+                "targetRef": "s1",
+                "presetRef": "p1"
+              },
+              {
+                "targetRef": "s2",
+                "presetRef": "p2"
+              }
+            ]
+          }
+        },
+        "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"surface\",\n  \"message\": null,\n  \"surface\": {\n    \"edits\": [\n      {\n        \"targetRef\": \"s1\",\n        \"presetRef\": \"p1\"\n      },\n      {\n        \"targetRef\": \"s2\",\n        \"presetRef\": \"p2\"\n      }\n    ]\n  }\n}\n"
+      }
+    },
+    {
+      "requestId": "surface-ui-2",
+      "input": "把东墙改成不存在的材质",
+      "authority": {
+        "edits": [
+          {
+            "targetText": "东墙",
+            "presetText": "不存在的材质"
+          }
+        ]
+      },
+      "result": {
+        "ok": true,
+        "requestId": "surface-ui-2",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-material-low",
+          "threadId": "bl10-fixture-thread",
+          "turnId": "surface-ui-2-turn"
+        },
+        "result": {
+          "kind": "clarification",
+          "message": "你想用哪个已登记的预设？"
+        },
+        "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"clarify\",\n  \"message\": \"你想用哪个已登记的预设？\",\n  \"surface\": null\n}\n"
+      }
+    },
+    {
+      "requestId": "surface-ui-3",
+      "input": "如果合适就把柱身改成青铜",
+      "authority": {
+        "edits": []
+      },
+      "result": {
+        "ok": true,
+        "requestId": "surface-ui-3",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-material-low",
+          "threadId": "bl10-fixture-thread",
+          "turnId": "surface-ui-3-turn"
+        },
+        "result": {
+          "kind": "clarification",
+          "message": "你想用哪个已登记的预设？"
+        },
+        "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"clarify\",\n  \"message\": \"你想用哪个已登记的预设？\",\n  \"surface\": null\n}\n"
+      }
+    },
+    {
+      "requestId": "surface-ui-4",
+      "input": "把西墙改成青铜，地面用石灰石",
+      "authority": {
+        "edits": [
+          {
+            "targetText": "西墙",
+            "presetText": "青铜"
+          },
+          {
+            "targetText": "地面",
+            "presetText": "石灰石"
+          }
+        ]
+      },
+      "result": {
+        "ok": false,
+        "requestId": "surface-ui-4",
+        "code": "MODEL_PLAN_INVALID_OUTPUT",
+        "message": "Codex 返回的规划无法通过游戏校验。"
+      }
+    },
+    {
+      "requestId": "surface-ui-5",
+      "input": "把南墙改成钢",
+      "authority": {
+        "edits": [
+          {
+            "targetText": "南墙",
+            "presetText": "钢"
+          }
+        ]
+      },
+      "result": {
+        "ok": false,
+        "requestId": "surface-ui-5",
+        "code": "MODEL_PLAN_INVALID_OUTPUT",
+        "message": "Codex 返回的规划无法通过游戏校验。"
+      }
+    },
+    {
+      "requestId": "surface-ui-6",
+      "input": "把门涂成黄色",
+      "authority": null,
+      "result": {
+        "ok": true,
+        "requestId": "surface-ui-6",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-material-low",
+          "threadId": "bl10-fixture-thread",
+          "turnId": "surface-ui-6-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#cb9129"
+          }
+        },
+        "rawOutput": "  {\n  \"action\": \"paint-door\",\n  \"color\": \"#cb9129\",\n  \"message\": null\n}\n"
+      }
+    }
+  ],
+  "turns": [
+    {
+      "requestId": "surface-ui-1",
+      "turnId": "surface-ui-1-turn",
+      "model": "fixture-material-low",
+      "input": {
+        "playerRequest": "把柱身改成青铜，把地面改成石灰石",
+        "surfaceContext": {
+          "pairs": [
+            {
+              "targetRef": "s1",
+              "targetLabel": "柱身",
+              "presetRef": "p1",
+              "presetLabel": "青铜"
+            },
+            {
+              "targetRef": "s2",
+              "targetLabel": "地面",
+              "presetRef": "p2",
+              "presetLabel": "石灰石"
+            }
+          ]
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message",
+          "structure",
+          "edit",
+          "query",
+          "surface"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "surface",
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": "null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "structure": {
+            "type": "null"
+          },
+          "edit": {
+            "type": "null"
+          },
+          "query": {
+            "type": "null"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "edits"
+                ],
+                "properties": {
+                  "edits": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "targetRef",
+                            "presetRef"
+                          ],
+                          "properties": {
+                            "targetRef": {
+                              "type": "string",
+                              "enum": [
+                                "s1"
+                              ]
+                            },
+                            "presetRef": {
+                              "type": "string",
+                              "enum": [
+                                "p1"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "targetRef",
+                            "presetRef"
+                          ],
+                          "properties": {
+                            "targetRef": {
+                              "type": "string",
+                              "enum": [
+                                "s2"
+                              ]
+                            },
+                            "presetRef": {
+                              "type": "string",
+                              "enum": [
+                                "p2"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"surface\",\n  \"message\": null,\n  \"surface\": {\n    \"edits\": [\n      {\n        \"targetRef\": \"s1\",\n        \"presetRef\": \"p1\"\n      },\n      {\n        \"targetRef\": \"s2\",\n        \"presetRef\": \"p2\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "requestId": "surface-ui-2",
+      "turnId": "surface-ui-2-turn",
+      "model": "fixture-material-low",
+      "input": {
+        "playerRequest": "把东墙改成不存在的材质",
+        "surfaceContext": {
+          "pairs": []
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message",
+          "structure",
+          "edit",
+          "query",
+          "surface"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": "null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "structure": {
+            "type": "null"
+          },
+          "edit": {
+            "type": "null"
+          },
+          "query": {
+            "type": "null"
+          },
+          "surface": {
+            "type": "null"
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"clarify\",\n  \"message\": \"你想用哪个已登记的预设？\",\n  \"surface\": null\n}\n"
+    },
+    {
+      "requestId": "surface-ui-3",
+      "turnId": "surface-ui-3-turn",
+      "model": "fixture-material-low",
+      "input": {
+        "playerRequest": "这次材质请求需要澄清，请问清楚要改哪个表面和哪种可用预设。",
+        "surfaceContext": {
+          "pairs": []
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message",
+          "structure",
+          "edit",
+          "query",
+          "surface"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": "null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "structure": {
+            "type": "null"
+          },
+          "edit": {
+            "type": "null"
+          },
+          "query": {
+            "type": "null"
+          },
+          "surface": {
+            "type": "null"
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"clarify\",\n  \"message\": \"你想用哪个已登记的预设？\",\n  \"surface\": null\n}\n"
+    },
+    {
+      "requestId": "surface-ui-4",
+      "turnId": "surface-ui-4-turn",
+      "model": "fixture-material-low",
+      "input": {
+        "playerRequest": "把西墙改成青铜，把地面改成石灰石",
+        "surfaceContext": {
+          "pairs": [
+            {
+              "targetRef": "s1",
+              "targetLabel": "西墙",
+              "presetRef": "p1",
+              "presetLabel": "青铜"
+            },
+            {
+              "targetRef": "s2",
+              "targetLabel": "地面",
+              "presetRef": "p2",
+              "presetLabel": "石灰石"
+            }
+          ]
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message",
+          "structure",
+          "edit",
+          "query",
+          "surface"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "surface",
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": "null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "structure": {
+            "type": "null"
+          },
+          "edit": {
+            "type": "null"
+          },
+          "query": {
+            "type": "null"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "edits"
+                ],
+                "properties": {
+                  "edits": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "targetRef",
+                            "presetRef"
+                          ],
+                          "properties": {
+                            "targetRef": {
+                              "type": "string",
+                              "enum": [
+                                "s1"
+                              ]
+                            },
+                            "presetRef": {
+                              "type": "string",
+                              "enum": [
+                                "p1"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "targetRef",
+                            "presetRef"
+                          ],
+                          "properties": {
+                            "targetRef": {
+                              "type": "string",
+                              "enum": [
+                                "s2"
+                              ]
+                            },
+                            "presetRef": {
+                              "type": "string",
+                              "enum": [
+                                "p2"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"surface\",\n  \"message\": null,\n  \"surface\": {\n    \"edits\": [\n      {\n        \"targetRef\": \"s2\",\n        \"presetRef\": \"p2\"\n      },\n      {\n        \"targetRef\": \"s1\",\n        \"presetRef\": \"p1\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "requestId": "surface-ui-5",
+      "turnId": "surface-ui-5-turn",
+      "model": "fixture-material-low",
+      "input": {
+        "playerRequest": "把南墙改成钢",
+        "surfaceContext": {
+          "pairs": [
+            {
+              "targetRef": "s1",
+              "targetLabel": "南墙",
+              "presetRef": "p1",
+              "presetLabel": "钢"
+            }
+          ]
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message",
+          "structure",
+          "edit",
+          "query",
+          "surface"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "surface",
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": "null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "structure": {
+            "type": "null"
+          },
+          "edit": {
+            "type": "null"
+          },
+          "query": {
+            "type": "null"
+          },
+          "surface": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "edits"
+                ],
+                "properties": {
+                  "edits": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "targetRef",
+                            "presetRef"
+                          ],
+                          "properties": {
+                            "targetRef": {
+                              "type": "string",
+                              "enum": [
+                                "s1"
+                              ]
+                            },
+                            "presetRef": {
+                              "type": "string",
+                              "enum": [
+                                "p1"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"color\": null,\n  \"structure\": null,\n  \"edit\": null,\n  \"query\": null,\n  \"action\": \"surface\",\n  \"message\": null,\n  \"surface\": {\n    \"edits\": [\n      {\n        \"targetRef\": \"s1\",\n        \"presetRef\": \"p1\",\n        \"position\": [\n          0,\n          0,\n          0\n        ]\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "requestId": "surface-ui-6",
+      "turnId": "surface-ui-6-turn",
+      "model": "fixture-material-low",
+      "input": "把门涂成黄色",
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action",
+          "color",
+          "message"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "build",
+              "add-floor",
+              "paint-door",
+              "undo",
+              "clarify"
+            ]
+          },
+          "color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "#aa3a2b",
+              "#315ebf",
+              "#307e57",
+              "#cb9129",
+              "#995d39",
+              null
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "rawOutput": "  {\n  \"action\": \"paint-door\",\n  \"color\": \"#cb9129\",\n  \"message\": null\n}\n"
+    }
+  ],
+  "parser": {
+    "batchSize": 60,
+    "samplesMs": [
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.009999998410542806,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.008333333333333333,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0066666682561238606,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.008333333333333333,
+      0.0033333341280619303,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.009999998410542806,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0066666682561238606,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.008333333333333333,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.004999999205271403,
+      0.003333332141240438,
+      0.010000000397364298,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.003333332141240438,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.0033333341280619303,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0033333341280619303,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.003333332141240438,
+      0.008333333333333333,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.0066666662693023685,
+      0.003333332141240438,
+      0.005000001192092896,
+      0.008333333333333333,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.003333332141240438,
+      0.0066666682561238606,
+      0.003333332141240438,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0033333341280619303,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.008333333333333333,
+      0.0066666682561238606,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.0066666682561238606,
+      0.004999999205271403,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.008333333333333333,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.004999999205271403,
+      0.005000001192092896,
+      0.0066666662693023685,
+      0.003333332141240438,
+      0.005000001192092896,
+      0.004999999205271403,
+      0.0066666662693023685
+    ],
+    "p50Ms": 0.005000001192092896,
+    "p95Ms": 0.008333333333333333
+  },
+  "errors": []
+}
