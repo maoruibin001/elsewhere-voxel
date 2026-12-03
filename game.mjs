@@ -115,6 +115,7 @@ let menuLastRevision;
 let activeWriterEpoch;
 let queryService;
 let queryPanel;
+let helpPanel;
 let awaitingEntityView = true;
 let lggCompiler;
 let presenter;
@@ -1704,6 +1705,7 @@ window.addEventListener('pagehide', () => {
   companionHost?.close();
   sceneReview?.close();
   queryPanel?.dispose();
+  helpPanel?.dispose();
   unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
   resetInput();
@@ -1743,7 +1745,7 @@ try {
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
-      { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }] = await Promise.all([
+      { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService }] = await Promise.all([
       import('./game.js'),
       import('./src/contracts/services/world.js'),
       import('./src/contracts/services/player-input.js'),
@@ -1761,6 +1763,7 @@ try {
       import('./src/contracts/services/scene-review.js'),
       import('./src/contracts/services/entity-query.js'),
       import('./src/contracts/services/environment.js'),
+      import('./src/contracts/services/help.js'),
     ]);
     moduleRuntime = await startGameModules({ sample(frame) {
       if (changing || !scene?.capture || (captureDrawTick ?? moduleRuntime.simTick) !== frame.simTick ||
@@ -1810,6 +1813,8 @@ try {
     encodeReviewFrame = encodePrairieReviewFrame;
     queryService = moduleRuntime.read(EntityQueryService);
     queryPanel = queryService.mount({ root: $('entity-query-root'), readOrigin: readQueryPosition });
+    helpPanel = moduleRuntime.read(HelpService).mount({ root: $('creation-help-root') });
+    $('creation-help').hidden = false;
     capturePrairieEditContext = captureEditContext;
     defaultStoredStructureName = nameStructure;
     structureMenu = moduleRuntime.read(StructureMenuService).mount($('structure-menu-root'), {

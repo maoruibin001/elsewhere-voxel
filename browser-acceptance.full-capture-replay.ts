@@ -103,11 +103,16 @@ async function replay(browser: Browser, origin: string, run: number) {
       canvas.width = width;
       canvas.height = height;
       document.body.append(canvas);
-      const scene = await createPrairieScene(canvas, undefined, {
-        createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings,
-      });
       const runtime = await startGameModules({ sample() { throw new Error('Unexpected dual-channel draw in all-channel replay'); } }, () => {});
+      let scene;
       try {
+        const environment = online.snapshot.environmentState?.current;
+        const environmentContract = '/src/contracts/services/environment.js';
+        const environmentRenderer = environment && runtime.read((await import(environmentContract)).EnvironmentRenderService);
+        scene = await createPrairieScene(canvas, undefined, {
+          createAttachments: createForgeaxAttachmentCapture, describeBindings: describeStableSurfaceBindings,
+        }, undefined, undefined, undefined, environmentRenderer);
+        if (environment) scene.syncEnvironment(environment);
         await scene.apply(initialWorldState(), online.snapshot);
         bindPrairiePlayerCamera?.(runtime, scene);
         await scene.renderCommitted();
@@ -176,7 +181,7 @@ async function replay(browser: Browser, origin: string, run: number) {
         }
       } finally {
         runtime.dispose();
-        scene.close();
+        scene?.close();
       }
     }, { online, metadata, log, manifest, construction });
     await writeFile(join(out, `pre-roll-${run}.json`), JSON.stringify(proof, null, 2) + '\n');
@@ -222,6 +227,7 @@ try {
     candidate: candidate.gameSha, sdkSha256: candidate.sdkDigest, chrome: browser.version(), historyVersion: online.preRoll.historyVersion,
     ...(construction && { construction: { requestId: construction.start.requestId, preRollTick: construction.start.simTick,
       visiblePartPixels: constructionPixels, worldRevision: manifest.worldRevision } }),
+    ...(online.snapshot.environmentState && { environment: online.snapshot.environmentState.current }),
     onlinePreRoll: online.preRoll, onlineTarSha256: manifest.sourceTarSha256,
     replays: replays.map(({ proof, receipts, tarSha256 }) => ({ proof, receipts, tarSha256 })), comparison,
   }, null, 2) + '\n');

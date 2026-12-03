@@ -51,12 +51,18 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-controls:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 #construction-status { flex-basis: 100%; color: #d4dec5; font-size: 12px; }
 #construction-controls button { padding: 5px 8px; font: inherit; font-size: 12px; }
-#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review, #entity-query, #environment-panel { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
+#checkpoint-panel, #recipe-panel, #capture-panel, #structure-objects, #scene-review, #entity-query, #environment-panel, #creation-help { color: #d4dec5; font-size: 12px; border: 1px solid #45554b; padding: 7px 9px; border-radius: 7px; }
 #environment-panel label, #environment-panel select, #environment-panel input { display: block; margin-top: 5px; }
 #environment-panel input, #environment-panel select { width: 100%; }
 #environment-panel :is(input, button, select) { padding: 5px 6px; font: inherit; }
 .environment-actions { display: flex; gap: 6px; margin-top: 6px; }
 #environment-save, #environment-status:not(:empty) { display: block; margin-top: 6px; }
+.creation-help form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; align-items: end; margin-top: 7px; }
+.creation-help input { display: block; width: 100%; }
+.creation-help :is(input, button) { padding: 5px 6px; font: inherit; }
+.creation-help ul { padding-left: 20px; }
+.creation-help :is(p, li) { margin: 5px 0; overflow-wrap: anywhere; }
+.creation-help article { border-top: 1px solid #45554b; margin-top: 8px; padding-top: 5px; }
 .entity-query form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
 .entity-query :is(input, select) { display: block; width: 100%; }
 .entity-query :is(input, select, button) { padding: 5px 6px; font: inherit; }

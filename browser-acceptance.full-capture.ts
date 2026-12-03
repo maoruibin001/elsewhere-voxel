@@ -34,10 +34,11 @@ type CaptureTraceEntry = CaptureProgress | CapturePreRoll |
 type CaptureWindow = Window & { elsewhereCaptureTiming?: () => CaptureTraceEntry[]; elsewhereInputLog?: () => PlayerInputLog };
 
 const [stageArg, outArg, mode] = process.argv.slice(2);
-assert.ok(stageArg && outArg && (!mode || mode === '--with-overview' || mode === '--with-construction'),
-  'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT [--with-overview | --with-construction]');
+assert.ok(stageArg && outArg && (!mode || mode === '--with-overview' || mode === '--with-construction' || mode === '--with-environment'),
+  'Use: node browser-acceptance.full-capture.ts STAGE OUTPUT [--with-overview | --with-construction | --with-environment]');
 const overview = mode === '--with-overview';
 const construction = mode === '--with-construction';
+const withEnvironment = mode === '--with-environment';
 const stage = resolve(stageArg);
 const out = resolve(outArg);
 const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
@@ -76,11 +77,21 @@ try {
   const start = page.getByRole('button', { name: '采集 8 帧', exact: true });
   await start.waitFor({ state: 'visible', timeout: 25_000 });
 
-  const revision = construction ? 0 : 1;
+  const revision = construction ? 0 : withEnvironment ? 2 : 1;
   if (!construction) await page.getByLabel('指令处理').selectOption('local');
   await page.getByLabel('世界指令', { exact: true }).fill(construction ? '在前方施工一面石墙' : '造一间小屋');
   await page.getByRole('button', { name: '发送', exact: true }).click();
   await page.getByText(construction ? '正在逐段施工。' : '已保存 · 版本 1', { exact: true }).waitFor({ timeout: 25_000 });
+  if (withEnvironment) {
+    const panel = page.locator('#environment-panel');
+    await panel.getByText('环境', { exact: true }).click();
+    await panel.getByLabel('预设', { exact: true }).selectOption({ label: '黄昏' });
+    await panel.getByText('环境预览已显示。', { exact: true }).waitFor();
+    await panel.getByLabel('曝光（EV）').press('ArrowRight');
+    await panel.getByText('环境预览已显示。', { exact: true }).waitFor();
+    await panel.getByRole('button', { name: '应用环境', exact: true }).click();
+    await page.getByText('已保存 · 版本 2', { exact: true }).waitFor();
+  }
   if (overview) {
     const canvas = page.locator('#world');
     await canvas.focus();
@@ -135,7 +146,11 @@ try {
     assert.ok(preRoll.preRoll.camera.cameraToWorld[13] > 27);
   }
   assert.equal(preRoll.snapshot.revision, revision);
-  assert.equal(preRoll.snapshot.houses.length, revision);
+  assert.equal(preRoll.snapshot.houses.length, construction ? 0 : 1);
+  if (withEnvironment) {
+    assert.equal(preRoll.snapshot.environmentState?.current.preset, 'golden-hour');
+    assert.equal(preRoll.snapshot.environmentState.current.exposure, -0.2);
+  }
   assert.equal(preRoll.preRoll.camera.simTick, preRoll.frame.simTick);
   assert.ok(preRoll.frame.simTick < ticks[0]);
   const endTick = ticks.at(-1)!;
