@@ -26,6 +26,8 @@ test('help aliases and ranked candidate retrieval keep a stable source and a ver
   assert.deepEqual(help.search(' ＬＧＧ＿ＭＯＤＵＬＥ ').topics.map(topic => topic.id), ['grid-structure']);
   assert.equal(help.search('距离排序').topics[0]?.source.revision, 'entity-query@1');
   assert.equal(help.search('周期规则').topics[0]?.source.revision, 'rule-kinds@1');
+  assert.equal(help.search('规则').topics[0]?.id, 'rule-periodic-trigger');
+  assert.equal(help.search('传送规则').status, 'unknown-topic');
   assert.equal(help.search('螺旋星云绘画').status, 'unknown-topic');
   assert.equal(help.openCase('../twin-pier-canopy').status, 'unknown-case');
 });

@@ -47,7 +47,7 @@ function ruleTopic(kind: string): SearchableTopic {
     id: `rule-${kind}`, title: periodic ? '周期触发规则' : `规则 ${kind}`, body,
     summary: periodic ? '在固定步上按周期和冷却时间读取触发行为。' : '查看当前注册的规则类型。',
     source: { label: '当前已启用规则', path: 'src/contracts/services/rules.ts', revision: 'rule-kinds@1' },
-  }, aliases: periodic ? [kind, '周期规则', '规则', '触发', '冷却时间', 'tick', 'periodic'] : [kind] };
+  }, aliases: periodic ? [kind, '周期规则', '规则', '规则列表', '已启用规则', '触发', '冷却时间', 'tick', 'periodic'] : [kind] };
 }
 
 const legacyToken = /(?:^|[^a-z0-9])lgg[\s_.-]+(?:card|draft|run)(?=$|[^a-z0-9])/u;
@@ -66,6 +66,7 @@ function matchingScore(query: string, terms: readonly string[]): number {
   for (const term of terms) {
     const value = normalize(term);
     if (query === value) return 100;
+    if (value === '规则') continue;
     const latin = /^[a-z0-9 -]+$/u.test(value);
     const matched = latin ? words.includes(` ${value} `) : query.includes(value);
     if (matched) best = Math.max(best, Math.min(value.length, 25) + 5);
