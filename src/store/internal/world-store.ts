@@ -3,8 +3,8 @@ import type {
 } from '../../contracts/services/world.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import {
-  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredWaterSnapshot, normalizeStoredWaterArchive, sameStoredLevelBase,
-  validStoredEnvironmentTransition, validStoredStructureTransition, validStoredWaterTransition,
+  isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot, normalizeStoredWaterArchive,
+  sameStoredLevelBase, validStoredEnvironmentTransition, validStoredStructureTransition, validStoredSurfaceTransition, validStoredWaterTransition,
 } from '../../kernel/index.ts';
 import {
   CHECKPOINTS, DATABASE, HEADS, LOG, openDatabase, requestResult, REQUESTS, storageError, transact, WORLDS,
@@ -92,7 +92,7 @@ async function claimWorld(
     const stored: unknown = await requestResult(worlds.get(slot));
     const exists = stored !== undefined || await requestResult(worlds.getKey(slot)) !== undefined;
     const rawHead: unknown = await requestResult(heads.get(slot));
-    const prior = exists ? checkWorld(stored, validate) : { writerEpoch: 0, state };
+    const prior = exists ? checkWorld(stored, validate, slot) : { writerEpoch: 0, state };
     const oldHead = rawHead === undefined ? null : checkHead(rawHead, slot);
     if (oldHead && (oldHead.writerEpoch !== prior.writerEpoch || oldHead.worldRevision !== prior.state.revision)) {
       throw storageError('CORRUPT_SAVE', '存档头与世界版本不一致。原档已保留。');
@@ -156,7 +156,7 @@ function createWorldStore(
       }
       if (expectedRevision !== world.state.revision) return fail('CONFLICT', '世界已有新修改，请重新确认这条指令。');
       if (!validate(nextState).ok || !isStoredStructureSnapshot(nextState) || !isStoredEnvironmentSnapshot(nextState) ||
-          !isStoredWaterSnapshot(nextState) || nextState.revision !== world.state.revision + 1 ||
+          !isStoredWaterSnapshot(nextState) || !isStoredSurfaceSnapshot(nextState, slot) || nextState.revision !== world.state.revision + 1 ||
           !sameStoredLevelBase(world.state, nextState)) {
         return fail('INVALID_STATE', '此次编辑未生成正确的世界版本。');
       }
@@ -188,7 +188,7 @@ function createWorldStore(
         targetWater = previous.settledWater;
         checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
-          accepted.type === 'undo-environment' || accepted.type === 'undo-water') &&
+          accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface') &&
           await readLatestRestore(transaction, slot, world.state.revision, validate)) {
         return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
       }
@@ -197,7 +197,8 @@ function createWorldStore(
         return fail('INVALID_STATE', '提交的世界与检查点不一致。');
       }
       if (!targetState && (!validStoredStructureTransition(world.state, nextState, accepted) ||
-          !validStoredEnvironmentTransition(world.state, nextState, accepted) || !validStoredWaterTransition(world.state, nextState, accepted))) {
+          !validStoredEnvironmentTransition(world.state, nextState, accepted) || !validStoredWaterTransition(world.state, nextState, accepted) ||
+          !validStoredSurfaceTransition(world.state, nextState, accepted))) {
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
@@ -357,7 +358,7 @@ export async function openWorld(options: OpenWorldOptions): Promise<BrowserWorld
   if (!indexedDB || !locks?.request) {
     throw storageError('STORAGE_UNAVAILABLE', '当前浏览器缺少安全写入世界所需的存储能力。');
   }
-  const state = structuredClone(validateState(initialState, validate));
+  const state = structuredClone(validateState(initialState, validate, slot));
   return new Promise<BrowserWorldStore>((resolve, reject) => {
     const lifetime = locks.request(`${DATABASE}:${slot}`, { mode: 'exclusive', ifAvailable: true }, async lock => {
       if (!lock) throw storageError('WORLD_IN_USE', '已有其他游戏页面打开此世界。请在原页面游玩。');

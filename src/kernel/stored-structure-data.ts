@@ -317,7 +317,8 @@ export function withStoredStructureLayer(state: BrowserWorldState, revision: num
 export function undoStoredStructure(state: BrowserWorldState) {
   const latest = latestStructureAction(state);
   if (!latest || latest.entry.houseUndoDepth !== state.undo.length) return null;
-  if (Math.max(state.environmentState?.edits.at(-1)?.revision ?? 0, state.waterState?.edits.at(-1)?.revision ?? 0) >
+  if (Math.max(state.environmentState?.edits.at(-1)?.revision ?? 0, state.waterState?.edits.at(-1)?.revision ?? 0,
+    state.surfaceState?.edits.at(-1)?.revision ?? 0) >
       latestStoredStructureRevision(state)) return null;
   const revision = state.revision + 1;
   const structures = state.structureState!.structures;

@@ -2,7 +2,8 @@ import type {
   BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
-import { isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredWaterSnapshot, normalizeStoredWaterArchive } from '../../kernel/index.ts';
+import { isStoredEnvironmentSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
+  normalizeStoredWaterArchive } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
 export interface WorldRecord {
@@ -49,7 +50,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function validateState(value: unknown, validate: OpenWorldOptions['validateState']): BrowserWorldState {
+export function validateState(value: unknown, validate: OpenWorldOptions['validateState'], slot: string): BrowserWorldState {
   const validity = validate(value);
   if (!validity.ok) throw storageError(validity.reason, validity.message);
   if (!isStoredStructureSnapshot(value)) {
@@ -61,14 +62,17 @@ export function validateState(value: unknown, validate: OpenWorldOptions['valida
   if (!isStoredWaterSnapshot(value)) {
     throw storageError('CORRUPT_SAVE', '存档里的水源或地形记录损坏。原档已保留。');
   }
+  if (!isStoredSurfaceSnapshot(value, slot)) {
+    throw storageError('CORRUPT_SAVE', '存档里的表面材质记录或世界身份损坏。原档已保留。');
+  }
   return value as BrowserWorldState;
 }
 
-export function checkWorld(value: unknown, validate: OpenWorldOptions['validateState']): WorldRecord {
+export function checkWorld(value: unknown, validate: OpenWorldOptions['validateState'], slot: string): WorldRecord {
   if (!isRecord(value) || !unsigned(value.writerEpoch) || value.writerEpoch === 0) {
     throw storageError('CORRUPT_SAVE', '世界存档缺少有效的写入版本。原档已保留。');
   }
-  const state = validateState(value.state, validate);
+  const state = validateState(value.state, validate, slot);
   if (value.settledWater !== undefined && (!isRecord(value.settledWater) ||
       !unsigned(value.settledWater.worldRevision) || value.settledWater.worldRevision > state.revision)) {
     throw storageError('CORRUPT_SAVE', '水场快照与存档版本不一致。原档已保留。');
@@ -99,7 +103,7 @@ export function readRequest(value: unknown, requestId: string, headRevision: num
 export async function readOwnedWorld(
   transaction: IDBTransaction, slot: string, epoch: number, validate: OpenWorldOptions['validateState'],
 ) {
-  const world = checkWorld(await requestResult(transaction.objectStore(WORLDS).get(slot)), validate);
+  const world = checkWorld(await requestResult(transaction.objectStore(WORLDS).get(slot)), validate, slot);
   const head = checkHead(await requestResult(transaction.objectStore(HEADS).get(slot)), slot);
   if (world.writerEpoch !== epoch || head.writerEpoch !== epoch) {
     throw storageError('STALE_WRITER', '世界已由另一个会话接管。请重新打开。');
@@ -118,7 +122,7 @@ export async function readCheckpoint(
   if (!isRecord(checkpoint) || checkpoint.name !== name) {
     throw storageError('CORRUPT_CHECKPOINT', '检查点已损坏。原档已保留。');
   }
-  const state = validateState(checkpoint.state, validate);
+  const state = validateState(checkpoint.state, validate, slot);
   const settledWater = readSettledWater(checkpoint.settledWater, state);
   return { name, state, ...(settledWater ? { settledWater } : {}) };
 }
@@ -143,7 +147,7 @@ export async function readLatestRestore(
       (row.restoreBefore.checkpointId !== null && typeof row.restoreBefore.checkpointId !== 'string')) {
     throw storageError('CORRUPT_SAVE', '恢复之前的快照缺失。原档已保留。');
   }
-  const state = validateState(row.restoreBefore.state, validate);
+  const state = validateState(row.restoreBefore.state, validate, slot);
   if (state.revision !== revision - 1) {
     throw storageError('CORRUPT_SAVE', '恢复之前的快照版本有误。原档已保留。');
   }

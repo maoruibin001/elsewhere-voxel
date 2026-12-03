@@ -118,7 +118,8 @@ export const storedEnvironment: StoredEnvironmentService = {
     const { environmentState, ...world } = state;
     const latest = environmentState?.edits.at(-1);
     if (!environmentState || !latest || latest.houseUndoDepth !== state.undo.length ||
-        latest.revision <= Math.max(latestStoredStructureRevision(state), state.waterState?.edits.at(-1)?.revision ?? 0)) return null;
+        latest.revision <= Math.max(latestStoredStructureRevision(state), state.waterState?.edits.at(-1)?.revision ?? 0,
+          state.surfaceState?.edits.at(-1)?.revision ?? 0)) return null;
     if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted;
     const revision = state.revision + 1;
     const nextState: BrowserWorldState = latest.before === null ? { ...world, revision } : { ...state, revision, environmentState: {

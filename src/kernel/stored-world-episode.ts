@@ -1,5 +1,6 @@
 import { isStoredStructureSnapshot, sameStoredLevelBase } from './stored-structure-data.ts';
 import { isStoredEnvironmentSnapshot } from './stored-environment.ts';
+import { isStoredSurfaceSnapshot, validStoredSurfaceTransition } from './stored-surface.ts';
 import { isStoredWaterSnapshot } from './stored-water.ts';
 import type {
   JsonValue, PlayerInputEpisodeMetadata, StoredWorldCheckpointEvent, StoredWorldCommitEvent, StoredWorldCommitPayload,
@@ -24,19 +25,19 @@ export interface StoredWorldEpisodeRecorder {
   finish(playerInput: PlayerInputLog): Promise<Blob>;
 }
 
-function validateWorld(state: BrowserWorldState) {
+function validateWorld(state: BrowserWorldState, worldId?: string) {
   if (state?.schemaVersion !== 1 || !Number.isSafeInteger(state.revision) || state.revision < 0 ||
       !Array.isArray(state.houses) || !Array.isArray(state.undo) ||
       (state.lastHouseId !== null && typeof state.lastHouseId !== 'string') || !isStoredStructureSnapshot(state) ||
-      !isStoredEnvironmentSnapshot(state) || !isStoredWaterSnapshot(state)) {
+      !isStoredEnvironmentSnapshot(state) || !isStoredWaterSnapshot(state) || !isStoredSurfaceSnapshot(state, worldId)) {
     throw new TypeError('Invalid persisted world snapshot for the edit episode');
   }
 }
 
-function orderCheckpoints(world: BrowserWorldState, checkpoints: readonly StoredCheckpointSnapshot[]) {
+function orderCheckpoints(world: BrowserWorldState, checkpoints: readonly StoredCheckpointSnapshot[], worldId?: string) {
   const names = new Set<string>();
   for (const checkpoint of checkpoints) {
-    validateWorld(checkpoint.state);
+    validateWorld(checkpoint.state, worldId);
     if (typeof checkpoint.name !== 'string' || !checkpoint.name.trim() ||
         names.has(checkpoint.name) || checkpoint.state.revision > world.revision || !sameStoredLevelBase(world, checkpoint.state)) {
       throw new RangeError('Invalid or duplicate checkpoint in the world snapshot');
@@ -56,12 +57,14 @@ function saveCheckpoint(snapshot: StoredWorldEpisodeSnapshot, checkpoint: Checkp
   return { world: snapshot.world, checkpoints };
 }
 
-function validateCommit(payload: StoredWorldCommitPayload, before: BrowserWorldState) {
-  validateWorld(payload?.state);
+function validateCommit(payload: StoredWorldCommitPayload, before: BrowserWorldState, worldId?: string) {
+  validateWorld(payload?.state, worldId);
   if (typeof payload.origin !== 'string' || !payload.origin.trim() || payload.receipt?.revision !== payload.state.revision) {
     throw new RangeError('Durable commit receipt and world revision do not match, or origin is missing');
   }
   if (!sameStoredLevelBase(before, payload.state)) throw new RangeError('Durable commit changed the immutable level base');
+  if (payload.receipt.type !== 'restore-checkpoint' && payload.receipt.type !== 'undo-checkpoint-restore' &&
+      !validStoredSurfaceTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored surface transition');
 }
 
 function project(snapshot: StoredWorldEpisodeSnapshot): WorldEditProjection {
@@ -72,7 +75,7 @@ function project(snapshot: StoredWorldEpisodeSnapshot): WorldEditProjection {
 export function createStoredWorldEpisodeRecorder(
   metadata: PlayerInputEpisodeMetadata, base: AuthoritativeReplayBase,
 ): StoredWorldEpisodeRecorder {
-  validateWorld(base.state);
+  validateWorld(base.state, base.head.slot);
   if (base.head.worldRevision !== base.state.revision || base.head.seed !== metadata.seed) {
     throw new RangeError('Initial seed and revision must match the durable replay base');
   }
@@ -82,7 +85,7 @@ export function createStoredWorldEpisodeRecorder(
   };
   const world = structuredClone(base.state);
   let snapshot: StoredWorldEpisodeSnapshot = {
-    world, checkpoints: orderCheckpoints(world, structuredClone(base.checkpoints)),
+    world, checkpoints: orderCheckpoints(world, structuredClone(base.checkpoints), base.head.slot),
   };
   const journal = createWorldEditEpisodeRecorder<StoredWorldEpisodeSnapshot, StoredWorldEpisodePayload>(header, snapshot);
   const intervals: WorldEditProjectionInterval[] = [{ fromTick: header.firstTick - 1, projection: project(snapshot) }];
@@ -111,7 +114,7 @@ export function createStoredWorldEpisodeRecorder(
       if (typeof result?.duplicate !== 'boolean') throw new TypeError('A durable commit confirmation is required');
       if (result.duplicate || !shouldRecord(admittedTick)) return false;
       const payload = { origin, state: structuredClone(result.state), receipt: result.receipt };
-      validateCommit(payload, snapshot.world);
+      validateCommit(payload, snapshot.world, base.head.slot);
       return publish({
         kind: 'commit', admittedTick, requestId, baseRevision: snapshot.world.revision,
         worldRevision: payload.state.revision, payload, ...(planning === undefined ? {} : { planning }),

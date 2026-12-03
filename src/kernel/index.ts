@@ -24,3 +24,4 @@ export { environmentFogDensityAtZero, environmentFogFalloff, normalizeEnvironmen
 export { isStoredEnvironmentSnapshot, storedEnvironment, validStoredEnvironmentTransition } from './stored-environment.ts';
 export { decodeStoredWaterEpisodeCompanion, encodeStoredWaterEpisodeCompanion, isStoredWaterSnapshot,
   normalizeStoredWaterArchive, storedWater, validStoredWaterTransition } from './stored-water.ts';
+export { isStoredSurfaceSnapshot, storedSurface, validStoredSurfaceTransition } from './stored-surface.ts';
