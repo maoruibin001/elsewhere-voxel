@@ -76,7 +76,23 @@ export type ModelWaterIntent =
 /** The host resolves a source reference or the player's position before field planning and admission. */
 export type ModelWaterResult = { readonly kind: 'water'; readonly water: ModelWaterIntent };
 
-export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult | ModelQueryResult | ModelWaterResult;
+export interface ModelTeleportAuthorization {
+  readonly targetText: string;
+  /** Present only when the player's own command explicitly permits an unsupported landing. */
+  readonly allowAirborne?: true;
+}
+
+export interface ModelTeleportContext {
+  /** Host-resolved request-local references. Zero or multiple matches require clarification. */
+  readonly targets: readonly { readonly ref: string; readonly label: string }[];
+  readonly allowAirborne?: true;
+}
+
+/** The provider proposes a reference. The host supplies authorization and resolves the real landing point. */
+export type ModelTeleportResult = { readonly kind: 'teleport'; readonly teleport: { readonly targetRef: string } };
+
+export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult |
+  ModelQueryResult | ModelWaterResult | ModelTeleportResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';
@@ -138,6 +154,8 @@ export interface ModelPlanOptions {
   readonly query?: 'allow' | 'only';
   /** Enables water proposals. Empty sources still allows place-here. Incompatible with query-only and image input. */
   readonly water?: ModelWaterContext;
+  /** Enables a teleport proposal from the provided target context. Incompatible with query-only and image input. */
+  readonly teleport?: ModelTeleportContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
   /** Cancels this caller's pending response read. It stays local to the client. */
@@ -147,8 +165,10 @@ export interface ModelPlanOptions {
 export interface PlannerService {
   status(): Promise<ModelPlanStatus>;
   models?(): Promise<ModelCatalogStatus>;
+  /** Interprets the player's own teleport command synchronously, returning null when authorization is absent. */
+  teleportAuthorization?(input: string): ModelTeleportAuthorization | null;
   /**
-   * Produces a validated wire result. Without accepts, imageInput, query or water the legacy
+   * Produces a validated wire result. Without accepts, imageInput, query, water or teleport the legacy
    * result set applies. Caller cancellation returns MODEL_PLAN_CANCELLED with the
    * request ID. The world transaction path owns already admitted writes.
    */

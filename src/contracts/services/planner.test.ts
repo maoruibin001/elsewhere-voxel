@@ -11,6 +11,7 @@ function describe(result: ModelResult): string {
     case 'image-analysis': return result.message;
     case 'query': return result.query.filters?.name ?? 'entity query';
     case 'water': return result.water.kind === 'place-here' ? result.water.kind : `${result.water.kind}/${result.water.sourceRef}`;
+    case 'teleport': return result.teleport.targetRef;
   }
 }
 
@@ -51,6 +52,16 @@ test('water proposals use request-local references and permit new sources with a
   assert.equal(describe({ kind: 'water', water: { kind: 'place-here', depthMeters: 0.5 } }), 'place-here');
   assert.equal(describe({ kind: 'water', water: { kind: 'update', sourceRef, moveHere: true, inletMetersPerSecond: 1.2 } }), 'update/w1');
   assert.equal(describe({ kind: 'water', water: { kind: 'remove', sourceRef } }), 'remove/w1');
+});
+
+test('a teleport result carries only the host-issued reference and uses the existing clarification kind', () => {
+  const options: ModelPlanOptions = { teleport: { targets: [{ ref: 't1', label: '庭院喷泉' }], allowAirborne: true }, query: 'allow' };
+  const targetRef = options.teleport?.targets[0]?.ref;
+  assert.ok(targetRef);
+  const proposal: ModelResult = { kind: 'teleport', teleport: { targetRef } };
+  assert.equal(describe(proposal), 't1');
+  assert.deepEqual(Object.keys(proposal.teleport), ['targetRef']);
+  assert.equal(describe({ kind: 'clarification', message: '请明确传送目标。' }), '请明确传送目标。');
 });
 
 test('a successful structure exposes its plan and modules as a separate result kind', () => {
