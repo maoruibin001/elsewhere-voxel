@@ -1,0 +1,94 @@
+{
+  "candidateId": "f695c146ea03ed9a51c55e5bc369d47952e4b0be",
+  "matchedPixelChannelBytes": 14,
+  "equivalentCalibratedCameraRecords": 2,
+  "rawFrameIdentityCheckedPerArchive": true,
+  "rows": [
+    {
+      "rgb.png": "922946a3e891dae5f40f6afd28c9020c529252dd44eb8738650e39f5f0094479",
+      "depth.png": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+      "normal.png": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+      "instanceId.png": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+      "partId.png": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+      "semanticId.png": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+      "motionVector.exr": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea",
+      "camera": {
+        "candidateId": "f695c146ea03ed9a51c55e5bc369d47952e4b0be",
+        "width": 1280,
+        "height": 720,
+        "frameId": 0,
+        "simTick": 20,
+        "worldRevision": 1,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      }
+    },
+    {
+      "rgb.png": "922946a3e891dae5f40f6afd28c9020c529252dd44eb8738650e39f5f0094479",
+      "depth.png": "4ff0a2c6abe6d06e227313502300f7f35b47843fc3c413de86f0af23bc5b2afd",
+      "normal.png": "98d5e531d5236084a7796b6bb285ac168ef638af4f9a9828d0a7aaedc31def50",
+      "instanceId.png": "05ab90f9d02badbaa06ccd9ebc20244e2ee801d46915a4352cc0f517d5a360a6",
+      "partId.png": "b480c1cb3df6ffe37e599259aae12d9e8a036cc1a45efc36369dd578a0df38cf",
+      "semanticId.png": "1320b04d64776ec69abca9ce59d4819e160e2f7e512f60113f30b6c9577291fb",
+      "motionVector.exr": "59edc5b7a844867c369c5caac63f25f9a797e2b375ae47b6ab5317fc23d52fea",
+      "camera": {
+        "candidateId": "f695c146ea03ed9a51c55e5bc369d47952e4b0be",
+        "width": 1280,
+        "height": 720,
+        "frameId": 1,
+        "simTick": 22,
+        "worldRevision": 1,
+        "intrinsics": {
+          "fx": 661.0708324061503,
+          "fy": 661.0708373315118,
+          "cx": 640,
+          "cy": 360
+        },
+        "cameraToWorld": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0.963770866394043,
+          -0.2667314410209656,
+          0,
+          0,
+          0.2667314410209656,
+          0.963770866394043,
+          0,
+          0.125,
+          2,
+          9.75,
+          1
+        ],
+        "nearMeters": 0.06499999761581421,
+        "farMeters": 140
+      }
+    }
+  ]
+}
