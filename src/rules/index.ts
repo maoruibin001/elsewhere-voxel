@@ -1,12 +1,18 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
+import { PlayerTeleportService } from '../contracts/services/player-teleport.ts';
 import { RuleKinds, RuleService } from '../contracts/services/rules.ts';
 import { createPeriodicRuleSchedule, periodicRuleKind } from './internal/periodic.ts';
+import { createPlayerTeleportAdmission } from './internal/player-teleport.ts';
 
 export const module: ModuleDef = {
   id: 'rules',
-  provides: [RuleService],
+  provides: [RuleService, PlayerTeleportService],
+  capabilities: ['RL-01'],
   deterministic: true,
   install(ctx) {
+    const teleport = createPlayerTeleportAdmission();
+    ctx.provide(PlayerTeleportService, { bind: teleport.bind });
+    ctx.schedule({ id: 'rules.player-teleport', phase: 'admit', budgetMs: 1, run(step) { teleport.advance(step.simTick); } });
     ctx.extend(RuleKinds, 'periodic-trigger', periodicRuleKind);
     const kinds = ctx.registry(RuleKinds);
     let schedule = createPeriodicRuleSchedule([], kinds);
@@ -28,5 +34,6 @@ export const module: ModuleDef = {
       started = true;
       schedule.advance(logicalStartTick + step.simTick);
     } });
+    return teleport.close;
   },
 };
