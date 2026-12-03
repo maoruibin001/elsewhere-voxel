@@ -1,11 +1,17 @@
 import { defineService } from '../kernel.ts';
 import type { PlayerCameraAnchor, PlayerCameraSnapshot } from './player-camera.ts';
+import type { WaterWorldSession } from './water-world.ts';
 
 export interface PlayerMotionPort {
-  move(keys: Pick<ReadonlySet<string>, 'has'>): boolean | void;
+  /** A supplied scale applies to horizontal movement only. Omission uses normal speed. */
+  move(keys: Pick<ReadonlySet<string>, 'has'>, horizontalSpeedScale?: number): boolean | void;
   turn(dx: number, dy: number): void;
   /** Copies the actor center and follow-camera yaw. An unready scene returns false. */
   readCameraAnchor?(out: PlayerCameraAnchor): boolean;
+  /** Writes the physical capsule's feet in metres, and returns its full height or zero when unavailable. */
+  readWaterBody?(feetMeters: [number, number, number]): number;
+  /** Supplies the active scene's read-only water sampler for the last completed simulation step. */
+  readWaterWorld?(): Pick<WaterWorldSession, 'sampleImmersion'> | undefined;
 }
 
 export interface PlayerInputSample {
