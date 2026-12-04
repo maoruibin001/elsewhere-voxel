@@ -807,25 +807,26 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     for (const item of actors) {
       activeIds.add(item.id);
       const halfYaw = (item.yaw ?? 0) * 0.5;
-      const rot = [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)];
+      const transform = {
+        pos: [...item.pos],
+        quat: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],
+        scale: [...item.size],
+      };
       let record = gameplayMeshes.get(item.id);
       if (!record) {
         const mat = gameplayColorMaterial(item.colorKey);
         const entity = world.spawn(
-          { component: Transform, data: { pos: [...item.pos], rot, scale: [...item.size] } },
-          { component: MeshFilter, data: { mesh: unitBoxMesh } },
+          { component: Transform, data: transform },
+          { component: MeshFilter, data: { assetHandle: unitBoxMesh } },
           { component: MeshRenderer, data: { materials: [mat] } },
         ).unwrap();
         record = { entity, colorKey: item.colorKey };
         gameplayMeshes.set(item.id, record);
       } else {
-        const tf = world.get(record.entity, Transform).unwrap();
-        tf.pos[0] = item.pos[0]; tf.pos[1] = item.pos[1]; tf.pos[2] = item.pos[2];
-        tf.rot[0] = rot[0]; tf.rot[1] = rot[1]; tf.rot[2] = rot[2]; tf.rot[3] = rot[3];
-        tf.scale[0] = item.size[0]; tf.scale[1] = item.size[1]; tf.scale[2] = item.size[2];
+        world.set(record.entity, Transform, transform).unwrap();
         if (record.colorKey !== item.colorKey) {
+          world.set(record.entity, MeshRenderer, { materials: [gameplayColorMaterial(item.colorKey)] }).unwrap();
           record.colorKey = item.colorKey;
-          world.get(record.entity, MeshRenderer).unwrap().materials = [gameplayColorMaterial(item.colorKey)];
         }
       }
     }
@@ -835,7 +836,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         gameplayMeshes.delete(id);
       }
     }
-    propagateTransforms(world);
+    propagateTransforms(world).unwrap();
   }
 
   return {
