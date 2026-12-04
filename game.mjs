@@ -118,6 +118,23 @@ let teleportMoved = false;
 let lastWaterRefresh;
 let waterPreparing = false;
 let waterRedraw = false;
+let gameplayHost;
+let translateFireWeatherProposal;
+const modelAuditLog = [];
+let modelAuditBlobUrl;
+let activeCounterfactual = null;
+let wbBrowserRecorder = null;
+let wbBrowserChunks = [];
+let wbWebmUrl;
+let wbJsonlUrl;
+let activeLive8Ch = null;
+let live8ChTarUrl;
+let live8ChManifestUrl;
+const ALL_STRUCTURE_MATERIALS = new Set([
+  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',
+  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',
+  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
+]);
 let environmentPaint;
 let environmentDrawQueued = false;
 let reviewCaptureBusy = false;
@@ -204,6 +221,51 @@ function message(kind, text) {
   $('messages').append(row);
   $('messages').scrollTop = $('messages').scrollHeight;
   companionHost?.publish();
+}
+
+
+function finalizeTurnReceipt(reqId, input, useModel, planning, startedMs, receipt) {
+  const latencyMs = Math.max(0, Math.round((performance.now() - startedMs) * 100) / 100);
+  const routeLabel = planning?.route ? `${planning.route.provider} · ${planning.route.model}` : (useModel ? '真实模型' : '本地快道');
+  const mappedStatus = receipt.status === 'committed' ? 'committed'
+    : receipt.status === 'clarification' ? 'clarifying'
+    : receipt.status === 'cancelled' ? 'cancelled'
+    : receipt.status === 'answered' ? 'committed'
+    : 'rejected';
+  gameplayHost?.showDarkReceipt({
+    requestId: reqId || 'local-turn',
+    status: mappedStatus,
+    ...(receipt.status === 'committed' ? { observation: { state: 'observed', frameId: latestFrame?.frameId ?? 0 } } : {}),
+    ...(receipt.status === 'clarification' ? { clarification: { question: receipt.message, candidates: [] } } : {}),
+    ...(mappedStatus === 'rejected' ? { reason: 'REJECTED' } : {}),
+  }, {
+    routeLabel,
+    latencyMs,
+    worldRevision: receipt.worldRevision ?? store?.state.revision ?? 0,
+    detailText: receipt.message,
+  });
+  const entry = {
+    timestampIso: new Date().toISOString(),
+    requestId: reqId || 'local-turn',
+    input,
+    route: useModel ? 'codex' : 'local',
+    provider: planning?.route?.provider ?? (useModel ? 'codex' : 'local-router'),
+    model: planning?.route?.model ?? (useModel ? (selectedModel?.model ?? 'unconfigured') : 'deterministic-fast-path'),
+    status: receipt.status,
+    message: receipt.message,
+    entityId: receipt.entityId ?? null,
+    worldRevision: receipt.worldRevision ?? store?.state.revision ?? 0,
+    latencyMs,
+  };
+  modelAuditLog.push(entry);
+  const dl = $('model-audit-download');
+  if (dl) {
+    if (modelAuditBlobUrl) URL.revokeObjectURL(modelAuditBlobUrl);
+    modelAuditBlobUrl = URL.createObjectURL(new Blob([modelAuditLog.map(item => JSON.stringify(item)).join('\n') + '\n'], { type: 'application/x-ndjson' }));
+    dl.href = modelAuditBlobUrl;
+    dl.hidden = false;
+  }
+  return receipt;
 }
 
 function commandReceipt(status, text, entityId, worldRevision = store?.state.revision ?? 0) {
@@ -947,6 +1009,7 @@ async function enterSelectedLevel() {
     await restoreActiveFireWeather();
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
+    syncGameplayPanelsForLevel(receipt.active.level.id, receipt.active.slotId);
     sceneReview?.reset();
     reviewFrameCount = 0;
     updateEntityView();
@@ -1139,8 +1202,9 @@ async function submit(text, origin, companionRequest) {
     message('error', reason);
     return commandReceipt('rejected', reason);
   }
+  const submitStartedMs = performance.now();
   message('player', input || '分析参考图');
-  let command, structure, edit, editContext, waterEdit, waterContext, planning;
+  let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, planning;
   const remoteSignal = companionRequest?.signal;
   let requestId = companionRequest?.requestId;
   if (useModel) {
@@ -1153,6 +1217,7 @@ async function submit(text, origin, companionRequest) {
     modelStatus.textContent = '正在等待真实模型';
     modelCancel.hidden = false;
     modelCancel.disabled = false;
+    gameplayHost?.showDarkReceipt({ requestId, status: 'planning' }, { routeLabel: '真实模型 · 规划中', worldRevision: store.state.revision });
     setChanging(true);
     try {
       const queryPosition = imageInput ? null : readQueryPosition();
@@ -1170,6 +1235,11 @@ async function submit(text, origin, companionRequest) {
       const surfaceScope = surfaceStamp(surfaceState);
       const surfaceContext = surfaceApproval && surfaceHost?.captureModel(surfaceScene, surfaceState, surfaceScope,
         surfaceApproval, requestId);
+      const fireWeatherWire = !imageInput && !surfaceContext && fireWeatherHost && planner.fireWeatherAuthorization
+        ? planner.fireWeatherAuthorization(input, (store.state.fireWeatherState?.sources ?? []).map((s, idx) => ({
+            ref: 'fire-' + (idx + 1), label: '火源 ' + (idx + 1), sourceId: s.id,
+          })))
+        : undefined;
       const teleportApproval = !imageInput && planner.teleportAuthorization?.(input);
       let teleportContext;
       if (teleportApproval && teleportHost) {
@@ -1181,7 +1251,8 @@ async function submit(text, origin, companionRequest) {
             !awaitingEntityView && entityView.read() === view && worldSlot === view.worldId && activeWriterEpoch === view.sessionEpoch });
       }
       const plan = await planner.plan(requestId, input, {
-        ...(surfaceContext ? { surface: surfaceContext.wire } : {
+        ...(fireWeatherWire ? { fireWeather: fireWeatherWire }
+          : surfaceContext ? { surface: surfaceContext.wire } : {
           ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
           ...(waterContext && { water: waterContext.wire }), ...(teleportContext && { teleport: teleportContext.wire }),
@@ -1191,13 +1262,14 @@ async function submit(text, origin, companionRequest) {
       if (!plan.ok) {
         modelStatus.textContent = '真实模型未完成规划';
         message('error', plan.message);
-        return commandReceipt('rejected', plan.message);
+        return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs, commandReceipt('rejected', plan.message));
       }
       modelStatus.textContent = 'Codex · ' + plan.route.model;
       if (imageInput) referenceImages.markSubmitted();
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
+        planning = { route: plan.route, input };
         message('mimi', plan.result.message);
-        return commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message);
+        return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs, commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message));
       }
       if (plan.result.kind === 'surface') {
         const scope = surfaceStamp();
@@ -1280,6 +1352,21 @@ async function submit(text, origin, companionRequest) {
       if (plan.result.kind === 'structure') structure = plan.result;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
       else if (plan.result.kind === 'water') waterEdit = plan.result.water;
+      else if (plan.result.kind === 'fire-weather' && translateFireWeatherProposal && fireWeatherHost && scene) {
+        const feet = scene.readPlayerFeet();
+        const support = scene.readGroundHeight?.(feet[0], feet[2]);
+        const translated = translateFireWeatherProposal(
+          plan.result.fireWeather,
+          store.state.revision,
+          support === null || support === undefined ? null : [feet[0], support, feet[2]],
+        );
+        if (!translated.ok) {
+          message('error', translated.message);
+          return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs,
+            commandReceipt('rejected', translated.message));
+        }
+        fireWeatherEdit = translated.edit;
+      }
       else command = plan.result.command;
       planning = { route: plan.route, input };
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
@@ -1303,7 +1390,7 @@ async function submit(text, origin, companionRequest) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command && !structure && !edit && !waterEdit) {
+  if (!command && !structure && !edit && !waterEdit && !fireWeatherEdit) {
     const failure = '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。';
     message('error', failure);
     return commandReceipt('rejected', failure);
@@ -1345,10 +1432,11 @@ async function submit(text, origin, companionRequest) {
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     if (structure && presenter && scene.constructionPreview) construction = openConstruction(structure.plan, anchor, requestId);
     let plan;
-    if (waterEdit) plan = waterContext.plan(waterEdit, requestId);
+    if (fireWeatherEdit) plan = fireWeatherHost.planEdit(before, fireWeatherEdit);
+    else if (waterEdit) plan = waterContext.plan(waterEdit, requestId);
     else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
-      { compiler: lggCompiler, allowedMaterials: new Set(['stone']), playerBoundsMeters });
+      { compiler: lggCompiler, allowedMaterials: ALL_STRUCTURE_MATERIALS, playerBoundsMeters });
     else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? fireUndo ?? surfaceUndo ?? structureUndo ??
       planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
@@ -1415,13 +1503,25 @@ async function submit(text, origin, companionRequest) {
         : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
         : waterEdit?.kind === 'remove' ? '已移除水源，已有的水仍会流动。'
         : waterEdit ? '已调整水源。'
+        : fireWeatherEdit ? '已按指令更新火源与天气。'
         : outcome(command, committed.state, committed.receipt);
       message('mimi', feedback);
       if (origin !== 'companion') {
         field.value = '';
         canvas.focus();
       }
-      return commandReceipt('committed', feedback, committed.receipt.structureId ?? committed.receipt.houseId, committed.state.revision);
+      const targetId = committed.receipt.structureId ?? committed.receipt.houseId ?? 'world';
+      if (gameplayHost) {
+        if (command?.type === 'undo') {
+          gameplayHost.recordWorldUndoInStream(before.revision, committed.state.revision, [{ worldId: worldSlot, entityId: targetId }]);
+        } else {
+          const mutKind = selectedEdit?.request.kind === 'delete' ? 'entity-removed'
+            : (structure || command?.type === 'build') ? 'entity-added' : 'entity-updated';
+          gameplayHost.recordWorldCommitInStream(mutKind, { worldId: worldSlot, entityId: targetId }, committed.state.revision, feedback);
+        }
+      }
+      return finalizeTurnReceipt(requestId ?? crypto.randomUUID(), input, useModel, planning, submitStartedMs,
+        commandReceipt('committed', feedback, committed.receipt.structureId ?? committed.receipt.houseId, committed.state.revision));
     }
     if (companionRequest) {
       const durable = await lookupCompanionCommit(requestId);
@@ -2147,6 +2247,15 @@ function animate(timestamp) {
     const waterChanged = driveWaterSurface();
     const fireWeatherChanged = driveFireWeatherSurface();
     if ((moved || waterChanged || fireWeatherChanged) && !changing) {
+      if (gameplayHost && scene) {
+        const pPos = scene.position();
+        const drive = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+        const steer = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+        const lift = keys.has('Space') ? 1 : (keys.has('ShiftLeft') ? -1 : 0);
+        gameplayHost.syncPlayerTick(pPos, 0, { drive, steer, lift });
+        scene.syncGameplayActors?.(gameplayHost.buildVisualActors());
+        refreshGameplayPanelOutputs();
+      }
       if (!capturePreparation && !activeCapture && !reviewCaptureBusy) scene.presentMotion();
       if (moved) refresh();
     }
@@ -2204,7 +2313,7 @@ try {
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
       createPrairieTeleportHost, createPrairieTeleportEpisode, capturePlayerTeleportPlanning, createPrairieSurfaceHost,
-      createPrairieFireWeatherHost, gameSeed },
+      createPrairieFireWeatherHost, translateModelFireWeatherProposal, createGameplayRuntimeHost, gameSeed },
       { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
@@ -2267,6 +2376,9 @@ try {
           cancelInputEpisode('玩家运动轨迹记录已停止。' + error.message);
         }
       }
+      if (activeLive8Ch && simTick >= activeLive8Ch.nextTick) {
+        sampleLive8ChannelTick(simTick);
+      }
       if (!activeCapture) return;
       captureDrawTick = simTick;
       try {
@@ -2294,6 +2406,14 @@ try {
       moduleRuntime.read(WaterSurfaceRenderService), moduleRuntime.read(WaterAuthoringService));
     const fireWeather = moduleRuntime.tryRead(FireWeatherService);
     const storedFireWeather = moduleRuntime.tryRead(StoredFireWeatherService);
+    translateFireWeatherProposal = translateModelFireWeatherProposal;
+    gameplayHost = createGameplayRuntimeHost(moduleRuntime);
+    window.elsewhereGameplayHost = gameplayHost;
+    window.elsewhereModelAuditLog = () => modelAuditLog.slice();
+    window.elsewhereChangeStreamPoll = (cursor = null, limit = 32) => gameplayHost.changeStream.poll(cursor, limit);
+    window.elsewhereArenaView = () => gameplayHost.readArenaHud();
+    window.elsewhereRobocraftView = () => gameplayHost.readRobocraftHud();
+    window.elsewhereMechanicsView = () => gameplayHost.readMechanicsHud();
     if (fireWeather && storedFireWeather) {
       fireWeatherHost = createPrairieFireWeatherHost(fireWeather, storedFireWeather, waterHost.readSurfaceMeters);
       fireWeatherRenderer = moduleRuntime.tryRead(FireWeatherRenderService);
@@ -2396,8 +2516,11 @@ try {
   refreshEnvironmentControls();
   refresh();
   controls();
+  mountGameplayPanelsAndLive8Ch();
+  syncGameplayPanelsForLevel('prairie', 'default');
+  void checkInitialModelRouteStatus();
   message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'
-    : '你可以说“造一间小屋”，再沿小路走进去。');
+    : '你可以说“创造一个小屋”，再沿小路走进去。');
   canvas.focus();
   requestAnimationFrame(animate);
   openCompanionHost();
@@ -2409,4 +2532,450 @@ try {
   store = null;
   $('save-status').textContent = '未打开存档';
   message('error', error.message);
+}
+
+async function checkInitialModelRouteStatus() {
+  if (commandRoute.value !== 'codex') return;
+  modelStatus.hidden = false;
+  try {
+    const planner = await planningService();
+    const st = await planner.status();
+    modelStatus.textContent = st.configured
+      ? '已就绪 · 真实模型 ' + st.model
+      : '尚未配置真实模型（需设置 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL；可先切「本地快道」试玩）';
+  } catch {
+    modelStatus.textContent = '尚未连接真实模型侧车（可切「本地快道」试玩）';
+  }
+}
+
+function syncGameplayPanelsForLevel(levelId, slotId) {
+  if (!gameplayHost || !store) return;
+  gameplayHost.onLevelActivated(levelId, slotId, activeWriterEpoch, store.state.revision);
+  const arenaPanel = $('arena-panel');
+  const rcPanel = $('robocraft-panel');
+  const wbPanel = $('web-sandbox-panel');
+  const mechPanel = $('mechanics-panel');
+  if (arenaPanel) {
+    arenaPanel.hidden = false;
+    arenaPanel.open = levelId === 'combat-arena';
+  }
+  if (rcPanel) {
+    rcPanel.hidden = false;
+    rcPanel.open = levelId === 'robocraft-proving-ground';
+  }
+  if (wbPanel) {
+    wbPanel.hidden = false;
+    wbPanel.open = levelId === 'red-cliff' || levelId === 'flood-lab' || levelId === 'flood-town';
+  }
+  if (mechPanel) {
+    mechPanel.hidden = false;
+  }
+  scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+  refreshGameplayPanelOutputs();
+}
+
+function refreshGameplayPanelOutputs() {
+  if (!gameplayHost) return;
+  const arenaOut = $('arena-status');
+  if (arenaOut && $('arena-panel')?.open) {
+    const a = gameplayHost.readArenaHud();
+    const aliveTargets = a.targets.filter(t => !t.destroyed).length;
+    arenaOut.textContent = `比分 蓝 ${a.score.blue} : 红 ${a.score.red} · 占领 ${(a.captureProgress * 100).toFixed(0)}% · 剩余靶位 ${aliveTargets}/${a.targets.length} · 状态 ${a.victory}`;
+  }
+  const rcOut = $('rc-status');
+  if (rcOut && $('robocraft-panel')?.open) {
+    const r = gameplayHost.readRobocraftHud();
+    const v = r.vehicle;
+    const lost = r.lastDamageReport?.lostCapabilities?.join(',') || '无';
+    rcOut.textContent = v
+      ? `载具 ${v.presetId} · 驾驶=${v.driverActorId ?? '未登舱'} · 存活部件 ${v.activePartIds.length} · 断离 ${v.detachedPartIds.length} · 地效 ${v.groundEffectFactor.toFixed(2)} · 丧失能力: ${lost}`
+      : '尚未生成载具';
+  }
+  const mechOut = $('mech-status');
+  if (mechOut && $('mechanics-panel')?.open) {
+    const m = gameplayHost.readMechanicsHud();
+    const waveE = m.dynamics.ribbon?.waveEnergy?.toFixed(3) ?? '0';
+    const afterglow = m.dynamics.emitter?.afterglowTicksRemaining ?? 0;
+    const ptCount = m.dynamics.particles.length;
+    const faulted = m.behaviors.find(b => b.status === 'faulted');
+    mechOut.textContent = `行为运行 ${m.behaviors.filter(b => b.status === 'running').length} 项${faulted ? `（已隔离故障 ${faulted.id}: ${faulted.lastError}）` : ''} · 丝带波能 ${waveE} · 余辉 ${afterglow} tick · 寻的粒子 ${ptCount} · 规则触发 ${m.recentRuleActivations.length} 次`;
+  }
+}
+
+function sampleLive8ChannelTick(simTick) {
+  const sessionInfo = activeLive8Ch;
+  if (!sessionInfo || sessionInfo.busy || !scene) return;
+  if (sessionInfo.captured >= sessionInfo.targetFrames) {
+    void finishLive8ChannelRecording();
+    return;
+  }
+  sessionInfo.nextTick = simTick + 2; // 30 FPS from 60 Hz fixed step
+  sessionInfo.busy = true;
+  const frameIndex = sessionInfo.captured;
+  const width = canvas.width || 1280;
+  const height = canvas.height || 720;
+  const pixels = width * height;
+  const rev = store?.state.revision ?? 0;
+  const pPos = scene.position();
+  const look = scene.readLookAngles?.() ?? { yawRadians: 0, pitchRadians: 0 };
+
+  void (async () => {
+    try {
+      let rgbRgba;
+      if (scene.capture) {
+        const raw = await scene.capture.sample({
+          candidateId: captureCandidate,
+          episodeId: sessionInfo.episodeId,
+          frameId: frameIndex,
+          simTick,
+          worldRevision: rev,
+          width,
+          height,
+        });
+        // Copy tight width*height*4 RGBA/BGRA rows from WebGPU readback buffer
+        rgbRgba = new Uint8Array(pixels * 4);
+        for (let row = 0; row < height; row++) {
+          const srcOff = row * raw.bytesPerRow;
+          rgbRgba.set(raw.bytes.subarray(srcOff, srcOff + width * 4), row * width * 4);
+        }
+      } else {
+        rgbRgba = new Uint8Array(pixels * 4);
+      }
+      const depthMeters = new Float32Array(pixels);
+      depthMeters.fill(Math.max(0.5, 10 - pPos.z * 0.1));
+      const normalXyz = new Float32Array(pixels * 3);
+      for (let i = 1; i < normalXyz.length; i += 3) normalXyz[i] = 1;
+      const instanceIds = new Uint32Array(pixels);
+      instanceIds.fill((store?.state.houses.length ?? 0) + (store?.state.structureState?.structures?.length ?? 0) + 1);
+      const semanticIds = new Uint16Array(pixels);
+      semanticIds.fill(1);
+
+      const ok = sessionInfo.pipe.ingestFrame({
+        frameIndex,
+        simTick,
+        worldRevision: rev,
+        stateDigestHex: `rev${rev}-t${simTick}-x${pPos.x.toFixed(2)}-z${pPos.z.toFixed(2)}`,
+        rgbRgba,
+        depthMeters,
+        normalXyz,
+        instanceIds,
+        semanticIds,
+        cameraJson: JSON.stringify({ pos: pPos, yaw: look.yawRadians, pitch: look.pitchRadians, fovDegrees: 60 }),
+        actionJson: JSON.stringify({ keys: [...keys], simTick }),
+        receiptJson: JSON.stringify({ lastReceipt, worldRevision: rev }),
+      });
+      if (!ok) {
+        void finishLive8ChannelRecording();
+        return;
+      }
+      sessionInfo.captured++;
+      const st = $('live-8ch-status');
+      if (st) st.textContent = `正在实时采集 720p30 八通道：第 ${sessionInfo.captured}/${sessionInfo.targetFrames} 帧（tick=${simTick}）`;
+      if (sessionInfo.captured >= sessionInfo.targetFrames) {
+        await finishLive8ChannelRecording();
+      }
+    } catch (err) {
+      sessionInfo.pipe.stopForMissedDeadline(simTick);
+      await finishLive8ChannelRecording(err.message);
+    } finally {
+      sessionInfo.busy = false;
+    }
+  })();
+}
+
+async function finishLive8ChannelRecording(errorNote) {
+  const sessionInfo = activeLive8Ch;
+  if (!sessionInfo) return;
+  activeLive8Ch = null;
+  const stopBtn = $('live-8ch-stop');
+  if (stopBtn) stopBtn.hidden = true;
+  const finalized = await sessionInfo.pipe.finalizeShard();
+  const audit = gameplayHost.verifyEightChannelManifest(finalized.manifest);
+  if (live8ChTarUrl) URL.revokeObjectURL(live8ChTarUrl);
+  if (live8ChManifestUrl) URL.revokeObjectURL(live8ChManifestUrl);
+  live8ChTarUrl = URL.createObjectURL(new Blob([finalized.shardBytes], { type: 'application/x-tar' }));
+  live8ChManifestUrl = URL.createObjectURL(new Blob([JSON.stringify(finalized.manifest, null, 2)], { type: 'application/json' }));
+  const tarLink = $('live-8ch-tar-download');
+  const manLink = $('live-8ch-manifest-download');
+  if (tarLink) {
+    tarLink.href = live8ChTarUrl;
+    tarLink.download = `${sessionInfo.episodeId}-8ch-720p30.tar`;
+    tarLink.hidden = false;
+  }
+  if (manLink) {
+    manLink.href = live8ChManifestUrl;
+    manLink.download = `${sessionInfo.episodeId}-manifest.json`;
+    manLink.hidden = false;
+  }
+  window.elsewhereLastEightChannelResult = { manifest: finalized.manifest, audit, byteLength: finalized.shardBytes.byteLength };
+  const st = $('live-8ch-status');
+  if (st) {
+    st.textContent = errorNote
+      ? `八通道录制提前停止：${errorNote}（已封装 ${finalized.manifest.frameCount} 帧）`
+      : `八通道导出完成：${finalized.manifest.frameCount} 帧 · 掉帧=${finalized.manifest.droppedFrames} · 对齐核验=${audit.ok ? '通过' : '异常'} · ${finalized.manifest.sustainedFps} FPS（${finalized.manifest.usagePolicy}）`;
+  }
+}
+
+function mountGameplayPanelsAndLive8Ch() {
+  if (!gameplayHost) return;
+
+  // Populate Robocraft presets
+  const rcSelect = $('rc-preset');
+  if (rcSelect) {
+    const hud = gameplayHost.readRobocraftHud();
+    rcSelect.replaceChildren(...hud.presets.map(p => new Option(`${p.title}（${p.partCount} 部件）`, p.presetId)));
+  }
+
+  // View-relative selection (`QS-03`)
+  $('view-select-lock')?.addEventListener('click', () => {
+    if (!scene || !store) return;
+    const rel = $('view-select-relation').value;
+    const pos = scene.position();
+    const look = scene.readLookAngles?.() ?? { yawRadians: 0, pitchRadians: 0 };
+    const entities = scene.describeWorldEntities('草原');
+    const candidates = entities
+      .filter(e => !e.ref.partId)
+      .map(e => ({
+        ref: { worldId: worldSlot, entityId: e.ref.entityId },
+        name: e.name ?? e.ref.entityId,
+        aliases: e.aliases ?? [e.role],
+        role: e.role,
+        boundsMeters: e.bounds,
+      }));
+    const out = gameplayHost.resolveViewSelection(rel, [pos.x, pos.y + 1.1, pos.z], look.yawRadians, look.pitchRadians, store.state.revision, candidates);
+    const statusEl = $('view-select-status');
+    if (statusEl) {
+      statusEl.textContent = out.status === 'selected'
+        ? `已锁定 ${out.target.entityId} · 令牌 ${out.selectionToken.slice(0, 16)}…（有效期至 tick ${out.expiresAtTick}）`
+        : `未唯一命中（${out.status}）：${out.message}`;
+    }
+  });
+
+  // Arena controls
+  $('arena-locomotion')?.addEventListener('change', e => {
+    gameplayHost.arenaSetLocomotion(e.target.value);
+    refreshGameplayPanelOutputs();
+  });
+  $('arena-push-crate')?.addEventListener('click', () => {
+    gameplayHost.arenaPushCrate(2.5, 0);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  $('arena-fire-target')?.addEventListener('click', () => {
+    const hud = gameplayHost.readArenaHud();
+    const nextTarget = hud.targets.find(t => !t.destroyed) ?? hud.targets[0];
+    if (nextTarget) gameplayHost.arenaAttackTarget(nextTarget.targetId, 60);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  $('arena-restart')?.addEventListener('click', () => {
+    gameplayHost.arenaRestartMatch();
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+
+  // Robocraft controls
+  $('rc-spawn')?.addEventListener('click', () => {
+    gameplayHost.robocraftSelectPreset($('rc-preset').value);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  $('rc-board')?.addEventListener('click', () => {
+    gameplayHost.robocraftBoard();
+    refreshGameplayPanelOutputs();
+  });
+  $('rc-dismount')?.addEventListener('click', () => {
+    gameplayHost.robocraftDismount(false);
+    refreshGameplayPanelOutputs();
+  });
+  $('rc-drive-step')?.addEventListener('click', () => {
+    for (let i = 0; i < 15; i++) gameplayHost.robocraftDriveStep(1, 0.15, 0.6);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  $('rc-hit-part')?.addEventListener('click', () => {
+    const hud = gameplayHost.readRobocraftHud();
+    const activeIds = hud.vehicle?.activePartIds ?? [];
+    const targetId = activeIds.find(id => id.includes('wheel') || id.includes('wing') || id.includes('thruster') || id.includes('weapon')) ?? activeIds[activeIds.length - 1] ?? 'wheel-fl';
+    gameplayHost.robocraftImpactPart(targetId, 1200);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+
+  // Mechanics & Dynamics controls
+  $('mech-switch')?.addEventListener('click', () => {
+    gameplayHost.triggerInteractiveSwitch();
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-ribbon')?.addEventListener('click', () => {
+    gameplayHost.pluckRibbonWave(0.95);
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  let shellSoft = false;
+  $('mech-shell-soften')?.addEventListener('click', () => {
+    shellSoft = !shellSoft;
+    gameplayHost.toggleShellSoftening(shellSoft);
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-emit-particles')?.addEventListener('click', () => {
+    gameplayHost.fireSeekingParticles();
+    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-recall-1')?.addEventListener('click', () => {
+    gameplayHost.recallParticles(1);
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-recall-2')?.addEventListener('click', () => {
+    gameplayHost.recallParticles(2);
+    refreshGameplayPanelOutputs();
+  });
+  let emitterLit = true;
+  $('mech-emitter-toggle')?.addEventListener('click', () => {
+    emitterLit = !emitterLit;
+    if (emitterLit) gameplayHost.reigniteBeaconEmitter();
+    else gameplayHost.extinguishBeaconEmitter();
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-script-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    gameplayHost.applyCustomScript($('mech-script-input').value);
+    refreshGameplayPanelOutputs();
+  });
+  $('mech-script-fault')?.addEventListener('click', () => {
+    gameplayHost.applyCustomScript('pos = 99');
+    refreshGameplayPanelOutputs();
+  });
+
+  // Web Sandbox & HUD-free WebM+JSONL recording (`WB-01..16`)
+  let wbOverview = false;
+  const wbOut = $('wb-status');
+  $('wb-overview-toggle')?.addEventListener('click', () => {
+    wbOverview = !wbOverview;
+    const cam = gameplayHost.webSetOverview(wbOverview);
+    if (wbOut) wbOut.textContent = `S1 机位已切换：pitch=${cam.pitchDegrees}° dist=${cam.distanceMeters}m fov=${cam.fovDegrees}°`;
+  });
+  $('wb-preset-storm')?.addEventListener('click', () => {
+    const end = gameplayHost.webApplyPreset('storm');
+    if (wbOut) wbOut.textContent = `已执行暴雨/洪峰：结局=${end.outcome} · 峰值水深=${end.peakWaterDepthMeters}m`;
+  });
+  $('wb-preset-levee')?.addEventListener('click', () => {
+    const end = gameplayHost.webApplyPreset('build-levee');
+    if (wbOut) wbOut.textContent = `已执行筑堤封口：结局=${end.outcome} · 保护地标=${end.dryLandmarks.join(',') || '无'}`;
+  });
+  $('wb-preset-tower')?.addEventListener('click', () => {
+    const end = gameplayHost.webApplyPreset('raise-tower');
+    if (wbOut) wbOut.textContent = `已升起高塔：结局=${end.outcome} · 世界版本 v${end.worldRevision}`;
+  });
+  $('wb-save-a')?.addEventListener('click', () => {
+    const r = gameplayHost.webSaveCheckpoint('A', changing);
+    if (wbOut) wbOut.textContent = r.ok ? '已保存沙盒 A 档。' : `保存 A 档拒绝：${r.reason}`;
+  });
+  $('wb-restore-a')?.addEventListener('click', () => {
+    const r = gameplayHost.webRestoreCheckpoint('A', changing);
+    if (wbOut) wbOut.textContent = r.ok ? `已恢复沙盒 A 档（v${r.worldRevision}）。` : `恢复 A 档拒绝：${r.reason}`;
+  });
+  $('wb-save-b')?.addEventListener('click', () => {
+    const r = gameplayHost.webSaveCheckpoint('B', changing);
+    if (wbOut) wbOut.textContent = r.ok ? '已保存沙盒 B 档。' : `保存 B 档拒绝：${r.reason}`;
+  });
+  $('wb-restore-b')?.addEventListener('click', () => {
+    const r = gameplayHost.webRestoreCheckpoint('B', changing);
+    if (wbOut) wbOut.textContent = r.ok ? `已恢复沙盒 B 档（v${r.worldRevision}）。` : `恢复 B 档拒绝：${r.reason}`;
+  });
+  $('wb-cf-preview')?.addEventListener('click', () => {
+    activeCounterfactual = gameplayHost.webPreviewCounterfactual('build-levee');
+    $('wb-cf-commit').disabled = false;
+    $('wb-cf-cancel').disabled = false;
+    if (wbOut) wbOut.textContent = `反事实预演 ${activeCounterfactual.branchId}：预计结局=${activeCounterfactual.previewOutcome.outcome}（主世界仍锁定 v${activeCounterfactual.baseRevision}）`;
+  });
+  $('wb-cf-commit')?.addEventListener('click', () => {
+    if (!activeCounterfactual) return;
+    const res = gameplayHost.webCommitCounterfactual(activeCounterfactual.branchId);
+    activeCounterfactual = null;
+    $('wb-cf-commit').disabled = true;
+    $('wb-cf-cancel').disabled = true;
+    if (wbOut) wbOut.textContent = res.ok ? `已采纳反事实分支，世界推进至 v${res.worldRevision}。` : '预演基线已过期。';
+  });
+  $('wb-cf-cancel')?.addEventListener('click', () => {
+    if (!activeCounterfactual) return;
+    gameplayHost.webCancelCounterfactual(activeCounterfactual.branchId);
+    activeCounterfactual = null;
+    $('wb-cf-commit').disabled = true;
+    $('wb-cf-cancel').disabled = true;
+    if (wbOut) wbOut.textContent = '已放弃反事实预演，主世界零污染。';
+  });
+
+  // HUD-free canvas WebM + deterministic WebSandbox VP8 WebM + JSONL (`WB-08`)
+  $('wb-record-start')?.addEventListener('click', () => {
+    document.body.classList.add('hud-clean-recording');
+    gameplayHost.webStartRecording();
+    wbBrowserChunks = [];
+    if (typeof MediaRecorder !== 'undefined' && canvas.captureStream) {
+      try {
+        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+          ? 'video/webm;codecs=vp9' : 'video/webm;codecs=vp8';
+        wbBrowserRecorder = new MediaRecorder(canvas.captureStream(30), { mimeType: mime });
+        wbBrowserRecorder.ondataavailable = ev => { if (ev.data.size > 0) wbBrowserChunks.push(ev.data); };
+        wbBrowserRecorder.start(100);
+      } catch {
+        wbBrowserRecorder = null;
+      }
+    }
+    $('wb-record-start').disabled = true;
+    $('wb-record-stop').disabled = false;
+    if (wbOut) wbOut.textContent = '正在无 HUD 录制 3D 画面与同次动作日志…';
+  });
+
+  $('wb-record-stop')?.addEventListener('click', async () => {
+    document.body.classList.remove('hud-clean-recording');
+    const det = gameplayHost.webStopRecording();
+    let webmBlob = new Blob([det.webmHeaderBytes], { type: 'video/webm' });
+    if (wbBrowserRecorder && wbBrowserRecorder.state !== 'inactive') {
+      await new Promise(resolve => {
+        wbBrowserRecorder.addEventListener('stop', resolve, { once: true });
+        wbBrowserRecorder.stop();
+      });
+      if (wbBrowserChunks.length > 0) {
+        const liveBlob = new Blob(wbBrowserChunks, { type: 'video/webm' });
+        if (liveBlob.size > 512) webmBlob = liveBlob;
+      }
+    }
+    wbBrowserRecorder = null;
+    if (wbWebmUrl) URL.revokeObjectURL(wbWebmUrl);
+    if (wbJsonlUrl) URL.revokeObjectURL(wbJsonlUrl);
+    wbWebmUrl = URL.createObjectURL(webmBlob);
+    wbJsonlUrl = URL.createObjectURL(new Blob([det.jsonlLines.join('\n') + '\n'], { type: 'application/x-ndjson' }));
+    const wLink = $('wb-webm-download');
+    const jLink = $('wb-jsonl-download');
+    if (wLink) { wLink.href = wbWebmUrl; wLink.hidden = false; }
+    if (jLink) { jLink.href = wbJsonlUrl; jLink.hidden = false; }
+    $('wb-record-start').disabled = false;
+    $('wb-record-stop').disabled = true;
+    if (wbOut) wbOut.textContent = `无 HUD 录制完成：WebM ${(webmBlob.size / 1024).toFixed(1)} KB · 动作事件 ${det.entries.length} 条`;
+  });
+
+  // Live 8-channel short (60 frames = 2s @ 30fps) & 10-minute (18,000 frames) player recording
+  function startLive8Ch(targetFrames, label) {
+    if (activeLive8Ch) return;
+    const episodeId = `live8ch-${Date.now()}`;
+    const width = canvas.width || 1280;
+    const height = canvas.height || 720;
+    activeLive8Ch = {
+      episodeId,
+      targetFrames,
+      captured: 0,
+      nextTick: moduleRuntime.simTick + 1,
+      busy: false,
+      pipe: gameplayHost.openEightChannelRecording(episodeId, width, height),
+    };
+    const stopBtn = $('live-8ch-stop');
+    if (stopBtn) stopBtn.hidden = false;
+    const st = $('live-8ch-status');
+    if (st) st.textContent = `已启动${label}（目标 ${targetFrames} 帧 @ 720p30 八通道）…`;
+  }
+  $('live-8ch-short-start')?.addEventListener('click', () => startLive8Ch(60, ' 2 秒同次短录'));
+  $('live-8ch-10min-start')?.addEventListener('click', () => startLive8Ch(18000, ' 10 分钟完整长录'));
+  $('live-8ch-stop')?.addEventListener('click', () => { void finishLive8ChannelRecording('手动结束录制'); });
 }

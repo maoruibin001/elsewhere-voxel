@@ -4,6 +4,16 @@ import type { BrowserWorldStore, OpenWorldOptions, StoreService } from './src/co
 
 const prairieSelection = { id: 'prairie', revision: 1, slotId: 'default' } as const;
 
+const ALL_LEVEL_MATERIALS = [
+  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',
+  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',
+  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
+] as const;
+
+const ALL_LEVEL_PANELS = [
+  'arena-hud', 'robocraft-hud', 'web-rts', 'mechanics-hud',
+] as const;
+
 function choicesFor(level: LevelCatalogEntry) {
   const slots = level.id === prairieSelection.id ? ['default'] : ['A', 'B'];
   return slots.map(slotId => ({
@@ -13,12 +23,25 @@ function choicesFor(level: LevelCatalogEntry) {
   }));
 }
 
-export function createPrairieLevelHost(levels: LevelService, stores: StoreService, structures: StoredStructureService,
-  defaults: OpenWorldOptions, head: LevelSwitchHead, chunkPatchServiceId: string) {
+export function createPrairieLevelHost(
+  levels: LevelService,
+  stores: StoreService,
+  structures: StoredStructureService,
+  defaults: OpenWorldOptions,
+  head: LevelSwitchHead,
+  chunkPatchServiceId: string,
+  extraServiceIds: readonly string[] = [
+    'arena@1', 'robocraft@1', 'web-sandbox@1', 'behavior@1', 'dynamics@1', 'rules@1',
+  ],
+) {
   if (!levels.createSession) return undefined;
   const session = levels.createSession({ selection: prairieSelection, head });
-  const context = { services: new Set([chunkPatchServiceId]), materials: new Set(['stone']),
-    rules: new Set<string>(), panels: new Set<string>() };
+  const context = {
+    services: new Set([chunkPatchServiceId, ...extraServiceIds]),
+    materials: new Set<string>(ALL_LEVEL_MATERIALS),
+    rules: new Set<string>(['periodic-trigger']),
+    panels: new Set<string>(ALL_LEVEL_PANELS),
+  };
   const choices = levels.list().flatMap(choicesFor);
 
   async function prepare(selection: LevelSaveSelection) {

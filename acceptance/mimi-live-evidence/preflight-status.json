@@ -1,0 +1,12 @@
+{
+  "configured": false,
+  "reason": "MODEL_PLAN_NOT_CONFIGURED",
+  "message": "真实模型尚未配置。",
+  "callsUsed": 0,
+  "callsRemaining": 200,
+  "ownerActionRequired": [
+    "export EW_MIMI_CODEX_HOME=\"/绝对路径/你的授权mimi会话目录\"",
+    "export EW_MIMI_MODEL=\"授权的低成本模型ID\"",
+    "node tools/parity/run-mimi-live-slice.ts"
+  ]
+}

@@ -56,6 +56,7 @@
             </div>
           </div>
         </details>
+        <div id="receipt-banner" class="receipt-banner" data-receipt-banner hidden aria-live="polite"></div>
         <output id="model-status" aria-live="polite" hidden></output>
         <button id="model-cancel" type="button" hidden>取消规划</button>
         <details id="model-settings" hidden>
@@ -64,6 +65,7 @@
           <select id="model-choice" disabled></select>
           <button id="model-refresh" type="button">刷新模型</button>
           <output id="model-list-status" aria-live="polite"></output>
+          <a id="model-audit-download" download="mimi-model-audit.jsonl" hidden>下载真模型调用审计日志（JSONL）</a>
         </details>
         <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
         <dialog id="structure-delete" aria-labelledby="structure-delete-title">
@@ -84,6 +86,17 @@
         <summary>结构对象</summary>
         <label for="structure-target">选中结构</label>
         <select id="structure-target"></select>
+        <div class="view-select-box">
+          <label for="view-select-relation">视角空间指代（QS-03）</label>
+          <select id="view-select-relation">
+            <option value="front">视野正前</option>
+            <option value="view_left">视野偏左</option>
+            <option value="view_right">视野偏右</option>
+            <option value="nearest">距离最近</option>
+          </select>
+          <button id="view-select-lock" type="button">锁定视角目标（120s 令牌）</button>
+          <output id="view-select-status" aria-live="polite"></output>
+        </div>
         <div id="structure-menu-root"></div>
       </details>
       <details id="entity-query" hidden>
@@ -93,6 +106,82 @@
       <details id="creation-help" hidden>
         <summary>创作帮助</summary>
         <div id="creation-help-root"></div>
+      </details>
+      <details id="arena-panel" hidden>
+        <summary>战术竞技场（CA-01..06）</summary>
+        <label for="arena-locomotion">行进底盘</label>
+        <select id="arena-locomotion">
+          <option value="foot">步兵步行</option>
+          <option value="wheel">轮式机动</option>
+          <option value="track">履带突击</option>
+        </select>
+        <div class="environment-actions">
+          <button id="arena-push-crate" type="button">推进中场货箱入占领区</button>
+          <button id="arena-fire-target" type="button">射击东侧靶位</button>
+          <button id="arena-restart" type="button">重开本局</button>
+        </div>
+        <output id="arena-status" aria-live="polite"></output>
+      </details>
+      <details id="robocraft-panel" hidden>
+        <summary>机体拼装与试驾（RC-01..12）</summary>
+        <label for="rc-preset">预设载具舱位</label>
+        <select id="rc-preset"></select>
+        <div class="environment-actions">
+          <button id="rc-spawn" type="button">生成载具并校验连通</button>
+          <button id="rc-board" type="button">登舱驾驶</button>
+          <button id="rc-dismount" type="button">离舱</button>
+          <button id="rc-drive-step" type="button">推进试驾与地效采样</button>
+          <button id="rc-hit-part" type="button">受创断离部件（验证能力丧失）</button>
+        </div>
+        <output id="rc-status" aria-live="polite"></output>
+      </details>
+      <details id="mechanics-panel">
+        <summary>机关、受控脚本、规则与动态场</summary>
+        <div class="environment-actions">
+          <button id="mech-switch" type="button">触发升降门开关</button>
+          <button id="mech-ribbon" type="button">拨动弹性丝带波池</button>
+          <button id="mech-shell-soften" type="button">软化壳体并压缩</button>
+          <button id="mech-emit-particles" type="button">发射寻的粒子</button>
+          <button id="mech-recall-1" type="button">召回槽 #1</button>
+          <button id="mech-recall-2" type="button">召回槽 #2</button>
+          <button id="mech-emitter-toggle" type="button">切换发射器余辉</button>
+        </div>
+        <form id="mech-script-form">
+          <label for="mech-script-input">受控行为脚本（PH-05 / BE-05）</label>
+          <input id="mech-script-input" value="let amp = 2; oscillate_vel_y amp 0.8" maxlength="120" autocomplete="off">
+          <div class="environment-actions">
+            <button type="submit">应用脚本</button>
+            <button id="mech-script-fault" type="button">注入越界脚本验证隔离</button>
+          </div>
+        </form>
+        <output id="mech-status" aria-live="polite"></output>
+      </details>
+      <details id="web-sandbox-panel" hidden>
+        <summary>灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）</summary>
+        <div class="environment-actions">
+          <button id="wb-overview-toggle" type="button">切换 S1 全城/聚焦机位</button>
+          <button id="wb-preset-storm" type="button">触发暴雨/洪峰</button>
+          <button id="wb-preset-levee" type="button">筑堤封口</button>
+          <button id="wb-preset-tower" type="button">升起高塔</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-save-a" type="button">存 A 档</button>
+          <button id="wb-restore-a" type="button">回 A 档</button>
+          <button id="wb-save-b" type="button">存 B 档</button>
+          <button id="wb-restore-b" type="button">回 B 档</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-cf-preview" type="button">反事实预演（零主世界污染）</button>
+          <button id="wb-cf-commit" type="button" disabled>采纳预演分支</button>
+          <button id="wb-cf-cancel" type="button" disabled>放弃预演</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-record-start" type="button">开始无 HUD WebM+JSONL 录制</button>
+          <button id="wb-record-stop" type="button" disabled>停止并导出无 HUD 媒体</button>
+        </div>
+        <a id="wb-webm-download" download="wb08-clean.webm" hidden>下载无 HUD WebM 视频</a>
+        <a id="wb-jsonl-download" download="wb08-actions.jsonl" hidden>下载同次动作 JSONL</a>
+        <output id="wb-status" aria-live="polite"></output>
       </details>
       <details id="checkpoint-panel" hidden>
         <summary>世界检查点</summary>
@@ -210,6 +299,14 @@
             <output id="full-capture-status" aria-live="polite"></output>
             <a id="full-capture-download" hidden>下载八通道原始记录</a>
           </div>
+        </div>
+        <div class="live-8ch-controls">
+          <button id="live-8ch-short-start" type="button">短录 2 秒八通道 WebDataset（60 帧对齐核验）</button>
+          <button id="live-8ch-10min-start" type="button">开始 10 分钟 720p30 八通道长录</button>
+          <button id="live-8ch-stop" type="button" hidden>停止并封包八通道分片</button>
+          <output id="live-8ch-status" aria-live="polite"></output>
+          <a id="live-8ch-tar-download" download="episode-8ch-720p30.tar" hidden>下载八通道 WebDataset (.tar)</a>
+          <a id="live-8ch-manifest-download" download="episode-8ch-manifest.json" hidden>下载逐帧哈希 Manifest (.json)</a>
         </div>
         <div class="input-episode-controls">
           <button id="input-episode-start" type="button">记录 10 分钟输入</button>

@@ -281,8 +281,34 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     world, renderer, assets, step,
     hasBody: entity => physics.hasBody(entity),
     resolveMaterial(id) {
-      if (id !== 'stone') throw new Error('未知的结构材质：' + id);
-      return stone ??= material([0.56, 0.54, 0.49, 1], 0.88);
+      const specs = {
+        stone: [[0.56, 0.54, 0.49, 1], 0.88],
+        limestone: [[0.72, 0.68, 0.58, 1], 0.82],
+        brick: [[0.64, 0.29, 0.22, 1], 0.84],
+        wood: [[0.52, 0.36, 0.22, 1], 0.78],
+        metal: [[0.48, 0.52, 0.56, 1], 0.34],
+        steel: [[0.55, 0.58, 0.62, 1], 0.28],
+        bronze: [[0.68, 0.47, 0.22, 1], 0.36],
+        brass: [[0.78, 0.60, 0.20, 1], 0.32],
+        plaster: [[0.84, 0.81, 0.75, 1], 0.90],
+        sandstone: [[0.76, 0.64, 0.44, 1], 0.86],
+        terracotta: [[0.70, 0.38, 0.25, 1], 0.80],
+        slate: [[0.30, 0.33, 0.37, 1], 0.76],
+        clay: [[0.62, 0.44, 0.34, 1], 0.88],
+        glass: [[0.62, 0.78, 0.86, 0.85], 0.14],
+        grass: [[0.29, 0.49, 0.26, 1], 0.92],
+        water: [[0.10, 0.38, 0.56, 0.92], 0.18],
+        soil: [[0.38, 0.30, 0.22, 1], 0.94],
+        concrete: [[0.52, 0.53, 0.54, 1], 0.86],
+        armor: [[0.34, 0.39, 0.44, 1], 0.40],
+        emissive: [[0.95, 0.68, 0.22, 1], 0.25],
+        fabric: [[0.66, 0.28, 0.30, 1], 0.92],
+      };
+      const entry = specs[id];
+      if (!entry) throw new Error('未知的结构材质：' + id);
+      stone ??= new Map();
+      if (!stone.has(id)) stone.set(id, material(entry[0], entry[1]));
+      return stone.get(id);
     },
     paintPreparation,
     async ensurePreparationView(onReceipt) {
@@ -753,8 +779,69 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return targets;
   }
 
+
+  const gameplayMeshes = new Map();
+  const gameplayPalette = new Map();
+  let unitBoxMesh;
+  function gameplayColorMaterial(colorKey) {
+    if (gameplayPalette.has(colorKey)) return gameplayPalette.get(colorKey);
+    const colors = {
+      blue: [[0.22, 0.48, 0.82, 1], 0.45],
+      red: [[0.82, 0.24, 0.20, 1], 0.48],
+      gold: [[0.88, 0.70, 0.20, 1], 0.32],
+      teal: [[0.18, 0.68, 0.64, 1], 0.38],
+      bronze: [[0.68, 0.46, 0.22, 1], 0.40],
+      steel: [[0.54, 0.58, 0.63, 1], 0.30],
+      ember: [[0.94, 0.42, 0.14, 1], 0.28],
+      stone: [[0.56, 0.54, 0.49, 1], 0.85],
+    };
+    const spec = colors[colorKey] ?? colors.stone;
+    const mat = material(spec[0], spec[1]);
+    gameplayPalette.set(colorKey, mat);
+    return mat;
+  }
+
+  function syncGameplayActors(actors = []) {
+    const activeIds = new Set();
+    unitBoxMesh ??= assets.create(createBoxGeometry(1, 1, 1).unwrap()).unwrap();
+    for (const item of actors) {
+      activeIds.add(item.id);
+      const halfYaw = (item.yaw ?? 0) * 0.5;
+      const rot = [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)];
+      let record = gameplayMeshes.get(item.id);
+      if (!record) {
+        const mat = gameplayColorMaterial(item.colorKey);
+        const entity = world.spawn(
+          { component: Transform, data: { pos: [...item.pos], rot, scale: [...item.size] } },
+          { component: MeshFilter, data: { mesh: unitBoxMesh } },
+          { component: MeshRenderer, data: { materials: [mat] } },
+        ).unwrap();
+        record = { entity, colorKey: item.colorKey };
+        gameplayMeshes.set(item.id, record);
+      } else {
+        const tf = world.get(record.entity, Transform).unwrap();
+        tf.pos[0] = item.pos[0]; tf.pos[1] = item.pos[1]; tf.pos[2] = item.pos[2];
+        tf.rot[0] = rot[0]; tf.rot[1] = rot[1]; tf.rot[2] = rot[2]; tf.rot[3] = rot[3];
+        tf.scale[0] = item.size[0]; tf.scale[1] = item.size[1]; tf.scale[2] = item.size[2];
+        if (record.colorKey !== item.colorKey) {
+          record.colorKey = item.colorKey;
+          world.get(record.entity, MeshRenderer).unwrap().materials = [gameplayColorMaterial(item.colorKey)];
+        }
+      }
+    }
+    for (const [id, rec] of gameplayMeshes.entries()) {
+      if (!activeIds.has(id)) {
+        try { world.despawn(rec.entity); } catch {}
+        gameplayMeshes.delete(id);
+      }
+    }
+    propagateTransforms(world);
+  }
+
   return {
     apply,
+    syncGameplayActors,
+    readLookAngles() { return { yawRadians: lookingYaw, pitchRadians: pointerPitch }; },
     constructionPreview,
     createConstructionCapture(service) {
       if (!fullCapture) throw new Error('The prairie scene has no native capture attachments');

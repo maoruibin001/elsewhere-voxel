@@ -19,7 +19,7 @@ export const module: ModuleDef = {
 
     ctx.provide(SceneCaptureEncoder, {
       pair(source) {
-        const script = new URL('/src/capture/internal/scene-png-worker.js', location.href);
+        const script = new URL('./internal/scene-png-worker.js', typeof location !== 'undefined' ? new URL('/src/capture/index.js', location.href) : import.meta.url);
         return createSceneEncoder(ctx.workers, script).pair(source);
       },
     });
