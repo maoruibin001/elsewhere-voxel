@@ -78,3 +78,33 @@ test('BE-01..05, PH-05, PL-03, BL-11, RL-02..04 full behavior fault isolation, p
   const zLoopBlocked = beh.evaluateZonesAt('player', [1, 0.5, 1], 0, 310);
   assert.equal(zLoopBlocked.portalStatus, 'cooldown');
 });
+
+import { createBehaviorRuntime } from './internal/runtime.ts';
+
+test('stateful behavior script supports persistent variables, conditionals, expressions, and PH-05 position guard', () => {
+  const { service, step } = createBehaviorRuntime();
+  service.setActorPose('gate-1', [0, 0, 0]);
+  assert.equal(service.upsertBehavior({
+    kind: 'script-rule',
+    id: 'stateful-gate',
+    entityId: 'gate-1',
+    source: 'let phase = 1; if (tick < 3) velocity_m_s 0 2*phase 0; if (tick >= 3) force_n 0 -5 0',
+  }).ok, true);
+  step(1);
+  assert.deepEqual(service.listBehaviors()[0]?.lastActuation?.vector, [0, 2, 0]);
+  step(2);
+  step(3);
+  assert.equal(service.listBehaviors()[0]?.lastActuation?.mode, 'force_n');
+  assert.deepEqual(service.listBehaviors()[0]?.lastActuation?.vector, [0, -5, 0]);
+
+  service.upsertBehavior({
+    kind: 'script-rule',
+    id: 'bad-pos-assign',
+    entityId: 'gate-1',
+    source: 'pos = 10',
+  });
+  step(4);
+  const bad = service.listBehaviors().find((b) => b.id === 'bad-pos-assign');
+  assert.equal(bad?.status, 'faulted');
+  assert.equal(bad?.lastError, 'DIRECT_TELEPORT_FORBIDDEN_BY_PH05');
+});

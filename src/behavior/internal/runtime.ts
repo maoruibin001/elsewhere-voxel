@@ -22,6 +22,7 @@ interface InternalRule {
   doorOpenState: boolean;
   doorProgress: number; // 0..1
   baseOrigin: [number, number, number];
+  scriptVars?: Map<string, number>;
 }
 
 interface ActivePlatform {
@@ -63,23 +64,82 @@ function shortestAngleDelta(from: number, to: number): number {
  * - `loop <N>` (exceeding `maxOpsPerTick` faults ONLY this rule)
  * - `divzero` / `teleport ...` (faults ONLY this rule; direct teleport is forbidden per `PH-05`)
  */
+interface ScriptEnv {
+  readonly vars: Map<string, number>;
+}
+
+function evalNumExpr(expr: string, elapsedTicks: number, vars: ReadonlyMap<string, number>): number {
+  const trimmed = expr.trim();
+  if (trimmed === 't') return elapsedTicks * FIXED_DT;
+  if (trimmed === 'tick') return elapsedTicks;
+  if (vars.has(trimmed)) return vars.get(trimmed)!;
+  const sinMatch = /^sin\(([^)]+)\)$/.exec(trimmed);
+  if (sinMatch) return Math.sin(evalNumExpr(sinMatch[1]!, elapsedTicks, vars));
+  const cosMatch = /^cos\(([^)]+)\)$/.exec(trimmed);
+  if (cosMatch) return Math.cos(evalNumExpr(cosMatch[1]!, elapsedTicks, vars));
+  const mulMatch = /^([^+*\-/]+)\*([^+*\-/]+)$/.exec(trimmed);
+  if (mulMatch) return evalNumExpr(mulMatch[1]!, elapsedTicks, vars) * evalNumExpr(mulMatch[2]!, elapsedTicks, vars);
+  const addMatch = /^([^+\-]+)\+([^+\-]+)$/.exec(trimmed);
+  if (addMatch) return evalNumExpr(addMatch[1]!, elapsedTicks, vars) + evalNumExpr(addMatch[2]!, elapsedTicks, vars);
+  const n = Number(trimmed);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function evalCondition(cond: string, elapsedTicks: number, vars: ReadonlyMap<string, number>): boolean | null {
+  const m = /^([a-zA-Z_][a-zA-Z0-9_]*|\d+(?:\.\d+)?)\s*(>=|<=|==|!=|>|<)\s*([^\s]+)$/.exec(cond.trim());
+  if (!m) return null;
+  const lhs = evalNumExpr(m[1]!, elapsedTicks, vars);
+  const rhs = evalNumExpr(m[3]!, elapsedTicks, vars);
+  if (!Number.isFinite(lhs) || !Number.isFinite(rhs)) return null;
+  switch (m[2]) {
+    case '>=': return lhs >= rhs;
+    case '<=': return lhs <= rhs;
+    case '==': return Math.abs(lhs - rhs) < 1e-6;
+    case '!=': return Math.abs(lhs - rhs) >= 1e-6;
+    case '>': return lhs > rhs;
+    case '<': return lhs < rhs;
+    default: return null;
+  }
+}
+
 function executeSandboxedRuleScript(
   source: string,
   elapsedTicks: number,
   maxOps: number,
+  env?: ScriptEnv,
 ): { readonly ok: true; readonly mode: 'velocity_m_s' | 'force_n'; readonly vector: Vec3 } |
    { readonly ok: false; readonly error: string } {
   const statements = source.split(';').map((s) => s.trim()).filter(Boolean);
   if (statements.length === 0) return { ok: false, error: 'EMPTY_SCRIPT' };
 
+  const vars = env?.vars ?? new Map<string, number>();
   let ops = 0;
   let mode: 'velocity_m_s' | 'force_n' = 'velocity_m_s';
   let vec: Vec3 = [0, 0, 0];
 
-  for (const stmt of statements) {
+  for (let rawStmt of statements) {
     ops++;
     if (ops > maxOps) return { ok: false, error: `OP_BUDGET_EXCEEDED(${maxOps})` };
-    const tokens = stmt.split(/\s+/);
+
+    const ifMatch = /^if\s*\(([^)]+)\)\s+(.+)$/i.exec(rawStmt);
+    if (ifMatch) {
+      const passed = evalCondition(ifMatch[1]!, elapsedTicks, vars);
+      if (passed === null) return { ok: false, error: 'INVALID_CONDITION' };
+      if (!passed) continue;
+      rawStmt = ifMatch[2]!.trim();
+    }
+
+    const assignMatch = /^(?:let\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(.+)$/.exec(rawStmt);
+    if (assignMatch) {
+      const name = assignMatch[1]!;
+      if (name === 'position' || name === 'pos') return { ok: false, error: 'DIRECT_TELEPORT_FORBIDDEN_BY_PH05' };
+      const val = evalNumExpr(assignMatch[2]!, elapsedTicks, vars);
+      if (!Number.isFinite(val)) return { ok: false, error: 'NON_FINITE_VARIABLE' };
+      vars.set(name, val);
+      continue;
+    }
+
+    const tokens = rawStmt.split(/\s+/);
     const cmd = tokens[0]?.toLowerCase();
     if (cmd === 'teleport' || cmd === 'set_position') {
       return { ok: false, error: 'DIRECT_TELEPORT_FORBIDDEN_BY_PH05' };
@@ -88,16 +148,16 @@ function executeSandboxedRuleScript(
       return { ok: false, error: 'SCRIPT_RUNTIME_FAULT' };
     }
     if (cmd === 'loop') {
-      const iters = Number(tokens[1] ?? 0);
+      const iters = evalNumExpr(tokens[1] ?? '0', elapsedTicks, vars);
       if (!Number.isFinite(iters) || iters < 0) return { ok: false, error: 'INVALID_LOOP_COUNT' };
       ops += iters;
       if (ops > maxOps) return { ok: false, error: `OP_BUDGET_EXCEEDED(${maxOps})` };
       continue;
     }
     if (cmd === 'velocity_m_s' || cmd === 'force_n') {
-      const x = Number(tokens[1]);
-      const y = Number(tokens[2]);
-      const z = Number(tokens[3]);
+      const x = evalNumExpr(tokens[1] ?? 'NaN', elapsedTicks, vars);
+      const y = evalNumExpr(tokens[2] ?? 'NaN', elapsedTicks, vars);
+      const z = evalNumExpr(tokens[3] ?? 'NaN', elapsedTicks, vars);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
         return { ok: false, error: 'NON_FINITE_ACTUATION_VECTOR' };
       }
@@ -106,11 +166,19 @@ function executeSandboxedRuleScript(
       continue;
     }
     if (cmd === 'oscillate_vel_x') {
-      const amp = Number(tokens[1] ?? 2);
-      const freq = Number(tokens[2] ?? 1);
+      const amp = evalNumExpr(tokens[1] ?? '2', elapsedTicks, vars);
+      const freq = evalNumExpr(tokens[2] ?? '1', elapsedTicks, vars);
       if (!Number.isFinite(amp) || !Number.isFinite(freq)) return { ok: false, error: 'NON_FINITE_OSCILLATOR' };
       mode = 'velocity_m_s';
       vec = [amp * Math.cos(elapsedTicks * FIXED_DT * freq * Math.PI * 2), 0, 0];
+      continue;
+    }
+    if (cmd === 'oscillate_vel_y') {
+      const amp = evalNumExpr(tokens[1] ?? '1.5', elapsedTicks, vars);
+      const freq = evalNumExpr(tokens[2] ?? '0.5', elapsedTicks, vars);
+      if (!Number.isFinite(amp) || !Number.isFinite(freq)) return { ok: false, error: 'NON_FINITE_OSCILLATOR' };
+      mode = 'velocity_m_s';
+      vec = [0, amp * Math.sin(elapsedTicks * FIXED_DT * freq * Math.PI * 2), 0];
       continue;
     }
     return { ok: false, error: `UNKNOWN_INSTRUCTION:${cmd ?? ''}` };
@@ -259,7 +327,7 @@ export function createBehaviorRuntime(): {
           break;
         }
         case 'script-rule': {
-          const res = executeSandboxedRuleScript(r.def.source, r.elapsedTicks, r.def.maxOpsPerTick ?? 64);
+          const res = executeSandboxedRuleScript(r.def.source, r.elapsedTicks, r.def.maxOpsPerTick ?? 64, { vars: (r.scriptVars ??= new Map()) });
           if (!res.ok) {
             r.status = 'faulted';
             r.lastError = res.error;
