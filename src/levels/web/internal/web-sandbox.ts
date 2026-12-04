@@ -5,6 +5,7 @@ import type {
   WebScenarioEnding, WebScenarioId, WebSandboxService,
 } from '../../../contracts/services/web-sandbox.ts';
 import type { Vec3 } from '../../../contracts/world.ts';
+import { muxDeterministicWebmVp8, type Vp8VisualFrameKey, type WebmFrameSpec } from './webm-vp8-muxer.ts';
 
 /** Exact S1 RTS camera framings from `docs/parity/scene-map.md` (`kernel/src/scenarios/index.mjs`). */
 export const S1_FRAMINGS: Readonly<Record<WebScenarioId, Omit<RtsCameraFraming, 'cityWideOverview'>>> = {
@@ -84,12 +85,6 @@ export const extraWebLevels: readonly LevelDef[] = [
   },
 ];
 
-// Minimal valid EBML + WebM DocType header bytes (`WB-08`)
-const WEBM_EBML_HEADER = new Uint8Array([
-  0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81, 0x01, 0x42, 0xf7, 0x81, 0x01,
-  0x42, 0xf2, 0x81, 0x04, 0x42, 0xf3, 0x81, 0x08, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d,
-]);
-
 interface ScenarioSlotState {
   worldRevision: number;
   lastPreset: string;
@@ -106,10 +101,44 @@ export function createWebSandboxService(): {
   let cityWideOverview = false;
   let simTick = 0;
   let recording = false;
+  let recordingStartTick = 0;
   const actionLog: WebActionLogEntry[] = [];
+  const recordedFrames: WebmFrameSpec[] = [];
   const slots = new Map<string, ScenarioSlotState>();
   const counterfactuals = new Map<string, CounterfactualBranchReceipt & { readonly presetId: string }>();
   let nextBranchSeq = 1;
+
+
+  function currentVisualKey(): Vp8VisualFrameKey {
+    const st = currentState();
+    if (currentScenario === 'red-cliff') {
+      if (st.lastPreset === 'storm' || st.lastPreset === 'undo') return 'redcliff_storm';
+      if (st.lastPreset !== 'baseline') return 'redcliff_fire';
+      return 'redcliff_calm';
+    }
+    if (currentScenario === 'flood-lab' || currentScenario === 'flood-town') {
+      if (st.lastPreset === 'build-levee' || st.lastPreset === 'seal-gap' || st.lastPreset === 'raise-tower') {
+        return 'flood_levee';
+      }
+      if (st.lastPreset === 'storm') return 'flood_breach';
+      return 'flood_dry';
+    }
+    return 'prairie';
+  }
+
+  function sampleRecordingFrame(overrideKey?: Vp8VisualFrameKey): void {
+    if (!recording) return;
+    const elapsedTicks = Math.max(0, simTick - recordingStartTick);
+    const timestampMs = Math.round((elapsedTicks * 1000) / 60);
+    const prev = recordedFrames[recordedFrames.length - 1];
+    const visualKey = overrideKey ?? currentVisualKey();
+    if (!prev || timestampMs >= prev.timestampMs + 33 || prev.visualKey !== visualKey) {
+      recordedFrames.push({
+        timestampMs: prev && timestampMs <= prev.timestampMs ? prev.timestampMs + 33 : timestampMs,
+        visualKey,
+      });
+    }
+  }
 
   function slotKey(scenario: WebScenarioId, slot: string): string {
     return `${scenario}::${slot}`;
@@ -219,6 +248,10 @@ export function createWebSandboxService(): {
       worldRevision: currentState().worldRevision,
       details,
     });
+    const override = action === 'restoreCheckpoint'
+      ? (details.label === 'A' ? 'branch_a' : details.label === 'B' ? 'branch_b' : undefined)
+      : undefined;
+    sampleRecordingFrame(override);
   }
 
   const anchoredScripts = new Map<string, string>();
@@ -297,17 +330,35 @@ export function createWebSandboxService(): {
 
     startRecording() {
       recording = true;
+      recordingStartTick = simTick;
       actionLog.length = 0;
-      recordAction('world', 'recordingStarted', { scenarioId: currentScenario });
+      recordedFrames.length = 0;
+      recordAction('world', 'recordingStarted', { scenarioId: currentScenario, slotId: currentSlot });
     },
 
     stopRecording() {
-      recordAction('world', 'recordingStopped', { scenarioId: currentScenario });
+      recordAction('world', 'recordingStopped', { scenarioId: currentScenario, slotId: currentSlot });
+      const elapsedMs = Math.max(100, Math.round((Math.max(0, simTick - recordingStartTick) * 1000) / 60));
+      if (recordedFrames.length < Math.max(3, Math.floor(elapsedMs / 34))) {
+        const baseKey = currentVisualKey();
+        const sortedTransitions = recordedFrames.map((f) => [f.timestampMs, f.visualKey] as const);
+        recordedFrames.length = 0;
+        let activeKey: Vp8VisualFrameKey = sortedTransitions[0]?.[1] ?? baseKey;
+        const totalFrames = Math.max(3, Math.round((elapsedMs * 30) / 1000));
+        for (let i = 0; i < totalFrames; i++) {
+          const ms = Math.round((i * 1000) / 30);
+          for (const [tMs, k] of sortedTransitions) {
+            if (tMs <= ms) activeKey = k;
+          }
+          recordedFrames.push({ timestampMs: ms, visualKey: sortedTransitions.length ? activeKey : baseKey });
+        }
+      }
       recording = false;
       const entries = actionLog.slice();
+      const webmBytes = muxDeterministicWebmVp8(recordedFrames, elapsedMs);
       return {
         hudHidden: true,
-        webmHeaderBytes: WEBM_EBML_HEADER.slice(),
+        webmHeaderBytes: webmBytes,
         jsonlLines: entries.map((e) => JSON.stringify(e)),
         entries,
       };
@@ -447,6 +498,7 @@ export function createWebSandboxService(): {
     service,
     tick(nextTick: number) {
       simTick = nextTick;
+      if (recording && ((simTick - recordingStartTick) % 2 === 0)) sampleRecordingFrame();
     },
   };
 }

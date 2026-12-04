@@ -63,3 +63,61 @@ test('WB-01..16 covers S1 RTS framings, red-cliff/flood-lab/flood-town endings, 
   assert.equal(committed.ok, true);
   assert.equal(committed.worldRevision, revBefore + 1);
 });
+
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('WB-08 produces ffprobe/ffmpeg-decodable VP8 WebM aligned with JSONL events and A/B branches', async () => {
+  const runtime = await bootstrap([
+    { id: 'levels-host', install(ctx) { ctx.registry(Levels); } },
+    webModule,
+  ]);
+  try {
+    const service = runtime.read(WebSandboxService);
+    service.selectScenario('flood-town', 'A');
+    runtime.stepTo(60);
+    service.startRecording();
+    service.saveScenarioCheckpoint('A');
+    runtime.stepTo(120);
+    service.applyScenarioPreset('storm');
+    service.saveScenarioCheckpoint('B');
+    runtime.stepTo(180);
+    service.restoreScenarioCheckpoint('A');
+    runtime.stepTo(240);
+    service.applyScenarioPreset('build-levee');
+    runtime.stepTo(360);
+    const rec = service.stopRecording();
+
+    assert.equal(rec.hudHidden, true);
+    assert.ok(rec.webmHeaderBytes.byteLength > 2000, 'Expected full multi-frame VP8 WebM payload');
+    assert.ok(rec.entries.some((e) => e.action === 'saveCheckpoint' && e.details.label === 'A'));
+    assert.ok(rec.entries.some((e) => e.action === 'restoreCheckpoint' && e.details.label === 'A'));
+    assert.ok(rec.entries.some((e) => e.action === 'applyPreset' && e.details.presetId === 'build-levee'));
+
+    const dir = mkdtempSync(join(tmpdir(), 'ew-wb08-'));
+    try {
+      const webmPath = join(dir, 'wb08-session.webm');
+      writeFileSync(webmPath, rec.webmHeaderBytes);
+      const probeJson = execFileSync('/opt/homebrew/bin/ffprobe', [
+        '-v', 'error', '-count_frames', '-select_streams', 'v:0',
+        '-show_entries', 'stream=codec_name,width,height,nb_read_frames:format=format_name,duration',
+        '-of', 'json', webmPath,
+      ], { encoding: 'utf8' });
+      const probe = JSON.parse(probeJson);
+      assert.equal(probe.streams[0].codec_name, 'vp8');
+      assert.equal(probe.streams[0].width, 320);
+      assert.equal(probe.streams[0].height, 180);
+      assert.ok(Number(probe.streams[0].nb_read_frames) >= 145, `frames=${probe.streams[0].nb_read_frames}`);
+      const dur = Number(probe.format.duration);
+      assert.ok(dur >= 4.8 && dur <= 5.3, `duration=${dur}`);
+
+      execFileSync('/opt/homebrew/bin/ffmpeg', ['-v', 'error', '-i', webmPath, '-f', 'null', '-']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  } finally {
+    runtime.dispose();
+  }
+});
