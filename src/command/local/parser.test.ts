@@ -58,3 +58,8 @@ test('leaves blank, ambiguous, unsupported, negated and composite inputs unmatch
     assert.equal(parseLocalCommand(text), null, text);
   }
 });
+
+test('supports 创造一个小屋 alongside 建造/造/搭 phrases on the local fast-path', () => {
+  assert.deepEqual(parsePrairiePhrase(normalizeLocalText('创造一个小屋')), { type: 'build' });
+  assert.deepEqual(parsePrairiePhrase(normalizeLocalText('请帮我创造一间能走进去的小屋')), { type: 'build' });
+});
