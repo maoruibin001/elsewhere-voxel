@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PH-04",
+  "group": "PH",
+  "title": "动态体动量与睡眠态存读（saved token 匹配当前定义）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCCollider.cpp:340–371,410–453; LC/LCVolumeActor.cpp:347–360; bridge/check_collision_momentum.py",
+  "normalEntry": "推动动态箱后保存重启，读回线/角速度与运动方向；另测休眠体不漂移与更改碰撞定义后旧 token 不恢复",
+  "negativeCases": [
+    "修改碰撞定义后不得恢复陈旧 token 动量",
+    "休眠体读档不得自发漂移"
+  ],
+  "specNotes": "仅 dynamic 恢复动量与休眠；saved token 必须匹配当前碰撞定义。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

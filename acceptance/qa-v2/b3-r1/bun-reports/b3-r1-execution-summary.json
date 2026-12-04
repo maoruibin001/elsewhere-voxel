@@ -1,0 +1,398 @@
+{
+  "generatedAt": "2026-12-04T23:19:35.330Z",
+  "pinned": {
+    "v16": "d85256827169d3d94e91296aeed10276f79b841f",
+    "u": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "r": "1750eb9f367fd1536390d43899c444d0eb1bb671"
+  },
+  "runtime": "bun 1.3.10",
+  "gatePassed": false,
+  "gateExitCode": 1,
+  "formalFullParityPassed": 0,
+  "constraints": {
+    "onlyWriteDir": ".runtime-cache/expert-v2-gemini-b3-r1/",
+    "productCodeModified": false,
+    "realModelCalls": 0,
+    "touchedPort29354": false,
+    "openedHoldoutOrCredentials": false,
+    "ranOriginalUE": false
+  },
+  "executableAssertionTotals": {
+    "passed": 38,
+    "failed": 15,
+    "skipped": 7
+  },
+  "suites": [
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 2,
+      "skipped": 2,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "M1-SELF-CONTAINED-BUNDLE: 随包 normal-m1.mjs、固定 V16 helper 与环境清洗全部就绪"
+        },
+        {
+          "status": "PASS",
+          "name": "M1-LOCAL-REUSE: 已跑通的本地键鼠路线基线产物完整（J1/J2-local/J3–J7/J9/J10）"
+        },
+        {
+          "status": "FAIL",
+          "name": "M1-J10-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「把门框改成蓝色」在 V16 本地快道当前被拒"
+        },
+        {
+          "status": "FAIL",
+          "name": "M1-J8-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「放个可推的箱子」在 V16 本地快道当前无法识别"
+        },
+        {
+          "status": "SKIP",
+          "name": "M1-REAL-MODEL-BRANCH [BLOCKED_NO_REAL_MODEL] 保留 M1 真实模型分支（默认路线 J2/J8/J10 实模规划与未配置显式反馈；B3 禁止调用真实模型）"
+        },
+        {
+          "status": "SKIP",
+          "name": "M1-UNFINISHED-J11-J12 [BLOCKED_NEEDS_BROWSER_E2E] 保留 M1 未完成项（J11 F6 全景朝向/40m/s 平移/24–108° FOV/全输入捕获；J12 整段世界编辑导出与跨机逐 tick 重放）"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 3,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "RC-02-BASE: 8,192 占格合法接受，16,385 超界拒绝，assembly 重叠/断连/重名均拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "RC-02-ASSEMBLY-8193-16384 [EXPECTED_FAIL_ON_V16]: assembly.ts 须接受 8,193 与 16,384 占格"
+        },
+        {
+          "status": "FAIL",
+          "name": "RC-02-BLUEPRINT-8193-16384 [EXPECTED_FAIL_ON_V16]: robocraft-runtime.ts 蓝图服务须接受 8,193 与 16,384 占格"
+        },
+        {
+          "status": "FAIL",
+          "name": "RC-02-BLUEPRINT-DUPLICATE-ADJACENT-ID [EXPECTED_FAIL_ON_V16]: 相邻两部件使用相同 partId 在生产蓝图服务必须拒绝"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx05.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "FX-05-TX-CONTRACT: 预览不改 committed、取消零写、提交匹配 previewRevision、非法预设与参数拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-05-SIX-PRESETS [EXPECTED_FAIL_ON_V16]: 原版 U 六档预设（morning/noon/golden-hour/dusk/night/overcast）须全部存在且可预览"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "FX-02-SIM-BARRIER-FLOW-AND-DRAIN: 水场高障碍保干、打通低路径漫入、以及显式 drain 抽干生效"
+        },
+        {
+          "status": "PASS",
+          "name": "FX-02-REJECT-INVALID-AND-ACCEPT-INTERSECTION: 错 kind/未知 ID/越界拒绝，0.05 m 与 2.0 m 交集接受"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-02-DEPTH-ABOVE-2M-TO-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持 0.05–15 m（2.001 / 3 / 15 m 均须接受）"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1 / 25 / 100 m"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-tx03.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "TX-03-LIFECYCLE: 合法名称保存检查点不增修订、重名拒绝、改造→恢复→撤销恢复完整闭环、玩家占位时拒绝恢复"
+        },
+        {
+          "status": "FAIL",
+          "name": "TX-03-REJECT-NON-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 拒绝含空格/非小写/双连字符/尾连字符的名称（「测试 档」等）"
+        },
+        {
+          "status": "FAIL",
+          "name": "TX-03-ACCEPT-41-TO-128-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 允许 41 字符与 128 字符小写 LCValidId，V16 限 40 字符错误拒绝"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-ai03.test.ts",
+      "exitCode": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 1,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AI-03-SOURCE-LIMITS: 常量上限一致（4 张 / 20 MiB / 40M 像素 / 2048 边 / 1 MiB）且拒绝动画与坏图"
+        },
+        {
+          "status": "PASS",
+          "name": "AI-03-ANALYZE-ZERO-WRITE-PROTOCOL: 分析模式仅允许 image-analysis / clarification，任何世界写入结果必须拒绝"
+        },
+        {
+          "status": "PASS",
+          "name": "AI-03-CLIENT-CONTROLLED-FETCH-PAIR: 同一受控 fetch 对照合法只读分析通过与越权写入拦截（零实模）"
+        },
+        {
+          "status": "SKIP",
+          "name": "AI-03-REAL-MODEL-END-TO-END [BLOCKED_NO_REAL_MODEL] 带内嵌指令文字图片在真实模型下「只分析零写→再明确授权建造」（B3 禁用真实模型）"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "BE-05-FAULT-ISOLATION: 同场一好一坏规则隔离——坏规则标 fault 且速度归零，好规则继续驱动，替换后恢复"
+        },
+        {
+          "status": "FAIL",
+          "name": "BE-05-U-VALID-RETURN-BODY [EXPECTED_FAIL_ON_V16]: 原版 U 合法 return 函数体在 V16 声明式解释器报错"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 4,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "WB-08-SANDBOX-RECORDING-BASE: 录制隐藏 HUD、产出合法 WebM EBML 头与含 player/world 来源的 JSONL 行动日志"
+        },
+        {
+          "status": "FAIL",
+          "name": "WB-08-U-20FPS-VP8-8MBPS [EXPECTED_FAIL_ON_V16]: 原版 U 申请 20 fps / VP8 优先 / 8 Mbps，V16 为 30 fps 且 VP9 优先"
+        },
+        {
+          "status": "SKIP",
+          "name": "WB-08-LIVE-CANVAS-E2E [BLOCKED_NEEDS_BROWSER_E2E] 真实普通页面 5–10s Canvas 实录（HUD 隐藏/恢复、实测帧率/码率与可播时长）需隔离 stage + Chrome 浏览器 E2E 独立执行"
+        },
+        {
+          "status": "SKIP",
+          "name": "BL-07-FIXED-ASSET-FOUNTAIN [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体未检出，无法从真实库检索/放置喷泉并核对网格、贴图与稳定部件 key"
+        },
+        {
+          "status": "SKIP",
+          "name": "WB-07-LIBRARY-DISASSEMBLE-REMOUNT [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体缺失，拆件 token 与 SDK 独立实例校验无法在真实库资产上完成"
+        },
+        {
+          "status": "SKIP",
+          "name": "WB-09-LEGACY-INJECTION-BOUNDARY [BLOCKED_DEPLOY_BOUNDARY] 原版 /api/say 默认送 MIMI inbox；0.08x 慢动作与 flood-town 排除快道仅在显式注入 legacy handler 时存在"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-robocraft-slice.test.ts",
+      "exitCode": 1,
+      "passed": 6,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC-RC-01: 精确提供 34 项预制部件目录且各含合法尺寸与正质量"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RC-03: 5x5 中空龙门框保留内部 3x3 真实净空，不以实心外包盒替代"
+        },
+        {
+          "status": "FAIL",
+          "name": "AC-RC-04 [EXPECTED_FAIL_ON_V16]: 原版 U 竞技场预设集合为 7 种（4 基准 + 3 扩展），V16 当前仅 4 种"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RC-05: 登乘占位拒绝、冷却期拒绝下车、全部出口阻挡拒绝下车、开放出口安全下车"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RC-08: 飞行器地效升力系数随高度衰减"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RC-10: 蓝图校验器检出断连岛屿、格重叠与缺少核心角色（cockpit/mobility）"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RC-11: 击毁连接核心的骨盆节点导致双足孤岛剥离并丧失 mobility 能力"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-behavior-rules-slice.test.ts",
+      "exitCode": 0,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC-PL-03: 移动平台同 tick 仅叠加一次位移，跳离继承平台出口速度"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-BL-11: 有界定时动作完成与 revertOnComplete 回滚原位"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-BE-01: orbit 持续逐步轨道运动按固定步递增并输出速度与朝向"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-BE-02: follow-articulated 跟踪移动目标并输出受关节限位约束的转角"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-BE-03: proximity-threshold 双实例各自维护独立迟滞门控状态"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-BE-04: 并行行为单条暂停/恢复/移除与持久化快照导入恢复"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RL-03: 传送门传送、冷却防双门死循环与出口阻挡拒绝"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RL-04: 重叠低重力区与速度修饰区合成并叠乘涉水拖曳"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts",
+      "exitCode": 1,
+      "passed": 5,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC-TX-01: 幂等 requestId 同号同参返缓存、同号异参报 REQUEST_MISMATCH、过期版本报 CONFLICT"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-RL-01: 显式传送原话授权、拒绝含糊地名与疑问句、支持显式 allowAirborne"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-FX-03 & AC-FX-04: 点火/降雨/东西风向授权解析与试探句澄清边界"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-QS-02-BASE: 语义查询 limit 1–256、id/distance 排序合法，非法 limit 与内部 ID 筛选拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-QS-07-BASE: 帮助目录支持主题检索（最多 3 条案例）、禁用旧 lgg 工具与未知 case_id 拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts",
+      "exitCode": 0,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC-WB-01 & AC-WB-05: 草原 RTS 40°/150m/42° FOV 默认机位与全景 60°/1.35× 切换"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-WB-02, AC-WB-03, AC-WB-04: 赤壁/洪水实验室/洪水冲镇预设与终局判词差异"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-WB-06: 场景检查点保存、重名拒、忙态拒与恢复递进修订"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-WB-10..15: 受控原语（材质/导航连接/力场/水热介质适用区分/弹幕降水/锚点脚本）"
+        },
+        {
+          "status": "PASS",
+          "name": "AC-WB-16: 反事实前演零污染主世界、取消释放、过期基线拒绝提交与合法提交"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/ac90-catalog.test.ts",
+      "exitCode": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC90-R1-COMPLETENESS: 90 项无重无漏、排除 AI-02、13 组严格对齐 B2 且绝不伪报 fullParitySigned"
+        },
+        {
+          "status": "PASS",
+          "name": "AC90-R1-PATHS-AND-FILES: 每项拥有唯一 expected/actual/raw 路径，所有可执行项文件真实存在"
+        }
+      ]
+    }
+  ],
+  "ac90ObservedCounts": {
+    "BLOCKED_NEEDS_BROWSER_E2E": 16,
+    "PARTIAL_RULE_PASS": 35,
+    "BLOCKED_NO_REAL_MODEL": 5,
+    "SPEC_PROPOSAL": 21,
+    "BLOCKED_MISSING_ASSET": 2,
+    "FAIL": 9,
+    "BLOCKED_DEPLOY_BOUNDARY": 2
+  },
+  "persistedFilesPerAc": {
+    "expected": 90,
+    "actual": 90,
+    "raw": 90
+  }
+}

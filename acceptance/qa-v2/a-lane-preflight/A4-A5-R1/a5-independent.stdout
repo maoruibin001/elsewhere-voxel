@@ -1,0 +1,117 @@
+{
+  "cases": {
+    "control": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "originalMixedOuterTrace": {
+      "complete": false,
+      "synchronized": false,
+      "uncertaintyMs": null,
+      "permittedTiming": false,
+      "diagnostic": [
+        "wire-summary-trace-id-mismatch",
+        "wire-message-trace-id-mismatch",
+        "cross-segment-turn-id-mismatch",
+        "clock-anchor-missing"
+      ]
+    },
+    "nestedForeignTurn": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "strippedWireIds": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "missingWireTerminal": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "onlyClientRequestStart": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "missingBrowserAnchor": {
+      "complete": true,
+      "synchronized": false,
+      "uncertaintyMs": null,
+      "permittedTiming": false,
+      "diagnostic": [
+        "clock-anchor-missing"
+      ]
+    },
+    "contradictoryWallClocks": {
+      "complete": true,
+      "synchronized": true,
+      "uncertaintyMs": 2,
+      "permittedTiming": true,
+      "diagnostic": []
+    },
+    "explicitPersistenceFailure": {
+      "complete": false,
+      "synchronized": false,
+      "uncertaintyMs": null,
+      "permittedTiming": false,
+      "diagnostic": [
+        "sidecar-trace-write-failed",
+        "clock-anchor-missing"
+      ]
+    }
+  },
+  "stage": {
+    "origin": "http://127.0.0.1:62140",
+    "officialRewritesImportMap": true,
+    "genuineFrontEndHtml": true,
+    "plain": {
+      "status": 502,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:15:14 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a5-plain",
+        "x-elsewhere-trace-status": "write-failed"
+      },
+      "body": "{\"ok\":false,\"requestId\":\"qa-a5-plain\",\"code\":\"MODEL_PLAN_PROVIDER_FAILED\",\"message\":\"Codex 未完成本次规划。\"}"
+    },
+    "stream": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/x-ndjson; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:15:14 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-accel-buffering": "no",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a5-stream"
+      },
+      "body": "{\"kind\":\"trace-diagnostic\",\"requestId\":\"qa-a5-stream\",\"ok\":false,\"code\":\"MODEL_PLAN_TRACE_WRITE_FAILED\",\"message\":\"sidecar trace write failed (EEXIST)\"}\n{\"kind\":\"final\",\"status\":502,\"body\":{\"ok\":false,\"requestId\":\"qa-a5-stream\",\"code\":\"MODEL_PLAN_PROVIDER_FAILED\",\"message\":\"Codex 未完成本次规划。\"}}\n"
+    }
+  },
+  "client": {
+    "intact": "MODEL_PLAN_PROVIDER_FAILED",
+    "wrong": "MODEL_PLAN_TRACE_MISMATCH",
+    "missing": "MODEL_PLAN_TRACE_MISMATCH"
+  }
+}

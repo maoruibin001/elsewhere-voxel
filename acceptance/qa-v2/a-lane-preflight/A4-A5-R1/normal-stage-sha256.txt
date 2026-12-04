@@ -1,0 +1,6 @@
+fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac  /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA/candidate-manifest.json
+4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17  /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA/game.mjs
+067b8e65d9d8b1f05041f789b40852c0a550b6df2bb0902fcdcab4eb3a4cf671  /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA/.server/model-plan.mjs
+fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac  stage-r1/candidate-manifest.json
+4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17  stage-r1/game.mjs
+5e725c1765c224e010d9e08ce47c71b3eeba7e8aadec0590de70fab3c2daffee  stage-r1/.server/model-plan.mjs

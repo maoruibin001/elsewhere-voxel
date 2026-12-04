@@ -1,0 +1,14 @@
+{
+  "ac": "AC-CA-03",
+  "group": "CA",
+  "title": "中场掩体、推动四箱四装甲与占区感知器事件",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/arenas/combat_arena.py:298–331",
+  "normalEntry": "中场掩体绕行、推动四箱与四装甲，走入与推箱进出占区感知平台记 enter/exit 事件",
+  "negativeCases": [
+    "推箱进出感知区无事件或掩体无碰撞必须失败"
+  ],
+  "specNotes": "感知器事件存在不自动代表完整占点计分/胜负闭环。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

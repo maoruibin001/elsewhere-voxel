@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BE-02",
+  "group": "BE",
+  "title": "关节层级驱动（左右反相/转头扇翅）、逻辑步与渲染插值解耦",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCBehavior.cpp:411–443,520–596,925–932,976–996; kernel/src/ue-behavior.mjs:379–434",
+  "normalEntry": "观测双足/飞鸟关节相位与根 yaw，在不变输入下改变帧率验证逻辑轨迹一致",
+  "negativeCases": [
+    "未绑定关节名或非法 NaN/Infinity 输出必须拒绝"
+  ],
+  "specNotes": "父姿态先处理；渲染插值不得多写逻辑步。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

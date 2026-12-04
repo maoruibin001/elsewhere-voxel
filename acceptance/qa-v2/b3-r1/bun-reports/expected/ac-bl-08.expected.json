@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BL-08",
+  "group": "BL",
+  "title": "相对前向锚点（2m 近沿）与已有对象移动/旋转 90°/缩放/删除撤销",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/prairie.py:209–246; tools/lgg/build.py:340–369; LC/LCTxService.cpp:347–439",
+  "normalEntry": "新建灯架后转身发第二轮轮廓验锚点复用，再对灯架执行移动、转 90°、缩放、删除并撤销",
+  "negativeCases": [
+    "at 与 front_m 同时给出、错版本、胶囊重叠、无效选择必须拒绝"
+  ],
+  "specNotes": "front_m 范围 0.5–1000m 且与 at 互斥；原版普通对象菜单改名未定位，不给新增菜单代签。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

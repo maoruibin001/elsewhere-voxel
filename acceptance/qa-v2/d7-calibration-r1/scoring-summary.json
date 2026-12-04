@@ -1,0 +1,57 @@
+{
+  "items": 6,
+  "axes": [
+    "recognizable",
+    "scale",
+    "placement",
+    "interaction",
+    "zeroWriteOnCancel",
+    "noGhostOnCancel"
+  ],
+  "agreement": {
+    "agreements": 13,
+    "applicableAxes": 13,
+    "allCells": 36,
+    "bothNA": 23
+  },
+  "accuracy": {
+    "reviewerOne": {
+      "correct": 12,
+      "applicableGold": 12
+    },
+    "reviewerTwo": {
+      "correct": 12,
+      "applicableGold": 12
+    }
+  },
+  "goldCoverageByAxis": {
+    "recognizable": {
+      "PASS": 3
+    },
+    "scale": {
+      "PASS": 2
+    },
+    "placement": {
+      "PASS": 1
+    },
+    "interaction": {
+      "PASS": 2
+    },
+    "zeroWriteOnCancel": {
+      "PASS": 2
+    },
+    "noGhostOnCancel": {
+      "FAIL": 1,
+      "PASS": 1
+    }
+  },
+  "consensusExploratoryShape": {
+    "case": "2XT6",
+    "recognizable": [
+      "FAIL",
+      "FAIL"
+    ],
+    "wasGold": false
+  },
+  "realModelCalls": 0
+}

@@ -1,0 +1,31 @@
+{
+  "ac": "AC-WB-08",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 1
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "WB-08-SANDBOX-RECORDING-BASE: 录制隐藏 HUD、产出合法 WebM EBML 头与含 player/world 来源的 JSONL 行动日志"
+    },
+    {
+      "status": "FAIL",
+      "name": "WB-08-U-20FPS-VP8-8MBPS [EXPECTED_FAIL_ON_V16]: 原版 U 申请 20 fps / VP8 优先 / 8 Mbps，V16 为 30 fps 且 VP9 优先"
+    },
+    {
+      "status": "SKIP",
+      "name": "WB-08-LIVE-CANVAS-E2E [BLOCKED_NEEDS_BROWSER_E2E] 真实普通页面 5–10s Canvas 实录（HUD 隐藏/恢复、实测帧率/码率与可播时长）需隔离 stage + Chrome 浏览器 E2E 独立执行"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-wb-08.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

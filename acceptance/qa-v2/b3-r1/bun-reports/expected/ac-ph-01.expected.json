@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PH-01",
+  "group": "PH",
+  "title": "默认碰撞、中空门洞穿行、撞墙阻挡与施工交接前后状态",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCSurface.cpp:101–112; LC/LCDefaultCollision.cpp:12–31,72–116; LC/LCCollider.cpp:503–544",
+  "normalEntry": "造中空拱门、墙与活动门，施工交接后实际走过门洞再撞墙，读回 physics/render 姿态",
+  "negativeCases": [
+    "撞实心墙不得穿透",
+    "施工临时穿行不得替代交接后门洞穿行验收"
+  ],
+  "specNotes": "非 decal 默认有碰撞；施工未交接忽略 Pawn 不得当最终合格；显式刚体姿态同步读回。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

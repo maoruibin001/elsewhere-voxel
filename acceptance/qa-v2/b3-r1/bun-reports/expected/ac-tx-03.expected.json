@@ -1,0 +1,14 @@
+{
+  "ac": "AC-TX-03",
+  "group": "TX",
+  "title": "命名检查点（LCValidId 1–128）、保存不增修订、恢复与撤销恢复",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCTypes.cpp:63–68; LC/LCSnapshot.cpp:60–98,125–145; LC/LCStore.cpp:344–379",
+  "normalEntry": "保存命名检查点→改造世界→玩家占房恢复被拒→退至安全区恢复→撤销恢复；另测「测试 档」与 41 字符小写 ID",
+  "negativeCases": [
+    "重名、非法名称、不存在/坏档、恢复几何包入玩家胶囊必须拒绝"
+  ],
+  "specNotes": "实跑确认 V16 生命周期 PASS，但命名集合与 U 确定差异（接受「测试 档」/双连字符且拒绝 41 字符合法 ID）必须 FAIL。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

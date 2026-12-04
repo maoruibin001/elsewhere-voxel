@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-01",
+  "group": "WB",
+  "title": "独立 Web 选「无边草原」（sandbox/RTS 40°/150m/42° FOV）切场清栈",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/scenarios/index.mjs:20–25,51; prairie.mjs:1–14; server.mjs:29–42; app.js:310–329",
+  "normalEntry": "先在另一关卡改动状态，再切至「无边草原」，验新 world ID、撤销栈与对话清空、无开战/预设",
+  "negativeCases": [
+    "切场后残留上一关卡撤销栈或对话记录必须失败"
+  ],
+  "specNotes": "旧 town key 指向草原；不存在场景或草原预设请求必须拒绝。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

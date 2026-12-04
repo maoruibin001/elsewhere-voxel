@@ -1,0 +1,21 @@
+# Raw execution evidence for AC-PL-03
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-behavior-rules-slice.test.ts (exitCode=0)
+# Matched assertions: pass=1, fail=0, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-behavior-rules-slice.test.ts:
+(pass) AC-PL-03: 移动平台同 tick 仅叠加一次位移，跳离继承平台出口速度 [6.60ms]
+(pass) AC-BL-11: 有界定时动作完成与 revertOnComplete 回滚原位 [0.68ms]
+(pass) AC-BE-01: orbit 持续逐步轨道运动按固定步递增并输出速度与朝向 [1.98ms]
+(pass) AC-BE-02: follow-articulated 跟踪移动目标并输出受关节限位约束的转角 [0.24ms]
+(pass) AC-BE-03: proximity-threshold 双实例各自维护独立迟滞门控状态 [0.28ms]
+(pass) AC-BE-04: 并行行为单条暂停/恢复/移除与持久化快照导入恢复 [1.33ms]
+(pass) AC-RL-03: 传送门传送、冷却防双门死循环与出口阻挡拒绝 [0.16ms]
+(pass) AC-RL-04: 重叠低重力区与速度修饰区合成并叠乘涉水拖曳 [0.04ms]
+
+ 8 pass
+ 0 fail
+Ran 8 tests across 1 file. [28.00ms]

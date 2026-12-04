@@ -1,0 +1,27 @@
+{
+  "ac": "AC-BE-05",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "BE-05-FAULT-ISOLATION: 同场一好一坏规则隔离——坏规则标 fault 且速度归零，好规则继续驱动，替换后恢复"
+    },
+    {
+      "status": "FAIL",
+      "name": "BE-05-U-VALID-RETURN-BODY [EXPECTED_FAIL_ON_V16]: 原版 U 合法 return 函数体在 V16 声明式解释器报错"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-be-05.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

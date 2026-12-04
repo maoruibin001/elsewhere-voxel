@@ -1,0 +1,23 @@
+{
+  "ac": "AC-RL-01",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_GREEN",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-RL-01: 显式传送原话授权、拒绝含糊地名与疑问句、支持显式 allowAirborne"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-rl-01.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

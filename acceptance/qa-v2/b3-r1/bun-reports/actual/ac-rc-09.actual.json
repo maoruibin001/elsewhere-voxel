@@ -1,0 +1,18 @@
+{
+  "ac": "AC-RC-09",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "SPEC_PROPOSAL",
+  "coverageTier": "REGISTRY_SPEC_ONLY",
+  "observedStatus": "BLOCKED_NEEDS_BROWSER_E2E",
+  "fullParitySigned": false,
+  "executableCaseFile": null,
+  "suiteExitCode": null,
+  "matchedAssertions": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-rc-09.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

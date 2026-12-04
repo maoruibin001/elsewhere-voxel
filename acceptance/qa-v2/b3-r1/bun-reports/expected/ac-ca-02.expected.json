@@ -1,0 +1,14 @@
+{
+  "ac": "AC-CA-02",
+  "group": "CA",
+  "title": "西部跑道、拼装台承重与龙门架净空穿越",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/arenas/combat_arena.py:97–109,183–239",
+  "normalEntry": "从出生点走上西部跑道、进入拼装台并穿过龙门架下方，记录承重与净空",
+  "negativeCases": [
+    "拼装台穿模塌陷或龙门架低矮卡头必须失败"
+  ],
+  "specNotes": "平台承重与标记存在不自动证明内置拼装 UI 编辑器，新增 UI 另记。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,14 @@
+{
+  "ac": "AC-DY-02",
+  "group": "DY",
+  "title": "displaced_volume 胶囊排水、深浅三档拖曳与瞬移反例",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCDynamicSurface.cpp:257–330,333–400,449–488; LC/LCDynamicModels.cpp:289–304",
+  "normalEntry": "从封闭泳池台阶慢走/跳入/走出量排水与波峰；另瞬移跨越水面验不虚报沿途经过格",
+  "negativeCases": [
+    "瞬移跨越水面虚报整条路径排水必须失败"
+  ],
+  "specNotes": "刚体位移不等于排水；初次进入或瞬移须重建占位，离开释放。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

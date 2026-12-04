@@ -1,0 +1,14 @@
+{
+  "ac": "AC-FX-01",
+  "group": "FX",
+  "title": "首次草原压缩种子初始化与二次进档复用",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCTxService.cpp:33–53,85–125; LC/LCStore.cpp:36–69",
+  "normalEntry": "空档首次进草原移动并造物，第二次进入对比地形、对象与编辑差分；另测种子缺失不启伪空世界",
+  "negativeCases": [
+    "种子缺失或解压失败不得静默启动伪空世界"
+  ],
+  "specNotes": "已有存档复用现有文件，空档仅从固定种子部署一次。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,15 @@
+{
+  "ac": "AC-RL-03",
+  "group": "RL",
+  "title": "传送门触发器、初次内部不触发、离开解 latch 与双门防无限跳转",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCRules.cpp:57–69,97–139,171–211,272–370,374–437; tools/lc/prairie.py:542–552",
+  "normalEntry": "走入传送门、连门相对、移动/删除目标、遮挡落点与刷新重进，跟踪 activation_id 与脚底坐标",
+  "negativeCases": [
+    "目标丢失/被遮挡/玩家先离开必须拒绝",
+    "相对双门不得无限来回传送"
+  ],
+  "specNotes": "目的地位于另一门内时保持闩锁防死循环；落点须核支撑与阻挡。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

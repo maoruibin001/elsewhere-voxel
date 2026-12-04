@@ -1,0 +1,145 @@
+{
+  "id": "7RH2",
+  "input": [
+    "在面前放一个可以推的小木箱"
+  ],
+  "publicActions": "发送后静置，再按 W 直走接触箱体。",
+  "observations": [
+    {
+      "revision": 1,
+      "inputTick": 31,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "prop": {
+        "massKg": 18,
+        "pos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "renderPos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "nativePos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "displacementMeters": 0,
+        "groundedOnTerrain": true
+      }
+    },
+    {
+      "revision": 1,
+      "inputTick": 54,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "prop": {
+        "massKg": 18,
+        "pos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "renderPos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "nativePos": [
+          0.25,
+          0.5,
+          1.5
+        ],
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "displacementMeters": 0,
+        "groundedOnTerrain": true
+      }
+    },
+    {
+      "revision": 1,
+      "inputTick": 114,
+      "player": {
+        "x": 0.1247251108288765,
+        "y": 0.5039223432540894,
+        "z": 1.9738268852233887
+      },
+      "prop": {
+        "massKg": 18,
+        "pos": [
+          0.25,
+          0.4999825060367584,
+          1.1994789838790894
+        ],
+        "renderPos": [
+          0.25,
+          0.4999825060367584,
+          1.1994789838790894
+        ],
+        "nativePos": [
+          0.25,
+          0.4999825060367584,
+          1.1994789838790894
+        ],
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "displacementMeters": 0.301,
+        "groundedOnTerrain": true
+      }
+    },
+    {
+      "revision": 1,
+      "inputTick": 140,
+      "player": {
+        "x": 0.1247251108288765,
+        "y": 0.4999997913837433,
+        "z": 1.9738268852233887
+      },
+      "prop": {
+        "massKg": 18,
+        "pos": [
+          0.25,
+          0.4999825656414032,
+          0.9176150560379028
+        ],
+        "renderPos": [
+          0.25,
+          0.4999825656414032,
+          0.9176150560379028
+        ],
+        "nativePos": [
+          0.25,
+          0.4999825656414032,
+          0.9176150560379028
+        ],
+        "halfExtents": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "displacementMeters": 0.582,
+        "groundedOnTerrain": true
+      }
+    }
+  ]
+}

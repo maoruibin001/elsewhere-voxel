@@ -1,0 +1,14 @@
+{
+  "ac": "AC-CA-06",
+  "group": "CA",
+  "title": "轻（24s）/中（38s 环行）/重（36s）三靶车巡逻、三炮台与两雷达演示运动",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/arenas/combat_arena.py:523–619,679–705,723–734,903–915",
+  "normalEntry": "连续跟随三台靶车各一完整周期及炮台/雷达，比对轨迹周期、材质与车轮关节联动",
+  "negativeCases": [
+    "巡逻周期静止不动或脱离预设路径必须失败"
+  ],
+  "specNotes": "示范巡逻旋转不代表射击、命中或胜负接线。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

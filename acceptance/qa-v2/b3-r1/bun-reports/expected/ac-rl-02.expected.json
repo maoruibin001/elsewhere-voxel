@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RL-02",
+  "group": "RL",
+  "title": "玩家全局移动参数（走速/起跳/重力）覆盖、复位与复生不串旧配置",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCMovement.cpp:21–58",
+  "normalEntry": "显式调整跑速、跳高、降重力通过轨迹验证，再复位并换控/复生核默认恢复",
+  "negativeCases": [
+    "复生或切换控制角色不得残留旧角色的移动覆写"
+  ],
+  "specNotes": "全局覆盖逐属性生效，活动区仍可在后一步覆盖。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

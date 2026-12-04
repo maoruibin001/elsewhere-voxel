@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-14",
+  "group": "WB",
+  "title": "repeatSpawn 持续发射（上限 8 / 同屏弹丸 60 跳过）与 swarm 区域降水",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:755–793; swarm.mjs:18–84,92–168",
+  "normalEntry": "建发射器测间隔 0.5–60s、移动/删目标、第 9 个发射器与 ≥60 弹丸跳过；测 swarm 区域内外降水差异",
+  "negativeCases": [
+    "错宿主、未知配方、缺 aim、超 8 发射器、未知群种必须拒绝"
+  ],
+  "specNotes": "发数 1–300、初速 1–60m/s、寿命 2–60s；实体目标每次出手重查。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

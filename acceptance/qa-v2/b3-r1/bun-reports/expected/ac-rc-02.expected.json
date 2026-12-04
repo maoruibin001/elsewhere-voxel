@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-02",
+  "group": "RC",
+  "title": "0.35m 整数格、16,384 占格接受 / 16,385 越界拒绝、旋转镜像与连通性",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/geometry.py:14–15,32–33,75–93; tools/robocraft/blueprint.py:43,335–355,631–680",
+  "normalEntry": "校验 8,192 / 8,193 / 16,384 合法连通占格与 16,385 超界拒绝，另验重叠与断连",
+  "negativeCases": [
+    "16,385 占格、重叠格、断连岛、重复 partId、非 90° 旋转必须拒绝"
+  ],
+  "specNotes": "R1 分离 assembly 与蓝图 16,384 检查，并补齐相邻部件重名在蓝图服务错误接受的真实 FAIL。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,23 @@
+{
+  "ac": "AC-WB-11",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_GREEN",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts",
+  "suiteExitCode": 0,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-WB-10..15: 受控原语（材质/导航连接/力场/水热介质适用区分/弹幕降水/锚点脚本）"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-wb-11.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

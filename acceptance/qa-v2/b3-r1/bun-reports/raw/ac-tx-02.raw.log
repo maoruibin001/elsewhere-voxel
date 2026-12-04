@@ -1,0 +1,63 @@
+# Raw execution evidence for AC-TX-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts (exitCode=1)
+# Matched assertions: pass=2, fail=0, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts:
+(pass) M1-SELF-CONTAINED-BUNDLE: 随包 normal-m1.mjs、固定 V16 helper 与环境清洗全部就绪 [1.53ms]
+(pass) M1-LOCAL-REUSE: 已跑通的本地键鼠路线基线产物完整（J1/J2-local/J3–J7/J9/J10） [0.52ms]
+103 |   }
+104 | });
+105 | 
+106 | test('M1-J10-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「把门框改成蓝色」在 V16 本地快道当前被拒', () => {
+107 |   assert.deepEqual(parsePrairiePhrase(normalizeLocalText('把门刷成蓝色')), { type: 'paint-door', color: '#315ebf' });
+108 |   assert.deepEqual(
+               ^
+AssertionError: V16 差异：本地快道解析器拒绝 J10 计划原句「把门框改成蓝色」（返回 null）
++ actual - expected
+
++ null
+- {
+-   color: '#315ebf',
+-   type: 'paint-door'
+- }
+
+ generatedMessage: false,
+     actual: null,
+   expected: {
+  type: "paint-door",
+  color: "#315ebf",
+},
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts:108:10
+      at fn (node:test:210:18)
+(fail) M1-J10-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「把门框改成蓝色」在 V16 本地快道当前被拒 [1.60ms]
+111 |     'V16 差异：本地快道解析器拒绝 J10 计划原句「把门框改成蓝色」（返回 null）',
+112 |   );
+113 | });
+114 | 
+115 | test('M1-J8-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「放个可推的箱子」在 V16 本地快道当前无法识别', () => {
+116 |   assert.notEqual(
+               ^
+AssertionError: V16 差异：本地快道解析器不支持 J8 计划原句「放个可推的箱子」（返回 null）
+ generatedMessage: false,
+     actual: null,
+   expected: null,
+   operator: "notStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts:116:10
+      at fn (node:test:210:18)
+(fail) M1-J8-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「放个可推的箱子」在 V16 本地快道当前无法识别 [0.15ms]
+(skip) M1-REAL-MODEL-BRANCH [BLOCKED_NO_REAL_MODEL] 保留 M1 真实模型分支（默认路线 J2/J8/J10 实模规划与未配置显式反馈；B3 禁止调用真实模型）
+(skip) M1-UNFINISHED-J11-J12 [BLOCKED_NEEDS_BROWSER_E2E] 保留 M1 未完成项（J11 F6 全景朝向/40m/s 平移/24–108° FOV/全输入捕获；J12 整段世界编辑导出与跨机逐 tick 重放）
+
+ 2 pass
+ 2 skip
+ 2 fail
+Ran 6 tests across 1 file. [23.00ms]

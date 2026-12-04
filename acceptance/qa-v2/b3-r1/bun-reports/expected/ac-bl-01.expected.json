@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BL-01",
+  "group": "BL",
+  "title": "粗框先行 lgg_plan（1–32 模块）、designing 状态与零对象预览",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lgg/stream_types.py:21–66; tools/lgg/stream.py:172–242; LC/LCPresentation.cpp:300–305",
+  "normalEntry": "草原对话发「在我面前建一个有左右两个雨棚的站台」，暂停模块交付查线框预览与施工机位",
+  "negativeCases": [
+    "粗框混入成品 nodes/collider 必须拒绝",
+    "旧版本或循环依赖必须拒绝且零写"
+  ],
+  "specNotes": "粗框仅允许 1–32 模块盒与依赖；首包禁带 nodes/definitions/motion/collider；预览期 v0 正式实体数为 0。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

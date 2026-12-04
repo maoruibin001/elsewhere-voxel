@@ -1,0 +1,14 @@
+{
+  "ac": "AC-FX-04",
+  "group": "FX",
+  "title": "降雨（0–1）、风速（0–50 m/s）、风向（−360..360°）与火扩散系数 0.25–3",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCEnvironment.cpp:17–27,50–80; LC/LCPrairieField.cpp:269–319,323–383",
+  "normalEntry": "对话下雨、设两反向 wind yaw、再两次停雨，比对雨视觉、火扩散方向与世界版本",
+  "negativeCases": [
+    "rain_rate/wind_speed/yaw 越界参数必须拒绝"
+  ],
+  "specNotes": "重复停雨是否零写需独立实测，不可仅凭视觉消失推定幂等。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

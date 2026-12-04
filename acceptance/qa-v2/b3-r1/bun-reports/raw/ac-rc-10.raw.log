@@ -1,0 +1,36 @@
+# Raw execution evidence for AC-RC-10
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-robocraft-slice.test.ts (exitCode=1)
+# Matched assertions: pass=1, fail=0, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-robocraft-slice.test.ts:
+(pass) AC-RC-01: 精确提供 34 项预制部件目录且各含合法尺寸与正质量 [0.98ms]
+(pass) AC-RC-03: 5x5 中空龙门框保留内部 3x3 真实净空，不以实心外包盒替代 [0.13ms]
+31 | });
+32 | 
+33 | test('AC-RC-04 [EXPECTED_FAIL_ON_V16]: 原版 U 竞技场预设集合为 7 种（4 基准 + 3 扩展），V16 当前仅 4 种', () => {
+34 |   const rc = createRobocraftService();
+35 |   const presets = rc.listPresets();
+36 |   assert.ok(
+              ^
+AssertionError: V16 差异：robocraft-runtime.ts 预设数量为 4（[scout-buggy, siege-tank, falcon-vtol, strider-mech]），原版 U 规定为 7 种（4 基准 + 3 扩展）
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-robocraft-slice.test.ts:36:10
+      at fn (node:test:210:18)
+(fail) AC-RC-04 [EXPECTED_FAIL_ON_V16]: 原版 U 竞技场预设集合为 7 种（4 基准 + 3 扩展），V16 当前仅 4 种 [0.39ms]
+(pass) AC-RC-05: 登乘占位拒绝、冷却期拒绝下车、全部出口阻挡拒绝下车、开放出口安全下车 [0.38ms]
+(pass) AC-RC-08: 飞行器地效升力系数随高度衰减 [0.23ms]
+(pass) AC-RC-10: 蓝图校验器检出断连岛屿、格重叠与缺少核心角色（cockpit/mobility） [0.73ms]
+(pass) AC-RC-11: 击毁连接核心的骨盆节点导致双足孤岛剥离并丧失 mobility 能力 [0.39ms]
+
+ 6 pass
+ 1 fail
+Ran 7 tests across 1 file. [20.00ms]

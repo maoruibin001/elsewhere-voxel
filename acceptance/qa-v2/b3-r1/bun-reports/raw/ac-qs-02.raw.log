@@ -1,0 +1,52 @@
+# Raw execution evidence for AC-QS-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts (exitCode=1)
+# Matched assertions: pass=1, fail=1, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:
+(pass) AC-TX-01: 幂等 requestId 同号同参返缓存、同号异参报 REQUEST_MISMATCH、过期版本报 CONFLICT [3.03ms]
+(pass) AC-RL-01: 显式传送原话授权、拒绝含糊地名与疑问句、支持显式 allowAirborne [1.94ms]
+(pass) AC-FX-03 & AC-FX-04: 点火/降雨/东西风向授权解析与试探句澄清边界 [0.39ms]
+(pass) AC-QS-02-BASE: 语义查询 limit 1–256、id/distance 排序合法，非法 limit 与内部 ID 筛选拒绝 [0.68ms]
+109 |   assert.equal(readModelEntityQuery({ filters: { name: 'house-1' } }), undefined);
+110 | });
+111 | 
+112 | test('AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance', () => {
+113 |   const byView = readModelEntityQuery({ order: 'view', limit: 10 });
+114 |   assert.notEqual(
+               ^
+AssertionError: V16 差异：readModelEntityQuery 拒绝 order="view"（当前仅接受 id / distance，原版 U LCSemanticQuery 支持按 ID/距离/视角排序）
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: "notStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:114:10
+      at fn (node:test:210:18)
+(fail) AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance [0.23ms]
+(pass) AC-QS-07-BASE: 帮助目录支持主题检索（最多 3 条案例）、禁用旧 lgg 工具与未知 case_id 拒绝 [1.21ms]
+129 | 
+130 | test('AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符', () => {
+131 |   const help = createHelpCatalog({ structure: true, entityQuery: true, ruleKinds: [] });
+132 |   const longValidQuery = `门洞 ${'a'.repeat(200)}`;
+133 |   const res = help.search(longValidQuery);
+134 |   assert.notEqual(
+               ^
+AssertionError: V16 差异：createHelpCatalog 拒绝 203 字符查询（status=invalid, message=请输入不超过 180 个字符的帮助主题。），原版 U 上限为 2,048 字符
+ generatedMessage: false,
+     actual: "invalid",
+   expected: "invalid",
+   operator: "notStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:134:10
+      at fn (node:test:210:18)
+(fail) AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符 [0.12ms]
+
+ 5 pass
+ 2 fail
+Ran 7 tests across 1 file. [38.00ms]

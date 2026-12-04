@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BL-03",
+  "group": "BL",
+  "title": "带开口、台阶、重复立柱（repeat）与个体异色的院落",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lgg/build.py:47–85,178–187,207–338",
+  "normalEntry": "构造含开口、阶梯、repeat 柱廊与两处异色个体的院落，再单改一柱验邻件不动",
+  "negativeCases": [
+    "同时给 step 与 span、循环引用、兄弟重名、展开超 16,384 必须报错"
+  ],
+  "specNotes": "仅允许 asset/kind/parts/use 之一；repeat 按 step 或 span 展开；嵌套与叶子保持可引用身份。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

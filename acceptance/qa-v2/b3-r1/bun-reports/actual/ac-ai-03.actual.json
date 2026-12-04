@@ -1,0 +1,35 @@
+{
+  "ac": "AC-AI-03",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_GREEN",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-ai03.test.ts",
+  "suiteExitCode": 0,
+  "matchedAssertions": {
+    "pass": 3,
+    "fail": 0,
+    "skip": 1
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AI-03-SOURCE-LIMITS: 常量上限一致（4 张 / 20 MiB / 40M 像素 / 2048 边 / 1 MiB）且拒绝动画与坏图"
+    },
+    {
+      "status": "PASS",
+      "name": "AI-03-ANALYZE-ZERO-WRITE-PROTOCOL: 分析模式仅允许 image-analysis / clarification，任何世界写入结果必须拒绝"
+    },
+    {
+      "status": "PASS",
+      "name": "AI-03-CLIENT-CONTROLLED-FETCH-PAIR: 同一受控 fetch 对照合法只读分析通过与越权写入拦截（零实模）"
+    },
+    {
+      "status": "SKIP",
+      "name": "AI-03-REAL-MODEL-END-TO-END [BLOCKED_NO_REAL_MODEL] 带内嵌指令文字图片在真实模型下「只分析零写→再明确授权建造」（B3 禁用真实模型）"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-ai-03.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

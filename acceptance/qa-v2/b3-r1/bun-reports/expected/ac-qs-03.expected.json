@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-03",
+  "group": "QS",
+  "title": "相对视角指代选择、歧义 ambiguous 与 120s 选择令牌失效",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCSemanticQuery.cpp:50,93,183–197,235,298–318; LC/LCTxService.cpp:483–493",
+  "normalEntry": "转向后发「把我左手边最近的柱子移开」，在对称两柱间重复请求，再令选择后原件变化或超 120s",
+  "negativeCases": [
+    "两柱歧义或令牌超时/原件变更后写入必须零写拒绝并报原因"
+  ],
+  "specNotes": "within 非唯一返回 ambiguous；选择与分页凭证 120s 失效且受世界/注册表版本约束。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

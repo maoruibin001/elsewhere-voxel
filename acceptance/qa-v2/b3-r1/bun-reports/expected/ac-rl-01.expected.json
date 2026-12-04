@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RL-01",
+  "group": "RL",
+  "title": "显式玩家原话传送、安全落点检测、allow_airborne 与失败回原点",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCPlayerControl.cpp:63–128,132–208; tools/lc/prairie.py:492–525",
+  "normalEntry": "发「现在把我送到喷泉边」测正常落点、堵墙落点、无地面落点与显式 allow_airborne",
+  "negativeCases": [
+    "缺原话、被墙堵住、无地面（未设 allow_airborne）、胶囊重叠必须拒绝且原地不动"
+  ],
+  "specNotes": "须带当前玩家原话；成功清速度；移动不达容差则回原点。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

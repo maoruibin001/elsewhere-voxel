@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-05",
+  "group": "QS",
+  "title": "胶囊扫掠净空、支撑法线、1/120s 跳跃弹道与 256 面步行图",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCChecks.cpp:77–139; tools/checks/walk_graph.py:12–118",
+  "normalEntry": "询问「能蹲过这里吗」「能跳到对岸吗」「入口能走到里侧吗」，先取报告再实际走/跳对照",
+  "negativeCases": [
+    "错误起落点、超最大走速、非法胶囊尺寸必须拒绝"
+  ],
+  "specNotes": "施工接触未开放报 player_contact_pending 而不误报断连。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

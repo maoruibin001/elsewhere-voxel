@@ -1,0 +1,14 @@
+{
+  "ac": "AC-TX-01",
+  "group": "TX",
+  "title": "幂等 req_id（1–128 字符）缓存命中、同号异参冲突与过期版本拒绝",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCTxService.cpp:450–477; tools/lgg/stream.py:177–188,418–456",
+  "normalEntry": "提交建造并模拟超时后以同 request_id 查回执；分别测同号同参、同号异参、过期 expected_version",
+  "negativeCases": [
+    "同 request_id 换内容、忙态、过期版本必须拒绝且不二次写入"
+  ],
+  "specNotes": "区分底层 LCTxService req_id 缓存与上层计划/投递同号异参冲突校验。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

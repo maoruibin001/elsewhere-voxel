@@ -1,0 +1,1 @@
+env -i PATH=/usr/bin:/bin HOME=<empty-isolation> TMPDIR=<isolated-tmp> node --experimental-transform-types --test --test-reporter=tap tools/metrics/turn-trace.test.ts src/command/planner/client.test.ts

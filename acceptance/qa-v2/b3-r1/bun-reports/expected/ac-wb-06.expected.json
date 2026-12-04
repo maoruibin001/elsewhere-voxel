@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-06",
+  "group": "WB",
+  "title": "预设操作前快照（最多 30）、键盘/按钮撤销、重开与忙态排队",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/server.mjs:29–42,61–92,211–240; trace/flood-playtest.mjs:18–41,60–95",
+  "normalEntry": "依次执行预设 A、B，键盘撤 B、按钮撤 A、重开新局，并测空栈/未知预设失败与忙态等待提示",
+  "negativeCases": [
+    "空撤销栈或未知预设必须返回真实错误"
+  ],
+  "specNotes": "应用失败自动恢复前像；最多 30 步快照。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

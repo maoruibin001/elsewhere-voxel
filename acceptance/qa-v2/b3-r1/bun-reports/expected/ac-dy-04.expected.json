@@ -1,0 +1,15 @@
+{
+  "ac": "AC-DY-04",
+  "group": "DY",
+  "title": "lifetime_emitter 蓝焰盆移动追随、rate_hz=0 熄火保留原盆与旧粒子自然消亡",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCMaterialModels.cpp:289–307,333–382,434–450,503–529",
+  "normalEntry": "定机位建蓝焰盆，移动盆体仅新粒子走新锚点；将 rate_hz 设为 0 验旧粒子自然过期且盆体保留",
+  "negativeCases": [
+    "频率 >96 或 <0、非法寿命/尺寸必须拒绝",
+    "熄火不得删除盆体碰撞与结构"
+  ],
+  "specNotes": "频率 0–96 Hz；同 operator/pivot 更新沿用旧粒子与序号。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

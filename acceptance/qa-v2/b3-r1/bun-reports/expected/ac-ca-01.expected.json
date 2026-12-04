@@ -1,0 +1,15 @@
+{
+  "ac": "AC-CA-01",
+  "group": "CA",
+  "title": "独立战斗竞技场存档隔离、同路径互斥与升级备份重建",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U bridge/play-win.ps1:45–77,111–132; tools/arenas/combat_arena.py:859–919",
+  "normalEntry": "菜单进入新竞技场存档→游玩并重进复用→显式重建，确认草原存档不受污染",
+  "negativeCases": [
+    "错协议或另一会话持锁必须失败",
+    "竞技场重建不得影响草原主存档"
+  ],
+  "specNotes": "独立 combat-arena 存储；布局升级先备检查点。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

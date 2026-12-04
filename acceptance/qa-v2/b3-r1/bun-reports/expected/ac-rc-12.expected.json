@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-12",
+  "group": "RC",
+  "title": "多武器命中类型（穿透/范围/接触）、护盾吸收冷却回充与连接修理",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/damage.py:166–285,319–357",
+  "normalEntry": "受控层测穿透无方向拒、接触无 carrier 拒、护盾先吸再冷却回充、修理受时间与核心连接约束",
+  "negativeCases": [
+    "穿透缺方向、接触缺 carrier、非有限时间参数必须拒绝"
+  ],
+  "specNotes": "原版 UE 普通 HUD 整条武器/护盾/修理触发链无源码确认，属源码不足/待定口径。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

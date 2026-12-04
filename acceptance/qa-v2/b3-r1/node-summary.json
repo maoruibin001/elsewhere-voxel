@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-04T23:19:34.424Z",
+  "pinned": {
+    "v16": "d85256827169d3d94e91296aeed10276f79b841f",
+    "u": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "r": "1750eb9f367fd1536390d43899c444d0eb1bb671"
+  },
+  "runtime": "node v24.14.1",
+  "gatePassed": false,
+  "gateExitCode": 1,
+  "formalFullParityPassed": 0,
+  "constraints": {
+    "onlyWriteDir": ".runtime-cache/expert-v2-gemini-b3-r1/",
+    "productCodeModified": false,
+    "realModelCalls": 0,
+    "touchedPort29354": false,
+    "openedHoldoutOrCredentials": false,
+    "ranOriginalUE": false
+  },
+  "executableAssertionTotals": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx05.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-tx03.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-ai03.test.ts",
+      "exitCode": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-robocraft-slice.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-behavior-rules-slice.test.ts",
+      "exitCode": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts",
+      "exitCode": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3-r1/cases/ac90-catalog.test.ts",
+      "exitCode": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "cases": []
+    }
+  ],
+  "ac90ObservedCounts": {
+    "BLOCKED_NEEDS_BROWSER_E2E": 16,
+    "UNMATCHED_IN_SUITE": 47,
+    "BLOCKED_NO_REAL_MODEL": 5,
+    "SPEC_PROPOSAL": 21,
+    "BLOCKED_DEPLOY_BOUNDARY": 1
+  },
+  "persistedFilesPerAc": {
+    "expected": 90,
+    "actual": 90,
+    "raw": 90
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "ac": "AC-FX-05",
+  "group": "FX",
+  "title": "六档环境预设（morning/noon/golden-hour/dusk/night/overcast）预览/取消/提交",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCEnvironment.cpp:17–27,50–104,147–170; LC/LCEnvironmentTx.cpp:48–80,95–142",
+  "normalEntry": "固定机位依次预览 6 档预设、调雾/曝光、取消验零写、提交重开与撤销",
+  "negativeCases": [
+    "未知预设、曝光超 -10..10、雾密超 0..0.1、陈旧 previewRevision 必须拒绝"
+  ],
+  "specNotes": "预览/取消零写/提交版本匹配与非法参数拒绝 PASS；V16 缺 morning/noon/dusk/overcast 四档确定差异 FAIL。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

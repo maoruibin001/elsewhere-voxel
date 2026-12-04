@@ -1,0 +1,14 @@
+{
+  "ac": "AC-TX-04",
+  "group": "TX",
+  "title": "重启持久化（稳定 ID/材质/环境/回执）与未知 schema 拒绝",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCStore.cpp:36–69,136–194,213–258; LC/LCTxService.cpp:34–44,85–125,136–144,970–975",
+  "normalEntry": "M1 本地键鼠路线：建造撤销至 v3→关闭 Chrome→以同一隔离 profile 重开验 house-1 续档再改色至 v4",
+  "negativeCases": [
+    "未知 schema 或损坏存档头必须拒绝进入应用态并保留原档"
+  ],
+  "specNotes": "M1 已覆盖跨浏览器进程重开保留原小屋；未知 schema 拒绝与已批准坏档恢复流程待单补。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

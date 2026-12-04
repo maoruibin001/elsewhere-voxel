@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-01",
+  "group": "RC",
+  "title": "34 项预制目录（5 能力原子）与坏插件隔离不毁原目录",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/registry.py:34–39,550–579,651–691,721–731,791–794",
+  "normalEntry": "列出 34 项目录，执行一次坏插件加载（重名/缺工厂/未知材质）确认拒载且原目录可用",
+  "negativeCases": [
+    "重名/归属冲突/缺工厂/未知材质插件必须拒载并保持原目录完好"
+  ],
+  "specNotes": "5 能力原子 anchor/force/emitter/barrier/effector；体素玩家目录筛选另录。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

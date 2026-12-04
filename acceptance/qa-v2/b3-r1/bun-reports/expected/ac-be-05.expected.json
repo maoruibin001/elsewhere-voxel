@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BE-05",
+  "group": "BE",
+  "title": "坏脚本故障隔离与 QuickJS（32 批/8192B 代码/16384B 输出/4096B 内存）契约",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/ue-behavior.mjs:2–32,379–504; LC/LCBehavior.cpp:935–995",
+  "normalEntry": "同场放一好一坏规则（死循环/非法关节/JS 脚本），验故障隔离与替换恢复",
+  "negativeCases": [
+    "坏脚本不得拖停同场好规则",
+    "故障后该 actor 速度归零且无非法变换"
+  ],
+  "specNotes": "R1 已改为原版 U 规定合法函数体 `return { offset: [1, 2, 3], rotation: [0, 45, 0] };`，实测 V16 报 UNKNOWN_INSTRUCTION:return。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

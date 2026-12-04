@@ -1,0 +1,27 @@
+{
+  "ac": "AC-QS-02",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-QS-02-BASE: 语义查询 limit 1–256、id/distance 排序合法，非法 limit 与内部 ID 筛选拒绝"
+    },
+    {
+      "status": "FAIL",
+      "name": "AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-qs-02.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

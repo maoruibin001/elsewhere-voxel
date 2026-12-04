@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BL-05",
+  "group": "BL",
+  "title": "配方/目录放置、2×2 阵列、snap 贴地与玩家胶囊防重叠",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/placement.py:11–85; tools/lc/prairie.py:266–319; LC/LCTxService.cpp:411–428",
+  "normalEntry": "普通入口搜小屋配方并摆两窗小屋、3 长凳、2×2 预制阵列，另测空中无支撑 snap 与脚下重叠拒绝",
+  "negativeCases": [
+    "未知资产/空 selector/无支撑悬空/与玩家胶囊重叠必须零写拒绝"
+  ],
+  "specNotes": "snap 沿 Z 找碰撞支撑并加半高；展开上限 16,384；叶 ID ≤128。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

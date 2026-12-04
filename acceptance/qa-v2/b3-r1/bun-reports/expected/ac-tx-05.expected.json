@@ -1,0 +1,14 @@
+{
+  "ac": "AC-TX-05",
+  "group": "TX",
+  "title": "原件另存配方（revision=0 起）、发布 v2 后旧版本可读与副本独立修改",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/prairie.py:310–359; LC/LCPrototypes.cpp:33–76,84–111,150–184",
+  "normalEntry": "保存带动态组件的盆为配方 v1，spawn 两个副本，仅改其一并发布 v2，比对原件/版本/绑定",
+  "negativeCases": [
+    "未知版本、错世界、非可复用原件、外部绑定、脏参数必须拒绝"
+  ],
+  "specNotes": "新配方指定 revision=0；spawn 指定确切版本并产生新实例 ID。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

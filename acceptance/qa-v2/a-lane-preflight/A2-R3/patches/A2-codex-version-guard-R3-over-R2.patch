@@ -1,0 +1,396 @@
+diff --git a/server/mimi-sidecar/config.ts b/server/mimi-sidecar/config.ts
+index 0519924..572f69e 100644
+--- a/server/mimi-sidecar/config.ts
++++ b/server/mimi-sidecar/config.ts
+@@ -57,27 +57,20 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+     throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '真实模型配置无效。');
+   }
+ 
+-  let pinnedCodexVersion = pinnedEnv ?? PINNED_CODEX_CLI_VERSION;
+-  let pinnedSchemaSha256 = PINNED_CODEX_SCHEMA_SHA256;
+-  let manifestSchemaArchive: string | undefined;
++  if (hasPinnedEnv && pinnedEnv !== PINNED_CODEX_CLI_VERSION) {
++    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, `已钉死 Codex CLI 版本必须严格为 ${PINNED_CODEX_CLI_VERSION}。`);
++  }
++  const pinnedCodexVersion = PINNED_CODEX_CLI_VERSION;
++  const pinnedSchemaSha256 = PINNED_CODEX_SCHEMA_SHA256;
+   if (manifestPath) {
+     const manifest = readPinnedVersionFromManifest(manifestPath);
+-    if (pinnedEnv !== undefined && pinnedEnv !== manifest.codexCliVersion) {
+-      throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境变量与环境清单中的 Codex 版本不一致。');
+-    }
+-    pinnedCodexVersion = manifest.codexCliVersion;
+-    if (manifest.codexSchemaSha256) {
+-      pinnedSchemaSha256 = manifest.codexSchemaSha256;
+-    }
+-    manifestSchemaArchive = manifest.codexSchemaArchive;
++    const resolvedSchemaArchive = isAbsolute(manifest.codexSchemaArchive)
++      ? manifest.codexSchemaArchive
++      : resolve(dirname(manifestPath), manifest.codexSchemaArchive);
++    verifySchemaArchiveSha256(resolvedSchemaArchive, pinnedSchemaSha256);
+   }
+   if (schemaArchiveEnv) {
+     verifySchemaArchiveSha256(schemaArchiveEnv, pinnedSchemaSha256);
+-  } else if (manifestPath && manifestSchemaArchive) {
+-    const resolvedSchemaArchive = isAbsolute(manifestSchemaArchive)
+-      ? manifestSchemaArchive
+-      : resolve(dirname(manifestPath), manifestSchemaArchive);
+-    verifySchemaArchiveSha256(resolvedSchemaArchive, pinnedSchemaSha256);
+   }
+ 
+   let directory: string;
+diff --git a/server/mimi-sidecar/version-guard.test.ts b/server/mimi-sidecar/version-guard.test.ts
+index 7c19bbc..5392554 100644
+--- a/server/mimi-sidecar/version-guard.test.ts
++++ b/server/mimi-sidecar/version-guard.test.ts
+@@ -178,6 +178,7 @@ async function startInProcessHandler(env: NodeJS.ProcessEnv) {
+   return {
+     postPlan: (requestId: string, input = '把门涂成黄色') =>
+       invoke('POST', '/api/model-plan', { requestId, input }),
++    getStatus: () => invoke('GET', '/api/model-plan/status'),
+     getModels: () => invoke('GET', '/api/model-plan/status?models=1'),
+   };
+ }
+@@ -352,7 +353,7 @@ test('A2-R1 catalog read-only endpoint also refuses mismatched CLI version befor
+   assert.deepEqual(stats.methods, []);
+ });
+ 
+-test('A2-R1 verifies real schema archive SHA-256 and rejects tampered archives or conflicting manifest/env overrides', async t => {
++test('A2-R1/R3 enforces registered real schema archive SHA-256 and rejects synthetic archives or alternate pin overrides', async t => {
+   const fx = await makeVersionedCodexFixture(t, {
+     cliVersion: PINNED_CODEX_CLI_VERSION,
+     userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION}`,
+@@ -362,35 +363,29 @@ test('A2-R1 verifies real schema archive SHA-256 and rejects tampered archives o
+   const fakeArchive = join(fx.root, 'schema.tar.gz');
+   await writeFile(fakeArchive, 'synthetic-schema-payload', 'utf8');
+   const { createHash } = await import('node:crypto');
+-  const expectedSha = createHash('sha256').update('synthetic-schema-payload').digest('hex');
++  const alternateSha = createHash('sha256').update('synthetic-schema-payload').digest('hex');
+ 
+-  assert.equal(verifySchemaArchiveSha256(fakeArchive, expectedSha), expectedSha);
++  // Strict R3: verifySchemaArchiveSha256 rejects non-registered expected digests as well as mismatched bytes.
++  assert.throws(
++    () => verifySchemaArchiveSha256(fakeArchive, alternateSha),
++    { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
++  );
+   assert.throws(
+     () => verifySchemaArchiveSha256(fakeArchive, PINNED_CODEX_SCHEMA_SHA256),
+     { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
+   );
+ 
++  // Alternate archive + self-reported matching SHA in manifest must fail closed.
+   const manifestPath = join(fx.root, 'env-manifest.json');
+   await writeFile(
+     manifestPath,
+     JSON.stringify({
+       codexCliVersion: PINNED_CODEX_CLI_VERSION,
+       codexSchemaArchive: fakeArchive,
+-      codexSchemaSha256: expectedSha,
++      codexSchemaSha256: alternateSha,
+     }),
+     'utf8',
+   );
+-  const cfg = readCodexConfig({
+-    EW_MIMI_CODEX_HOME: fx.homeDir,
+-    EW_MIMI_CODEX_BIN: fx.bin,
+-    EW_MIMI_MODEL: 'gpt-6.2-sol',
+-    EW_MIMI_ENV_MANIFEST: manifestPath,
+-  });
+-  assert.equal(cfg.pinnedCodexVersion, PINNED_CODEX_CLI_VERSION);
+-  assert.equal(cfg.pinnedSchemaSha256, expectedSha);
+-
+-  // Tamper the archive on disk and confirm config fails closed before any provider call.
+-  await writeFile(fakeArchive, 'tampered-schema-payload', 'utf8');
+   assert.throws(
+     () => readCodexConfig({
+       EW_MIMI_CODEX_HOME: fx.homeDir,
+@@ -401,8 +396,8 @@ test('A2-R1 verifies real schema archive SHA-256 and rejects tampered archives o
+     { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
+   );
+ 
+-  // Empty or 4-segment pin env var must fail closed.
+-  for (const badPin of ['', '   ', '0.173.0.1', '0.173.0+dirty']) {
++  // Empty, 4-segment, or alternate SemVer pin env var must fail closed.
++  for (const badPin of ['', '   ', '0.173.0.1', '0.173.0+dirty', '0.174.0', '0.172.0']) {
+     assert.throws(
+       () => readCodexConfig({
+         EW_MIMI_CODEX_HOME: fx.homeDir,
+@@ -413,19 +408,6 @@ test('A2-R1 verifies real schema archive SHA-256 and rejects tampered archives o
+       { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
+     );
+   }
+-
+-  // Conflicting env override vs manifest must fail closed.
+-  await writeFile(fakeArchive, 'synthetic-schema-payload', 'utf8');
+-  assert.throws(
+-    () => readCodexConfig({
+-      EW_MIMI_CODEX_HOME: fx.homeDir,
+-      EW_MIMI_CODEX_BIN: fx.bin,
+-      EW_MIMI_MODEL: 'gpt-6.2-sol',
+-      EW_MIMI_ENV_MANIFEST: manifestPath,
+-      EW_MIMI_CODEX_PINNED_VERSION: '0.172.0',
+-    }),
+-    { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
+-  );
+ });
+ 
+ test('A2-R1 direct runCodexPlan refuses manually constructed config missing pinnedCodexVersion', async t => {
+@@ -459,37 +441,40 @@ test('A2-R2 relative manifest schema archive resolves from manifest directory an
+   const payload = 'r2-synthetic-readonly-schema-archive';
+   const expectedSha = createHash('sha256').update(payload).digest('hex');
+ 
+-  // 1. Positive control: read-only manifest (0400) + read-only relative archive (0400) in manifest directory.
+-  const validDir = join(fx.root, 'manifest-valid');
+-  await mkdir(validDir, { recursive: true });
+-  const validArchive = join(validDir, 'qa-frozen-schema.tar.gz');
+-  const validManifest = join(validDir, 'manifest.json');
+-  await writeFile(validArchive, payload, 'utf8');
+-  await chmod(validArchive, 0o400);
++  // 1. Strict R3 check: read-only manifest (0400) + alternate synthetic archive with self-reported SHA must fail closed.
++  const altDir = join(fx.root, 'manifest-alt');
++  await mkdir(altDir, { recursive: true });
++  const altArchive = join(altDir, 'qa-alt-schema.tar.gz');
++  const altManifest = join(altDir, 'manifest.json');
++  await writeFile(altArchive, payload, 'utf8');
++  await chmod(altArchive, 0o400);
+   await writeFile(
+-    validManifest,
++    altManifest,
+     JSON.stringify({
+       codexCliVersion: PINNED_CODEX_CLI_VERSION,
+-      codexSchemaArchive: 'qa-frozen-schema.tar.gz',
++      codexSchemaArchive: 'qa-alt-schema.tar.gz',
+       codexSchemaSha256: expectedSha,
+     }),
+     'utf8',
+   );
+-  await chmod(validManifest, 0o400);
+-  assert.equal((await stat(validManifest)).mode % 512, 0o400);
+-  assert.equal((await stat(validArchive)).mode % 512, 0o400);
++  await chmod(altManifest, 0o400);
++  assert.equal((await stat(altManifest)).mode % 512, 0o400);
++  assert.equal((await stat(altArchive)).mode % 512, 0o400);
+ 
+-  const validSite = await startInProcessHandler({
++  const altSite = await startInProcessHandler({
+     EW_MIMI_CODEX_HOME: fx.homeDir,
+     EW_MIMI_CODEX_BIN: fx.bin,
+     EW_MIMI_MODEL: 'gpt-6.2-sol',
+-    EW_MIMI_ENV_MANIFEST: validManifest,
++    EW_MIMI_ENV_MANIFEST: altManifest,
+   });
+-  const validRes = await validSite.postPlan('r2-relative-valid');
+-  assert.equal(validRes.status, 200);
+-  const validBody = await validRes.json();
+-  assert.equal(validBody.ok, true);
+-  assert.equal((await fx.readStats()).actualTurns, 1);
++  const altRes = await altSite.postPlan('r3-relative-alt-rejected');
++  assert.equal(altRes.status, 503);
++  const altBody = await altRes.json();
++  assert.equal(altBody.ok, false);
++  assert.equal(altBody.code, 'MODEL_PLAN_BAD_CONFIG');
++  const altStats = await fx.readStats();
++  assert.equal(altStats.versionProbes, 0);
++  assert.equal(altStats.actualTurns, 0);
+ 
+   // 2. R2 counterexample: read-only manifest declares missing relative archive (even if decoy exists in parent dir).
+   const decoyInParent = join(fx.root, 'missing-relative-schema.tar.gz');
+@@ -502,7 +487,7 @@ test('A2-R2 relative manifest schema archive resolves from manifest directory an
+     JSON.stringify({
+       codexCliVersion: PINNED_CODEX_CLI_VERSION,
+       codexSchemaArchive: 'missing-relative-schema.tar.gz',
+-      codexSchemaSha256: expectedSha,
++      codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256,
+     }),
+     'utf8',
+   );
+@@ -539,7 +524,7 @@ test('A2-R2 relative manifest schema archive resolves from manifest directory an
+     JSON.stringify({
+       codexCliVersion: PINNED_CODEX_CLI_VERSION,
+       codexSchemaArchive: './tampered-relative-schema.tar.gz',
+-      codexSchemaSha256: expectedSha,
++      codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256,
+     }),
+     'utf8',
+   );
+@@ -588,7 +573,7 @@ test('A2-R2 relative manifest schema archive resolves from manifest directory an
+     JSON.stringify({
+       codexCliVersion: PINNED_CODEX_CLI_VERSION,
+       codexSchemaArchive: join(missingAbsDir, 'does-not-exist-abs.tar.gz'),
+-      codexSchemaSha256: expectedSha,
++      codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256,
+     }),
+     'utf8',
+   );
+@@ -688,3 +673,78 @@ test('A2-R2 preserved control: cancelling pending version probe exits synthetic
+   }
+   assert.equal(closed, true);
+ });
++
++
++test('A2-R3 Counterexample 1: explicit 0.174.0 config with matching 0.174.0 CLI and handshake is rejected with 503 and 0 turns', async t => {
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: '0.174.0',
++    userAgent: 'codex-cli/0.174.0 (macos)',
++  });
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.homeDir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_CODEX_PINNED_VERSION: '0.174.0',
++  };
++  const site = await startInProcessHandler(env);
++  const statusRes = await site.getStatus();
++  assert.equal((await statusRes.json()).configured, false);
++  const catalogRes = await site.getModels();
++  assert.equal(catalogRes.status, 503);
++  assert.equal((await catalogRes.json()).code, 'MODEL_PLAN_BAD_CONFIG');
++  const res = await site.postPlan('r3-ce1-0174');
++  assert.equal(res.status, 503);
++  assert.equal((await res.json()).code, 'MODEL_PLAN_BAD_CONFIG');
++  const stats = await fx.readStats();
++  assert.equal(stats.versionProbes, 0);
++  assert.equal(stats.actualTurns, 0);
++
++  // Direct runCodexPlan with manually constructed 0.174.0 pin must also fail closed.
++  const baseCfg = readCodexConfig({
++    EW_MIMI_CODEX_HOME: fx.homeDir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++  });
++  await assert.rejects(
++    runCodexPlan({ ...baseCfg, pinnedCodexVersion: '0.174.0' }, 'r3-direct-0174', '把门涂成黄色', env),
++    { code: 'MODEL_PLAN_CLI_VERSION_MISMATCH', status: 503 },
++  );
++  assert.equal((await fx.readStats()).actualTurns, 0);
++});
++
++test('A2-R3 Counterexample 3: version-only manifest without archive fields cannot be treated as eligible for paid requests', async t => {
++  const { mkdir } = await import('node:fs/promises');
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const dir = join(fx.root, 'manifest-version-only');
++  await mkdir(dir, { recursive: true });
++
++  for (const [label, manifestObj] of [
++    ['version-only', { codexCliVersion: PINNED_CODEX_CLI_VERSION }],
++    ['empty-archive', { codexCliVersion: PINNED_CODEX_CLI_VERSION, codexSchemaArchive: '   ', codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256 }],
++    ['missing-sha', { codexCliVersion: PINNED_CODEX_CLI_VERSION, codexSchemaArchive: 'codex-app-server-0.173.0-schema.tar.gz' }],
++  ] as const) {
++    const manifestPath = join(dir, `${label}.json`);
++    await writeFile(manifestPath, JSON.stringify(manifestObj), 'utf8');
++    await chmod(manifestPath, 0o400);
++    const site = await startInProcessHandler({
++      EW_MIMI_CODEX_HOME: fx.homeDir,
++      EW_MIMI_CODEX_BIN: fx.bin,
++      EW_MIMI_MODEL: 'gpt-6.2-sol',
++      EW_MIMI_ENV_MANIFEST: manifestPath,
++    });
++    const statusBody = await (await site.getStatus()).json();
++    assert.equal(statusBody.configured, false, `${label}: status must not be configured`);
++    assert.equal(statusBody.code, 'MODEL_PLAN_BAD_CONFIG');
++    const catalogRes = await site.getModels();
++    assert.equal(catalogRes.status, 503, `${label}: catalog must fail closed`);
++    const planRes = await site.postPlan(`r3-ce3-${label}`);
++    assert.equal(planRes.status, 503, `${label}: plan must fail closed`);
++    assert.equal((await planRes.json()).code, 'MODEL_PLAN_BAD_CONFIG');
++  }
++  const stats = await fx.readStats();
++  assert.equal(stats.versionProbes, 0);
++  assert.equal(stats.actualTurns, 0);
++});
+diff --git a/server/mimi-sidecar/version-guard.ts b/server/mimi-sidecar/version-guard.ts
+index 3f5ee53..77563d4 100644
+--- a/server/mimi-sidecar/version-guard.ts
++++ b/server/mimi-sidecar/version-guard.ts
+@@ -80,8 +80,8 @@ export function parseInitializeUserAgentVersion(userAgent: string): string | und
+ 
+ export interface PinnedEnvironmentManifest {
+   readonly codexCliVersion: string;
+-  readonly codexSchemaArchive?: string;
+-  readonly codexSchemaSha256?: string;
++  readonly codexSchemaArchive: string;
++  readonly codexSchemaSha256: string;
+ }
+ 
+ export function readPinnedVersionFromManifest(manifestPath: string): PinnedEnvironmentManifest {
+@@ -91,19 +91,31 @@ export function readPinnedVersionFromManifest(manifestPath: string): PinnedEnvir
+   } catch {
+     throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '无法读取环境清单中的 Codex 版本配置。');
+   }
+-  if (!isRecord(raw) || !isSemver(raw.codexCliVersion)) {
+-    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境清单缺少有效的 codexCliVersion。');
++  if (!isRecord(raw) || !isSemver(raw.codexCliVersion) || raw.codexCliVersion !== PINNED_CODEX_CLI_VERSION) {
++    throw new PlanningError(
++      'MODEL_PLAN_BAD_CONFIG',
++      503,
++      `环境清单中的 codexCliVersion 必须严格固定为 ${PINNED_CODEX_CLI_VERSION}。`,
++    );
+   }
+-  if (raw.codexSchemaArchive !== undefined && (typeof raw.codexSchemaArchive !== 'string' || !raw.codexSchemaArchive.trim())) {
+-    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境清单中的 codexSchemaArchive 格式无效。');
++  if (typeof raw.codexSchemaArchive !== 'string' || !raw.codexSchemaArchive.trim()) {
++    throw new PlanningError(
++      'MODEL_PLAN_BAD_CONFIG',
++      503,
++      '环境清单缺少必需的 codexSchemaArchive，未携带固定协议归档的配置不能用于真实请求。',
++    );
+   }
+-  if (raw.codexSchemaSha256 !== undefined && (typeof raw.codexSchemaSha256 !== 'string' || !SHA256_RE.test(raw.codexSchemaSha256))) {
+-    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境清单中的 codexSchemaSha256 格式无效。');
++  if (typeof raw.codexSchemaSha256 !== 'string' || !SHA256_RE.test(raw.codexSchemaSha256) || raw.codexSchemaSha256 !== PINNED_CODEX_SCHEMA_SHA256) {
++    throw new PlanningError(
++      'MODEL_PLAN_BAD_CONFIG',
++      503,
++      `环境清单中的 codexSchemaSha256 必须严格匹配已登记的固定协议归档摘要 ${PINNED_CODEX_SCHEMA_SHA256}。`,
++    );
+   }
+   return {
+-    codexCliVersion: raw.codexCliVersion,
+-    ...(typeof raw.codexSchemaArchive === 'string' ? { codexSchemaArchive: raw.codexSchemaArchive.trim() } : {}),
+-    ...(typeof raw.codexSchemaSha256 === 'string' ? { codexSchemaSha256: raw.codexSchemaSha256 } : {}),
++    codexCliVersion: PINNED_CODEX_CLI_VERSION,
++    codexSchemaArchive: raw.codexSchemaArchive.trim(),
++    codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256,
+   };
+ }
+ 
+@@ -111,8 +123,12 @@ export function verifySchemaArchiveSha256(
+   archivePath: string,
+   expectedSha256: string = PINNED_CODEX_SCHEMA_SHA256,
+ ): string {
+-  if (!SHA256_RE.test(expectedSha256)) {
+-    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '协议 schema 期望 SHA-256 格式无效。');
++  if (!SHA256_RE.test(expectedSha256) || expectedSha256 !== PINNED_CODEX_SCHEMA_SHA256) {
++    throw new PlanningError(
++      'MODEL_PLAN_BAD_CONFIG',
++      503,
++      `协议 schema 期望 SHA-256 必须严格匹配已登记摘要 ${PINNED_CODEX_SCHEMA_SHA256}。`,
++    );
+   }
+   let digest: string;
+   try {
+@@ -197,8 +213,8 @@ export async function assertCodexCliVersion(
+   env: NodeJS.ProcessEnv,
+   cancellation?: AbortSignal,
+ ): Promise<string> {
+-  if (!isSemver(expectedVersion)) {
+-    throw versionMismatchError('缺少有效的已钉死 Codex CLI 版本配置，已拒绝开启真实回合。');
++  if (!isSemver(expectedVersion) || expectedVersion !== PINNED_CODEX_CLI_VERSION) {
++    throw versionMismatchError(`已钉死 Codex CLI 版本必须严格为 ${PINNED_CODEX_CLI_VERSION}，已拒绝开启真实回合。`);
+   }
+   const actual = await probeCodexCliVersion(binary, env, cancellation);
+   if (actual !== expectedVersion) {
+@@ -211,8 +227,8 @@ export function assertInitializeUserAgentVersion(
+   expectedVersion: string,
+   initResult: Record<string, unknown>,
+ ): string {
+-  if (!isSemver(expectedVersion)) {
+-    throw versionMismatchError('缺少有效的已钉死 Codex CLI 版本配置，已拒绝开启真实回合。');
++  if (!isSemver(expectedVersion) || expectedVersion !== PINNED_CODEX_CLI_VERSION) {
++    throw versionMismatchError(`已钉死 Codex CLI 版本必须严格为 ${PINNED_CODEX_CLI_VERSION}，已拒绝开启真实回合。`);
+   }
+   if (typeof initResult.userAgent !== 'string' || !initResult.userAgent.trim()) {
+     throw versionMismatchError(`Codex app-server 初始化响应缺少 userAgent，无法核验版本 ${expectedVersion}。`);

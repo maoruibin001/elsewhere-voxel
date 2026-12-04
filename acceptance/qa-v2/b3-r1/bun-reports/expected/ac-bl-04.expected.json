@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BL-04",
+  "group": "BL",
+  "title": "分段 3s / 整场 5s 建造演出、移动/Esc 跳过、Cancel 清预览与配乐",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lgg/stream.py:189–193,258–306; LC/LCPresentation.cpp:179–203,314–394,444–491",
+  "normalEntry": "观看站台逐模块长出，分别测角色移动、进入涉及域、Esc 跳过、Cancel 取消与带配乐整场演出",
+  "negativeCases": [
+    "未知配乐 ID 或瞬时预览要求镜头/音乐必须拒绝",
+    "Skip 不得撤销已确认造物"
+  ],
+  "specNotes": "运动区要求整场；Skip 停音乐归还相机但不撤销已确认事务；Cancel 另清临时几何和线框；配乐仅 none/architect-pulse。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

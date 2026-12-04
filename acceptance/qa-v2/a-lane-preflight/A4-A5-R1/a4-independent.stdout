@@ -1,0 +1,112 @@
+{
+  "candidate": "V16 d85256827169d3d94e91296aeed10276f79b841f + frozen R1 stack",
+  "schedulerMaxima": {
+    "driftMs": 1.2399999999999949,
+    "fastRoundingErrorMs": 0.005000000000009663,
+    "slowRoundingErrorMs": 0
+  },
+  "semanticKinds": {
+    "valid": [],
+    "commentary": [
+      "truncated-missing-final-answer"
+    ],
+    "foreignFinal": [
+      "foreign-turn-final-answer",
+      "truncated-missing-final-answer"
+    ],
+    "missingTurnOnFinal": [],
+    "missingThreadOnFinal": [],
+    "terminalFailed": [
+      "non-completed-terminal"
+    ],
+    "missingThreadOnTerminal": [],
+    "missingTurnOnTerminal": [],
+    "foreignTerminal": [
+      "foreign-turn-terminal",
+      "truncated-missing-turn-completed"
+    ],
+    "duplicateTerminal": [
+      "duplicate-terminal"
+    ],
+    "reorderedTerminal": [
+      "truncated-missing-final-answer",
+      "out-of-order-completed-before-message",
+      "late-post-terminal-packet"
+    ]
+  },
+  "guard": {
+    "validatedReplayVariables": [
+      "file",
+      "optionsJson"
+    ],
+    "actual": "0.173.0"
+  },
+  "guardCalls": [
+    "--version"
+  ],
+  "configuration": {
+    "wrongShape": {
+      "accepted": true
+    },
+    "badSpeed": {
+      "accepted": false,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "status": 503
+    },
+    "orphanWire": {
+      "accepted": true
+    }
+  },
+  "stage": {
+    "origin": "http://127.0.0.1:58237",
+    "sameStageSourceSha": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "gameStatus": 200,
+    "status": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:12:34 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"configured\":true,\"model\":\"gpt-6.2-sol\",\"provider\":\"openai\"}"
+    },
+    "normal": {
+      "status": 502,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:12:34 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"ok\":false,\"requestId\":\"qa-a4-r1-ordinary-plan\",\"code\":\"MODEL_PLAN_PROVIDER_FAILED\",\"message\":\"Codex 未完成本次规划。\"}"
+    },
+    "streamed": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/x-ndjson; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:12:34 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-accel-buffering": "no",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"kind\":\"final\",\"status\":502,\"body\":{\"ok\":false,\"requestId\":\"qa-a4-r1-ordinary-stream\",\"code\":\"MODEL_PLAN_PROVIDER_FAILED\",\"message\":\"Codex 未完成本次规划。\"}}\n"
+    },
+    "wrapperCalls": []
+  },
+  "observations": {
+    "initialWrongMethodNowRejected": true,
+    "correctMethodAfterMismatchStillProducesAccount": true,
+    "idWithoutMethodReceivesAccount": true,
+    "orphanResponseServedAsWrongMethod": true
+  }
+}

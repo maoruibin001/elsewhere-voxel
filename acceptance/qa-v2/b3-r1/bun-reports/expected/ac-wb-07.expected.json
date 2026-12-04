@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-07",
+  "group": "WB",
+  "title": "Web「资产与部件」拆件 token、装回校验与按场景 key 存档恢复",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/web/library-editor.js:45–103; kernel/src/assets/editor.mjs:36–94; world-save.mjs:7–34",
+  "normalEntry": "资产面板放置、上移 0.5m、拆件得独立实例、存档切场回档装回，另测旧 token 与仍有连接负例",
+  "negativeCases": [
+    "不匹配部件、仍有连接/子物体、切换场景、存档版本不符或子弹时间中存读必须失败"
+  ],
+  "specNotes": "独立状态 BLOCKED_MISSING_ASSET：固定库 gitlink 1ca9e3b0... 缺失本体，SDK 库实例校验无法在真实库资产上完成。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

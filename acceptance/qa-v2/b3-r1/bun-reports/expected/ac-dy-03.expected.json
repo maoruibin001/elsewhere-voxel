@@ -1,0 +1,14 @@
+{
+  "ac": "AC-DY-03",
+  "group": "DY",
+  "title": "可压缩史莱姆 elastic_shell（刚度 0.05–1）法线压陷与回弹",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCMaterialModels.cpp:129–153,182–258,465–500; docs/dynamics/CONTACT-AND-EMISSION.md:13–21",
+  "normalEntry": "造史莱姆从左右和上方接触，软化刚度后复测，记录压痕位置、最大下陷与回弹曲线",
+  "negativeCases": [
+    "刚度越界（<0.05 或 >1）、非法尺寸/材质必须拒绝"
+  ],
+  "specNotes": "仅可见体素块不算交互；需真实局部法线压陷与刚度影响回弹。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

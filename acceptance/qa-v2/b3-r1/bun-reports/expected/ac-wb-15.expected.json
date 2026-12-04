@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-15",
+  "group": "WB",
+  "title": "锚点粒子流/发光/震动（并发上限 40）与沙盒脚本 6 中断/250ms/150 调用",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:696–744; kernel/src/agent/behavior.mjs:5–26",
+  "normalEntry": "锚点加粒子流/发光/震动，移动锚点、glow=0 关闭、撤目标流强归零并撤销；另测坏脚本写 behavior-fault",
+  "negativeCases": [
+    "无效锚点、非流 ID、错颜色格式、超 40 并发效果必须拒绝"
+  ],
+  "specNotes": "震动 0.2–120s；表现状态与物理状态独立差分；异常脚本残留表现清理需实测。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

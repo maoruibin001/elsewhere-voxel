@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-07",
+  "group": "QS",
+  "title": "lc.help 工具列表与中英同义词知识库检索（最多 3 条带 hash）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/mcp_server.py:123–126,328–365; tools/lgg/knowledge.py:13–25,34–69",
+  "normalEntry": "查启用工具列表与「柱廊」相似案例，再查不存在的 case_id 与超 2048 字符查询",
+  "negativeCases": [
+    "未知 case_id、查询 >2048 字符、调用未启用工具必须拒绝"
+  ],
+  "specNotes": "V16 帮助查询上限硬编码 180 字符，拒绝原版 U 允许的 181–2,048 字符查询（真实 FAIL）。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

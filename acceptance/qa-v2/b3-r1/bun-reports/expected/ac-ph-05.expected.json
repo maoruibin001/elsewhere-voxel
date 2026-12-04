@@ -1,0 +1,14 @@
+{
+  "ac": "AC-PH-05",
+  "group": "PH",
+  "title": "碰撞事件流向脚本（0.2s 节流、上限 64 条）与物理力反馈",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCVolumeActor.cpp:240–258,297–340,375–397; kernel/src/ue-behavior.mjs:138–197",
+  "normalEntry": "创造经传感区推箱撞墙倒车的装置，读 hit/enter/exit 序号/法向/冲量并验力驱动反向",
+  "negativeCases": [
+    "第 65 条事件、错 response、直接 set_position/teleport 必须拒绝"
+  ],
+  "specNotes": "同组件持续接触节流 0.2s；单批上限 64（第 65 条不进入正常处理）；禁止脚本直接 teleport。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

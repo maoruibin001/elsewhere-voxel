@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-01",
+  "group": "QS",
+  "title": "回合上下文注入与邻近物体 0.15s 双采样速度读回",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/turn_context.py:39–94,97–101",
+  "normalEntry": "对话问「前面有什么」「我站在哪里」「水多深」，比对移动体/静态体速度读回与 API 离线降级",
+  "negativeCases": [
+    "增强读回超时不得阻塞或误写世界"
+  ],
+  "specNotes": "坐标/尺寸两位小数，速度一位小数；增强查询离线时降级基本玩家版本且零写。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,15 @@
+{
+  "ac": "AC-AI-06",
+  "group": "AI",
+  "title": "租约 10s / 回执 300s / 队列 16 / 12,000 字符上限与歧义审批",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/mimi-inbox.mjs:6–61; tools/lc/desktop.py:870–888",
+  "normalEntry": "两客户端抢租约、发送含糊指令「传到那边去」、制造建造中断连与重复发送、发超 12,000 字符文本",
+  "negativeCases": [
+    "超 12,000 字符或队列满 16 必须拒绝",
+    "断连迟到回执不得重复创建实体"
+  ],
+  "specNotes": "已领用消息不重发；世界变更、未领用、二次 start 拒绝；approval/question 交还用户。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

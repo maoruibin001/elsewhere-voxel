@@ -1,0 +1,27 @@
+{
+  "ac": "AC-BL-06",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_BROWSER_REUSE",
+  "coverageTier": "M1_BROWSER_REUSE_PARTIAL",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m1-journey.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 2,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "M1-SELF-CONTAINED-BUNDLE: 随包 normal-m1.mjs、固定 V16 helper 与环境清洗全部就绪"
+    },
+    {
+      "status": "PASS",
+      "name": "M1-LOCAL-REUSE: 已跑通的本地键鼠路线基线产物完整（J1/J2-local/J3–J7/J9/J10）"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-bl-06.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

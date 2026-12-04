@@ -1,0 +1,15 @@
+{
+  "ac": "AC-AI-01",
+  "group": "AI",
+  "title": "单一会话持有世界、跨入口延续对象引用",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/mimi-inbox.mjs:21–62; docs/SINGLE-AGENT.md:3–13",
+  "normalEntry": "桌面/主入口发「在前面放一个蓝色信标」，网页入口续发「让刚才的信标转起来」，再试重连与切场",
+  "negativeCases": [
+    "切换场景后旧消息必须被拒且零写入",
+    "不得重复创建第二个信标"
+  ],
+  "specNotes": "单次只领取一个会话，场景变化拒绝旧消息，跨入口沿用同一原件 ID。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

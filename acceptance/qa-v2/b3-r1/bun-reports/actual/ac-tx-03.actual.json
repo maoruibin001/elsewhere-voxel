@@ -1,0 +1,31 @@
+{
+  "ac": "AC-TX-03",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-tx03.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 2,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "TX-03-LIFECYCLE: 合法名称保存检查点不增修订、重名拒绝、改造→恢复→撤销恢复完整闭环、玩家占位时拒绝恢复"
+    },
+    {
+      "status": "FAIL",
+      "name": "TX-03-REJECT-NON-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 拒绝含空格/非小写/双连字符/尾连字符的名称（「测试 档」等）"
+    },
+    {
+      "status": "FAIL",
+      "name": "TX-03-ACCEPT-41-TO-128-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 允许 41 字符与 128 字符小写 LCValidId，V16 限 40 字符错误拒绝"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-tx-03.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

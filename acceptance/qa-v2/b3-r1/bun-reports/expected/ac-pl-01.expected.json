@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PL-01",
+  "group": "PL",
+  "title": "草原出生、WASD 移动、Shift 缓行、制动与跳跃",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U Pawn/LCCharacter.cpp:19–40,88–113",
+  "normalEntry": "新档进入草原，固定看向后按 W、左右 Shift+W、松键制动、Space 跳跃（键鼠驱动）",
+  "negativeCases": [
+    "不得以 5*0.24 推导精确稳态速度替代实测曲线",
+    "空中控制与松键制动不得瞬停"
+  ],
+  "specNotes": "胶囊半径 42cm、半高 96cm；默认走速/起跳 500cm/s，制动 2000/1500cm/s²，AirControl 0.35；Shift 轴乘 0.24。精确重力/加速待 C5 登记容差。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

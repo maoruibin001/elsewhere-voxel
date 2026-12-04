@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PL-03",
+  "group": "PL",
+  "title": "移动/旋转平台骑乘、扫掠避障与离台继承速度",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U Pawn/LCRidingMovement.cpp:30–68,78–132",
+  "normalEntry": "站上平移与旋转支撑平台，跟随移动、遇障碍滑动、跳离并删除支撑叶",
+  "negativeCases": [
+    "同 tick 不得重复叠加平台位移",
+    "删除支撑后不得悬空粘附"
+  ],
+  "specNotes": "仅可行走地面有效实例绑定支撑叶；按局部点应用变换差并扫掠；离台继承承载速度；支撑叶丢失强制重验落脚。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

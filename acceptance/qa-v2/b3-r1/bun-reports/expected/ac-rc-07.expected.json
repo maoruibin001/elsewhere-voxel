@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-07",
+  "group": "RC",
+  "title": "轮式/履带/双足射线牵引、悬挂载荷与双足跳跃（8.5 m/s，冷却 0.9s）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCCraftDrive.cpp:128–244,279–386,464–547,743–775",
+  "normalEntry": "以三种底盘过同一桥、坑、侧坡与跳坡；双足连按两次跳验 0.9s 冷却仅一次有效",
+  "negativeCases": [
+    "悬空报地面牵引或冷却期内二次起跳必须失败"
+  ],
+  "specNotes": "离地不得报地面牵引；双足起跳需接地。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

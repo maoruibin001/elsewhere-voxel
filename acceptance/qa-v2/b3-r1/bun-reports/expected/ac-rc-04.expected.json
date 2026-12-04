@@ -1,0 +1,15 @@
+{
+  "ac": "AC-RC-04",
+  "group": "RC",
+  "title": "竞技场 7 种载体（4 基准 + 3 扩展）默认 live 上架与 --static 区分",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/presets.py:286–308; tools/robocraft/showcase.py:126–203",
+  "normalEntry": "核对 7 种载体（含双足/特斯拉冲撞车/固定翼）逐一可生成与可驾，对比 --static 途径",
+  "negativeCases": [
+    "错地图/旧协议拒绝",
+    "不得以静态摆件替代可驾计数"
+  ],
+  "specNotes": "V16 仅提供 4 种预设，缺原版 U 3 种扩展载体（7 vs 4 真实 FAIL）。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

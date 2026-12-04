@@ -1,0 +1,14 @@
+{
+  "ac": "AC-CA-04",
+  "group": "CA",
+  "title": "北桥（36×10m / 5.5m 跨）双向通行与南峡沟跳坡（步/轮/履带）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/arenas/combat_arena.py:350–433,717",
+  "normalEntry": "分别用步行、轮式与履带双向过北桥与南沟跳坡，并测离坡反例；桥灯装饰不作碰撞",
+  "negativeCases": [
+    "桥灯装饰卡死车辆或桥面断缝跌落必须失败"
+  ],
+  "specNotes": "静态几何通过不证明车辆路线可通行，须实驾记录坡面接触。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

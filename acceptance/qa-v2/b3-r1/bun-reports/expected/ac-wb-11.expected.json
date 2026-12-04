@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-11",
+  "group": "WB",
+  "title": "attach/detach/weld/rope 连接、力阈值断裂与动态目标导航重算",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:427–447,476–581,797–803; nav.mjs:115–143,190–225",
+  "normalEntry": "把小屋装到船甲板随船走→拆下保原 ID 恢复刚体→测绳索拉断→改巡逻目标验动态重算",
+  "negativeCases": [
+    "自挂、循环挂接、缺锚、无刚体连接、固定体自主追击必须拒绝"
+  ],
+  "specNotes": "attach 移除子独立刚体，detach 恢复；rope/anchor 记录力阈值断裂。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

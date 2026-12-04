@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-11",
+  "group": "RC",
+  "title": "构件伤害传递、核心可达重算、分离岛剥离与有效工况降级",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/damage.py:68–83,120–166,205–227,306–317; LC/LCCraftDrive.cpp:743–768",
+  "normalEntry": "受控层按材料/入射角施伤切断与核心连接，验分离岛 detached 与质量/动力/质心同步变化",
+  "negativeCases": [
+    "断连岛屿不得继续提供动力或算入有效质量"
+  ],
+  "specNotes": "受控孤岛剥离与能力降级通过；普通玩家武器驱动整链仍待口径确认。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

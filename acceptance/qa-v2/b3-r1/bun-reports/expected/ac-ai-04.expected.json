@@ -1,0 +1,15 @@
+{
+  "ac": "AC-AI-04",
+  "group": "AI",
+  "title": "模型目录、推理强度与 Fast 档选择及锁定提示",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/agent_codex.py:15–44,58–79; tools/lc/desktop.py:680–685,866–869",
+  "normalEntry": "打开模型设置面板，切换两个可用模型、推理强度与 Fast 档，观察配置等待锁与服务端回执",
+  "negativeCases": [
+    "配置切换未完成时发送消息必须拒绝",
+    "非法模型 ID 不得透传给后端"
+  ],
+  "specNotes": "不支持的模型回退 default；配置等待期间拒绝发送；Fast 档实际生效须核对提供方回执。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

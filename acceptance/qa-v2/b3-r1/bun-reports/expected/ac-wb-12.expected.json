@@ -1,0 +1,15 @@
+{
+  "ac": "AC-WB-12",
+  "group": "WB",
+  "title": "范围效果（type/tag 交集、来源免疫、宿主消失留原位）与结构损坏倒塌",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:600–609,746–753; effects.mjs:8–39; structure.mjs:15–51",
+  "normalEntry": "对同质结构设内外两组、来源及其附件，移除宿主并等效果到期，验受力损坏与真实倒塌",
+  "negativeCases": [
+    "不存在宿主/来源、错 targets 字段、空目标数组必须拒绝",
+    "来源或其附件受损必须失败"
+  ],
+  "specNotes": "纯镜头抖动不能证明结构受损，须读 damage/collapse 状态。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

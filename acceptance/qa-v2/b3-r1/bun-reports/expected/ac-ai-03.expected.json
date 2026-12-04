@@ -1,0 +1,15 @@
+{
+  "ac": "AC-AI-03",
+  "group": "AI",
+  "title": "参考图输入校验（4 张/20MiB/40Mpx/静态）与分析模式零写",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/image_input.py:28–64,121–181; tools/lc/images.py:18–25,82–146; desktop.py:680–700",
+  "normalEntry": "拖放/粘贴参考图（≤4 张 PNG/JPEG/静态 WebP）先发「分析构图」验零写，再发「按图搭入口」",
+  "negativeCases": [
+    "APNG/动态 WebP/GIF/超 40Mpx/超 4 张图必须拒绝",
+    "analyze 模式返回 build/structure 必须拦截零写"
+  ],
+  "specNotes": "输入上限、动画图拒绝与 analyze 协议/客户端零写防线已实跑 PASS；真实多模态模型端到端分支独立标 BLOCKED_NO_REAL_MODEL。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PH-02",
+  "group": "PH",
+  "title": "复合碰撞体（1–16 盒/球/胶囊）、质量 0.01–100,000 kg 与空心环穿推",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lgg/stream_types.py:69–105; tools/lgg/collision.py:29–108; LC/LCCollider.cpp:55–92",
+  "normalEntry": "生成可推空心环与 16 形状复合体，实穿环孔并推动；另测 17 形状、半高不足、质量越界拒绝",
+  "negativeCases": [
+    "17 个形状、胶囊半高 < 半径、无几何、质量越界必须拒绝",
+    "不得用外包整盒封死空心环"
+  ],
+  "specNotes": "pushable 为 dynamic 受重力，sensor 为 trigger 不受重力；自动推导超预算须明确报告 approximate。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

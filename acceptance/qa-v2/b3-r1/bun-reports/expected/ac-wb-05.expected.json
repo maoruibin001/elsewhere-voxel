@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-05",
+  "group": "WB",
+  "title": "下拉切图、RTS 缩放（±4%/0.7–1.35×）、俯瞰全城（60°）与面板折叠 inert",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/web/app.js:212–227,310–396",
+  "normalEntry": "在两场景测拖速（flood-town 持久化）、缩放边界、复位、全景 1.35×/60°、折叠 inert 与展开焦点",
+  "negativeCases": [
+    "折叠后仍可键盘焦点触发按钮或缩放越出 0.7–1.35× 必须失败"
+  ],
+  "specNotes": "非主左键拖拽忽略；折叠使面板 inert；断流显示重连。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

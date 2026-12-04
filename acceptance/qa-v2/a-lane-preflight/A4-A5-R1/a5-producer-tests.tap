@@ -1,0 +1,281 @@
+TAP version 13
+# (node:51105) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: model catalog preserves an unavailable default separately from actually selectable models
+ok 1 - model catalog preserves an unavailable default separately from actually selectable models
+  ---
+  duration_ms: 16.911667
+  type: 'test'
+  ...
+# Subtest: explicit model selection cannot accept a different actual route or a model ID with extra URL syntax
+ok 2 - explicit model selection cannot accept a different actual route or a model ID with extra URL syntax
+  ---
+  duration_ms: 3.41425
+  type: 'test'
+  ...
+# Subtest: edit client verifies the returned references and the exact same-turn edit against its caller snapshot
+ok 3 - edit client verifies the returned references and the exact same-turn edit against its caller snapshot
+  ---
+  duration_ms: 1.468375
+  type: 'test'
+  ...
+# Subtest: edit negotiation remains a strict superset of construction and legacy results
+ok 4 - edit negotiation remains a strict superset of construction and legacy results
+  ---
+  duration_ms: 1.115292
+  type: 'test'
+  ...
+# Subtest: client query negotiation requires the same request ID and matching read-only raw answer
+not ok 5 - client query negotiation requires the same request ID and matching read-only raw answer
+  ---
+  duration_ms: 1.070166
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   code: 'MODEL_PLAN_TRACE_MISMATCH',
+    +   message: '响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。',
+    +   ok: false,
+    -   ok: true,
+    -   rawOutput: '{"action":"query","message":null,"query":{"filters":{"name":null,"role":"wall","area":"courtyard","source":null},"order":"distance","limit":null}}',
+        requestId: 'receipt-1',
+    -   result: {
+    -     kind: 'query',
+    -     query: {
+    -       filters: {
+    -         area: 'courtyard',
+    -         role: 'wall'
+    -       },
+    -       order: 'distance'
+    -     }
+    -   },
+    -   route: {
+    -     kind: 'codex',
+    -     model: 'fixture',
+    -     provider: 'openai',
+    -     threadId: 'thread-1',
+    -     turnId: 'turn-1'
+    -   }
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: true
+    requestId: 'receipt-1'
+    route:
+      kind: 'codex'
+      provider: 'openai'
+      model: 'fixture'
+      threadId: 'thread-1'
+      turnId: 'turn-1'
+    result:
+      kind: 'query'
+      query:
+        filters:
+          role: 'wall'
+          area: 'courtyard'
+        order: 'distance'
+    rawOutput: '{"action":"query","message":null,"query":{"filters":{"name":null,"role":"wall","area":"courtyard","source":null},"order":"distance","limit":null}}'
+  actual:
+    ok: false
+    requestId: 'receipt-1'
+    code: 'MODEL_PLAN_TRACE_MISMATCH'
+    message: '响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:104:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: BL-10 browser requires the exact same ordered proposal in the verified assistant text
+ok 6 - BL-10 browser requires the exact same ordered proposal in the verified assistant text
+  ---
+  duration_ms: 5.062708
+  type: 'test'
+  ...
+# Subtest: BL-10 ordinary material text without host bindings sends only an empty shortlist
+not ok 7 - BL-10 ordinary material text without host bindings sends only an empty shortlist
+  ---
+  duration_ms: 2.773917
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:149:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(clarified.ok && clarified.result.kind === 'clarification')
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:158:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: an already cancelled planner call returns its original ID without sending an HTTP request
+ok 8 - an already cancelled planner call returns its original ID without sending an HTTP request
+  ---
+  duration_ms: 0.123208
+  type: 'test'
+  ...
+# Subtest: caller cancellation aborts HTTP and a late response cannot supply an executable proposal
+ok 9 - caller cancellation aborts HTTP and a late response cannot supply an executable proposal
+  ---
+  duration_ms: 0.392959
+  type: 'test'
+  ...
+# Subtest: fixture wire retains raw output without normalizing whitespace and still accepts legacy responses
+ok 10 - fixture wire retains raw output without normalizing whitespace and still accepts legacy responses
+  ---
+  duration_ms: 0.345417
+  type: 'test'
+  ...
+# Subtest: fixture wire keeps Unicode and preserves different display and raw clarification whitespace
+ok 11 - fixture wire keeps Unicode and preserves different display and raw clarification whitespace
+  ---
+  duration_ms: 0.219208
+  type: 'test'
+  ...
+# Subtest: fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling
+ok 12 - fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling
+  ---
+  duration_ms: 4.021667
+  type: 'test'
+  ...
+# Subtest: fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes
+not ok 13 - fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes
+  ---
+  duration_ms: 0.671834
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:221:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   code: 'MODEL_PLAN_TRACE_MISMATCH',
+    +   message: '响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。',
+    -   code: 'MODEL_PLAN_ROUTE_UNVERIFIED',
+    -   message: '路由无效',
+        ok: false,
+        requestId: 'receipt-1'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    ok: false
+    requestId: 'receipt-1'
+    code: 'MODEL_PLAN_ROUTE_UNVERIFIED'
+    message: '路由无效'
+  actual:
+    ok: false
+    requestId: 'receipt-1'
+    code: 'MODEL_PLAN_TRACE_MISMATCH'
+    message: '响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/src/command/planner/client.test.ts:225:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: structure is accepted only when the game opts in, with the unchanged same-turn text
+ok 14 - structure is accepted only when the game opts in, with the unchanged same-turn text
+  ---
+  duration_ms: 0.53525
+  type: 'test'
+  ...
+# Subtest: structure requires matching raw output, legal bounds, and the configured material
+ok 15 - structure requires matching raw output, legal bounds, and the configured material
+  ---
+  duration_ms: 2.276625
+  type: 'test'
+  ...
+# Subtest: opted-in client retains the existing command and clarification when structure is null
+ok 16 - opted-in client retains the existing command and clarification when structure is null
+  ---
+  duration_ms: 0.324209
+  type: 'test'
+  ...
+# Subtest: client aborts an oversized HTTP reply before parsing it
+ok 17 - client aborts an oversized HTTP reply before parsing it
+  ---
+  duration_ms: 0.838125
+  type: 'test'
+  ...
+# (node:51106) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: A5 links client marks, sidecar trace, and Codex wire under one traceId with 3-clock anchor alignment
+not ok 18 - A5 links client marks, sidecar trace, and Codex wire under one traceId with 3-clock anchor alignment
+  ---
+  duration_ms: 31.4145
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/tools/metrics/turn-trace.test.ts:59:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(reply.ok)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/tools/metrics/turn-trace.test.ts:94:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: A5 client fails closed on tampered or missing X-Elsewhere-Trace-Id response headers
+ok 19 - A5 client fails closed on tampered or missing X-Elsewhere-Trace-Id response headers
+  ---
+  duration_ms: 12.16525
+  type: 'test'
+  ...
+# [mimi-sidecar] sidecar trace write failed (EEXIST)
+# Subtest: A5 surfaces sidecar trace write failures and never marks failed persistence as complete
+not ok 20 - A5 surfaces sidecar trace write failures and never marks failed persistence as complete
+  ---
+  duration_ms: 8.306
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/tools/metrics/turn-trace.test.ts:217:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(reply.ok)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-r1-independent.djFwTO/candidate-r1/tools/metrics/turn-trace.test.ts:255:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 15
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 270.644583

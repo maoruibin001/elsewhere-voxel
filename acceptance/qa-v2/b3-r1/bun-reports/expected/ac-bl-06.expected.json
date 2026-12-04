@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BL-06",
+  "group": "BL",
+  "title": "同原件房屋增层（1–30）、保原 ID/覆写与一次撤销（含 M1 复用）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/prairie.py:53–80,110–121; kernel/src/recipes/town.mjs:6–34; bridge/check_unified_prairie.py:73–96",
+  "normalEntry": "M1 本地键鼠路线：建 1 层小屋→进入→对同一原件发「给刚才那间加一层」→登二楼→安全地面撤销",
+  "negativeCases": [
+    "非当前会话/旧版本/换底层资产必须拒绝",
+    "人在二层时撤销必须拒绝且修订不变"
+  ],
+  "specNotes": "复用 normal-m1.mjs 已验证 house-1 同 ID 增层、门框颜色保持、上二楼与一次撤销；改窗+1–30 边界与实模路径待续补。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

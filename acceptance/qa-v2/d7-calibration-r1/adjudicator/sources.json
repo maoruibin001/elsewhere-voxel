@@ -1,0 +1,35 @@
+{
+  "3QF9": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568-continuation/m1-browser-visible-chat-locator/journey.json": "9a9577b244253ac7c8e9c3d22900fd40b7a60f0c4c483cc3e9d345302f626393",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568-continuation/m1-browser-visible-chat-locator/02-built-house.jpg": "ac5c2e61430b94d063d7341526d962bbfec1fa13000af3f19fcc6503a5a5f4f9",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568-continuation/m1-browser-visible-chat-locator/03-entered-house.jpg": "4f70b23a5cecf440b7a76b044482e36ffeb4190a333d995727b811b52f87396e",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568-continuation/m1-browser-visible-chat-locator/05-upstairs.jpg": "3635b53a5f0685660547945807e81c51f7a640965c9566d152db171ddbca1132"
+  },
+  "7RH2": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-physics.PPPM1Y/readback.json": "3043cba53a9d39567dd3cbc967839e2384e75de06555841f5a82f3292a7f9d63",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-physics.PPPM1Y/01-spawn.png": "8b87d09145f0112896ad0c55fbad335db3d59c32a24e13e0672a63c905cf8847",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-physics.PPPM1Y/02-after-push.png": "c441a94ad62300dfa711c04d28d4ef4a70bccfe66ce49e4d3cf74bc69ebed864"
+  },
+  "5PK4": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/candidate/browser.json": "3bcc924b2a9c8113481ba45340f7776f89d0ccb011525eb6de937010cbe5eac2",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/candidate/shots-pony-v2/01-front-ruler-static.png": "bfcd5b04509ffb20c4665f74e8891fda322936c1a5d14cb5d91b6f30fef46ac9",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/candidate/shots-pony-v2/02-side-silhouette-static.png": "929f75e1b70b9b61d78a417142436b91adc6646932e750745e7d3fc193852910"
+  },
+  "2XT6": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/baseline/browser.json": "39916eaca947d98b106682d1dcc102216afd3599d21833ebfd6d4bf785831d41",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/baseline/shots-pony-v1/01-front-ruler-static.png": "22cb1120c894ca6a2ba839b31054cf3f58a59c0700b4a7ded06d6522622d035a",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-pony-shape-independent.B3xjMD/baseline/shots-pony-v1/02-side-silhouette-static.png": "2c09466bf5c7f96e5b91dfd334909ecb489999787ebd289551abfe10f7b8f09e"
+  },
+  "8MW3": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-cancel-ghost.pure.json": "1999367eead3e820a796da2a03926b54b4778db4f7241deffaa3face947559d0",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-pure-early-planning-cancel-preview.png": "5cb83078dbeed457f51185bdbe4b6b6120c9414eb541b0a51acf201d5a1c9885",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-pure-early-planning-cancel-after-cancel.png": "5cb83078dbeed457f51185bdbe4b6b6120c9414eb541b0a51acf201d5a1c9885",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed/a8-gate-2-cancel-ghost.ts": "40c6535d762b73c17e018663356757bf36b8e41a3e61d7297394419a649da5e4"
+  },
+  "9CZ7": {
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-cancel-ghost.pure.json": "1999367eead3e820a796da2a03926b54b4778db4f7241deffaa3face947559d0",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-pure-build-cancel-preview.png": "5cb83078dbeed457f51185bdbe4b6b6120c9414eb541b0a51acf201d5a1c9885",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed-run/gate-2-pure-build-cancel-after-cancel.png": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/reviewed/a8-gate-2-cancel-ghost.ts": "40c6535d762b73c17e018663356757bf36b8e41a3e61d7297394419a649da5e4"
+  }
+}

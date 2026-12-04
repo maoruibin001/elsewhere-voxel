@@ -1,0 +1,16 @@
+{
+  "id": "9CZ7",
+  "input": [
+    "在我正前方造一个能推的小木箱"
+  ],
+  "publicActions": "先有粗框，再点击「取消建造」。",
+  "observations": {
+    "previewCyanDeltaPixels": 431,
+    "afterActionCyanDeltaPixels": 0,
+    "stateAfterAction": {
+      "revision": 0,
+      "structuresCount": 0,
+      "modelStatus": "已取消建造。"
+    }
+  }
+}

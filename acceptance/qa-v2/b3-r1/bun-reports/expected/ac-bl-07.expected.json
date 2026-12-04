@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BL-07",
+  "group": "BL",
+  "title": "固定资产库搜喷泉、原生装配编译与加动作存读",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/assets/library.mjs:8–57; native-assembly.mjs:53–99; tools/lc/prairie.py:53–98,122–155",
+  "normalEntry": "从固定资产库搜索喷泉、放置、改色并加动作后存读比对网格、表面、物理与稳定 ID",
+  "negativeCases": [
+    "库版本不符、尺寸超 0.02–5000m、部件超 4096、过期引用必须拒绝"
+  ],
+  "specNotes": "独立状态 BLOCKED_MISSING_ASSET：固定库 gitlink 1ca9e3b0... 本体缺失，无法签喷泉真实部件/贴图，严禁用硬编码喷泉替代。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

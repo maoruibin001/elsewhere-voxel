@@ -1,0 +1,14 @@
+{
+  "ac": "AC-CA-05",
+  "group": "CA",
+  "title": "东部四类靶场（木/石/金属/复合）、要塞、四角探照灯与围墙边界",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/arenas/combat_arena.py:435–485,621–705,717–739",
+  "normalEntry": "走入东部靶场接触四类靶、要塞、雷达与围墙边界，核各自材质/碰撞原件",
+  "negativeCases": [
+    "围墙边界可穿出场地外必须失败"
+  ],
+  "specNotes": "材质分类不代表已接入真实武器伤害（由 RC-11/12 独立验）。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

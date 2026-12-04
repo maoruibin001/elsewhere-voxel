@@ -1,0 +1,51 @@
+# Raw execution evidence for AC-WB-09
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts (exitCode=1)
+# Matched assertions: pass=0, fail=0, skip=1
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts:
+(pass) WB-08-SANDBOX-RECORDING-BASE: 录制隐藏 HUD、产出合法 WebM EBML 头与含 player/world 来源的 JSONL 行动日志 [1.47ms]
+37 |   assert.ok(recSectionIdx > 0, 'game.mjs 应包含 captureStream 录制逻辑');
+38 |   const snippet = gameSrc.slice(Math.max(0, recSectionIdx - 300), recSectionIdx + 1200);
+39 | 
+40 |   const requests20Fps = /captureStream\(\s*20\s*\)/.test(snippet);
+41 |   const vp8First = snippet.indexOf('vp8') >= 0 && (snippet.indexOf('vp9') < 0 || snippet.indexOf('vp8') < snippet.indexOf('vp9'));
+42 |   assert.deepEqual(
+              ^
+AssertionError: V16 差异：game.mjs 录制参数为 30 fps 且优先 VP9，与原版 U 的 20 fps / VP8 优先 / 8 Mbps 不一致
++ actual - expected
+
+  {
++   requests20Fps: false,
++   vp8First: false
+-   requests20Fps: true,
+-   vp8First: true
+  }
+
+ generatedMessage: false,
+     actual: {
+  requests20Fps: false,
+  vp8First: false,
+},
+   expected: {
+  requests20Fps: true,
+  vp8First: true,
+},
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts:42:10
+      at fn (node:test:210:18)
+(fail) WB-08-U-20FPS-VP8-8MBPS [EXPECTED_FAIL_ON_V16]: 原版 U 申请 20 fps / VP8 优先 / 8 Mbps，V16 为 30 fps 且 VP9 优先 [1.76ms]
+(skip) WB-08-LIVE-CANVAS-E2E [BLOCKED_NEEDS_BROWSER_E2E] 真实普通页面 5–10s Canvas 实录（HUD 隐藏/恢复、实测帧率/码率与可播时长）需隔离 stage + Chrome 浏览器 E2E 独立执行
+(skip) BL-07-FIXED-ASSET-FOUNTAIN [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体未检出，无法从真实库检索/放置喷泉并核对网格、贴图与稳定部件 key
+(skip) WB-07-LIBRARY-DISASSEMBLE-REMOUNT [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体缺失，拆件 token 与 SDK 独立实例校验无法在真实库资产上完成
+(skip) WB-09-LEGACY-INJECTION-BOUNDARY [BLOCKED_DEPLOY_BOUNDARY] 原版 /api/say 默认送 MIMI inbox；0.08x 慢动作与 flood-town 排除快道仅在显式注入 legacy handler 时存在
+
+ 1 pass
+ 4 skip
+ 1 fail
+Ran 6 tests across 1 file. [25.00ms]

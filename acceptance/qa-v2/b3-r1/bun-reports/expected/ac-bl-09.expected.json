@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BL-09",
+  "group": "BL",
+  "title": "指名叶子部件局部改材质、重编 preserve 覆写与绑定保持",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/prairie.py:209–246; tools/lgg/semantic.py:39–80; tools/lgg/build.py:446–473; LC/LCBehavior.cpp:598–616",
+  "normalEntry": "在两把椅子中仅选右椅座面改红，验左椅与行为绑定不动；再重编并故意移除带覆写叶验零写拒绝",
+  "negativeCases": [
+    "旧叶引用或键冲突必须零写拒绝",
+    "改右椅座面不得影响左椅或邻件材质"
+  ],
+  "specNotes": "稳定 author/member key 默认 preserve 覆写；旧叶/键冲突须拒绝并解释保存键或显式 discard。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,15 @@
+{
+  "ac": "AC-PL-02",
+  "group": "PL",
+  "title": "F6 全景视角切换、40 m/s 平移与 24–108° FOV 滚轮",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U Pawn/PrairieView.cpp:12–54",
+  "normalEntry": "草原中按 F6 进全景，单轴/双轴 WASD 平移、滚轮缩放到边界再多滚一次，再按 F6 回角色",
+  "negativeCases": [
+    "全景态 WASD 不得驱动玩家坐标变化",
+    "滚轮越界不得超出 24–108°"
+  ],
+  "specNotes": "后 35m 上 27m 看回玩家；单轴 40m/s（双轴未归一化）；滚轮 4°/格限 24–108°；全景期玩家不被 WASD 移动且移动平台持续推进。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

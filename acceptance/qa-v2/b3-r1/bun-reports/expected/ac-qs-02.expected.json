@@ -1,0 +1,15 @@
+{
+  "ac": "AC-QS-02",
+  "group": "QS",
+  "title": "语义查询筛选、排序（ID/距离/视角）与冻结游标稳定分页",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCSemanticQuery.cpp:36–75,208–231,313–324",
+  "normalEntry": "按区域/角色/别名查找墙与关联门，limit 1–256（默认 32）翻页并验证世界变更后游标失效",
+  "negativeCases": [
+    "错字段/错排序/非整数或越界 limit 拒绝",
+    "版本或 live 序列变化须要求 resync"
+  ],
+  "specNotes": "V16 仅接受 id/distance 排序，拒绝原版 U 的 view 视角排序（真实 FAIL）。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

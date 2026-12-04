@@ -1,0 +1,17 @@
+01bb7436a777b889aa3ac8fb13a3ecc1ce6203a489369528153c6f87e655f1bd  ../proof/patches/A2-codex-version-guard-R2.patch
+git apply --check A2-codex-version-guard-R2.patch
+check and apply exit=0
+b7c77587b91f2e15b05e8554c6d7819bf48badfe6d58c1d375a270721453ca06  ../proof/patches/A3-rpc-wire-recorder-R1.patch
+git apply --check A3-rpc-wire-recorder-R1.patch
+check and apply exit=0
+4d3448e587c6e61961f007a5c7fe77a12e9580680f4148ca67002aa730ac745c  ../proof/patches/A6-persistent-ledger-R1.patch
+git apply --check A6-persistent-ledger-R1.patch
+check and apply exit=0
+c66c686038ab7fbaebe12dccf5f0f410b21070eef13b1ec32bec5967cb0fdc72  ../proof/patches/A4-replay-provider-R1.patch
+git apply --check A4-replay-provider-R1.patch
+check and apply exit=0
+ba5c6cbfa4817d50545decfedcded516ad1238de827d1bf1b8c5bfc39934b118  ../proof/patches/A5-turn-trace-R1.patch
+git apply --check A5-turn-trace-R1.patch
+check and apply exit=0
+diff -qr -x .git -x node_modules candidate-producer-order candidate-r1
+diff exit=0

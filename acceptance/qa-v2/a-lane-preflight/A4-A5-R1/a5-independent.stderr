@@ -1,0 +1,7 @@
+(node:74007) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+[mimi-sidecar] sidecar trace write failed (EEXIST)
+[mimi-sidecar] sidecar trace write failed (EEXIST)
+[mimi-sidecar] sidecar trace write failed (EEXIST)
+[mimi-sidecar] sidecar trace write failed (EEXIST)
+[mimi-sidecar] sidecar trace write failed (EEXIST)

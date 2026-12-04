@@ -1,0 +1,18 @@
+# Raw execution evidence for AC-WB-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts (exitCode=0)
+# Matched assertions: pass=1, fail=0, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts:
+(pass) AC-WB-01 & AC-WB-05: 草原 RTS 40°/150m/42° FOV 默认机位与全景 60°/1.35× 切换 [0.19ms]
+(pass) AC-WB-02, AC-WB-03, AC-WB-04: 赤壁/洪水实验室/洪水冲镇预设与终局判词差异 [0.13ms]
+(pass) AC-WB-06: 场景检查点保存、重名拒、忙态拒与恢复递进修订 [0.09ms]
+(pass) AC-WB-10..15: 受控原语（材质/导航连接/力场/水热介质适用区分/弹幕降水/锚点脚本） [0.11ms]
+(pass) AC-WB-16: 反事实前演零污染主世界、取消释放、过期基线拒绝提交与合法提交 [0.02ms]
+
+ 5 pass
+ 0 fail
+Ran 5 tests across 1 file. [18.00ms]

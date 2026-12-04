@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BE-03",
+  "group": "BE",
+  "title": "多实例独立 memory 接近触发与迟滞门控",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/ue-behavior.mjs:439–471; LC/LCBehavior.cpp:850–878,984–993",
+  "normalEntry": "放两扇同型感应双门在不同位置，进阈值、停在迟滞区间、离开，验仅自身 memory 响应",
+  "negativeCases": [
+    "未知 input 字段必须失败",
+    "一门触发不得串扰另一同型门实例 memory"
+  ],
+  "specNotes": "阈值和迟滞由脚本自身 memory 维护，无全局硬编码常量。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

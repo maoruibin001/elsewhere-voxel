@@ -1,0 +1,98 @@
+# Raw execution evidence for AC-RC-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts (exitCode=1)
+# Matched assertions: pass=1, fail=3, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts:
+(pass) RC-02-BASE: 8,192 占格合法接受，16,385 超界拒绝，assembly 重叠/断连/重名均拒绝 [55.69ms]
+113 | });
+114 | 
+115 | test('RC-02-ASSEMBLY-8193-16384 [EXPECTED_FAIL_ON_V16]: assembly.ts 须接受 8,193 与 16,384 占格', () => {
+116 |   const a8193 = validateAssembly(buildConnectedAssembly(8_193), U_CELL_SIZE_METERS);
+117 |   const a16384 = validateAssembly(buildConnectedAssembly(16_384), U_CELL_SIZE_METERS);
+118 |   assert.deepEqual(
+               ^
+AssertionError: V16 差异：assembly.ts 拒绝 8,193/16,384 占格（8193={"ok":false,"code":"CELL_LIMIT"}, 16384={"ok":false,"code":"CELL_LIMIT"}）
++ actual - expected
+
+  {
++   ok16384: false,
++   ok8193: false
+-   ok16384: true,
+-   ok8193: true
+  }
+
+ generatedMessage: false,
+     actual: {
+  ok8193: false,
+  ok16384: false,
+},
+   expected: {
+  ok8193: true,
+  ok16384: true,
+},
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts:118:10
+      at fn (node:test:210:18)
+(fail) RC-02-ASSEMBLY-8193-16384 [EXPECTED_FAIL_ON_V16]: assembly.ts 须接受 8,193 与 16,384 占格 [3.12ms]
+124 | 
+125 | test('RC-02-BLUEPRINT-8193-16384 [EXPECTED_FAIL_ON_V16]: robocraft-runtime.ts 蓝图服务须接受 8,193 与 16,384 占格', () => {
+126 |   const rc = createRobocraftService();
+127 |   const bp8193 = rc.validateBlueprint(buildConnectedBlueprint(8_193));
+128 |   const bp16384 = rc.validateBlueprint(buildConnectedBlueprint(16_384));
+129 |   assert.deepEqual(
+               ^
+AssertionError: V16 差异：robocraft-runtime.ts 拒绝 8,193/16,384 占格（8193.occupied=8193, 16384.occupied=16384）
++ actual - expected
+
+  {
++   valid16384: false,
++   valid8193: false
+-   valid16384: true,
+-   valid8193: true
+  }
+
+ generatedMessage: false,
+     actual: {
+  valid8193: false,
+  valid16384: false,
+},
+   expected: {
+  valid8193: true,
+  valid16384: true,
+},
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts:129:10
+      at fn (node:test:210:18)
+(fail) RC-02-BLUEPRINT-8193-16384 [EXPECTED_FAIL_ON_V16]: robocraft-runtime.ts 蓝图服务须接受 8,193 与 16,384 占格 [60.40ms]
+140 |     { partId: 'wheel-l', prefabId: 'wheel-scout-light', minCell: [-1, 0, 0], yawQuarter: 0 },
+141 |     // 两个相邻但不重叠的底盘方块故意共用 partId='dup-block'
+142 |     { partId: 'dup-block', prefabId: 'chassis-cube-1x1', minCell: [2, 0, 0], yawQuarter: 0 },
+143 |     { partId: 'dup-block', prefabId: 'chassis-cube-1x1', minCell: [3, 0, 0], yawQuarter: 0 },
+144 |   ]);
+145 |   assert.equal(
+               ^
+AssertionError: V16 差异：robocraft-runtime.ts 错误接受了相邻重名 partId='dup-block'（返回 {"valid":true,"occupiedCells":14,"totalMassKg":133,"centerOfMassCells":[1.09,0.91,0.91],"disconnectedPartIds":[],"overlappingPartIds":[],"missingCoreRoles":[]}），原版 U 规定重复节点名必须报错
+
+true !== false
+
+ generatedMessage: false,
+     actual: true,
+   expected: false,
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts:145:10
+      at fn (node:test:210:18)
+(fail) RC-02-BLUEPRINT-DUPLICATE-ADJACENT-ID [EXPECTED_FAIL_ON_V16]: 相邻两部件使用相同 partId 在生产蓝图服务必须拒绝 [0.34ms]
+
+ 1 pass
+ 3 fail
+Ran 4 tests across 1 file. [138.00ms]

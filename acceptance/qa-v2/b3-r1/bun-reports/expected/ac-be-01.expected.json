@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BE-01",
+  "group": "BE",
+  "title": "持续逐步程序（绕活目标轨道）、motion_region 配对与关对话续跑",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U docs/behaviors/examples/orbit-walk.js:1–12; tools/lgg/stream.py:522–532; LC/LCBehavior.cpp:916–999",
+  "normalEntry": "让新/旧原件绕移动目标走两周并关闭对话面板，记录根位姿、目标位姿与逻辑时钟 steps",
+  "negativeCases": [
+    "未声明 motion_region 或找不到目标引用必须拒绝"
+  ],
+  "specNotes": "新造物须在首计划声明 motion_region 且终端包才可带 code/inputs/joints。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

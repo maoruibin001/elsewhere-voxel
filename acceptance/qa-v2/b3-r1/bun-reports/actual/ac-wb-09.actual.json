@@ -1,0 +1,23 @@
+{
+  "ac": "AC-WB-09",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "SKIP_EXPLICIT_BLOCKED",
+  "observedStatus": "BLOCKED_DEPLOY_BOUNDARY",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-wb08-and-blocked.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 1
+  },
+  "matchedCases": [
+    {
+      "status": "SKIP",
+      "name": "WB-09-LEGACY-INJECTION-BOUNDARY [BLOCKED_DEPLOY_BOUNDARY] 原版 /api/say 默认送 MIMI inbox；0.08x 慢动作与 flood-town 排除快道仅在显式注入 legacy handler 时存在"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-wb-09.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

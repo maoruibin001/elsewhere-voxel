@@ -1,0 +1,67 @@
+# Raw execution evidence for AC-FX-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts (exitCode=1)
+# Matched assertions: pass=2, fail=2, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts:
+(pass) FX-02-SIM-BARRIER-FLOW-AND-DRAIN: 水场高障碍保干、打通低路径漫入、以及显式 drain 抽干生效 [0.95ms]
+(pass) FX-02-REJECT-INVALID-AND-ACCEPT-INTERSECTION: 错 kind/未知 ID/越界拒绝，0.05 m 与 2.0 m 交集接受 [0.18ms]
+65 |   const samples = [2.001, 3.0, 15.0].map(d => ({
+66 |     depthMeters: d,
+67 |     accepted: readModelWaterIntent({ kind: 'place-here', depthMeters: d }, emptyWaterCtx) !== undefined,
+68 |   }));
+69 |   const rejected = samples.filter(s => !s.accepted).map(s => s.depthMeters);
+70 |   assert.deepEqual(
+              ^
+AssertionError: V16 差异：readModelWaterIntent 拒绝了原版 U 合法水深 [2.001, 3, 15] m（当前上限硬编码 2 m）
++ actual - expected
+
++ [
++   2.001,
++   3,
++   15
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [ 2.001, 3, 15 ],
+   expected: [],
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts:70:10
+      at fn (node:test:210:18)
+(fail) FX-02-DEPTH-ABOVE-2M-TO-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持 0.05–15 m（2.001 / 3 / 15 m 均须接受） [1.37ms]
+78 |   const samples = [1, 25, 100].map(r => ({
+79 |     radiusMeters: r,
+80 |     accepted: readModelWaterIntent({ kind: 'place-here', depthMeters: 1.0, radiusMeters: r } as unknown, emptyWaterCtx) !== undefined,
+81 |   }));
+82 |   const rejected = samples.filter(s => !s.accepted).map(s => s.radiusMeters);
+83 |   assert.deepEqual(
+              ^
+AssertionError: V16 差异：readModelWaterIntent 拒绝了原版 U 合法半径 [1, 25, 100] m（白名单缺失 radiusMeters）
++ actual - expected
+
++ [
++   1,
++   25,
++   100
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [ 1, 25, 100 ],
+   expected: [],
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts:83:10
+      at fn (node:test:210:18)
+(fail) FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1 / 25 / 100 m [0.16ms]
+
+ 2 pass
+ 2 fail
+Ran 4 tests across 1 file. [29.00ms]

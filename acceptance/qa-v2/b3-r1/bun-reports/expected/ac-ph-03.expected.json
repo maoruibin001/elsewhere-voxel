@@ -1,0 +1,14 @@
+{
+  "ac": "AC-PH-03",
+  "group": "PH",
+  "title": "static/dynamic/trigger 响应切换与多形状传感器 0→1/1→0 单调计数",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCVolumeActor.cpp:156–226,248–258,319–371; LC/LCCollider.cpp:55–92,250–267",
+  "normalEntry": "分别穿墙、推箱、穿多形状传感区记 enter/exit 各一次，将同 ID 改为 static 后再走入应被阻",
+  "negativeCases": [
+    "未知 response、非法 shapes、抢占其他原件 collider ID 必须拒绝"
+  ],
+  "specNotes": "多部件共享 actor 按 0→1 / 1→0 记 enter/exit，序号严格单调；同源修改保 owner。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

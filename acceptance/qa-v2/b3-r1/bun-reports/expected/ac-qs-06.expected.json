@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-06",
+  "group": "QS",
+  "title": "视线判定、四视图截图 scheduled、同机位 A/B 对比与 30–3600 帧率样本",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCChecks.cpp:53–75; LC/LCCapture.cpp:55–125; LC/LCReview.cpp:53–115,169–242",
+  "normalEntry": "请求 sightline、四视图截图、同机位 A/B 对比与帧率采样，另故意改机位验对比失败",
+  "negativeCases": [
+    "端点重合、预览/事务繁忙抓图、错机位 A/B 对比必须拒绝"
+  ],
+  "specNotes": "A/B 须两份均为已完成四视图且相机定义完全一致；帧样本范围 30–3600。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

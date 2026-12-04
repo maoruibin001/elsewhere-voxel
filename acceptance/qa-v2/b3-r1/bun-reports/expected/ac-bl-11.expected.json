@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BL-11",
+  "group": "BL",
+  "title": "0.1–30s 有界动作（move/walk/spin/scale/oscillate）暂停/继续/回滚",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCAction.cpp:24–96,108–155,159–173",
+  "normalEntry": "对道具组执行 2s 抬升并中途暂停/继续，测振荡回原位与缺大腿/小腿标签角色走路拒绝",
+  "negativeCases": [
+    "|角度|>3600°、scale/频率超 0.1–5、缺腿标签或无人运行时 pause 必须拒绝"
+  ],
+  "specNotes": "走路需水平位移+单组源+成对腿标签；停止或玩家进入动作几何时回滚。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

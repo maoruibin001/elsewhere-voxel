@@ -1,0 +1,14 @@
+{
+  "ac": "AC-FX-02",
+  "group": "FX",
+  "title": "草原水场（半径 1–100m / 深度 0.05–15m / 障碍保干与打通漫入）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCPrairieField.cpp:48–120,159–201,231–267,273–315,378–419",
+  "normalEntry": "对话在低地引水（含 3m/15m 深与 25m 半径），验高障碍保干、打通低路径漫入、删源与撤销",
+  "negativeCases": [
+    "错 kind、未知 ID、缺地面、深度 <0.05m 或 >15m、半径越界必须拒绝"
+  ],
+  "specNotes": "R1 补齐 drain 抽干实测并无短路检验 2.001/3/15 m 深度与 1/25/100 m 半径差异。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

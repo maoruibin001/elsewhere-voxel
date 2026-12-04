@@ -1,0 +1,6 @@
+{"option":"--version"}
+{"method":"initialize"}
+{"method":"initialized"}
+{"method":"account/read"}
+{"method":"thread/start"}
+{"method":"turn/start"}

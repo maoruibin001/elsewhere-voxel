@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-06",
+  "group": "RC",
+  "title": "控制轴/按钮/权值混合（±4）与同型号部件局部绑定覆盖",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/registry.py:42–103; blueprint.py:282–332; LC/LCCraftDrive.cpp:12–50",
+  "normalEntry": "为两同型号部件设不同局部绑定（仅 flip_y 镜像反号），实驾核方向、根位移与持久化",
+  "negativeCases": [
+    "bind 与 mix 同时设置、保留键、权值超 ±4、非法端口必须报错"
+  ],
+  "specNotes": "默认→型号表→具体部件覆盖；bind 与 mix 互斥。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

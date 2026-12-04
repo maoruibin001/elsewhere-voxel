@@ -1,0 +1,14 @@
+{
+  "ac": "AC-TX-02",
+  "group": "TX",
+  "title": "逐次撤销最后活跃编辑、过期 tx_id 拒绝与玩家安全地面防重叠",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/lc/prairie.py:545–547,617–621; LC/LCTxService.cpp:293–324; LC/LCStore.cpp:254–269,317–335",
+  "normalEntry": "M1 本地键鼠路线：建屋→加层→人在二层撤销被拒→退回安全地面撤销成功",
+  "negativeCases": [
+    "过期/非最后活跃 tx_id、空栈、胶囊相交或承重失效必须拒绝"
+  ],
+  "specNotes": "M1 已覆盖人在二层拒绝与安全地面撤销；非最后活跃 tx_id、腐损前像与脚下承重拆除仍需独立补测。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

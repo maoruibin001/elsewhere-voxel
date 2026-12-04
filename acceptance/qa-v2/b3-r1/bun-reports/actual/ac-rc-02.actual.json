@@ -1,0 +1,35 @@
+{
+  "ac": "AC-RC-02",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-rc02.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 3,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "RC-02-BASE: 8,192 占格合法接受，16,385 超界拒绝，assembly 重叠/断连/重名均拒绝"
+    },
+    {
+      "status": "FAIL",
+      "name": "RC-02-ASSEMBLY-8193-16384 [EXPECTED_FAIL_ON_V16]: assembly.ts 须接受 8,193 与 16,384 占格"
+    },
+    {
+      "status": "FAIL",
+      "name": "RC-02-BLUEPRINT-8193-16384 [EXPECTED_FAIL_ON_V16]: robocraft-runtime.ts 蓝图服务须接受 8,193 与 16,384 占格"
+    },
+    {
+      "status": "FAIL",
+      "name": "RC-02-BLUEPRINT-DUPLICATE-ADJACENT-ID [EXPECTED_FAIL_ON_V16]: 相邻两部件使用相同 partId 在生产蓝图服务必须拒绝"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-rc-02.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

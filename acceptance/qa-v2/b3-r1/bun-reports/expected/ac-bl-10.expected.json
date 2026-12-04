@@ -1,0 +1,15 @@
+{
+  "ac": "AC-BL-10",
+  "group": "BL",
+  "title": "材质预设克隆与物理参数覆写（tint/roughness/metallic/emissive/normal/wetness）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCSurface.cpp:39–98,115–135; tests/test_surfaces.py:15–30",
+  "normalEntry": "对话改柱身青铜、地面石灰石，预览参数取消验零写，再提交重开验实际值",
+  "negativeCases": [
+    "非法预设名、错类型或任一参数越界必须拒绝",
+    "预览取消后存档不变"
+  ],
+  "specNotes": "tint/roughness/metallic/wetness 限 0–1，emissive 限 0–50，normal_strength 限 0–2。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

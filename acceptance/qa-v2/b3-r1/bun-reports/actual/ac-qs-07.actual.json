@@ -1,0 +1,27 @@
+{
+  "ac": "AC-QS-07",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 1,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-QS-07-BASE: 帮助目录支持主题检索（最多 3 条案例）、禁用旧 lgg 工具与未知 case_id 拒绝"
+    },
+    {
+      "status": "FAIL",
+      "name": "AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-qs-07.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

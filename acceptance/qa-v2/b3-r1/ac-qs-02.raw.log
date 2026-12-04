@@ -1,0 +1,60 @@
+# Raw execution evidence for AC-QS-02
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts (exitCode=1)
+# Matched assertions: pass=0, fail=0, skip=0
+# GeneratedAt: 2026-12-04T23:19:34.424Z
+
+(node:79492) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ AC-TX-01: 幂等 requestId 同号同参返缓存、同号异参报 REQUEST_MISMATCH、过期版本报 CONFLICT (4.811458ms)
+✔ AC-RL-01: 显式传送原话授权、拒绝含糊地名与疑问句、支持显式 allowAirborne (4.038583ms)
+✔ AC-FX-03 & AC-FX-04: 点火/降雨/东西风向授权解析与试探句澄清边界 (1.03575ms)
+✔ AC-QS-02-BASE: 语义查询 limit 1–256、id/distance 排序合法，非法 limit 与内部 ID 筛选拒绝 (1.006125ms)
+✖ AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance (0.436834ms)
+✔ AC-QS-07-BASE: 帮助目录支持主题检索（最多 3 条案例）、禁用旧 lgg 工具与未知 case_id 拒绝 (1.430666ms)
+✖ AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符 (0.12ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 157.583667
+
+✖ failing tests:
+
+test at .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:112:1
+✖ AC-QS-02-VIEW-ORDER [EXPECTED_FAIL_ON_V16]: 原版 U 支持按视角（view）排序，V16 仅接受 id/distance (0.436834ms)
+  AssertionError [ERR_ASSERTION]: V16 差异：readModelEntityQuery 拒绝 order="view"（当前仅接受 id / distance，原版 U LCSemanticQuery 支持按 ID/距离/视角排序）
+      at TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:114:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at .runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:130:1
+✖ AC-QS-07-QUERY-LENGTH-2048 [EXPECTED_FAIL_ON_V16]: 原版 U 查询上限 2,048 字符，V16 仅限 180 字符 (0.12ms)
+  AssertionError [ERR_ASSERTION]: V16 差异：createHelpCatalog 拒绝 203 字符查询（status=invalid, message=请输入不超过 180 个字符的帮助主题。），原版 U 上限为 2,048 字符
+      at TestContext.<anonymous> (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/m2-planner-store-slice.test.ts:134:10)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:787:18)
+      at Test.postRun (node:internal/test_runner/test:1247:19)
+      at Test.run (node:internal/test_runner/test:1175:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'invalid',
+    expected: 'invalid',
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-13",
+  "group": "WB",
+  "title": "水面介质切换（水/酒/油/干涸）、结冰 Fixed/解冻 Dynamic 与格网适用区分",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:625–659,824–845; medium.mjs:22–97; fire.mjs:8–19,44–90",
+  "normalEntry": "水面降温结冰（船变 Fixed）→升温/火熔洞→干涸复水；再在格网洪水图发水面实体命令验明确拒/不适用",
+  "negativeCases": [
+    "非水面调 setFluid/freeze、坏介质、倒序矩形、无格网图调格网工具必须拒绝"
+  ],
+  "specNotes": "wet≥6 禁点火，wet≥3 灭现火；连续水面工具与离散洪水格网严格区分。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

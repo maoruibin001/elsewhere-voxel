@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RL-04",
+  "group": "RL",
+  "title": "多活动移动区按进入 Order 合成（同 tick 按规则 ID）+ 材料速度倍乘",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCRules.cpp:387–418; LC/LCMovement.cpp:21–58,61–95; Pawn/LCCharacter.cpp:19–24",
+  "normalEntry": "建交叠加速/低重力/高跳区，以正反进入顺序、同 tick 同时进入、退回单区与涉水叠乘分别验证",
+  "negativeCases": [
+    "离开一块区不得错误清除仍在内的另一区属性"
+  ],
+  "specNotes": "同一属性由最后进入的有值区覆盖；不同属性可跨区叠加；材料倍数最后乘到最大速度。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

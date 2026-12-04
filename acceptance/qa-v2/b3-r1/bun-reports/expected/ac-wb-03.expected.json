@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-03",
+  "group": "WB",
+  "title": "「洪水实验室」40×36 格（8m）、四预设与外围禁改校验",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/scenarios/flood-lab.mjs:8–22,25–56; world.mjs:625–659; server.mjs:226–240",
+  "normalEntry": "从同一初始快照分别跑加高 4.5m、深挖 −2m、东开 8m 口、涨水 2.5m，记两地标 wetAt 与撤销",
+  "negativeCases": [
+    "未知按钮、空/非法矩形、超格上限、修改外围边界必须拒绝"
+  ],
+  "specNotes": "水源海 0.55m、岸堤 1m、推进 2m/s。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

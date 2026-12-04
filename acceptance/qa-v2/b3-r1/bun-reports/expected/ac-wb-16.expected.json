@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-16",
+  "group": "WB",
+  "title": "独立 clone 预演前演（正式世界 hash 不变）与迟到回执零污染",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/world-tools.mjs:86–111,135–141",
+  "normalEntry": "发起全局因果命令前演，核正式世界 hash 零变化；再测拒绝与重开后迟到回执零污染",
+  "negativeCases": [
+    "前演期间修改主世界 hash 或重开后迟到回执污染新世界必须失败"
+  ],
+  "specNotes": "前演仅证明对照世界，提交前须再核 world_ref 身份。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

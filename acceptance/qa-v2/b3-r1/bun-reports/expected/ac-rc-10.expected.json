@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-10",
+  "group": "RC",
+  "title": "蓝图校验器（质量/质心/CPU/电能/推重比 1.15/0.25/1 与分级告警）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/validator.py:15–16,76–89,95–137,141–227",
+  "normalEntry": "同蓝图分别制造断链、超 CPU、阻塞枪口（warning）、质心偏 >0.25m（warn）/>0.5m（err）、升重不足",
+  "negativeCases": [
+    "断链/超 CPU/质心偏 >0.5m/升重不足必须给对应 error 码"
+  ],
+  "specNotes": "区分 warning 与 error 码；体素普通玩家拼装统计另留记录。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

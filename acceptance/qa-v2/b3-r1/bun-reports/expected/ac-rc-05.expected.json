@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-05",
+  "group": "RC",
+  "title": "600cm 内 E 登乘/下车、Tab 切模式、F 扶正（3s 冷却）与阻挡下车保护",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCCraftService.cpp:23,133–144,183–196,223–359; LC/LCCraftPawn.cpp:736–746",
+  "normalEntry": "靠近车体 600cm 内按 E 登乘、Tab 切换、连按 F 测 3s 冷却、堵死下车点按 E 测拒退并保控制权",
+  "negativeCases": [
+    "被占/忙/全部出口被阻/F 冷却期内必须拒绝并有反馈"
+  ],
+  "specNotes": "登乘隐身禁用原角色，下车恢复同一角色并验安全落脚点。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

@@ -1,0 +1,14 @@
+{
+  "ac": "AC-FX-06",
+  "group": "FX",
+  "title": "干→浅→深涉水拖曳 1/(1+0.24·Drag) 与脚本采样水深响应",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U Pawn/LCCharacter.cpp:19–24; LC/LCDynamicModels.cpp:289–304; LC/LCPrairieField.cpp:378–404",
+  "normalEntry": "同输入从干地走进浅水、深水再离开量速度恢复；另测带水深采样脚本的小马遇水停止",
+  "negativeCases": [
+    "离开水域后速度未恢复或干地误触发涉水拖曳必须失败"
+  ],
+  "specNotes": "马遇水停止依脚本实际采样 water_depth_m，非硬编码；泳池与草原水场负例分开。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

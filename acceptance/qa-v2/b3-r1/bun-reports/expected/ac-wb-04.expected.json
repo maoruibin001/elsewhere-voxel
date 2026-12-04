@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-04",
+  "group": "WB",
+  "title": "「洪水冲镇」36s 结算、0.8m 安全阈值与原时钟楼 ID 不可替换",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/scenarios/flood-town.mjs:7,29,227–268,350–363",
+  "normalEntry": "直开与抬原钟楼 A/B 对照，再删除原钟楼并用同名新建筑替代，验原 ID 缺失判不安全",
+  "negativeCases": [
+    "删除原钟楼后用同名新建筑冒充不得判钟楼安全"
+  ],
+  "specNotes": "钟楼+多数住宅安全=「力挽狂澜」、其一=「半壁江山」、皆无=「天灾无情」。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

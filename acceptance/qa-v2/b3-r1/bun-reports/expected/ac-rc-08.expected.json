@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-08",
+  "group": "RC",
+  "title": "四旋翼与固定翼（≥2 m/s 气动升阻力、地效射线净空衰减）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCCraftDrive.cpp:556–631,777–788",
+  "normalEntry": "分别驾四旋翼与固定翼测起飞/巡航/悬停与跨地效高度变化；固定翼静止不得垂直悬停",
+  "negativeCases": [
+    "固定翼零前速垂直悬停必须失败"
+  ],
+  "specNotes": "前向速度 ≥2 m/s 气动翼才进升阻力；地效随净空衰减。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

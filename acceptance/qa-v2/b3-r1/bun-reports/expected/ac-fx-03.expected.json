@@ -1,0 +1,15 @@
+{
+  "ac": "AC-FX-03",
+  "group": "FX",
+  "title": "燃烧与湿场耦合（先水后火、水位压火、rain_rate≥0.65 抑火）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCPrairieField.cpp:66–120,269–319; LC/LCMaterialModels.cpp:298–309,358–382",
+  "normalEntry": "在干草点火等扩散，随后同区域引水或降雨（≥0.65），对照干/湿火格计数且不与火盆 emitter 混记",
+  "negativeCases": [
+    "未知场或无地面点火必须拒绝",
+    "火盆局部粒子不得混入自然火格统计"
+  ],
+  "specNotes": "每步先算水再算火；湿格水位压过地面则停火。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

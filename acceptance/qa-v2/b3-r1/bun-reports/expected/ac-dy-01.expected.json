@@ -1,0 +1,14 @@
+{
+  "ac": "AC-DY-01",
+  "group": "DY",
+  "title": "damped_wave 静水/脉冲传播/反射衰减与固定边（最大 16,384 格）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCDynamicSurface.cpp:26–105,136–173",
+  "normalEntry": "造静水池与两端固定弹性带，加初始脉冲记录波峰传播、反射、阻尼衰减与固定边零位移",
+  "negativeCases": [
+    "超 16,384 格、不稳定步长、未知 pinned 边必须拒绝"
+  ],
+  "specNotes": "分辨率×速度超稳定步预算、未知固定边、坏黏度均拒。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

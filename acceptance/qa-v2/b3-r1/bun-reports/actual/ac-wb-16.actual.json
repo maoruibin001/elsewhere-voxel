@@ -1,0 +1,23 @@
+{
+  "ac": "AC-WB-16",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_GREEN",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts",
+  "suiteExitCode": 0,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-WB-16: 反事实前演零污染主世界、取消释放、过期基线拒绝提交与合法提交"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-wb-16.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

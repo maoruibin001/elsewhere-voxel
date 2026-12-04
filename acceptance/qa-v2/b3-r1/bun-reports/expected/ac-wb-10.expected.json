@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-10",
+  "group": "WB",
+  "title": "受控工具自定义配方与材质继承（颜色/密度/可燃/屈服/浮力）及数值钳制",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/kernel/world.mjs:94–137,218–249,273–286; materials.mjs:39–72",
+  "normalEntry": "定义配方与不同密度自定义材质并生成物体比位移/浮力，追改材质影响既有实体，再发非法字段验零写",
+  "negativeCases": [
+    "覆盖内置材质、fire 作底材、未知底材、循环/深度 >16、非法字段必须拒绝"
+  ],
+  "specNotes": "内置配方/材质不可覆盖；循环或深于 16 层拒绝。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

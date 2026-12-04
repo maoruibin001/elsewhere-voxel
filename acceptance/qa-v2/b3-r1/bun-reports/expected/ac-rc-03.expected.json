@@ -1,0 +1,14 @@
+{
+  "ac": "AC-RC-03",
+  "group": "RC",
+  "title": "同蓝图静态展示与原生可驾载荷、中空框真净空穿行与撞墙",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U tools/robocraft/geometry.py:36–67,200–235; blueprint.py:142–280; showcase.py:42–62,149–161",
+  "normalEntry": "同蓝图分别生成静态展示与可驾机体，实穿中空 5×5 框并撞实墙，核合并盒与活动 rig 轨迹",
+  "negativeCases": [
+    "不得用实心外包盒替代中空框碰撞"
+  ],
+  "specNotes": "静态展示 collision false 与可驾碰撞分离。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

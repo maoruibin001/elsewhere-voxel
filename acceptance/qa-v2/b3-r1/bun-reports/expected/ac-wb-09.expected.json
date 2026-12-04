@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-09",
+  "group": "WB",
+  "title": "/api/say 默认 MIMI inbox vs 注入 legacy handler（0.08× 与 flood-town 排除快道）",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/server.mjs:136–139,211–225,246–267; mimi-inbox.mjs:18–31; legacy-model/say.mjs:17,83,101–159",
+  "normalEntry": "默认无注入测断连提示/超 12,000/满 16 拒；若启用注入路径另测本地快道与 0.08× 模型时钟复原",
+  "negativeCases": [
+    "无已连会话静默吞消息、过期场景回执污染新场景必须失败"
+  ],
+  "specNotes": "独立状态 BLOCKED_DEPLOY_BOUNDARY：须先明确产品是否采用 legacy 注入模式再定对照口径。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

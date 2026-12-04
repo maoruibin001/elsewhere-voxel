@@ -1,0 +1,36 @@
+# Raw execution evidence for AC-BE-05
+# Suite: .runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts (exitCode=1)
+# Matched assertions: pass=1, fail=1, skip=0
+# GeneratedAt: 2026-12-04T23:19:35.330Z
+
+bun test v1.3.10 (30e609e0)
+
+
+.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts:
+(pass) BE-05-FAULT-ISOLATION: 同场一好一坏规则隔离——坏规则标 fault 且速度归零，好规则继续驱动，替换后恢复 [2.28ms]
+63 |     // 原版 U 固定测试契约合法函数体
+64 |     source: 'return { offset: [1, 2, 3], rotation: [0, 45, 0] };',
+65 |   });
+66 |   rt.step(1);
+67 |   const state = rt.service.listBehaviors().find(b => b.id === 'rule-u-return-body');
+68 |   assert.equal(
+              ^
+AssertionError: V16 差异：声明式 script-rule 拒绝原版 U 合法 return 函数体（status=faulted, error=UNKNOWN_INSTRUCTION:return）
++ actual - expected
+
++ 'faulted'
+- 'running'
+
+ generatedMessage: false,
+     actual: "faulted",
+   expected: "running",
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-r1-exact.GtPhun/.runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-be05.test.ts:68:10
+      at fn (node:test:210:18)
+(fail) BE-05-U-VALID-RETURN-BODY [EXPECTED_FAIL_ON_V16]: 原版 U 合法 return 函数体在 V16 声明式解释器报错 [0.84ms]
+
+ 1 pass
+ 1 fail
+Ran 2 tests across 1 file. [24.00ms]

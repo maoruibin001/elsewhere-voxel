@@ -1,0 +1,35 @@
+{
+  "ac": "AC-FX-02",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_RED",
+  "observedStatus": "FAIL",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/high-risk-fx02.test.ts",
+  "suiteExitCode": 1,
+  "matchedAssertions": {
+    "pass": 2,
+    "fail": 2,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "FX-02-SIM-BARRIER-FLOW-AND-DRAIN: 水场高障碍保干、打通低路径漫入、以及显式 drain 抽干生效"
+    },
+    {
+      "status": "PASS",
+      "name": "FX-02-REJECT-INVALID-AND-ACCEPT-INTERSECTION: 错 kind/未知 ID/越界拒绝，0.05 m 与 2.0 m 交集接受"
+    },
+    {
+      "status": "FAIL",
+      "name": "FX-02-DEPTH-ABOVE-2M-TO-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持 0.05–15 m（2.001 / 3 / 15 m 均须接受）"
+    },
+    {
+      "status": "FAIL",
+      "name": "FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1 / 25 / 100 m"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-fx-02.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

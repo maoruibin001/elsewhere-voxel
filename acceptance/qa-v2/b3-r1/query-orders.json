@@ -1,0 +1,12 @@
+{
+  "id": {
+    "order": "id",
+    "limit": 10
+  },
+  "distance": {
+    "order": "distance",
+    "limit": 10
+  },
+  "view": null,
+  "view_left": null
+}

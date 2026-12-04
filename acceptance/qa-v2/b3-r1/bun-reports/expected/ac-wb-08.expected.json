@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-08",
+  "group": "WB",
+  "title": "Canvas 录制（U: 20 fps / VP8 / 8 Mbps 无 HUD）与 JSONL 行动日志导出",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/web/app.js:399–425; kernel/src/server.mjs:197–199; actionlog.mjs:7–24",
+  "normalEntry": "点击录制 5–10s 后停止，核覆盖层隐藏恢复、WebM 可播参数与 player/world 行动日志",
+  "negativeCases": [
+    "录制期间 HUD 未隐藏、停止后未恢复或日志缺 actor 来源必须失败"
+  ],
+  "specNotes": "WebM 头与 JSONL 行动日志基础断言 PASS；V16 game.mjs 申请 30 fps / VP9 优先与 U 20 fps / VP8 确定差异 FAIL。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

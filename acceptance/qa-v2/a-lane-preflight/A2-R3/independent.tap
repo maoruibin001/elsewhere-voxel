@@ -1,0 +1,122 @@
+TAP version 13
+# QA_READBACK {"name":"four-segment CLI","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment CLI
+ok 1 - independent A2 HTTP: four-segment CLI
+  ---
+  duration_ms: 300.031083
+  type: 'test'
+  ...
+# QA_READBACK {"name":"four-segment user agent","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment user agent
+ok 2 - independent A2 HTTP: four-segment user agent
+  ---
+  duration_ms: 383.852625
+  type: 'test'
+  ...
+# QA_READBACK {"name":"ordinary config without pin variables","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: ordinary config without pin variables
+ok 3 - independent A2 HTTP: ordinary config without pin variables
+  ---
+  duration_ms: 306.575333
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI nonzero even with matching version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI nonzero even with matching version
+ok 4 - independent A2 HTTP: CLI nonzero even with matching version
+  ---
+  duration_ms: 390.764791
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI missing version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI missing version
+ok 5 - independent A2 HTTP: CLI missing version
+  ---
+  duration_ms: 349.023333
+  type: 'test'
+  ...
+# QA_READBACK {"name":"exact positive control","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: exact positive control
+ok 6 - independent A2 HTTP: exact positive control
+  ---
+  duration_ms: 415.500167
+  type: 'test'
+  ...
+# QA_READBACK {"name":"valid readonly manifest plus real readonly schema archive","status":200,"code":null,"actualTurns":1,"readonlyManifest":true,"readonlyArchive":true}
+# Subtest: independent A2 extra: valid readonly manifest plus real readonly schema archive
+ok 7 - independent A2 extra: valid readonly manifest plus real readonly schema archive
+  ---
+  duration_ms: 363.186375
+  type: 'test'
+  ...
+# QA_READBACK {"name":"configured manifest is missing","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":false,"readonlyArchive":false}
+# Subtest: independent A2 extra: configured manifest is missing
+ok 8 - independent A2 extra: configured manifest is missing
+  ---
+  duration_ms: 15.79375
+  type: 'test'
+  ...
+# QA_READBACK {"name":"readonly manifest declares missing absolute archive","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":true,"readonlyArchive":false}
+# Subtest: independent A2 extra: readonly manifest declares missing absolute archive
+ok 9 - independent A2 extra: readonly manifest declares missing absolute archive
+  ---
+  duration_ms: 7.672583
+  type: 'test'
+  ...
+# QA_READBACK {"name":"readonly manifest declares missing relative archive","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":true,"readonlyArchive":false}
+# Subtest: independent A2 extra: readonly manifest declares missing relative archive
+ok 10 - independent A2 extra: readonly manifest declares missing relative archive
+  ---
+  duration_ms: 7.826375
+  type: 'test'
+  ...
+# QA_READBACK {"name":"abort cleanup","closed":true}
+# Subtest: independent A2 extra: cancelling pending version probe exits the synthetic process
+ok 11 - independent A2 extra: cancelling pending version probe exits the synthetic process
+  ---
+  duration_ms: 364.066875
+  type: 'test'
+  ...
+# QA_READBACK {"name":"occupied relative path with digest mismatch","pin":"0.173.0","configuredArchive":"present-mismatch","observedArchive":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: occupied relative path with digest mismatch
+ok 12 - independent A2 R2 policy: occupied relative path with digest mismatch
+  ---
+  duration_ms: 29.103125
+  type: 'test'
+  ...
+# QA_READBACK {"name":"matching parent decoy cannot satisfy missing manifest-relative path","pin":"0.173.0","configuredArchive":"matching-parent-decoy","observedArchive":null,"declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: matching parent decoy cannot satisfy missing manifest-relative path
+ok 13 - independent A2 R2 policy: matching parent decoy cannot satisfy missing manifest-relative path
+  ---
+  duration_ms: 24.361167
+  type: 'test'
+  ...
+# QA_READBACK {"name":"explicit different Codex version and coincident matching handshake","pin":"0.174.0","configuredArchive":"none","observedArchive":null,"declaredSHA":null,"httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: explicit different Codex version and coincident matching handshake
+ok 14 - independent A2 R2 policy: explicit different Codex version and coincident matching handshake
+  ---
+  duration_ms: 6.608792
+  type: 'test'
+  ...
+# QA_READBACK {"name":"alternate schema bytes and manifest supplies their own digest","pin":"0.173.0","configuredArchive":"alternate-matching-digest","observedArchive":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","declaredSHA":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: alternate schema bytes and manifest supplies their own digest
+ok 15 - independent A2 R2 policy: alternate schema bytes and manifest supplies their own digest
+  ---
+  duration_ms: 8.822666
+  type: 'test'
+  ...
+# QA_READBACK {"name":"version-only manifest without archived protocol","pin":"0.173.0","configuredArchive":"manifest-without-archive","observedArchive":null,"declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: version-only manifest without archived protocol
+ok 16 - independent A2 R2 policy: version-only manifest without archived protocol
+  ---
+  duration_ms: 12.902
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3121.217

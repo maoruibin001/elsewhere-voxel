@@ -1,0 +1,14 @@
+{
+  "ac": "AC-BE-04",
+  "group": "BE",
+  "title": "并行行为单条暂停/恢复/替换/移除与重启进度持久化",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCBehavior.cpp:201–263,347–356,621–683,720–751,916–940",
+  "normalEntry": "两条并行行为中仅暂停一条，检查步数冻结，再恢复、替换、移除并重启核对进度（约 5s 保存）",
+  "negativeCases": [
+    "错引用或非法生命周期控制必须拒绝"
+  ],
+  "specNotes": "暂停期不再发求值；关对话后独立服务继续推进。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

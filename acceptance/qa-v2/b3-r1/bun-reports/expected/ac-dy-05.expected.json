@@ -1,0 +1,15 @@
+{
+  "ac": "AC-DY-05",
+  "group": "DY",
+  "title": "trajectory_emitter 三光点 flight/orbit 对比与按正整数 serial 单颗召回",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCTrajectoryEmitter.cpp:120–153,199–238,329–360",
+  "normalEntry": "放 3 个光点环绕，移动目标对照 flight 与 orbit，召回 serial=2 验 1/3 不动",
+  "negativeCases": [
+    "错目标/路径/零件或非正整数 serial 必须报错",
+    "召回一颗不得影响其余两颗"
+  ],
+  "specNotes": "flight 用出生点目标，orbit 读实时目标；serial 须为正整数。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

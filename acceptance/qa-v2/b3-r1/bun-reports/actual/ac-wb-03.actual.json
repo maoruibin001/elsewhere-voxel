@@ -1,0 +1,23 @@
+{
+  "ac": "AC-WB-03",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "readiness": "EXECUTABLE_TS",
+  "coverageTier": "PRODUCT_RULE_PARTIAL_GREEN",
+  "observedStatus": "PARTIAL_RULE_PASS",
+  "fullParitySigned": false,
+  "executableCaseFile": ".runtime-cache/expert-v2-gemini-b3-r1/cases/m2-web-sandbox-slice.test.ts",
+  "suiteExitCode": 0,
+  "matchedAssertions": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0
+  },
+  "matchedCases": [
+    {
+      "status": "PASS",
+      "name": "AC-WB-02, AC-WB-03, AC-WB-04: 赤壁/洪水实验室/洪水冲镇预设与终局判词差异"
+    }
+  ],
+  "rawEvidencePath": ".runtime-cache/expert-v2-gemini-b3-r1/reports/raw/ac-wb-03.raw.log",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

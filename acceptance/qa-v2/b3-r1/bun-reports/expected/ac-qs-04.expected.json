@@ -1,0 +1,14 @@
+{
+  "ac": "AC-QS-04",
+  "group": "QS",
+  "title": "实体语义标注（1–256 唯一 ID）、持久化与实时变更增量游标恢复",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U LC/LCSemanticTx.cpp:72–109; LC/LCSemanticQuery.cpp:329–351; LC/LCStoreSemantic.cpp:49–88",
+  "normalEntry": "标注墙名/功能/别名，查询 changes 增量，重启后从旧游标恢复验 resync，再撤销读稳定 ID",
+  "negativeCases": [
+    "旧 session、负/未来版本、过旧游标必须要求 resync；重复 ID 拒绝"
+  ],
+  "specNotes": "持久化版本与实时序列分离，live 每页至多 256；人工来源记录在注释。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}

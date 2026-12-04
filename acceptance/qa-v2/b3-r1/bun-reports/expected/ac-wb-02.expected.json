@@ -1,0 +1,14 @@
+{
+  "ac": "AC-WB-02",
+  "group": "WB",
+  "title": "「赤壁·东风火攻」筹备冻结、150s 时限、预设与终局判词哈希",
+  "pinnedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "pinnedUSourceSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "uSourceRef": "U kernel/src/scenarios/red-cliff.mjs:10,133–185",
+  "normalEntry": "选赤壁观筹备冻结，分别测开战、斩铁索、求暴雨、横江拦木、助燃及 150s/提前结束判词与 hash",
+  "negativeCases": [
+    "筹备冻结期时间提前流逝或超 150s 不结算必须失败"
+  ],
+  "specNotes": "结束须保存判词、最终计数、tick 与世界 hash。",
+  "generatedAt": "2026-12-04T23:19:35.330Z"
+}
