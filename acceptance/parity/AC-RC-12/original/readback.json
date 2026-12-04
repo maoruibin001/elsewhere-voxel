@@ -9,6 +9,10 @@
   ],
   "d30Policy": "original-S-L-H-only",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G3 作者层受控机制数据；原版玩家机位未定义",
   "summary": "W-E Python 损伤验证＋01；HUD 发射到因果链缺原版实证。"

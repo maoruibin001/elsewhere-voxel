@@ -9,6 +9,10 @@
   ],
   "d30Policy": "ue-mac-pending-unlock",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G1 同一屋与安全落脚，G2 机关；固定屋侧带脚底",
   "summary": "P 有加层撤销；缺危险位置、机关及全序列证据。"

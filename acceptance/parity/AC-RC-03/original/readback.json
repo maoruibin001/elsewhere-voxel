@@ -9,6 +9,10 @@
   ],
   "d30Policy": "original-S-L-H-only",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G3 同一蓝图及场地空隙；原件近景加接触侧视",
   "summary": "W-E Robocraft 离线；缺原生可驾过墙角和中空框。"

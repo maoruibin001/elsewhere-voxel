@@ -8,6 +8,10 @@
   ],
   "d30Policy": "ue-mac-pending-unlock",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G1 多模块同视野；同截模块顺序、草案取消和完成",
   "summary": "W-E 记 growth、authoring 验证；缺正常入口改稿、断网与最终单事务。"

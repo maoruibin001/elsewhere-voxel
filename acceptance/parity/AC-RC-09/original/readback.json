@@ -9,6 +9,10 @@
   ],
   "d30Policy": "original-S-L-H-only",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G3 各机体局部动件；固定部件相对机位加根轨迹",
   "summary": "01 驱动与 IK 源码；缺实机相位和受载读回。"

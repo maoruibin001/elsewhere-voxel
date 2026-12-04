@@ -8,6 +8,10 @@
   ],
   "d30Policy": "ue-mac-pending-unlock",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G2 一个可动玩家/目标和单一发射源；轨迹全景",
   "summary": "T 的独立粒子实测；历史示例召回 1 号，未覆盖 AC 的 2 号。"

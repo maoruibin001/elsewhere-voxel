@@ -9,6 +9,10 @@
   ],
   "d30Policy": "ue-mac-pending-unlock",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G1 已知朝向的空地；同看玩家与预览起点",
   "summary": "A 有建造和演出历史；缺该步粗框首次可见及大小样例。"

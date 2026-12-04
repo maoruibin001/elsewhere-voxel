@@ -9,6 +9,10 @@
   ],
   "d30Policy": "ue-mac-pending-unlock",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G1 正式 MIMI 模型设置与对话；保留选项和回执",
   "summary": "test_agent_models.py；缺一次正常入口实际模型路由。"

@@ -9,6 +9,10 @@
   ],
   "d30Policy": "original-S-L-H-only",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G3 巡逻区与塔；一个固定全景完整覆盖巡回",
   "summary": "W-E 竞技场离线含 QuickJS；缺原生过程影像。"

@@ -9,6 +9,10 @@
   ],
   "d30Policy": "original-S-L-H-only",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G3 中场掩体、推物及占区；平台边界侧视",
   "summary": "W-E 竞技场离线；缺推行和承重分离的现场读回。"

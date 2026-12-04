@@ -11,6 +11,10 @@ export interface OriginalBaselineSource {
   readonly sceneAndCameraRef: string;
   readonly evidenceGrades: readonly ('B' | 'H' | 'F' | 'L' | 'S')[];
   readonly lockedOriginalSha: '537c21ccd68c38a714bd0c253504612e204e5a9d';
+  readonly ue537c21cObjectResolvable: true;
+  readonly assetsSubmoduleStatus: 'awaiting-elsewhere-assets-read-permission-and-init' | 'not-required-legacy-web';
+  readonly usagePolicy: 'internal-evaluation-only';
+  readonly legalReview: 'pending-D29';
   readonly captureStatus: 'web-or-historical-indexed' | 'historical-or-source-baseline-awaiting-ue-537c21c';
   readonly d30Policy: 'ue-mac-pending-unlock' | 'original-S-L-H-only' | 'legacy-web-direct';
   readonly voxelToleranceMeters: 0.25;
@@ -78,6 +82,10 @@ export function parseSceneMapEntries(sceneMapMarkdown: string): readonly Origina
       sceneAndCameraRef,
       evidenceGrades: gradeTokens,
       lockedOriginalSha: '537c21ccd68c38a714bd0c253504612e204e5a9d',
+      ue537c21cObjectResolvable: true,
+      assetsSubmoduleStatus: group === 'WB' ? 'not-required-legacy-web' : 'awaiting-elsewhere-assets-read-permission-and-init',
+      usagePolicy: 'internal-evaluation-only',
+      legalReview: 'pending-D29',
       captureStatus,
       d30Policy,
       voxelToleranceMeters: 0.25,
@@ -116,6 +124,10 @@ export function generateOriginalBaselines(root: string): { readonly count: numbe
           evidenceGrades: entry.evidenceGrades,
           d30Policy: entry.d30Policy,
           captureStatus: entry.captureStatus,
+          ue537c21cObjectResolvable: true,
+          assetsSubmoduleStatus: entry.assetsSubmoduleStatus,
+          usagePolicy: 'internal-evaluation-only',
+          legalReview: 'pending-D29',
           quantizationToleranceMeters: 0.25,
           cameraReference: entry.s1Framing ?? entry.sceneAndCameraRef,
           summary: entry.notes,

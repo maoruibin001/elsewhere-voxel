@@ -9,6 +9,10 @@
   ],
   "d30Policy": "legacy-web-direct",
   "captureStatus": "web-or-historical-indexed",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "not-required-legacy-web",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": {
     "scenario": "flood-lab",

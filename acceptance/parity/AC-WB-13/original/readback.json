@@ -9,6 +9,10 @@
   ],
   "d30Policy": "legacy-web-direct",
   "captureStatus": "web-or-historical-indexed",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "not-required-legacy-web",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G4 独立 Web 河段介质 vs 洪水格网；原版普通入口机位未定义",
   "summary": "01 水热材料用例；缺同一候选的适用/不适用分支。"

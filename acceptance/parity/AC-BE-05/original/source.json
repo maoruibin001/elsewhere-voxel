@@ -9,6 +9,10 @@
     "L"
   ],
   "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "awaiting-elsewhere-assets-read-permission-and-init",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "captureStatus": "historical-or-source-baseline-awaiting-ue-537c21c",
   "d30Policy": "ue-mac-pending-unlock",
   "voxelToleranceMeters": 0.25,

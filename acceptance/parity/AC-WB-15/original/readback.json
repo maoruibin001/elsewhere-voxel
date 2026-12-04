@@ -9,6 +9,10 @@
   ],
   "d30Policy": "legacy-web-direct",
   "captureStatus": "web-or-historical-indexed",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "not-required-legacy-web",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "quantizationToleranceMeters": 0.25,
   "cameraReference": "G4 独立 Web 带锚原件；原版普通入口机位未定义",
   "summary": "01 表现和受限脚本用例；缺实际挂接、撤销和画面。"

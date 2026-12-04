@@ -11,6 +11,10 @@
     "L"
   ],
   "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+  "ue537c21cObjectResolvable": true,
+  "assetsSubmoduleStatus": "not-required-legacy-web",
+  "usagePolicy": "internal-evaluation-only",
+  "legalReview": "pending-D29",
   "captureStatus": "web-or-historical-indexed",
   "d30Policy": "legacy-web-direct",
   "voxelToleranceMeters": 0.25,
