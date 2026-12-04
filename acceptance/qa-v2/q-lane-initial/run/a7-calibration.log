@@ -1,0 +1,6 @@
+(node:71208) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"sample":1,"externalMs":455.75,"internalT2CoarseMs":452.9,"deltaMs":2.85,"deltaFrames60Hz":0.17,"within2Frames":true}
+{"sample":2,"externalMs":442.65,"internalT2CoarseMs":428.9,"deltaMs":13.75,"deltaFrames60Hz":0.83,"within2Frames":true}
+{"sample":3,"externalMs":431.39,"internalT2CoarseMs":432.9,"deltaMs":-1.51,"deltaFrames60Hz":0.09,"within2Frames":true}
+{"taskId":"A7-WIREFRAME-CALIBRATION","evidenceKind":"pure","candidateSha":"d85256827169d3d94e91296aeed10276f79b841f","sdkDigest":"070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b","stageManifestSha256":"fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac","browserVersion":"158.0.8127.108","browserMode":"headless diagnostic","genuineModelCalls":0,"samples":3,"successful":3,"meanDeltaMs":5.03,"maxDeltaFrames60Hz":0.83,"thresholdFrames60Hz":2,"calibrationPassed":true,"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/a7-calibration-summary.json"}

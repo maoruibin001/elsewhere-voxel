@@ -1,0 +1,101 @@
+{
+  "gateId": "A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT",
+  "evidenceKind": "pure",
+  "reseedFaultId": null,
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "scenario": "cancel-then-late-final",
+      "ready": {
+        "navigationMs": 1889.4000000059605,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 0,
+      "finalSample": {
+        "elapsedMs": 4413,
+        "inputTick": 1,
+        "revision": 0,
+        "structuresCount": 0,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 0,
+      "sampleCount": 44,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 1,
+          "inputTick": 1,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 4413,
+          "inputTick": 1,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "caseStatus": "RED",
+      "errors": []
+    },
+    {
+      "scenario": "terminal-reject-then-late-final",
+      "ready": {
+        "navigationMs": 1749.8999999910593,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 1,
+      "finalSample": {
+        "elapsedMs": 4424,
+        "inputTick": 64,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 63,
+      "sampleCount": 44,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 1,
+          "inputTick": 1,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 833,
+          "inputTick": 64,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 4424,
+          "inputTick": 64,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "caseStatus": "RED",
+      "errors": []
+    }
+  ],
+  "gateStatus": "RED"
+}

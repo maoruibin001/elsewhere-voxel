@@ -1,0 +1,1403 @@
+{
+  "A5": {
+    "environment": "Node Performance API, real loopback handler, fake stdio subprocess, no game/browser runtime",
+    "requestTraceId": "qa-a45-real-handler",
+    "responseTraceId": "qa-a45-real-handler",
+    "stages": [
+      {
+        "stage": "turn-started",
+        "atMs": 622.63
+      },
+      {
+        "stage": "reasoning",
+        "atMs": 649.37
+      },
+      {
+        "stage": "drafting",
+        "atMs": 688.36
+      }
+    ],
+    "clientReply": {
+      "ok": true,
+      "requestId": "qa-a45-real-handler",
+      "route": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "result": {
+        "kind": "command",
+        "command": {
+          "type": "paint-door",
+          "color": "#315ebf"
+        }
+      },
+      "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+    },
+    "mismatchedRequest": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "requestId": "qa-body-conflict",
+        "code": "MODEL_PLAN_INVALID_REQUEST",
+        "message": "规划请求格式不正确。"
+      }
+    },
+    "responseOriginalBeforeTamper": "qa-a45-response-tamper",
+    "mismatchedResponse": {
+      "ok": true,
+      "requestId": "qa-a45-response-tamper",
+      "route": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "result": {
+        "kind": "command",
+        "command": {
+          "type": "paint-door",
+          "color": "#315ebf"
+        }
+      },
+      "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+    },
+    "browserEntryCount": 6,
+    "wireHeaderTraceId": "qa-a45-real-handler",
+    "wireSummaryTraceId": "qa-a45-real-handler",
+    "wireMessageTraceIds": [
+      "qa-a45-real-handler"
+    ],
+    "wireTurnClientUserMessageId": "qa-a45-real-handler",
+    "sidecarTraceId": "qa-a45-real-handler",
+    "sidecarTurnId": "qa-local-turn",
+    "wireTurnId": "qa-local-turn",
+    "chromeOrigins": {
+      "browser": 0,
+      "sidecar": 0,
+      "codex": 292280
+    },
+    "actualNodeRequestToFirstCodexMs": 515.7,
+    "exportedBrowserToSidecarStartMs": 0,
+    "mergedComplete": true,
+    "mixedForeignWireAccepted": true,
+    "mixedTurnId": "unrelated-turn"
+  },
+  "A4": {
+    "fixture": "independent local source wire, no real calls",
+    "originalWireHeader": {
+      "kind": "turn-header",
+      "schemaVersion": "k0-wire-v1",
+      "traceId": "qa-a45-real-handler",
+      "requestId": "qa-a45-real-handler",
+      "startedAtIso": "2026-12-04T22:43:56.806Z",
+      "pinnedCodexVersion": "0.173.0",
+      "requested": {
+        "model": "gpt-6.2-sol",
+        "serviceTier": "default"
+      }
+    },
+    "oneFrameThresholdMs": 16.666666666666668,
+    "originalInitRequestGapMs": 119.25,
+    "schedulerFirstServerOffsetMs": 0,
+    "sourceTimes": [
+      {
+        "seq": 1,
+        "method": "initialize",
+        "tMs": 292.28,
+        "direction": "client->codex",
+        "id": 1
+      },
+      {
+        "seq": 2,
+        "tMs": 411.53,
+        "direction": "codex->client",
+        "id": 1
+      },
+      {
+        "seq": 3,
+        "method": "initialized",
+        "tMs": 411.95,
+        "direction": "client->codex"
+      },
+      {
+        "seq": 4,
+        "method": "account/read",
+        "tMs": 412.19,
+        "direction": "client->codex",
+        "id": 2
+      },
+      {
+        "seq": 5,
+        "tMs": 438.72,
+        "direction": "codex->client",
+        "id": 2
+      },
+      {
+        "seq": 6,
+        "method": "thread/start",
+        "tMs": 439.41,
+        "direction": "client->codex",
+        "id": 3
+      },
+      {
+        "seq": 7,
+        "tMs": 466.26,
+        "direction": "codex->client",
+        "id": 3
+      },
+      {
+        "seq": 8,
+        "method": "turn/start",
+        "tMs": 466.63,
+        "direction": "client->codex",
+        "id": 4
+      },
+      {
+        "seq": 9,
+        "tMs": 497.54,
+        "direction": "codex->client",
+        "id": 4
+      },
+      {
+        "seq": 10,
+        "method": "item/started",
+        "tMs": 526.6,
+        "direction": "codex->client"
+      },
+      {
+        "seq": 11,
+        "method": "item/agentMessage/delta",
+        "tMs": 565.8,
+        "direction": "codex->client"
+      },
+      {
+        "seq": 12,
+        "method": "item/completed",
+        "tMs": 611.91,
+        "direction": "codex->client"
+      },
+      {
+        "seq": 13,
+        "method": "turn/completed",
+        "tMs": 637.02,
+        "direction": "codex->client"
+      }
+    ],
+    "pureScheduler": {
+      "maxRepeatDriftMs": 1.49,
+      "maxTargetDeviationMs": 1.17,
+      "run1": [
+        {
+          "sourceSeq": 2,
+          "expectedMs": 0,
+          "actualMs": 0.01
+        },
+        {
+          "sourceSeq": 5,
+          "expectedMs": 27.19,
+          "actualMs": 27.56
+        },
+        {
+          "sourceSeq": 7,
+          "expectedMs": 54.73,
+          "actualMs": 55.7
+        },
+        {
+          "sourceSeq": 9,
+          "expectedMs": 86.01,
+          "actualMs": 86.87
+        },
+        {
+          "sourceSeq": 10,
+          "expectedMs": 115.07,
+          "actualMs": 116.24,
+          "method": "item/started"
+        },
+        {
+          "sourceSeq": 11,
+          "expectedMs": 154.27,
+          "actualMs": 154.9,
+          "method": "item/agentMessage/delta"
+        },
+        {
+          "sourceSeq": 12,
+          "expectedMs": 200.38,
+          "actualMs": 201.17,
+          "method": "item/completed"
+        },
+        {
+          "sourceSeq": 13,
+          "expectedMs": 225.49,
+          "actualMs": 226.45,
+          "method": "turn/completed"
+        }
+      ],
+      "run2": [
+        {
+          "sourceSeq": 2,
+          "expectedMs": 0,
+          "actualMs": 0.01
+        },
+        {
+          "sourceSeq": 5,
+          "expectedMs": 27.19,
+          "actualMs": 27.97
+        },
+        {
+          "sourceSeq": 7,
+          "expectedMs": 54.73,
+          "actualMs": 54.21
+        },
+        {
+          "sourceSeq": 9,
+          "expectedMs": 86.01,
+          "actualMs": 86.5
+        },
+        {
+          "sourceSeq": 10,
+          "expectedMs": 115.07,
+          "actualMs": 115.09,
+          "method": "item/started"
+        },
+        {
+          "sourceSeq": 11,
+          "expectedMs": 154.27,
+          "actualMs": 155.29,
+          "method": "item/agentMessage/delta"
+        },
+        {
+          "sourceSeq": 12,
+          "expectedMs": 200.38,
+          "actualMs": 201.52,
+          "method": "item/completed"
+        },
+        {
+          "sourceSeq": 13,
+          "expectedMs": 225.49,
+          "actualMs": 225.78,
+          "method": "turn/completed"
+        }
+      ],
+      "rawIntervalVerified": true,
+      "fastOffsetsVerified": true,
+      "slowOffsetsVerified": true,
+      "truncateCountResult": 3,
+      "truncateBeforeMethodDiagnostics": [
+        {
+          "kind": "truncated-missing-turn-completed",
+          "index": 6,
+          "detail": "Stream ended without a turn/completed notification."
+        }
+      ],
+      "reorderDiagnostics": [
+        {
+          "kind": "truncated-missing-final-answer",
+          "index": 6,
+          "detail": "turn/completed arrived before any final agentMessage item/completed."
+        },
+        {
+          "kind": "late-post-terminal-packet",
+          "index": 7,
+          "detail": "Late packet (item/completed) arrived after turn/completed at index 6."
+        },
+        {
+          "kind": "out-of-order-completed-before-message",
+          "index": 7,
+          "detail": "item/completed(agentMessage) arrived at index 7 after turn/completed at index 6."
+        }
+      ],
+      "delayedOffsetsShift": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        67,
+        67,
+        67
+      ],
+      "lateOffsetMs": 61,
+      "lateDiagnostics": [
+        {
+          "kind": "late-post-terminal-packet",
+          "index": 8,
+          "detail": "Late packet (item/agentMessage/delta) arrived after turn/completed at index 7."
+        }
+      ],
+      "ordinaryDiagnostics": [],
+      "commentaryOnlyWronglyAccepted": true,
+      "unrelatedTurnFinalWronglyAccepted": true,
+      "failedTerminalWronglyAccepted": true,
+      "artificialLongSourceStallRetained": 200
+    },
+    "stdio": {
+      "timingRows": [
+        {
+          "method": "turn/start-response",
+          "originalMs": 30.91,
+          "stdio1Ms": 32.45,
+          "stdio2Ms": 0,
+          "stdioFastMs": 0,
+          "stdioSlowMs": 62.55
+        },
+        {
+          "method": "item/started",
+          "originalMs": 59.97,
+          "stdio1Ms": 62.66,
+          "stdio2Ms": 32.41,
+          "stdioFastMs": 16.31,
+          "stdioSlowMs": 121.52
+        },
+        {
+          "method": "item/agentMessage/delta",
+          "originalMs": 99.17,
+          "stdio1Ms": 102.57,
+          "stdio2Ms": 62.68,
+          "stdioFastMs": 31.26,
+          "stdioSlowMs": 200.85
+        },
+        {
+          "method": "item/completed",
+          "originalMs": 145.28,
+          "stdio1Ms": 149.5,
+          "stdio2Ms": 102.27,
+          "stdioFastMs": 50.91,
+          "stdioSlowMs": 294.05
+        },
+        {
+          "method": "turn/completed",
+          "originalMs": 170.39,
+          "stdio1Ms": 175.92,
+          "stdio2Ms": 148.7,
+          "stdioFastMs": 74.81,
+          "stdioSlowMs": 345.27
+        }
+      ],
+      "stdio1": {
+        "name": "recorded-speed-1",
+        "options": {},
+        "sent": [
+          {
+            "id": 101,
+            "method": "initialize",
+            "timeMs": 0.05
+          },
+          {
+            "id": 102,
+            "method": "account/read",
+            "timeMs": 93.82
+          },
+          {
+            "id": 103,
+            "method": "thread/start",
+            "timeMs": 122.3
+          },
+          {
+            "id": 104,
+            "method": "turn/start",
+            "timeMs": 150.76
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 93.81,
+            "packet": {
+              "id": 101,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 122.3,
+            "packet": {
+              "id": 102,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 150.75,
+            "packet": {
+              "id": 103,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-original-cwd-overridden",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 183.21,
+            "packet": {
+              "id": 104,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 213.42,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 253.33,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 300.26,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 326.68,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 104,
+            "relativeMs": 32.45
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 62.66
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 102.57
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 149.5
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 175.92
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      },
+      "stdio2": {
+        "name": "recorded-speed-2",
+        "options": {},
+        "sent": [
+          {
+            "id": 101,
+            "method": "initialize",
+            "timeMs": 0.02
+          },
+          {
+            "id": 102,
+            "method": "account/read",
+            "timeMs": 87.17
+          },
+          {
+            "id": 103,
+            "method": "thread/start",
+            "timeMs": 115.49
+          },
+          {
+            "id": 104,
+            "method": "turn/start",
+            "timeMs": 143.74
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 87.16,
+            "packet": {
+              "id": 101,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 115.49,
+            "packet": {
+              "id": 102,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 143.74,
+            "packet": {
+              "id": 103,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-original-cwd-overridden",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 176.15,
+            "packet": {
+              "id": 104,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 206.42,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 246.01,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 292.44,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 318.64,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 103,
+            "relativeMs": 0
+          },
+          {
+            "id": 104,
+            "relativeMs": 32.41
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 62.68
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 102.27
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 148.7
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 174.9
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      },
+      "stdioFast": {
+        "name": "twice-speed",
+        "options": {
+          "speedMultiplier": 2
+        },
+        "sent": [
+          {
+            "id": 101,
+            "method": "initialize",
+            "timeMs": 0.02
+          },
+          {
+            "id": 102,
+            "method": "account/read",
+            "timeMs": 87.15
+          },
+          {
+            "id": 103,
+            "method": "thread/start",
+            "timeMs": 101.46
+          },
+          {
+            "id": 104,
+            "method": "turn/start",
+            "timeMs": 115.35
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 87.13,
+            "packet": {
+              "id": 101,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 101.45,
+            "packet": {
+              "id": 102,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 115.35,
+            "packet": {
+              "id": 103,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-original-cwd-overridden",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 131.66,
+            "packet": {
+              "id": 104,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 146.61,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 166.26,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 190.16,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 203.37,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 103,
+            "relativeMs": 0
+          },
+          {
+            "id": 104,
+            "relativeMs": 16.31
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 31.26
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 50.91
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 74.81
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 88.02
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      },
+      "stdioSlow": {
+        "name": "half-speed",
+        "options": {
+          "speedMultiplier": 0.5
+        },
+        "sent": [
+          {
+            "id": 101,
+            "method": "initialize",
+            "timeMs": 0.01
+          },
+          {
+            "id": 102,
+            "method": "account/read",
+            "timeMs": 77.63
+          },
+          {
+            "id": 103,
+            "method": "thread/start",
+            "timeMs": 133.22
+          },
+          {
+            "id": 104,
+            "method": "turn/start",
+            "timeMs": 189.79
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 77.62,
+            "packet": {
+              "id": 101,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 133.21,
+            "packet": {
+              "id": 102,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 189.78,
+            "packet": {
+              "id": 103,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-original-cwd-overridden",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 252.34,
+            "packet": {
+              "id": 104,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 311.31,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 390.64,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 483.84,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 535.06,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 104,
+            "relativeMs": 62.55
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 121.52
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 200.85
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 294.05
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 345.27
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      },
+      "stdioLate": {
+        "name": "late-after-final",
+        "options": {
+          "latePostTerminal": {
+            "delayMs": 61,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "late fixture"
+              }
+            }
+          }
+        },
+        "sent": [
+          {
+            "id": 101,
+            "method": "initialize",
+            "timeMs": 0.01
+          },
+          {
+            "id": 102,
+            "method": "account/read",
+            "timeMs": 78.33
+          },
+          {
+            "id": 103,
+            "method": "thread/start",
+            "timeMs": 106.77
+          },
+          {
+            "id": 104,
+            "method": "turn/start",
+            "timeMs": 134.35
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 78.32,
+            "packet": {
+              "id": 101,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 106.77,
+            "packet": {
+              "id": 102,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 134.35,
+            "packet": {
+              "id": 103,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-original-cwd-overridden",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 166.42,
+            "packet": {
+              "id": 104,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 196.71,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 236.98,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 284.15,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 310.43,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 372.59,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "late fixture"
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 103,
+            "relativeMs": 0
+          },
+          {
+            "id": 104,
+            "relativeMs": 32.07
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 62.36
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 102.63
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 149.8
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 176.08
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 238.24
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      },
+      "wrongRequest": {
+        "name": "mismatched-rpc-method",
+        "options": {
+          "speedMultiplier": 0
+        },
+        "sent": [
+          {
+            "id": 201,
+            "method": "initialize",
+            "timeMs": 0.01
+          },
+          {
+            "id": 202,
+            "method": "thread/start",
+            "timeMs": 79.59
+          },
+          {
+            "id": 203,
+            "method": "account/read",
+            "timeMs": 79.75
+          },
+          {
+            "id": 204,
+            "method": "turn/start",
+            "timeMs": 79.83
+          }
+        ],
+        "events": [
+          {
+            "timeMs": 79.59,
+            "packet": {
+              "id": 201,
+              "result": {
+                "userAgent": "codex-cli/0.173.0",
+                "codexHome": "[REDACTED_PATH]",
+                "platformFamily": "unix",
+                "platformOs": "macos"
+              }
+            }
+          },
+          {
+            "timeMs": 79.75,
+            "packet": {
+              "id": 202,
+              "result": {
+                "account": {
+                  "type": "chatgpt"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 79.83,
+            "packet": {
+              "id": 203,
+              "result": {
+                "model": "gpt-6.2-sol",
+                "modelProvider": "openai",
+                "cwd": "/tmp/qa-only-wrong-order",
+                "serviceTier": "default",
+                "approvalPolicy": "never",
+                "sandbox": {
+                  "type": "readOnly",
+                  "networkAccess": false
+                },
+                "thread": {
+                  "id": "qa-local-thread",
+                  "ephemeral": true
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 79.97,
+            "packet": {
+              "id": 204,
+              "result": {
+                "turn": {
+                  "id": "qa-local-turn"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 79.97,
+            "packet": {
+              "method": "item/started",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "reasoning"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 80,
+            "packet": {
+              "method": "item/agentMessage/delta",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "delta": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+              }
+            }
+          },
+          {
+            "timeMs": 80,
+            "packet": {
+              "method": "item/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turnId": "qa-local-turn",
+                "item": {
+                  "type": "agentMessage",
+                  "phase": "final_answer",
+                  "text": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+                }
+              }
+            }
+          },
+          {
+            "timeMs": 80,
+            "packet": {
+              "method": "turn/completed",
+              "params": {
+                "threadId": "qa-local-thread",
+                "turn": {
+                  "id": "qa-local-turn",
+                  "status": "completed"
+                }
+              }
+            }
+          }
+        ],
+        "relativeTurnEvents": [
+          {
+            "id": 203,
+            "relativeMs": 0
+          },
+          {
+            "id": 204,
+            "relativeMs": 0.14
+          },
+          {
+            "method": "item/started",
+            "relativeMs": 0.14
+          },
+          {
+            "method": "item/agentMessage/delta",
+            "relativeMs": 0.17
+          },
+          {
+            "method": "item/completed",
+            "relativeMs": 0.17
+          },
+          {
+            "method": "turn/completed",
+            "relativeMs": 0.17
+          }
+        ],
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "stderr": ""
+      }
+    }
+  }
+}

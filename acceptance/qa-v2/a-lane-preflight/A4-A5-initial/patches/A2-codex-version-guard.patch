@@ -1,0 +1,395 @@
+diff --git a/server/mimi-sidecar/codex.ts b/server/mimi-sidecar/codex.ts
+index c23f134..afe4e60 100644
+--- a/server/mimi-sidecar/codex.ts
++++ b/server/mimi-sidecar/codex.ts
+@@ -21,6 +21,7 @@ import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts
+ import { planCancelled, PlanningError } from './errors.ts';
+ import { codexPlanningFormat } from './output-format.ts';
+ import type { ReferenceImage } from './reference-images.ts';
++import { assertCodexCliVersion, assertInitializeUserAgentVersion } from './version-guard.ts';
+ 
+ const launchFlags = [
+   'app-server', '--listen', 'stdio://',
+@@ -156,6 +157,9 @@ interface CodexProtocol {
+ 
+ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
+   action: (protocol: CodexProtocol) => Promise<T>): Promise<T> {
++  if (config.pinnedCodexVersion) {
++    await assertCodexCliVersion(config.pinnedCodexVersion, config.binary, env, signal);
++  }
+   const child = spawn(config.binary, launchFlags, {
+     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
+     env: {
+@@ -196,10 +200,13 @@ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv,
+   }
+ 
+   try {
+-    await rpc('initialize', {
++    const initResult = await rpc('initialize', {
+       clientInfo: { name: 'elsewhere_voxel_mimi', title: 'Elsewhere Voxel', version: '0.5' },
+       capabilities: null,
+     });
++    if (config.pinnedCodexVersion) {
++      assertInitializeUserAgentVersion(config.pinnedCodexVersion, initResult);
++    }
+     write({ method: 'initialized' });
+ 
+     const { account } = await rpc('account/read', { refreshToken: false });
+diff --git a/server/mimi-sidecar/config.ts b/server/mimi-sidecar/config.ts
+index e966711..2dc90e1 100644
+--- a/server/mimi-sidecar/config.ts
++++ b/server/mimi-sidecar/config.ts
+@@ -3,6 +3,7 @@ import { delimiter, isAbsolute, join } from 'node:path';
+ import type { ModelReasoningEffort } from '../../src/contracts/services/planner.ts';
+ import { isModelId, isModelReasoningEffort } from '../../src/command/planner/protocol.ts';
+ import { PlanningError } from './errors.ts';
++import { isSemver, readPinnedVersionFromManifest } from './version-guard.ts';
+ 
+ export interface CodexConfig {
+   binary: string;
+@@ -14,6 +15,7 @@ export interface CodexConfig {
+   useSubscriptionCatalog: boolean;
+   defaultReasoningEffort?: ModelReasoningEffort;
+   defaultServiceTier?: 'priority';
++  pinnedCodexVersion?: string;
+ }
+ 
+ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+@@ -25,18 +27,30 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+   const useSubscriptionCatalog = approved === 'subscription';
+   const defaultReasoningEffort = env.EW_MIMI_REASONING_EFFORT;
+   const serviceTier = env.EW_MIMI_SERVICE_TIER;
++  const pinnedEnv = env.EW_MIMI_CODEX_PINNED_VERSION?.trim();
++  const manifestPath = env.EW_MIMI_ENV_MANIFEST?.trim();
+   if (!identity || !model) {
+     throw new PlanningError('MODEL_PLAN_NOT_CONFIGURED', 503, '真实模型尚未配置。');
+   }
+   const selected = approved === undefined || useSubscriptionCatalog ? [model] : approved.split(',').map(value => value.trim());
+   const approvedModels = new Set(selected);
+-  if (!isAbsolute(identity) || (binary && !isAbsolute(binary)) || !isModelId(model) || selected.length > 16 ||
++  if (!isAbsolute(identity) || (binary && !isAbsolute(binary)) || (manifestPath && !isAbsolute(manifestPath)) ||
++      (pinnedEnv !== undefined && !isSemver(pinnedEnv)) ||
++      !isModelId(model) || selected.length > 16 ||
+       !approvedModels.has(model) || !selected.every(isModelId) || approvedModels.size !== selected.length ||
+       (defaultReasoningEffort !== undefined && !isModelReasoningEffort(defaultReasoningEffort)) ||
+       (serviceTier !== undefined && serviceTier !== 'default' && serviceTier !== 'priority') ||
+       (limit !== 'subscription' && (!/^\d{1,3}$/.test(limit) || Number(limit) < 1 || Number(limit) > 200))) {
+     throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '真实模型配置无效。');
+   }
++  let pinnedCodexVersion = pinnedEnv;
++  if (manifestPath) {
++    const manifest = readPinnedVersionFromManifest(manifestPath);
++    if (pinnedCodexVersion !== undefined && pinnedCodexVersion !== manifest.codexCliVersion) {
++      throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境变量与环境清单中的 Codex 版本不一致。');
++    }
++    pinnedCodexVersion = manifest.codexCliVersion;
++  }
+ 
+   let directory: string;
+   try {
+@@ -52,7 +66,8 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+       if (statSync(filename).isFile()) {
+         return { binary: filename, identityDirectory: directory, model, requestLimit: limit === 'subscription' ? Infinity : Number(limit),
+           approvedModels, verifyCatalog: approved !== undefined, useSubscriptionCatalog,
+-          defaultReasoningEffort, defaultServiceTier: serviceTier === 'priority' ? serviceTier : undefined };
++          defaultReasoningEffort, defaultServiceTier: serviceTier === 'priority' ? serviceTier : undefined,
++          ...(pinnedCodexVersion ? { pinnedCodexVersion } : {}) };
+       }
+     } catch {}
+   }
+diff --git a/server/mimi-sidecar/version-guard.test.ts b/server/mimi-sidecar/version-guard.test.ts
+new file mode 100644
+index 0000000..b620f09
+--- /dev/null
++++ b/server/mimi-sidecar/version-guard.test.ts
+@@ -0,0 +1,149 @@
++import assert from 'node:assert/strict';
++import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import test, { type TestContext } from 'node:test';
++import { runCodexPlan } from './codex.ts';
++import { readCodexConfig } from './config.ts';
++import { PINNED_CODEX_CLI_VERSION, PINNED_CODEX_SCHEMA_SHA256 } from './version-guard.ts';
++
++async function makeVersionedCodexFixture(
++  t: TestContext,
++  opts: { cliVersion: string; userAgent: string; versionExitCode?: number },
++) {
++  const dir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a2-test-')));
++  t.after(() => rm(dir, { recursive: true, force: true }));
++  const bin = join(dir, 'codex-version-fixture.mjs');
++  const logPath = join(dir, 'invocations.jsonl');
++  await writeFile(
++    bin,
++    '#!' + process.execPath + '\n' + `
++      import { appendFileSync } from 'node:fs';
++      import { createInterface } from 'node:readline';
++      const opts = ${JSON.stringify(opts)};
++      const logPath = ${JSON.stringify(logPath)};
++      appendFileSync(logPath, JSON.stringify({ argv: process.argv.slice(2) }) + '\\n');
++      if (process.argv.includes('--version')) {
++        process.stdout.write('codex-cli ' + opts.cliVersion + '\\n');
++        process.exit(opts.versionExitCode ?? 0);
++      }
++      const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
++      for await (const line of createInterface({ input: process.stdin })) {
++        const { id, method, params } = JSON.parse(line);
++        appendFileSync(logPath, JSON.stringify({ method }) + '\\n');
++        if (method === 'initialize') {
++          send({ id, result: { userAgent: opts.userAgent, codexHome: process.env.CODEX_HOME ?? '/tmp', platformFamily: 'unix', platformOs: 'macos' } });
++        } else if (method === 'account/read') {
++          send({ id, result: { account: { type: 'chatgpt', email: 'fixture@example.invalid' } } });
++        } else if (method === 'thread/start') {
++          send({
++            id,
++            result: {
++              model: params.model,
++              modelProvider: 'openai',
++              cwd: params.cwd,
++              serviceTier: params.serviceTier,
++              approvalPolicy: 'never',
++              sandbox: { type: 'readOnly', networkAccess: false },
++              thread: { id: 'a2-thread', ephemeral: true },
++            },
++          });
++        } else if (method === 'turn/start') {
++          send({ id, result: { turn: { id: 'a2-turn' } } });
++          const text = JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null });
++          send({ method: 'item/completed', params: { threadId: params.threadId, turnId: 'a2-turn', item: { type: 'agentMessage', phase: 'final_answer', text } } });
++          send({ method: 'turn/completed', params: { threadId: params.threadId, turn: { id: 'a2-turn', status: 'completed', model: params.model } } });
++        }
++      }
++    `,
++    'utf8',
++  );
++  await chmod(bin, 0o700);
++  return { dir, bin, logPath };
++}
++
++test('A2 accepts exact pinned Codex CLI version 0.173.0 and handshake userAgent', async t => {
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_CODEX_PINNED_VERSION: PINNED_CODEX_CLI_VERSION,
++  };
++  const receipt = await runCodexPlan(readCodexConfig(env), 'a2-ok', '把门涂成黄色', env);
++  assert.equal(receipt.route.model, 'gpt-6.2-sol');
++  assert.equal(receipt.result.kind, 'command');
++});
++
++test('A2 refuses real turn before app-server spawn when CLI --version mismatches pinned version', async t => {
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: '0.174.0',
++    userAgent: 'codex-cli/0.174.0',
++  });
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_CODEX_PINNED_VERSION: PINNED_CODEX_CLI_VERSION,
++  };
++  await assert.rejects(
++    runCodexPlan(readCodexConfig(env), 'a2-cli-mismatch', '把门涂成黄色', env),
++    { code: 'MODEL_PLAN_CLI_VERSION_MISMATCH', status: 503 },
++  );
++  const events = (await readFile(fx.logPath, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
++  assert.deepEqual(events, [{ argv: ['--version'] }]);
++});
++
++test('A2 refuses real turn before thread/start when initialize userAgent disagrees with pinned version', async t => {
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: 'codex-cli/0.172.9',
++  });
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_CODEX_PINNED_VERSION: PINNED_CODEX_CLI_VERSION,
++  };
++  await assert.rejects(
++    runCodexPlan(readCodexConfig(env), 'a2-ua-mismatch', '把门涂成黄色', env),
++    { code: 'MODEL_PLAN_CLI_VERSION_MISMATCH', status: 503 },
++  );
++  const events = (await readFile(fx.logPath, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
++  assert.equal(events.some((entry: { method?: string }) => entry.method === 'thread/start'), false);
++  assert.equal(events.some((entry: { method?: string }) => entry.method === 'turn/start'), false);
++});
++
++test('A2 loads pinned version from env manifest and rejects conflicting env override', async t => {
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION}`,
++  });
++  const manifestPath = join(fx.dir, 'env-manifest.json');
++  await writeFile(
++    manifestPath,
++    JSON.stringify({ codexCliVersion: PINNED_CODEX_CLI_VERSION, codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256 }),
++    'utf8',
++  );
++  const cfg = readCodexConfig({
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: manifestPath,
++  });
++  assert.equal(cfg.pinnedCodexVersion, PINNED_CODEX_CLI_VERSION);
++
++  assert.throws(
++    () => readCodexConfig({
++      EW_MIMI_CODEX_HOME: fx.dir,
++      EW_MIMI_CODEX_BIN: fx.bin,
++      EW_MIMI_MODEL: 'gpt-6.2-sol',
++      EW_MIMI_ENV_MANIFEST: manifestPath,
++      EW_MIMI_CODEX_PINNED_VERSION: '0.172.0',
++    }),
++    { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
++  );
++});
+diff --git a/server/mimi-sidecar/version-guard.ts b/server/mimi-sidecar/version-guard.ts
+new file mode 100644
+index 0000000..0689f6a
+--- /dev/null
++++ b/server/mimi-sidecar/version-guard.ts
+@@ -0,0 +1,135 @@
++import { spawn } from 'node:child_process';
++import { readFileSync } from 'node:fs';
++import { isRecord } from '../../src/command/planner/protocol.ts';
++import { PlanningError } from './errors.ts';
++
++export const PINNED_CODEX_CLI_VERSION = '0.173.0';
++export const PINNED_CODEX_SCHEMA_SHA256 = '0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675';
++
++const SEMVER_EXACT_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
++const SEMVER_EXTRACT_RE = /\b(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/;
++const SHA256_RE = /^[0-9a-f]{64}$/;
++const MAX_VERSION_PROBE_BYTES = 4_096;
++
++export function isSemver(value: unknown): value is string {
++  return typeof value === 'string' && SEMVER_EXACT_RE.test(value);
++}
++
++export function extractSemver(text: string): string | undefined {
++  const match = SEMVER_EXTRACT_RE.exec(text);
++  return match ? match[1] : undefined;
++}
++
++export interface PinnedEnvironmentManifest {
++  readonly codexCliVersion: string;
++  readonly codexSchemaSha256?: string;
++}
++
++export function readPinnedVersionFromManifest(manifestPath: string): PinnedEnvironmentManifest {
++  let raw: unknown;
++  try {
++    raw = JSON.parse(readFileSync(manifestPath, 'utf8'));
++  } catch {
++    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '无法读取环境清单中的 Codex 版本配置。');
++  }
++  if (!isRecord(raw) || !isSemver(raw.codexCliVersion)) {
++    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境清单缺少有效的 codexCliVersion。');
++  }
++  if (raw.codexSchemaSha256 !== undefined && (typeof raw.codexSchemaSha256 !== 'string' || !SHA256_RE.test(raw.codexSchemaSha256))) {
++    throw new PlanningError('MODEL_PLAN_BAD_CONFIG', 503, '环境清单中的 codexSchemaSha256 格式无效。');
++  }
++  return {
++    codexCliVersion: raw.codexCliVersion,
++    ...(typeof raw.codexSchemaSha256 === 'string' ? { codexSchemaSha256: raw.codexSchemaSha256 } : {}),
++  };
++}
++
++function versionMismatchError(detail: string): PlanningError {
++  return new PlanningError('MODEL_PLAN_CLI_VERSION_MISMATCH', 503, detail);
++}
++
++export async function probeCodexCliVersion(
++  binary: string,
++  env: NodeJS.ProcessEnv,
++  cancellation?: AbortSignal,
++): Promise<string> {
++  const timeout = AbortSignal.timeout(3_000);
++  const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout;
++  if (signal.aborted) {
++    throw versionMismatchError('核验 Codex CLI 版本时已中断，已拒绝开启真实回合。');
++  }
++  return new Promise<string>((resolve, reject) => {
++    const child = spawn(binary, ['--version'], {
++      signal,
++      killSignal: 'SIGKILL',
++      stdio: ['ignore', 'pipe', 'pipe'],
++      env: {
++        PATH: env.PATH,
++        HOME: env.HOME,
++        USER: env.USER,
++        LOGNAME: env.LOGNAME,
++        LANG: env.LANG,
++        TMPDIR: env.TMPDIR,
++      },
++    });
++    let output = '';
++    let settled = false;
++    const finishError = (detail: string) => {
++      if (settled) return;
++      settled = true;
++      reject(versionMismatchError(detail));
++    };
++    const append = (chunk: Buffer) => {
++      if (output.length >= MAX_VERSION_PROBE_BYTES) return;
++      output += chunk.toString('utf8').slice(0, MAX_VERSION_PROBE_BYTES - output.length);
++    };
++    child.stdout.on('data', append);
++    child.stderr.on('data', append);
++    child.once('error', () => {
++      finishError('无法执行 Codex CLI 版本核验，已拒绝开启真实回合。');
++    });
++    child.once('close', code => {
++      if (settled) return;
++      if (code !== 0) {
++        finishError('Codex CLI 版本核验返回非零退出码，已拒绝开启真实回合。');
++        return;
++      }
++      const detected = extractSemver(output);
++      if (!detected) {
++        finishError('无法从 Codex CLI 输出解析版本号，已拒绝开启真实回合。');
++        return;
++      }
++      settled = true;
++      resolve(detected);
++    });
++  });
++}
++
++export async function assertCodexCliVersion(
++  expectedVersion: string,
++  binary: string,
++  env: NodeJS.ProcessEnv,
++  cancellation?: AbortSignal,
++): Promise<string> {
++  const actual = await probeCodexCliVersion(binary, env, cancellation);
++  if (actual !== expectedVersion) {
++    throw versionMismatchError(`Codex CLI 版本不符：期望 ${expectedVersion}，实际 ${actual}，已拒绝开启真实回合。`);
++  }
++  return actual;
++}
++
++export function assertInitializeUserAgentVersion(
++  expectedVersion: string,
++  initResult: Record<string, unknown>,
++): string {
++  if (typeof initResult.userAgent !== 'string' || !initResult.userAgent.trim()) {
++    throw versionMismatchError(`Codex app-server 初始化响应缺少 userAgent，无法核验版本 ${expectedVersion}。`);
++  }
++  const actual = extractSemver(initResult.userAgent);
++  if (actual !== expectedVersion) {
++    throw versionMismatchError(
++      `Codex app-server 握手版本不符：期望 ${expectedVersion}，实际 ${actual ?? '未知'}，已拒绝开启真实回合。`,
++    );
++  }
++  return actual;
++}

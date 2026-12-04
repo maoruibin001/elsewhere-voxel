@@ -1,0 +1,129 @@
+新档进入草原 revision 0 floor 0 house undefined player { x: 0.125, y: 0.4999997317790985, z: 6.5 }
+文字造出可进小屋 revision 1 floor 0 house house-1 player { x: 0.125, y: 0.4999997317790985, z: 6.5 }
+从门洞进入一层 revision 1 floor 1 house house-1 player { x: 0.12457267194986343, y: 0.5000994205474854, z: 3.336513042449951 }
+对同一小屋加层 revision 2 floor 1 house house-1 player { x: 0.12457267194986343, y: 0.5000994205474854, z: 3.336513042449951 }
+沿楼梯走上二层 revision 2 floor 2 house house-1 player {
+  x: 1.5385187864303589,
+  y: 2.661827564239502,
+  z: -0.31412774324417114
+}
+草原
+已保存 · 版本 2
+场景设置
+在小屋二层
+MIMI
+
+你可以说“创造一个小屋”，再沿小路走进去。
+
+造一间小屋
+
+小屋 1已经建好，沿小路穿过门洞就能进去。
+
+给刚才那间加一层
+
+小屋 1已加到二层。进门后右侧是楼梯。
+
+撤销刚才的操作
+
+请先回到房屋外的安全地面，再撤销这次建造。
+
++
+世界指令
+发送
+模型
+操作未完成
+{
+  engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
+  modelingGitlink: '77f74892193cbf5fc4f57b839b5450b6a0fb60bb',
+  revision: 2,
+  house: { id: 'house-1', x: 0.25, z: 1.5, floors: 2, doorColor: '#995d39' },
+  houses: [
+    { id: 'house-1', x: 0.25, z: 1.5, floors: 2, doorColor: '#995d39' }
+  ],
+  count: 1,
+  structures: [],
+  floor: 2,
+  player: {
+    x: 1.5385187864303589,
+    y: 2.6546926498413086,
+    z: -0.3085149824619293
+  },
+  level: {
+    level: {
+      schemaVersion: 1,
+      id: 'prairie',
+      revision: 1,
+      title: '草原',
+      requires: [],
+      rules: [],
+      panels: [],
+      spawn: [Object]
+    },
+    slotId: 'default',
+    storageSlot: 'prairie'
+  },
+  receipt: {
+    type: 'add-floor',
+    houseId: 'house-1',
+    revision: 2,
+    requestId: '034ff0ed-faf0-41ad-80b0-bfc2b6b3dc45',
+    origin: 'text',
+    status: 'committed'
+  },
+  frame: { frameId: 33, geometry: [ 33 ] },
+  runtime: 'fixed-60hz',
+  inputTick: 162,
+  writerEpoch: 1,
+  tick: 161,
+  renderError: null,
+  pendingCandidates: 0,
+  structureSurfaces: 0,
+  viewMode: 'player',
+  aircraftViewId: undefined,
+  overview: undefined,
+  shadow: {
+    castShadow: true,
+    cascadeCount: 3,
+    mapSize: 2048,
+    shadowDistance: 72,
+    contactShadowLength: 0.14000000059604645,
+    direction: [ -0.5199999809265137, -0.8399999737739563, -0.4300000071525574 ],
+    intensity: 3.299999952316284
+  },
+  humanoid: {
+    partCount: 14,
+    locomotionState: 'idle',
+    horizontalSpeedMps: 0,
+    characterYaw: -0,
+    walkPhase: 0.359,
+    grounded: true,
+    verticalSpeed: 0
+  },
+  physicsInteraction: {
+    lastMoveBlocked: false,
+    lastBlockedEntityId: null,
+    lastSupportEntityId: 'house-1',
+    pushableProps: [],
+    flyingAircraft: [],
+    autonomousActors: [],
+    staticStructures: []
+  }
+}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Error: strict mode violation: getByText('请先回到房屋外的安全地面，再撤销这次建造。') resolved to 2 elements:
+    1) <p data-kind="error">请先回到房屋外的安全地面，再撤销这次建造。</p> aka getByRole('log', { name: '游戏对话' }).getByText('请先回到房屋外的安全地面，再撤销这次建造。')
+    2) <p class="receipt-banner-detail">请先回到房屋外的安全地面，再撤销这次建造。</p> aka getByLabel('场景设置').getByText('请先回到房屋外的安全地面，再撤销这次建造。')
+
+Call log:
+[2m  - waiting for getByText('请先回到房屋外的安全地面，再撤销这次建造。') to be visible[22m
+
+    at /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/qa-m1-journey.RMi7Er/normal-m1.mjs:151:49 {
+  log: [
+    "  - waiting for getByText('请先回到房屋外的安全地面，再撤销这次建造。') to be visible"
+  ]
+}
+
+Node.js v24.14.1

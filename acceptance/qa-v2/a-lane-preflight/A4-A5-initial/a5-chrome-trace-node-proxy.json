@@ -1,0 +1,274 @@
+{
+  "traceEvents": [
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-request-start",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 0,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-total",
+      "cat": "browser",
+      "ph": "X",
+      "ts": 0,
+      "dur": 656728,
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 515664,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 542413,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 581406,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-response-end",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 656728,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler"
+      }
+    },
+    {
+      "name": "sidecar:qa-a45-real-handler",
+      "cat": "sidecar",
+      "ph": "X",
+      "ts": 0,
+      "dur": 644640,
+      "pid": 2,
+      "tid": 1,
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "status": 200,
+        "ok": true,
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42
+      }
+    },
+    {
+      "name": "codex:client->codex:initialize",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 292280,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 1,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 411530,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 2,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:initialized",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 411950,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 3,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:client->codex:account/read",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 412190,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 4,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 438720,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 5,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:thread/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 439410,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 6,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 466260,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 7,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:turn/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 466630,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 8,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 497540,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 9,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/started",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 526600,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 10,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/agentMessage/delta",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 565800,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 11,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 611910,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 12,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:turn/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 637020,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "qa-a45-real-handler",
+        "seq": 13,
+        "direction": "codex->client"
+      }
+    }
+  ]
+}

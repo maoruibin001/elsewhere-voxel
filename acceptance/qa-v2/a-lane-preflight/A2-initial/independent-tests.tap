@@ -1,0 +1,100 @@
+TAP version 13
+# QA_READBACK {"name":"four-segment CLI","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment CLI
+not ok 1 - independent A2 HTTP: four-segment CLI
+  ---
+  duration_ms: 382.224917
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:163:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:198:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# QA_READBACK {"name":"four-segment user agent","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment user agent
+not ok 2 - independent A2 HTTP: four-segment user agent
+  ---
+  duration_ms: 448.2605
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:163:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:198:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"name":"ordinary config without pin variables","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 HTTP: ordinary config without pin variables
+not ok 3 - independent A2 HTTP: ordinary config without pin variables
+  ---
+  duration_ms: 292.255333
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:163:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU/server/mimi-sidecar/version-guard.qa-only.test.ts:198:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"name":"CLI nonzero even with matching version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI nonzero even with matching version
+ok 4 - independent A2 HTTP: CLI nonzero even with matching version
+  ---
+  duration_ms: 286.095542
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI missing version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI missing version
+ok 5 - independent A2 HTTP: CLI missing version
+  ---
+  duration_ms: 311.212959
+  type: 'test'
+  ...
+# QA_READBACK {"name":"exact positive control","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: exact positive control
+ok 6 - independent A2 HTTP: exact positive control
+  ---
+  duration_ms: 318.798375
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 3
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2170.796125

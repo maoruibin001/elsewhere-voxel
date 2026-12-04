@@ -1,0 +1,214 @@
+TAP version 13
+# QA_READBACK {"caseId":"A3-04a","unredactedKeys":["inlineImage","account_id","access_token","refresh_token"],"outcome":"ok"}
+# Subtest: independent A3 disk redacts inline images and snake/camel account payload
+not ok 1 - independent A3 disk redacts inline images and snake/camel account payload
+  ---
+  duration_ms: 296.31825
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'inlineImage',
+    +   'account_id',
+    +   'access_token',
+    +   'refresh_token'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'inlineImage'
+    1: 'account_id'
+    2: 'access_token'
+    3: 'refresh_token'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:100:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# QA_READBACK {"caseId":"A3-04b","unredactedKeys":["error_access"],"outcome":"error","code":"MODEL_PLAN_PROVIDER_FAILED"}
+# Subtest: independent A3 disk redacts embedded credentials in provider failure text
+not ok 2 - independent A3 disk redacts embedded credentials in provider failure text
+  ---
+  duration_ms: 312.718167
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:103:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'error_access'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'error_access'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:108:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-02a","requestedTier":"priority","threadTier":"priority","recordedTurnTier":null,"publicRouteTier":"priority"}
+# Subtest: independent A3 thread preference never passes as actual turn tier when provider stays silent
+not ok 3 - independent A3 thread preference never passes as actual turn tier when provider stays silent
+  ---
+  duration_ms: 289.465833
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:111:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'priority'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: 'priority'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:115:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-02b","requestedEffort":"medium","recordedEffort":null}
+# Subtest: independent A3 explicitly confirmed effort stays in a distinct receipt field
+not ok 4 - independent A3 explicitly confirmed effort stays in a distinct receipt field
+  ---
+  duration_ms: 295.278416
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:118:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'medium'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'medium'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:122:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-02c","hasResult":false,"code":"MODEL_PLAN_ROUTE_UNVERIFIED","outcome":"error"}
+# Subtest: independent A3 rejects a tier contradiction received only at completion
+ok 5 - independent A3 rejects a tier contradiction received only at completion
+  ---
+  duration_ms: 297.385167
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02d","hasResult":true,"outcome":"ok"}
+# Subtest: independent A3 rejects contradictory explicit tier fields in one turn packet
+not ok 6 - independent A3 rejects contradictory explicit tier fields in one turn packet
+  ---
+  duration_ms: 302.796792
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + {
+    +   rawOutput: '{"action":"paint-door","color":"#315ebf","message":null}',
+    +   result: {
+    +     command: {
+    +       color: '#315ebf',
+    +       type: 'paint-door'
+    +     },
+    +     kind: 'command'
+    +   },
+    +   route: {
+    +     kind: 'codex',
+    +     model: 'gpt-6.2-sol',
+    +     provider: 'openai',
+    +     requestedReasoningEffort: 'medium',
+    +     serviceTier: 'priority',
+    +     threadId: 'synthetic-thread',
+    +     turnId: 'synthetic-turn'
+    +   }
+    + }
+    - null
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    route:
+      kind: 'codex'
+      provider: 'openai'
+      model: 'gpt-6.2-sol'
+      threadId: 'synthetic-thread'
+      turnId: 'synthetic-turn'
+      serviceTier: 'priority'
+      requestedReasoningEffort: 'medium'
+    result:
+      kind: 'command'
+      command:
+        type: 'paint-door'
+        color: '#315ebf'
+    rawOutput: '{"action":"paint-door","color":"#315ebf","message":null}'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:136:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-03a","usageEvents":5,"last":70,"total":270,"sequenceOrdered":true,"timeOrdered":true}
+# Subtest: independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+ok 7 - independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+  ---
+  duration_ms: 161.922041
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-03b","last":30,"total":230}
+# Subtest: independent A3 late duplicate cannot roll back known cumulative usage
+not ok 8 - independent A3 late duplicate cannot roll back known cumulative usage
+  ---
+  duration_ms: 285.882917
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    230 !== 270
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 270
+  actual: 230
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T/server/mimi-sidecar/wire-recorder.qa-only.test.ts:156:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 2
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2359.618791

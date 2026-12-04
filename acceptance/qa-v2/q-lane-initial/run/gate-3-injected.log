@@ -1,0 +1,3 @@
+(node:69370) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT","mode":"injected-reseed","gateStatus":"RED","cases":[{"scenario":"injected-late-second-commit","status":"RED","expectedMaxRev":1,"observedMaxRev":2}],"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/gate-3-late-second-commit.injected-reseed.json"}

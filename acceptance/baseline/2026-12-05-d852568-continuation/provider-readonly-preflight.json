@@ -1,0 +1,38 @@
+{
+  "at": "2026-12-05T06:22:13.889032+08:00",
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "scope": "read only GET candidate manifest and sidecar status/model catalog; no turn/start or model POST",
+  "realModelCalls": 0,
+  "checks": {
+    "readiness": {
+      "http": 200,
+      "configured": true,
+      "provider": "openai",
+      "model": "gpt-6.2-sol"
+    },
+    "catalog": {
+      "http": 200,
+      "ok": true,
+      "defaultModel": "gpt-6.2-sol",
+      "defaultReasoningEffort": "medium",
+      "defaultServiceTier": "priority",
+      "modelCount": 8,
+      "target": [
+        {
+          "model": "gpt-6.2-sol",
+          "supportsFast": true,
+          "supportedReasoningEfforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+            "ultra"
+          ],
+          "defaultReasoningEffort": "low"
+        }
+      ]
+    }
+  },
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b"
+}

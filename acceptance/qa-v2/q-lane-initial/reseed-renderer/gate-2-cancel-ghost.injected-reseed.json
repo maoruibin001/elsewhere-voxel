@@ -1,0 +1,59 @@
+{
+  "gateId": "A8-GATE-2-CANCEL-ROUGH-BOX-GHOST",
+  "evidenceKind": "injected-reseed",
+  "reseedFaultId": "retain-editor-assistance-owner-on-cancel",
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "caseLabel": "injected-ghost-reseed",
+      "cancelKind": "construction-cancel",
+      "injectOmitCancelRedraw": true,
+      "ready": {
+        "navigationMs": 1886.8999999910593,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "rendererChunkSha256": "b8b086854ec5e5c243adb162761eab67ec2d7570e6441c2d75fc27299ddbb314",
+      "previewDiff": {
+        "maskPixels": 431,
+        "cyanDeltaPixels": 431,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "afterCancelDiff": {
+        "maskPixels": 431,
+        "cyanDeltaPixels": 431,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "wireframeWasVisible": true,
+      "ghostCleared": false,
+      "zeroWrite": true,
+      "obs": {
+        "revision": 0,
+        "structuresCount": 0,
+        "editorAssistance": null,
+        "modelStatus": "已取消建造。"
+      },
+      "mockPlanPosts": 1,
+      "caseStatus": "RED",
+      "errors": []
+    }
+  ],
+  "gateStatus": "RED"
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "k0-env-manifest-v1",
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "codexCliVersion": "0.173.0",
+  "codexSchemaArchive": "codex-app-server-0.173.0-schema.tar.gz",
+  "codexSchemaSha256": "0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675",
+  "defaultModel": "gpt-6.2-sol",
+  "defaultReasoningEffort": "medium",
+  "voxelBudgetLimit": 1000,
+  "historicalCalls": {
+    "count": 18,
+    "reconciliationStatus": "pending_reconciliation",
+    "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。"
+  }
+}

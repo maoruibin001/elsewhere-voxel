@@ -1,0 +1,3 @@
+(node:66678) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT","mode":"pure","gateStatus":"RED","cases":[{"scenario":"cancel-then-late-final","status":"RED","expectedMaxRev":0,"observedMaxRev":0},{"scenario":"terminal-reject-then-late-final","status":"RED","expectedMaxRev":0,"observedMaxRev":1}],"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/gate-3-late-second-commit.pure.json"}

@@ -1,0 +1,64 @@
+
+import { copyFile, stat } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
+import { probeCodexCliVersion } from './version-guard.ts';
+
+const fixedArchive = '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568/identity/codex-app-server-0.173.0-schema.tar.gz';
+const cases = [
+  { name: 'valid readonly manifest plus real readonly schema archive', manifest: true, relative: true, archive: true, allow: true },
+  { name: 'configured manifest is missing', manifest: false, relative: true, archive: false, allow: false },
+  { name: 'readonly manifest declares missing absolute archive', manifest: true, relative: false, archive: false, allow: false },
+  { name: 'readonly manifest declares missing relative archive', manifest: true, relative: true, archive: false, allow: false },
+];
+for (const control of cases) {
+  test(`independent A2 extra: ${control.name}`, async t => {
+    const fixture = await makeVersionedCodexFixture(t, {cliVersion:'0.173.0',userAgent:'codex-cli/0.173.0'});
+    const manifest = join(fixture.dir, 'manifest.json');
+    const archive = join(fixture.dir, 'qa-frozen-schema.tar.gz');
+    if (control.archive) { await copyFile(fixedArchive, archive); await chmod(archive, 0o400); }
+    if (control.manifest) {
+      await writeFile(manifest, JSON.stringify({codexCliVersion:'0.173.0',codexSchemaSha256:PINNED_CODEX_SCHEMA_SHA256,codexSchemaArchive:control.relative?'qa-frozen-schema.tar.gz':archive}));
+      await chmod(manifest, 0o400);
+    }
+    const handler=createModelPlanHandler({EW_MIMI_CODEX_HOME:fixture.dir,EW_MIMI_CODEX_BIN:fixture.bin,EW_MIMI_MODEL:'gpt-6.2-sol',EW_MIMI_ENV_MANIFEST:manifest});
+    const server=createServer(async(req,res)=>{if(!await handler(req,res)) res.writeHead(404).end();});
+    await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+    t.after(()=>new Promise<void>((resolve,reject)=>server.close(error=>error?reject(error):resolve())));
+    const address=server.address();
+    assert.ok(address && typeof address!=='string');
+    const response=await fetch(`http://127.0.0.1:${address.port}/api/model-plan`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:'a2-manifest-control',input:'把门涂成黄色'}),signal:AbortSignal.timeout(7000)});
+    const body=await response.json();
+    const lines=(await readFile(fixture.logPath,'utf8').catch(error=>{if(error.code==='ENOENT') return '';throw error;})).split('\n').filter(Boolean).map(line=>JSON.parse(line));
+    const actualTurns=lines.filter(event=>event.method==='turn/start').length;
+    const caseResult={name:control.name,status:response.status,code:body.code??null,actualTurns,readonlyManifest:control.manifest&&(await stat(manifest)).mode%512===0o400,readonlyArchive:control.archive&&(await stat(archive)).mode%512===0o400};
+    console.log('QA_READBACK '+JSON.stringify(caseResult));
+    assert.equal(actualTurns,control.allow?1:0);
+    assert.equal(response.status,control.allow?200:503);
+  });
+}
+
+test('independent A2 extra: cancelling pending version probe exits the synthetic process',async t=>{
+  const dir=await realpath(await mkdtemp(join(tmpdir(),'a2-r1-abort-child-')));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const pidPath=join(dir,'child-pid');
+  const binary=join(dir,'wait-probe.mjs');
+  await writeFile(binary,'#!'+process.execPath+'\nimport {writeFileSync} from "node:fs";writeFileSync('+JSON.stringify(pidPath)+',String(process.pid));setInterval(()=>{},100);');
+  await chmod(binary,0o700);
+  const controller=new AbortController();
+  const guarded=assert.rejects(probeCodexCliVersion(binary,{PATH:'/usr/bin:/bin',HOME:dir,TMPDIR:dir},controller.signal),{code:'MODEL_PLAN_CLI_VERSION_MISMATCH',status:503});
+  let pid:number|undefined;
+  for(let poll=0;poll<100 && !pid;poll++){
+    pid=await readFile(pidPath,'utf8').then(Number,error=>{if(error.code==='ENOENT') return undefined;throw error;});
+    if(!pid) await delay(10);
+  }
+  controller.abort();
+  await guarded;
+  assert.ok(pid);
+  let closed=false;
+  for(let poll=0;poll<100 && !closed;poll++){
+    try{process.kill(pid,0);}catch(error){if(error.code==='ESRCH') closed=true;else throw error;}
+    if(!closed) await delay(10);
+  }
+  console.log('QA_READBACK '+JSON.stringify({name:'abort cleanup',closed}));
+  assert.equal(closed,true);
+});

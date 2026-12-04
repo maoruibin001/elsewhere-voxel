@@ -1,0 +1,3 @@
+(node:64823) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-2-CANCEL-ROUGH-BOX-GHOST","mode":"injected-reseed","gateStatus":"RED","cases":[{"label":"injected-ghost-reseed","status":"RED","previewCyan":2769,"afterCyan":2256}],"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/gate-2-cancel-ghost.injected-reseed.json"}

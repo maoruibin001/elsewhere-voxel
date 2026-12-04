@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history
+ok 1 - A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history
+  ---
+  duration_ms: 8.200292
+  type: 'test'
+  ...
+# Subtest: A6 persists across processes, enforces budget cap, and charges zero on A2 version mismatch
+ok 2 - A6 persists across processes, enforces budget cap, and charges zero on A2 version mismatch
+  ---
+  duration_ms: 421.373041
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 541.205458

@@ -1,0 +1,51 @@
+diff --git a/game.mjs b/game.mjs
+index 968cccd..29c408b 100644
+--- a/game.mjs
++++ b/game.mjs
+@@ -2025,8 +2025,16 @@ async function submit(text, origin, companionRequest, reposition) {
+       activePlanning = undefined;
+       modelCancel.hidden = true;
+       if (earlyConstruction && (!running || signal.aborted || !structure)) {
+-        closeConstruction(earlyConstruction);
++        const closedEarly = closeConstruction(earlyConstruction);
+         earlyConstruction = undefined;
++        if (closedEarly && running && scene) {
++          try {
++            latestFrame = await scene.renderCommitted();
++            refresh();
++          } catch (redrawError) {
++            console.error('取消施工范围后重绘失败', redrawError);
++          }
++        }
+       }
+       if (running) {
+         if (signal.aborted) {
+diff --git a/src/command/planner/client.ts b/src/command/planner/client.ts
+index 89d87df..55d8e74 100644
+--- a/src/command/planner/client.ts
++++ b/src/command/planner/client.ts
+@@ -196,6 +196,7 @@ export async function requestModelPlan(requestId: string, input: string, options
+       let rest = '';
+       let deliveredCoarsePlan: LggPlan | undefined;
+       const deliveredModuleIds = new Set<string>();
++      let finalReceived = false;
+       try {
+         for (;;) {
+           const chunk = await reader.read();
+@@ -215,7 +216,7 @@ export async function requestModelPlan(requestId: string, input: string, options
+             if (signal.aborted) return cancellation?.aborted ? cancelled : failure;
+             const line = rest.slice(0, nl).trim();
+             rest = rest.slice(nl + 1);
+-            if (line) {
++            if (line && !finalReceived) {
+               const packet: unknown = JSON.parse(line);
+               if (isRecord(packet) && packet.kind === 'plan-stage' && packet.requestId === requestId && onPlanStage) {
+                 const validStage = readPlanStageEvent(packet.event);
+@@ -237,6 +238,7 @@ export async function requestModelPlan(requestId: string, input: string, options
+                   }
+                 } catch {}
+               } else if (isRecord(packet) && packet.kind === 'final') {
++                finalReceived = true;
+                 httpOk = packet.status === 200;
+                 data = packet.body;
+               }

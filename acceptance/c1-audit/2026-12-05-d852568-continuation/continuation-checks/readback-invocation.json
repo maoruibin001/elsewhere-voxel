@@ -1,0 +1,22 @@
+{
+  "scope": "Second run with JSON logging appended in memory after original assertions, no checkout changes",
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--import",
+    "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/c1-audit/2026-12-05-d852568-continuation/continuation-checks/readback-hook.mjs",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern",
+    "independent fixed-step replays agree at every tick and detect the first changed patch|authority archives reload a level after delete and replay two runs including undo|there is a replayable authoritative fire edit and two matching hashes through a saved checkpoint|authoritative episode stores material, checkpoints and undo, with identical replay digests",
+    "src/world/chunk-patch.test.ts",
+    "src/world/structure-edit.test.ts",
+    "src/world/stored-fire-weather.test.ts",
+    "src/world/stored-surface.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-locomotion.P8tyrj",
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "startedAt": "2026-12-04T22:23:10.163281+00:00",
+  "finishedAt": "2026-12-04T22:23:10.640231+00:00",
+  "exitCode": 0,
+  "hookSha256": "f7d1301f5a0b8e255a6a7a8a6d9df4e5c3e87e6beca28714f2636f1c9e35cdaa"
+}

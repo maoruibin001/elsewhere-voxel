@@ -1,0 +1,136 @@
+{
+  "a4": {
+    "originalInitGapMs": 119.25,
+    "pureLargestDeltaMs": 1.49,
+    "pureMaxSourceDeviationMs": 1.17,
+    "timingRows": [
+      {
+        "method": "turn/start-response",
+        "originalMs": 30.91,
+        "stdio1Ms": 32.45,
+        "stdio2Ms": 0,
+        "stdioFastMs": 0,
+        "stdioSlowMs": 62.55
+      },
+      {
+        "method": "item/started",
+        "originalMs": 59.97,
+        "stdio1Ms": 62.66,
+        "stdio2Ms": 32.41,
+        "stdioFastMs": 16.31,
+        "stdioSlowMs": 121.52
+      },
+      {
+        "method": "item/agentMessage/delta",
+        "originalMs": 99.17,
+        "stdio1Ms": 102.57,
+        "stdio2Ms": 62.68,
+        "stdioFastMs": 31.26,
+        "stdioSlowMs": 200.85
+      },
+      {
+        "method": "item/completed",
+        "originalMs": 145.28,
+        "stdio1Ms": 149.5,
+        "stdio2Ms": 102.27,
+        "stdioFastMs": 50.91,
+        "stdioSlowMs": 294.05
+      },
+      {
+        "method": "turn/completed",
+        "originalMs": 170.39,
+        "stdio1Ms": 175.92,
+        "stdio2Ms": 148.7,
+        "stdioFastMs": 74.81,
+        "stdioSlowMs": 345.27
+      }
+    ]
+  },
+  "a5": {
+    "environment": "Node Performance API, real loopback handler, fake stdio subprocess, no game/browser runtime",
+    "requestTraceId": "qa-a45-real-handler",
+    "responseTraceId": "qa-a45-real-handler",
+    "stages": [
+      {
+        "stage": "turn-started",
+        "atMs": 622.63
+      },
+      {
+        "stage": "reasoning",
+        "atMs": 649.37
+      },
+      {
+        "stage": "drafting",
+        "atMs": 688.36
+      }
+    ],
+    "clientReply": {
+      "ok": true,
+      "requestId": "qa-a45-real-handler",
+      "route": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "result": {
+        "kind": "command",
+        "command": {
+          "type": "paint-door",
+          "color": "#315ebf"
+        }
+      },
+      "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+    },
+    "mismatchedRequest": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "requestId": "qa-body-conflict",
+        "code": "MODEL_PLAN_INVALID_REQUEST",
+        "message": "规划请求格式不正确。"
+      }
+    },
+    "responseOriginalBeforeTamper": "qa-a45-response-tamper",
+    "mismatchedResponse": {
+      "ok": true,
+      "requestId": "qa-a45-response-tamper",
+      "route": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "result": {
+        "kind": "command",
+        "command": {
+          "type": "paint-door",
+          "color": "#315ebf"
+        }
+      },
+      "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+    },
+    "browserEntryCount": 6,
+    "wireHeaderTraceId": "qa-a45-real-handler",
+    "wireSummaryTraceId": "qa-a45-real-handler",
+    "wireMessageTraceIds": [
+      "qa-a45-real-handler"
+    ],
+    "wireTurnClientUserMessageId": "qa-a45-real-handler",
+    "sidecarTraceId": "qa-a45-real-handler",
+    "sidecarTurnId": "qa-local-turn",
+    "wireTurnId": "qa-local-turn",
+    "chromeOrigins": {
+      "browser": 0,
+      "sidecar": 0,
+      "codex": 292280
+    },
+    "actualNodeRequestToFirstCodexMs": 515.7,
+    "exportedBrowserToSidecarStartMs": 0,
+    "mergedComplete": true,
+    "mixedForeignWireAccepted": true,
+    "mixedTurnId": "unrelated-turn"
+  }
+}

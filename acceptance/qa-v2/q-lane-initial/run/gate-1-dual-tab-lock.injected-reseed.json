@@ -1,0 +1,48 @@
+{
+  "gateId": "A8-GATE-1-DUAL-TAB-LOCK-RELEASE",
+  "evidenceKind": "injected-reseed",
+  "reseedFaultId": "force-weblock-ifAvailable-failfast",
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "observedModelPostsBlocked": 0,
+  "tabAReady": {
+    "navigationMs": 1752.4000000059605,
+    "frameId": 2,
+    "z": 6.5,
+    "revision": 0,
+    "inputTick": 0
+  },
+  "heldNoticeMs": 1518,
+  "tabBWhileHeld": {
+    "saveStatus": "未打开存档",
+    "modelStatus": "正在进入草原，请稍候…",
+    "sendDisabled": true,
+    "messages": [
+      "已有其他游戏页面打开此世界。请在原页面游玩。"
+    ],
+    "hasObservation": false
+  },
+  "waitedAfterReleaseMs": 8636,
+  "autoEntered": false,
+  "autoEnterMs": null,
+  "tabBReady": null,
+  "tabBAfterRelease": {
+    "saveStatus": "未打开存档",
+    "modelStatus": "正在进入草原，请稍候…",
+    "sendDisabled": true,
+    "messages": [
+      "已有其他游戏页面打开此世界。请在原页面游玩。"
+    ],
+    "hasObservation": false
+  },
+  "gateStatus": "RED",
+  "defectReproduced": true,
+  "errors": {
+    "tabA": [],
+    "tabB": []
+  }
+}

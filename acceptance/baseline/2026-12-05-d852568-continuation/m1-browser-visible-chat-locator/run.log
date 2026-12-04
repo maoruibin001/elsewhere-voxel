@@ -1,0 +1,17 @@
+新档进入草原 revision 0 floor 0 house undefined player { x: 0.125, y: 0.4999997317790985, z: 6.5 }
+文字造出可进小屋 revision 1 floor 0 house house-1 player { x: 0.125, y: 0.4999997317790985, z: 6.5 }
+从门洞进入一层 revision 1 floor 1 house house-1 player { x: 0.12457267194986343, y: 0.5000994205474854, z: 3.336513042449951 }
+对同一小屋加层 revision 2 floor 1 house house-1 player { x: 0.12457267194986343, y: 0.5000994205474854, z: 3.336513042449951 }
+沿楼梯走上二层 revision 2 floor 2 house house-1 player {
+  x: 1.5385187864303589,
+  y: 2.661827564239502,
+  z: -0.31412774324417114
+}
+人在二层时拒绝拆层 revision 2 floor 2 house house-1 player {
+  x: 1.5385187864303589,
+  y: 2.6546926498413086,
+  z: -0.3085149824619293
+}
+回到安全地面后撤销加层 revision 3 floor 0 house house-1 player { x: 0.3709503710269928, y: 0.500099778175354, z: 4.6912055015563965 }
+关闭 Chrome 后以同一用户目录重开 revision 3 floor 0 house house-1 player { x: 0.125, y: 0.4999997317790985, z: 6.5 }
+重开后修改同一原件的门框 revision 4 floor 0 house house-1 player { x: 0.125, y: 0.4999997317790985, z: 6.5 }

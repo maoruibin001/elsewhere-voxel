@@ -1,0 +1,30 @@
+✔ A4 replays the same recording twice with downstream stage timestamp drift <= 1 frame (16.67 ms) (698.874917ms)
+✔ A4 supports speed scaling, truncation, out-of-order, and late post-terminal anomaly injection (459.737084ms)
+✖ A4 replay-codex-bin drives runCodexPlan end-to-end with zero real model calls (803.263375ms)
+✔ A5 links browser performance.mark, sidecar trace log, and Codex wire log under one traceId (427.010167ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2090.9915
+
+✖ failing tests:
+
+test at server/mimi-sidecar/replay-provider.test.ts:131:1
+✖ A4 replay-codex-bin drives runCodexPlan end-to-end with zero real model calls (803.263375ms)
+  Error: Codex CLI 版本核验返回非零退出码，已拒绝开启真实回合。
+      at versionMismatchError (file:///private/tmp/elsewhere-qa-a45.FcXQM5/server/mimi-sidecar/version-guard.ts:48:10)
+      at finishError (file:///private/tmp/elsewhere-qa-a45.FcXQM5/server/mimi-sidecar/version-guard.ts:80:14)
+      at ChildProcess.<anonymous> (file:///private/tmp/elsewhere-qa-a45.FcXQM5/server/mimi-sidecar/version-guard.ts:94:9)
+      at Object.onceWrapper (node:events:623:26)
+      at ChildProcess.emit (node:events:508:28)
+      at maybeClose (node:internal/child_process:1100:16)
+      at Socket.<anonymous> (node:internal/child_process:457:11)
+      at Socket.emit (node:events:508:28)
+      at Pipe.<anonymous> (node:net:346:12) {
+    code: 'MODEL_PLAN_CLI_VERSION_MISMATCH',
+    status: 503
+  }

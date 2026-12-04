@@ -1,0 +1,16 @@
+{
+  "baseSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "patchSha256": "c89be162548386a71d1dd125f8f576270f2eb66dc21efb4f5713d1495e68de57",
+  "observedAt": "2026-12-04T22:30:38.851957+00:00",
+  "candidatePreviewOnly": true,
+  "sourceLaneTouched": false,
+  "realCalls": 0,
+  "testArgv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/version-guard.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2.4jTphU",
+  "testExitCode": 1
+}

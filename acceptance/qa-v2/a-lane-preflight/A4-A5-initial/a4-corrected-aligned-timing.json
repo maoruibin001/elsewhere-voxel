@@ -1,0 +1,51 @@
+{
+  "anchor": "send of turn/start, response identified by exact RPC ID and turn.id",
+  "rows": [
+    {
+      "method": "turn/start-response",
+      "originalMs": 30.91,
+      "recorded1Ms": 32.45,
+      "recorded2Ms": 32.41,
+      "twiceSpeedMs": 16.31,
+      "halfSpeedMs": 62.55
+    },
+    {
+      "method": "item/started",
+      "originalMs": 59.97,
+      "recorded1Ms": 62.66,
+      "recorded2Ms": 62.68,
+      "twiceSpeedMs": 31.26,
+      "halfSpeedMs": 121.52
+    },
+    {
+      "method": "item/agentMessage/delta",
+      "originalMs": 99.17,
+      "recorded1Ms": 102.57,
+      "recorded2Ms": 102.27,
+      "twiceSpeedMs": 50.91,
+      "halfSpeedMs": 200.85
+    },
+    {
+      "method": "item/completed",
+      "originalMs": 145.28,
+      "recorded1Ms": 149.5,
+      "recorded2Ms": 148.7,
+      "twiceSpeedMs": 74.81,
+      "halfSpeedMs": 294.05
+    },
+    {
+      "method": "turn/completed",
+      "originalMs": 170.39,
+      "recorded1Ms": 175.92,
+      "recorded2Ms": 174.9,
+      "twiceSpeedMs": 88.02,
+      "halfSpeedMs": 345.27
+    }
+  ],
+  "maxTwoStdioDriftMs": 1.02,
+  "maxOriginal1Ms": 5.53,
+  "maxOriginal2Ms": 4.51,
+  "maxDoubleSpeedOriginalMs": 2.83,
+  "maxHalfSpeedOriginalMs": 4.49,
+  "lateAfterTerminalActualMs": 62.16
+}

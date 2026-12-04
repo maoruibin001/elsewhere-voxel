@@ -1,0 +1,151 @@
+{
+  "gateId": "A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT",
+  "evidenceKind": "pure",
+  "reseedFaultId": null,
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "scenario": "cancel-then-late-final",
+      "ready": {
+        "navigationMs": 1962.2000000029802,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 0,
+      "finalSample": {
+        "elapsedMs": 2055,
+        "inputTick": 156,
+        "revision": 0,
+        "structuresCount": 0,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 123,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 2,
+          "inputTick": 33,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2055,
+          "inputTick": 156,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "validEvidence": true,
+      "caseStatus": "GREEN",
+      "errors": []
+    },
+    {
+      "scenario": "terminal-reject-then-late-final",
+      "ready": {
+        "navigationMs": 1917.0999999940395,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 1,
+      "finalSample": {
+        "elapsedMs": 2060,
+        "inputTick": 144,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 123,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 1,
+          "inputTick": 21,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 727,
+          "inputTick": 64,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2060,
+          "inputTick": 144,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "validEvidence": true,
+      "caseStatus": "RED",
+      "errors": []
+    },
+    {
+      "scenario": "successful-single-final",
+      "ready": {
+        "navigationMs": 1779.2000000029802,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 1,
+      "observedMaxRevision": 1,
+      "finalSample": {
+        "elapsedMs": 2053,
+        "inputTick": 143,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 122,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 1,
+          "inputTick": 21,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 617,
+          "inputTick": 58,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2053,
+          "inputTick": 143,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "validEvidence": true,
+      "caseStatus": "GREEN",
+      "errors": []
+    }
+  ],
+  "gateStatus": "RED"
+}

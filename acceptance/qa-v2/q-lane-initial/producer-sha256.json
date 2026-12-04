@@ -1,0 +1,11 @@
+{
+  "CANDIDATE-EVIDENCE-AND-PATCH-NOTES.md": "13623ab51a4f1ef1773292e9e3f8580ae7dc8b3ea2b28aa2778f143ec5c31d96",
+  "STARTED.md": "61fdbc98d634cca70587207b6c792a54cf1bd6ce4650eb034cad4e2f21303545",
+  "a7-wireframe-calibration.ts": "8f12e1a2d8f280f6b1e7b526f96047c3545c412497110d9d5c76311400a08fe3",
+  "a8-gate-1-dual-tab-lock.ts": "3fdca0211c06c6ffa4ae3961d53651d09bad35b50bd0eb8de9c6d34613cb6cd1",
+  "a8-gate-2-cancel-ghost.ts": "78dfeff46b6aca798104849cdf3425e7a92bc6af0d923f33ef657201cb3403d1",
+  "a8-gate-3-late-second-commit.ts": "a30739cff17f7de7817166f93db1534f9f7b83d00ca5352faa3a114f6a9f6c89",
+  "candidate-patches/K0-Q-candidate-review-only.patch": "8ffb5e8439aa7cd2d73236f5b55ac129e1dbdb7b7c88bcdbe77bb7ce84f516ba",
+  "lib/v16-stage-harness.ts": "9731a616ffd04eee7f28dbb4bde750302fe33b1c6ff2ed627cdfd7299be67e26",
+  "run-k0-q-suite.ts": "8eb1e819a389ea227acfdf5e6b4945436d6e383d65d2a824aa119cb11ea3b7ee"
+}

@@ -1,0 +1,5 @@
+error: patch failed: server/mimi-sidecar/codex.ts:22
+error: server/mimi-sidecar/codex.ts: patch does not apply
+error: patch failed: server/mimi-sidecar/config.ts:16
+error: server/mimi-sidecar/config.ts: patch does not apply
+expected: needs first A2 patch

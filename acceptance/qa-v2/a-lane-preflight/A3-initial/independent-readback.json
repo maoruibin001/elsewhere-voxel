@@ -1,0 +1,68 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/wire-recorder.qa-only.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3.Wrm33T",
+  "startedAt": "2026-12-04T22:35:01.559970+00:00",
+  "exitCode": 1,
+  "scope": "synthetic JSON-RPC subprocess and isolated local journal; no account, credentials, provider network or actual model calls",
+  "observations": [
+    {
+      "caseId": "A3-04a",
+      "unredactedKeys": [
+        "inlineImage",
+        "account_id",
+        "access_token",
+        "refresh_token"
+      ],
+      "outcome": "ok"
+    },
+    {
+      "caseId": "A3-04b",
+      "unredactedKeys": [
+        "error_access"
+      ],
+      "outcome": "error",
+      "code": "MODEL_PLAN_PROVIDER_FAILED"
+    },
+    {
+      "caseId": "A3-02a",
+      "requestedTier": "priority",
+      "threadTier": "priority",
+      "recordedTurnTier": null,
+      "publicRouteTier": "priority"
+    },
+    {
+      "caseId": "A3-02b",
+      "requestedEffort": "medium",
+      "recordedEffort": null
+    },
+    {
+      "caseId": "A3-02c",
+      "hasResult": false,
+      "code": "MODEL_PLAN_ROUTE_UNVERIFIED",
+      "outcome": "error"
+    },
+    {
+      "caseId": "A3-02d",
+      "hasResult": true,
+      "outcome": "ok"
+    },
+    {
+      "caseId": "A3-03a",
+      "usageEvents": 5,
+      "last": 70,
+      "total": 270,
+      "sequenceOrdered": true,
+      "timeOrdered": true
+    },
+    {
+      "caseId": "A3-03b",
+      "last": 30,
+      "total": 230
+    }
+  ]
+}

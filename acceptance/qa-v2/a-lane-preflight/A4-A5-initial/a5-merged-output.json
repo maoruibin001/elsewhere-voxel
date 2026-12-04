@@ -1,0 +1,143 @@
+{
+  "traceId": "qa-a45-real-handler",
+  "complete": true,
+  "linkedSegments": {
+    "browser": true,
+    "sidecar": true,
+    "codex": true
+  },
+  "browserMarks": [
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-request-start",
+      "entryType": "mark",
+      "startTime": 106.932791,
+      "duration": 0
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-total",
+      "entryType": "measure",
+      "startTime": 106.932791,
+      "duration": 656.728292
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 622.596916,
+      "duration": 0
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 649.345958,
+      "duration": 0
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+      "entryType": "mark",
+      "startTime": 688.338625,
+      "duration": 0
+    },
+    {
+      "name": "ew:turn:qa-a45-real-handler:client-response-end",
+      "entryType": "mark",
+      "startTime": 763.661083,
+      "duration": 0
+    }
+  ],
+  "sidecar": {
+    "kind": "sidecar-turn",
+    "traceId": "qa-a45-real-handler",
+    "requestId": "qa-a45-real-handler",
+    "receivedAtIso": "2026-12-04T22:43:56.801Z",
+    "dispatchedOffsetMs": 2.92,
+    "firstStreamOffsetMs": 502.42,
+    "durationMs": 644.64,
+    "status": 200,
+    "ok": true,
+    "threadId": "qa-local-thread",
+    "turnId": "qa-local-turn"
+  },
+  "codex": {
+    "threadId": "qa-local-thread",
+    "turnId": "qa-local-turn",
+    "durationMs": 639.34,
+    "outcome": "ok",
+    "messageCount": 13,
+    "rpcEvents": [
+      {
+        "seq": 1,
+        "direction": "client->codex",
+        "tMs": 292.28,
+        "method": "initialize"
+      },
+      {
+        "seq": 2,
+        "direction": "codex->client",
+        "tMs": 411.53
+      },
+      {
+        "seq": 3,
+        "direction": "client->codex",
+        "tMs": 411.95,
+        "method": "initialized"
+      },
+      {
+        "seq": 4,
+        "direction": "client->codex",
+        "tMs": 412.19,
+        "method": "account/read"
+      },
+      {
+        "seq": 5,
+        "direction": "codex->client",
+        "tMs": 438.72
+      },
+      {
+        "seq": 6,
+        "direction": "client->codex",
+        "tMs": 439.41,
+        "method": "thread/start"
+      },
+      {
+        "seq": 7,
+        "direction": "codex->client",
+        "tMs": 466.26
+      },
+      {
+        "seq": 8,
+        "direction": "client->codex",
+        "tMs": 466.63,
+        "method": "turn/start"
+      },
+      {
+        "seq": 9,
+        "direction": "codex->client",
+        "tMs": 497.54
+      },
+      {
+        "seq": 10,
+        "direction": "codex->client",
+        "tMs": 526.6,
+        "method": "item/started"
+      },
+      {
+        "seq": 11,
+        "direction": "codex->client",
+        "tMs": 565.8,
+        "method": "item/agentMessage/delta"
+      },
+      {
+        "seq": 12,
+        "direction": "codex->client",
+        "tMs": 611.91,
+        "method": "item/completed"
+      },
+      {
+        "seq": 13,
+        "direction": "codex->client",
+        "tMs": 637.02,
+        "method": "turn/completed"
+      }
+    ]
+  }
+}

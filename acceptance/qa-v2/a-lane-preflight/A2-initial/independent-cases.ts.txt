@@ -1,0 +1,53 @@
+
+import { createServer } from 'node:http';
+import { createModelPlanHandler } from './handler.ts';
+
+const controls = [
+  { name: 'four-segment CLI', cliVersion: '0.173.0.1', userAgent: 'codex-cli/0.173.0', pin: true, allow: false },
+  { name: 'four-segment user agent', cliVersion: '0.173.0', userAgent: 'codex-cli/0.173.0.1', pin: true, allow: false },
+  { name: 'ordinary config without pin variables', cliVersion: '0.174.0', userAgent: 'codex-cli/0.174.0', pin: false, allow: false },
+  { name: 'CLI nonzero even with matching version', cliVersion: '0.173.0', userAgent: 'codex-cli/0.173.0', versionExitCode: 1, pin: true, allow: false },
+  { name: 'CLI missing version', cliVersion: 'n/a', userAgent: 'codex-cli/0.173.0', pin: true, allow: false },
+  { name: 'exact positive control', cliVersion: '0.173.0', userAgent: 'codex-cli/0.173.0', pin: true, allow: true },
+];
+for (const control of controls) {
+  test(`independent A2 HTTP: ${control.name}`, async t => {
+    const fixture = await makeVersionedCodexFixture(t, control);
+    const env: NodeJS.ProcessEnv = {
+      EW_MIMI_CODEX_HOME: fixture.dir,
+      EW_MIMI_CODEX_BIN: fixture.bin,
+      EW_MIMI_MODEL: 'gpt-6.2-sol',
+      ...(control.pin ? { EW_MIMI_CODEX_PINNED_VERSION: PINNED_CODEX_CLI_VERSION } : {}),
+    };
+    const handler = createModelPlanHandler(env);
+    const server = createServer(async (req, res) => {
+      if (!await handler(req, res)) res.writeHead(404).end();
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())));
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/model-plan`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId: 'a2-negative-http', input: '把门涂成黄色' }),
+      signal: AbortSignal.timeout(7000),
+    });
+    const body = await response.json();
+    const events = await readFile(fixture.logPath, 'utf8').then(text => text.trim().split('\n').map(line => JSON.parse(line)), error => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    const observed = {
+      name: control.name,
+      status: response.status,
+      code: body.code ?? null,
+      ok: body.ok,
+      actualTurnsOnFakeCli: events.filter(event => event.method === 'turn/start').length,
+      versionProbesOnFakeCli: events.filter(event => event.argv?.[0] === '--version').length,
+    };
+    console.log('QA_READBACK ' + JSON.stringify(observed));
+    assert.equal(observed.actualTurnsOnFakeCli, control.allow ? 1 : 0);
+    assert.equal(observed.ok, control.allow);
+    assert.equal(observed.status, control.allow ? 200 : 503);
+  });
+}

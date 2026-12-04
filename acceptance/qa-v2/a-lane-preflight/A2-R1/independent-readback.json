@@ -1,0 +1,65 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern",
+    "^independent A2 HTTP",
+    "server/mimi-sidecar/version-guard.qa-only.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2-r1.iP2oL4",
+  "startedAt": "2026-12-04T22:45:13.321691+00:00",
+  "exitCode": 0,
+  "sameHarnessSha256": "beb8e689ee1975802e36f1bd044c63479db2d3bcfda23ff08ef51220425d882d",
+  "scope": "unchanged initial qualification cases, isolated loopback HTTP and synthetic executable; no account or live model",
+  "observations": [
+    {
+      "name": "four-segment CLI",
+      "status": 503,
+      "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+      "ok": false,
+      "actualTurnsOnFakeCli": 0,
+      "versionProbesOnFakeCli": 1
+    },
+    {
+      "name": "four-segment user agent",
+      "status": 503,
+      "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+      "ok": false,
+      "actualTurnsOnFakeCli": 0,
+      "versionProbesOnFakeCli": 1
+    },
+    {
+      "name": "ordinary config without pin variables",
+      "status": 503,
+      "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+      "ok": false,
+      "actualTurnsOnFakeCli": 0,
+      "versionProbesOnFakeCli": 1
+    },
+    {
+      "name": "CLI nonzero even with matching version",
+      "status": 503,
+      "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+      "ok": false,
+      "actualTurnsOnFakeCli": 0,
+      "versionProbesOnFakeCli": 1
+    },
+    {
+      "name": "CLI missing version",
+      "status": 503,
+      "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+      "ok": false,
+      "actualTurnsOnFakeCli": 0,
+      "versionProbesOnFakeCli": 1
+    },
+    {
+      "name": "exact positive control",
+      "status": 200,
+      "code": null,
+      "ok": true,
+      "actualTurnsOnFakeCli": 1,
+      "versionProbesOnFakeCli": 1
+    }
+  ]
+}

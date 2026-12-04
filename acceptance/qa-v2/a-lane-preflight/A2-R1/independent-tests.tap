@@ -1,0 +1,52 @@
+TAP version 13
+# QA_READBACK {"name":"four-segment CLI","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment CLI
+ok 1 - independent A2 HTTP: four-segment CLI
+  ---
+  duration_ms: 326.32675
+  type: 'test'
+  ...
+# QA_READBACK {"name":"four-segment user agent","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment user agent
+ok 2 - independent A2 HTTP: four-segment user agent
+  ---
+  duration_ms: 332.222958
+  type: 'test'
+  ...
+# QA_READBACK {"name":"ordinary config without pin variables","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: ordinary config without pin variables
+ok 3 - independent A2 HTTP: ordinary config without pin variables
+  ---
+  duration_ms: 295.895167
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI nonzero even with matching version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI nonzero even with matching version
+ok 4 - independent A2 HTTP: CLI nonzero even with matching version
+  ---
+  duration_ms: 301.005
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI missing version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI missing version
+ok 5 - independent A2 HTTP: CLI missing version
+  ---
+  duration_ms: 300.396708
+  type: 'test'
+  ...
+# QA_READBACK {"name":"exact positive control","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: exact positive control
+ok 6 - independent A2 HTTP: exact positive control
+  ---
+  duration_ms: 400.600958
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2078.464666

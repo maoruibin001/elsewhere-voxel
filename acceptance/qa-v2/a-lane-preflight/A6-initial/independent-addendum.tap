@@ -1,0 +1,56 @@
+TAP version 13
+# QA_READBACK {"caseId":"A6-01c","statuses":[200,200],"turns":2,"reservationsSeenAtTurns":[0,0]}
+# Subtest: independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+not ok 1 - independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+  ---
+  duration_ms: 460.898791
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6.X34tYU/server/mimi-sidecar/ledger.qa-only.test.ts:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6.X34tYU/server/mimi-sidecar/ledger.qa-only.test.ts:181:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# QA_READBACK {"caseId":"A6-02d","response":[{"status":200,"code":null,"ok":true}],"turns":1,"historicalCount":0,"remaining":18}
+# Subtest: independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+not ok 2 - independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+  ---
+  duration_ms: 513.423709
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6.X34tYU/server/mimi-sidecar/ledger.qa-only.test.ts:184:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6.X34tYU/server/mimi-sidecar/ledger.qa-only.test.ts:191:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1083.882958

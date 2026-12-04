@@ -1,0 +1,6 @@
+gate-1-queued-control	0
+gate-1-failfast	2
+gate-2-lease	0
+gate-2-stock	2
+gate-3-stock	2
+gate-3-second-write	2

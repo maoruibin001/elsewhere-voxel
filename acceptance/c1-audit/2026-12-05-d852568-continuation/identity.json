@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-04T22:15:15.409095+00:00",
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stage": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-locomotion.P8tyrj/.runtime-cache/sdk-stage-FNnPvo",
+  "manifestSha256": "e9e962b88c8836c41895c7899d79477758173675c8e6220d21865f3412239432",
+  "servedGameSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "servedSceneSha256": "6fad40a36c19a5ddde9347f7df27408d51fd02f60509732af208f9b6781dbd15",
+  "origin": "http://127.0.0.1:59970/",
+  "pid": "45400",
+  "modelPlanStatus": {
+    "configured": false,
+    "code": "MODEL_PLAN_NOT_CONFIGURED"
+  },
+  "commandsOnlyInIsolatedSave": true
+}

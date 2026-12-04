@@ -1,0 +1,3 @@
+(node:57046) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-1-DUAL-TAB-LOCK-RELEASE","mode":"pure","gateStatus":"RED","waitedAfterReleaseMs":8650,"autoEntered":false,"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/gate-1-dual-tab-lock.pure.json"}

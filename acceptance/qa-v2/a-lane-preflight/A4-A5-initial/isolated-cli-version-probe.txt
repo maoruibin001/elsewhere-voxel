@@ -1,0 +1,6 @@
+Version probe with environment allowlist
+EW_MIMI_REPLAY_FILE is required for replay-codex-bin.
+exit=2
+Version probe with explicitly supplied synthetic wire
+codex-cli 0.173.0
+exit=0

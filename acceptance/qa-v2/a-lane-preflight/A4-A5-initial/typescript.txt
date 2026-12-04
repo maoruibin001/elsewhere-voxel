@@ -1,0 +1,4 @@
+server/mimi-sidecar/codex.ts(273,5): error TS2322: Type '{}' is not assignable to type 'string'.
+server/mimi-sidecar/codex.ts(482,5): error TS2322: Type '{ route: { requestedReasoningEffort?: ModelReasoningEffort | undefined; serviceTier?: "priority" | undefined; kind: string; provider: string; model: string; threadId: string; turnId: string; }; result: ModelResult; rawOutput: string; }' is not assignable to type 'CodexPlanReceipt'.
+  The types of 'route.kind' are incompatible between these types.
+    Type 'string' is not assignable to type '"codex"'.

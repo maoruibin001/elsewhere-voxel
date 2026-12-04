@@ -1,0 +1,69 @@
+{
+  "gateId": "A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT",
+  "evidenceKind": "injected-reseed",
+  "reseedFaultId": "allow-late-second-commit-same-turn",
+  "candidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "scenario": "injected-late-second-commit",
+      "ready": {
+        "navigationMs": 2100.5,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0
+      },
+      "expectedMaxRevision": 1,
+      "observedMaxRevision": 2,
+      "finalSample": {
+        "elapsedMs": 2069,
+        "inputTick": 144,
+        "revision": 2,
+        "structuresCount": 2,
+        "housesCount": 0
+      },
+      "observedFixedStepDelta": 124,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 2,
+          "inputTick": 20,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 635,
+          "inputTick": 58,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 737,
+          "inputTick": 64,
+          "revision": 2,
+          "structuresCount": 2,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2069,
+          "inputTick": 144,
+          "revision": 2,
+          "structuresCount": 2,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "validEvidence": true,
+      "caseStatus": "RED",
+      "errors": []
+    }
+  ],
+  "gateStatus": "RED"
+}

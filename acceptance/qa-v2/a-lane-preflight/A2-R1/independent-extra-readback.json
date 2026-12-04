@@ -1,0 +1,52 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern",
+    "^independent A2 extra",
+    "server/mimi-sidecar/version-guard.qa-only.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2-r1.iP2oL4",
+  "startedAt": "2026-12-04T22:46:12.482694+00:00",
+  "exitCode": 1,
+  "scope": "read-only fixtures, isolated loopback HTTP and synthetic executable cancellation; no account or live model",
+  "observations": [
+    {
+      "name": "valid readonly manifest plus real readonly schema archive",
+      "status": 200,
+      "code": null,
+      "actualTurns": 1,
+      "readonlyManifest": true,
+      "readonlyArchive": true
+    },
+    {
+      "name": "configured manifest is missing",
+      "status": 503,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "actualTurns": 0,
+      "readonlyManifest": false,
+      "readonlyArchive": false
+    },
+    {
+      "name": "readonly manifest declares missing absolute archive",
+      "status": 503,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "actualTurns": 0,
+      "readonlyManifest": true,
+      "readonlyArchive": false
+    },
+    {
+      "name": "readonly manifest declares missing relative archive",
+      "status": 200,
+      "code": null,
+      "actualTurns": 1,
+      "readonlyManifest": true,
+      "readonlyArchive": false
+    },
+    {
+      "name": "abort cleanup",
+      "closed": true
+    }
+  ]
+}

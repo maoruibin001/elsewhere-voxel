@@ -1,0 +1,13 @@
+BASE d85256827169d3d94e91296aeed10276f79b841f
+applied A2-codex-version-guard
+applied A3-rpc-wire-recorder
+applied A6-persistent-ledger
+applied A4-replay-provider
+applied A5-turn-trace
+v24.14.1
+11.11.0
+429c4bed7ca904686ff8731e8eff21d8ba6b5580f2aea03245db88af4d76d676  server/mimi-sidecar/handler.ts
+077964272e48676dc4c70a88109e23528e614c20165f6a336db633ffe3b34986  server/mimi-sidecar/replay-provider.ts
+18fe476eefcf08d334cdb22364e440ba6d1750071a1c2892a9fc51f3e24657f5  src/command/planner/client.ts
+73f587effc728bc639e3ba07ac3690de8fb1527617298cbd89d7cf9635305e2c  game.mjs
+39daf14c726d032ededc3e56832b5313c1d19fa4834045decb77800a9707535e  game.ts

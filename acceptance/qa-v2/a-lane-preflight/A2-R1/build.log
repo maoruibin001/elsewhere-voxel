@@ -1,0 +1,11 @@
+
+> elsewhere-voxel@0.4.0 build
+> node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts
+
+ForgeaX 0.0.0-dev.aca315b7e93a: 070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a2-r1.iP2oL4/.runtime-cache/sdk-stage-kI1mO8
+npm notice
+npm notice New minor version of npm available! 11.11.0 -> 11.21.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.21.3
+npm notice To update run: npm install -g npm@11.21.3
+npm notice

@@ -1,0 +1,627 @@
+diff --git a/server/mimi-sidecar/codex.ts b/server/mimi-sidecar/codex.ts
+index afe4e60..a374b71 100644
+--- a/server/mimi-sidecar/codex.ts
++++ b/server/mimi-sidecar/codex.ts
+@@ -22,6 +22,7 @@ import { planCancelled, PlanningError } from './errors.ts';
+ import { codexPlanningFormat } from './output-format.ts';
+ import type { ReferenceImage } from './reference-images.ts';
+ import { assertCodexCliVersion, assertInitializeUserAgentVersion } from './version-guard.ts';
++import { extractThreadTokenUsage, openWireRecorder, type WireRecorder } from './wire-recorder.ts';
+ 
+ const launchFlags = [
+   'app-server', '--listen', 'stdio://',
+@@ -156,7 +157,7 @@ interface CodexProtocol {
+ }
+ 
+ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
+-  action: (protocol: CodexProtocol) => Promise<T>): Promise<T> {
++  action: (protocol: CodexProtocol) => Promise<T>, wireRecorder?: WireRecorder): Promise<T> {
+   if (config.pinnedCodexVersion) {
+     await assertCodexCliVersion(config.pinnedCodexVersion, config.binary, env, signal);
+   }
+@@ -175,13 +176,15 @@ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv,
+   let nextId = 0;
+   let turnEvents: Record<string, unknown>[] | undefined;
+ 
+-  function write(packet: object): void {
++  function write(packet: Record<string, unknown>): void {
++    wireRecorder?.recordMessage('client->codex', packet);
+     child.stdin.write(JSON.stringify(packet) + '\n');
+   }
+ 
+   async function read(): Promise<Record<string, unknown>> {
+     const next = await packets.next();
+     if (next.done || childError) throw providerFailed();
++    wireRecorder?.recordMessage('codex->client', next.value);
+     if (next.value.id !== undefined && typeof next.value.method === 'string') throw providerFailed();
+     return next.value;
+   }
+@@ -256,9 +259,19 @@ export async function runCodexCatalog(config: CodexConfig, env: NodeJS.ProcessEn
+   }
+ }
+ 
+-function verifyTurnRoute(event: Record<string, unknown>, model: string): void {
++function verifyTurnRoute(event: Record<string, unknown>, model: string, serviceTier: 'default' | 'priority'): string | undefined {
+   if ((Object.hasOwn(event, 'model') && event.model !== model) ||
+       (Object.hasOwn(event, 'modelProvider') && event.modelProvider !== 'openai')) throw unverifiedRoute();
++  const explicitTier = Object.hasOwn(event, 'serviceTierForTurn') && event.serviceTierForTurn != null
++    ? event.serviceTierForTurn
++    : Object.hasOwn(event, 'serviceTier') && event.serviceTier != null
++      ? event.serviceTier
++      : undefined;
++  if (explicitTier !== undefined) {
++    if (explicitTier !== serviceTier) throw unverifiedRoute();
++    return explicitTier;
++  }
++  return undefined;
+ }
+ 
+ async function runPrivateTurn(
+@@ -289,7 +302,17 @@ async function runPrivateTurn(
+           })
+         : userText;
+ 
+-  return withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
++  const wireRecorder = config.wireLogDir
++    ? openWireRecorder({
++        directory: config.wireLogDir,
++        requestId,
++        pinnedCodexVersion: config.pinnedCodexVersion,
++        requested: { model, serviceTier, ...(reasoningEffort ? { reasoningEffort } : {}) },
++      })
++    : undefined;
++
++  try {
++    const receipt = await withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
+     let effort: ModelReasoningEffort | undefined = reasoningEffort ?? 'low';
+     if (verifyCatalog || imageMode || serviceTier === 'priority' || reasoningEffort) {
+       const models = await readCodexModels(rpc, new Set([model]));
+@@ -326,14 +349,24 @@ async function runPrivateTurn(
+     }
+ 
+     const threadId = started.thread.id;
++    wireRecorder?.updateReceipt({
++      model: started.model,
++      modelProvider: started.modelProvider,
++      ...(typeof started.serviceTier === 'string' ? { threadServiceTier: started.serviceTier } : {}),
++      threadId,
++    });
+     const turnEvents = captureEvents();
+     const { turn } = await rpc('turn/start', {
+       threadId, clientUserMessageId: requestId, model, serviceTierForTurn: serviceTier,
+       effort, outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
+     });
+     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
+-    verifyTurnRoute(turn, model);
++    const startTurnTier = verifyTurnRoute(turn, model, serviceTier);
+     const turnId = turn.id;
++    wireRecorder?.updateReceipt({
++      turnId,
++      ...(startTurnTier ? { turnServiceTier: startTurnTier } : {}),
++    });
+     const emitStage = (event: ModelPlanStageEvent) => {
+       if (!onPlanStage) return;
+       try { onPlanStage(event); } catch {}
+@@ -364,6 +397,10 @@ async function runPrivateTurn(
+       const { method, params } = packet;
+       if (!isRecord(params) || params.threadId !== threadId) continue;
+       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
++      if (method === 'thread/tokenUsage/updated' && params.turnId === turnId) {
++        const usage = extractThreadTokenUsage(packet);
++        if (usage) wireRecorder?.updateTokenUsage(usage);
++      }
+       if (method === 'item/agentMessage/delta' && params.turnId === turnId && typeof params.delta === 'string') {
+         if (!draftingEmitted && params.delta.length > 0) {
+           draftingEmitted = true;
+@@ -389,7 +426,8 @@ async function runPrivateTurn(
+         }
+       }
+       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
+-        verifyTurnRoute(params.turn, model);
++        const completedTurnTier = verifyTurnRoute(params.turn, model, serviceTier);
++        if (completedTurnTier) wireRecorder?.updateReceipt({ turnServiceTier: completedTurnTier });
+         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
+         const result = parseModelOutput(output, format, imageMode, query, water, teleport, surface, fireWeather);
+         if (!result) {
+@@ -404,5 +442,13 @@ async function runPrivateTurn(
+         };
+       }
+     }
+-  });
++  }, wireRecorder);
++    wireRecorder?.finalize('ok');
++    return receipt;
++  } catch (error) {
++    const outcome = signal.aborted ? 'cancelled' : 'error';
++    const code = error instanceof PlanningError ? error.code : undefined;
++    wireRecorder?.finalize(outcome, code);
++    throw error;
++  }
+ }
+diff --git a/server/mimi-sidecar/config.ts b/server/mimi-sidecar/config.ts
+index 2dc90e1..05ad116 100644
+--- a/server/mimi-sidecar/config.ts
++++ b/server/mimi-sidecar/config.ts
+@@ -16,6 +16,7 @@ export interface CodexConfig {
+   defaultReasoningEffort?: ModelReasoningEffort;
+   defaultServiceTier?: 'priority';
+   pinnedCodexVersion?: string;
++  wireLogDir?: string;
+ }
+ 
+ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+@@ -29,12 +30,14 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+   const serviceTier = env.EW_MIMI_SERVICE_TIER;
+   const pinnedEnv = env.EW_MIMI_CODEX_PINNED_VERSION?.trim();
+   const manifestPath = env.EW_MIMI_ENV_MANIFEST?.trim();
++  const wireLogDir = env.EW_MIMI_WIRE_LOG_DIR?.trim();
+   if (!identity || !model) {
+     throw new PlanningError('MODEL_PLAN_NOT_CONFIGURED', 503, '真实模型尚未配置。');
+   }
+   const selected = approved === undefined || useSubscriptionCatalog ? [model] : approved.split(',').map(value => value.trim());
+   const approvedModels = new Set(selected);
+   if (!isAbsolute(identity) || (binary && !isAbsolute(binary)) || (manifestPath && !isAbsolute(manifestPath)) ||
++      (wireLogDir && !isAbsolute(wireLogDir)) ||
+       (pinnedEnv !== undefined && !isSemver(pinnedEnv)) ||
+       !isModelId(model) || selected.length > 16 ||
+       !approvedModels.has(model) || !selected.every(isModelId) || approvedModels.size !== selected.length ||
+@@ -67,7 +70,8 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+         return { binary: filename, identityDirectory: directory, model, requestLimit: limit === 'subscription' ? Infinity : Number(limit),
+           approvedModels, verifyCatalog: approved !== undefined, useSubscriptionCatalog,
+           defaultReasoningEffort, defaultServiceTier: serviceTier === 'priority' ? serviceTier : undefined,
+-          ...(pinnedCodexVersion ? { pinnedCodexVersion } : {}) };
++          ...(pinnedCodexVersion ? { pinnedCodexVersion } : {}),
++          ...(wireLogDir ? { wireLogDir } : {}) };
+       }
+     } catch {}
+   }
+diff --git a/server/mimi-sidecar/wire-recorder.test.ts b/server/mimi-sidecar/wire-recorder.test.ts
+new file mode 100644
+index 0000000..870305b
+--- /dev/null
++++ b/server/mimi-sidecar/wire-recorder.test.ts
+@@ -0,0 +1,189 @@
++import assert from 'node:assert/strict';
++import { chmod, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import test, { type TestContext } from 'node:test';
++import { runCodexPlan } from './codex.ts';
++import { readCodexConfig } from './config.ts';
++import { redactRpcPayload, WIRE_SCHEMA_VERSION, type WireRecord } from './wire-recorder.ts';
++
++async function makeWireFixture(t: TestContext, opts?: { mismatchTurnTier?: boolean }) {
++  const dir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a3-test-')));
++  t.after(() => rm(dir, { recursive: true, force: true }));
++  const bin = join(dir, 'codex-wire-fixture.mjs');
++  await writeFile(
++    bin,
++    '#!' + process.execPath + '\n' + `
++      import { createInterface } from 'node:readline';
++      const mismatchTurnTier = ${JSON.stringify(Boolean(opts?.mismatchTurnTier))};
++      const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
++      for await (const line of createInterface({ input: process.stdin })) {
++        const { id, method, params } = JSON.parse(line);
++        if (method === 'initialize') {
++          send({
++            id,
++            result: {
++              userAgent: 'codex-cli/0.173.0',
++              codexHome: '/Users/alice/.codex-secret-home',
++              platformFamily: 'unix',
++              platformOs: 'macos',
++            },
++          });
++        } else if (method === 'account/read') {
++          send({
++            id,
++            result: {
++              account: {
++                type: 'chatgpt',
++                email: 'secret-owner@example.com',
++                accessToken: 'sk-1234567890abcdef123456',
++              },
++            },
++          });
++        } else if (method === 'model/list') {
++          send({
++            id,
++            result: {
++              data: [{
++                model: 'gpt-6.2-sol',
++                displayName: 'GPT-6.2-Sol',
++                inputModalities: ['text'],
++                supportedReasoningEfforts: [{ reasoningEffort: 'medium' }],
++                additionalSpeedTiers: ['fast'],
++              }],
++            },
++          });
++        } else if (method === 'thread/start') {
++          send({
++            id,
++            result: {
++              model: params.model,
++              modelProvider: 'openai',
++              cwd: params.cwd,
++              serviceTier: params.serviceTier,
++              approvalPolicy: 'never',
++              sandbox: { type: 'readOnly', networkAccess: false },
++              thread: { id: 'wire-thread-1', ephemeral: true },
++            },
++          });
++        } else if (method === 'turn/start') {
++          send({ id, result: { turn: { id: 'wire-turn-1', serviceTier: mismatchTurnTier ? 'default' : params.serviceTierForTurn } } });
++          const text = JSON.stringify({ action: 'paint-door', color: '#315ebf', message: null });
++          send({
++            method: 'item/agentMessage/delta',
++            params: { threadId: params.threadId, turnId: 'wire-turn-1', delta: text },
++          });
++          send({
++            method: 'thread/tokenUsage/updated',
++            params: {
++              threadId: params.threadId,
++              turnId: 'wire-turn-1',
++              tokenUsage: {
++                last: { inputTokens: 120, cachedInputTokens: 20, outputTokens: 35, reasoningOutputTokens: 10, totalTokens: 155 },
++                total: { inputTokens: 120, cachedInputTokens: 20, outputTokens: 35, reasoningOutputTokens: 10, totalTokens: 155 },
++                modelContextWindow: 200000,
++              },
++            },
++          });
++          send({
++            method: 'item/completed',
++            params: { threadId: params.threadId, turnId: 'wire-turn-1', item: { type: 'agentMessage', phase: 'final_answer', text } },
++          });
++          send({
++            method: 'turn/completed',
++            params: {
++              threadId: params.threadId,
++              turn: { id: 'wire-turn-1', status: 'completed', model: params.model, serviceTier: mismatchTurnTier ? 'default' : params.serviceTierForTurn },
++            },
++          });
++        }
++      }
++    `,
++    'utf8',
++  );
++  await chmod(bin, 0o700);
++  return { dir, bin, wireDir: join(dir, 'wire-logs') };
++}
++
++test('A3 records every redacted JSON-RPC message, timestamps, token usage, and requested vs receipt route', async t => {
++  const fx = await makeWireFixture(t);
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_REASONING_EFFORT: 'medium',
++    EW_MIMI_SERVICE_TIER: 'priority',
++    EW_MIMI_WIRE_LOG_DIR: fx.wireDir,
++  };
++  const receipt = await runCodexPlan(readCodexConfig(env), 'a3-turn-1', '把门涂成蓝色', env);
++  assert.equal(receipt.route.model, 'gpt-6.2-sol');
++  assert.equal(receipt.route.serviceTier, 'priority');
++
++  const files = (await readdir(fx.wireDir)).filter(name => name.endsWith('.wire.jsonl'));
++  assert.equal(files.length, 1);
++  const raw = await readFile(join(fx.wireDir, files[0]!), 'utf8');
++  assert.equal(raw.includes('secret-owner@example.com'), false);
++  assert.equal(raw.includes('sk-1234567890abcdef123456'), false);
++  assert.equal(raw.includes('/Users/alice'), false);
++
++  const records = raw.trim().split('\n').map(line => JSON.parse(line) as WireRecord);
++  const header = records[0];
++  const summary = records.at(-1);
++  assert.ok(header && header.kind === 'turn-header');
++  assert.equal(header.schemaVersion, WIRE_SCHEMA_VERSION);
++  assert.deepEqual(header.requested, { model: 'gpt-6.2-sol', serviceTier: 'priority', reasoningEffort: 'medium' });
++
++  const rpcRecords = records.filter(item => item.kind === 'rpc-message');
++  assert.ok(rpcRecords.length >= 8);
++  for (let i = 1; i < rpcRecords.length; i++) {
++    assert.equal(rpcRecords[i]!.seq, rpcRecords[i - 1]!.seq + 1);
++    assert.ok(rpcRecords[i]!.tMs >= rpcRecords[i - 1]!.tMs);
++  }
++
++  assert.ok(summary && summary.kind === 'turn-summary');
++  assert.equal(summary.outcome, 'ok');
++  assert.equal(summary.receipt.model, 'gpt-6.2-sol');
++  assert.equal(summary.receipt.threadServiceTier, 'priority');
++  assert.equal(summary.receipt.turnServiceTier, 'priority');
++  assert.equal(summary.tokenUsage?.total.totalTokens, 155);
++  assert.equal(summary.tokenUsage?.modelContextWindow, 200000);
++});
++
++test('A3 rejects explicit turn-tier contradiction and still finalizes error wire summary', async t => {
++  const fx = await makeWireFixture(t, { mismatchTurnTier: true });
++  const env: NodeJS.ProcessEnv = {
++    EW_MIMI_CODEX_HOME: fx.dir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_SERVICE_TIER: 'priority',
++    EW_MIMI_WIRE_LOG_DIR: fx.wireDir,
++  };
++  await assert.rejects(
++    runCodexPlan(readCodexConfig(env), 'a3-tier-mismatch', '把门涂成蓝色', env),
++    { code: 'MODEL_PLAN_ROUTE_UNVERIFIED', status: 502 },
++  );
++  const files = (await readdir(fx.wireDir)).filter(name => name.endsWith('.wire.jsonl'));
++  assert.equal(files.length, 1);
++  const records = (await readFile(join(fx.wireDir, files[0]!), 'utf8')).trim().split('\n').map(line => JSON.parse(line) as WireRecord);
++  const summary = records.at(-1);
++  assert.ok(summary && summary.kind === 'turn-summary');
++  assert.equal(summary.outcome, 'error');
++  assert.equal(summary.errorCode, 'MODEL_PLAN_ROUTE_UNVERIFIED');
++});
++
++test('A3 redactRpcPayload scrubs bearer tokens, JWTs, emails, and user home paths', () => {
++  const scrubbed = redactRpcPayload({
++    email: 'a@b.com',
++    authorization: 'Bearer abcdef123456',
++    nested: {
++      note: 'Contact dev@example.org with Bearer tok_xyz and /Users/bob/private.json',
++      cwd: '/Users/bob/project',
++    },
++  });
++  const text = JSON.stringify(scrubbed);
++  assert.equal(text.includes('a@b.com'), false);
++  assert.equal(text.includes('dev@example.org'), false);
++  assert.equal(text.includes('abcdef123456'), false);
++  assert.equal(text.includes('tok_xyz'), false);
++  assert.equal(text.includes('/Users/bob'), false);
++});
+diff --git a/server/mimi-sidecar/wire-recorder.ts b/server/mimi-sidecar/wire-recorder.ts
+new file mode 100644
+index 0000000..3c22c64
+--- /dev/null
++++ b/server/mimi-sidecar/wire-recorder.ts
+@@ -0,0 +1,249 @@
++import { appendFileSync, mkdirSync } from 'node:fs';
++import { join } from 'node:path';
++import type { ModelReasoningEffort } from '../../src/contracts/services/planner.ts';
++import { isRecord } from '../../src/command/planner/protocol.ts';
++
++export const WIRE_SCHEMA_VERSION = 'k0-wire-v1';
++
++export interface WireTokenUsageBreakdown {
++  readonly inputTokens: number;
++  readonly cachedInputTokens: number;
++  readonly cacheWriteInputTokens?: number;
++  readonly outputTokens: number;
++  readonly reasoningOutputTokens: number;
++  readonly totalTokens: number;
++}
++
++export interface WireThreadTokenUsage {
++  readonly last: WireTokenUsageBreakdown;
++  readonly total: WireTokenUsageBreakdown;
++  readonly modelContextWindow: number | null;
++}
++
++export interface WireRequestedRoute {
++  readonly model: string;
++  readonly serviceTier: 'default' | 'priority';
++  readonly reasoningEffort?: ModelReasoningEffort;
++}
++
++export interface WireReceiptRoute {
++  readonly model?: string;
++  readonly modelProvider?: string;
++  readonly threadServiceTier?: string;
++  readonly turnServiceTier?: string;
++  readonly threadId?: string;
++  readonly turnId?: string;
++}
++
++export interface WireTurnHeaderRecord {
++  readonly kind: 'turn-header';
++  readonly schemaVersion: typeof WIRE_SCHEMA_VERSION;
++  readonly traceId: string;
++  readonly requestId: string;
++  readonly startedAtIso: string;
++  readonly pinnedCodexVersion: string | null;
++  readonly requested: WireRequestedRoute;
++}
++
++export interface WireRpcMessageRecord {
++  readonly kind: 'rpc-message';
++  readonly seq: number;
++  readonly direction: 'client->codex' | 'codex->client';
++  readonly tMs: number;
++  readonly wallIso: string;
++  readonly traceId: string;
++  readonly method?: string;
++  readonly rpcId?: string | number;
++  readonly message: unknown;
++}
++
++export interface WireTurnSummaryRecord {
++  readonly kind: 'turn-summary';
++  readonly traceId: string;
++  readonly requestId: string;
++  readonly endedAtIso: string;
++  readonly durationMs: number;
++  readonly outcome: 'ok' | 'error' | 'cancelled';
++  readonly errorCode?: string;
++  readonly requested: WireRequestedRoute;
++  readonly receipt: WireReceiptRoute;
++  readonly tokenUsage: WireThreadTokenUsage | null;
++  readonly messageCount: number;
++}
++
++export type WireRecord = WireTurnHeaderRecord | WireRpcMessageRecord | WireTurnSummaryRecord;
++
++const SENSITIVE_KEY_RE = /^(?:email|authorization|cookie|set-cookie|token|accesstoken|refreshtoken|idtoken|apikey|api_key|secret|password|passwd|credential|credentials|bearer|accountid|chatgptaccountid|sessiontoken|phone|useremail|auth)$/i;
++const PATH_KEY_RE = /^(?:codexhome|cwd|home|path|localpath|filepath)$/i;
++const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi;
++const SK_KEY_RE = /\bsk-[A-Za-z0-9_-]{12,}\b/g;
++const JWT_RE = /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b/g;
++const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
++const USER_PATH_RE = /\/Users\/[^\s"',}\]]+/g;
++
++export function redactString(text: string): string {
++  return text
++    .replace(BEARER_RE, 'Bearer [REDACTED]')
++    .replace(SK_KEY_RE, '[REDACTED_KEY]')
++    .replace(JWT_RE, '[REDACTED_JWT]')
++    .replace(EMAIL_RE, '[REDACTED_EMAIL]')
++    .replace(USER_PATH_RE, '[REDACTED_PATH]');
++}
++
++export function redactRpcPayload(value: unknown, depth = 0): unknown {
++  if (depth > 16) return '[REDACTED_DEPTH]';
++  if (typeof value === 'string') return redactString(value);
++  if (value === null || typeof value !== 'object') return value;
++  if (Array.isArray(value)) {
++    return value.map(item => redactRpcPayload(item, depth + 1));
++  }
++  const out: Record<string, unknown> = {};
++  for (const [key, entry] of Object.entries(value)) {
++    if (SENSITIVE_KEY_RE.test(key)) {
++      out[key] = '[REDACTED]';
++    } else if (PATH_KEY_RE.test(key) && typeof entry === 'string') {
++      out[key] = '[REDACTED_PATH]';
++    } else {
++      out[key] = redactRpcPayload(entry, depth + 1);
++    }
++  }
++  return out;
++}
++
++function readTokenBreakdown(value: unknown): WireTokenUsageBreakdown | undefined {
++  if (!isRecord(value)) return undefined;
++  const { inputTokens, cachedInputTokens, outputTokens, reasoningOutputTokens, totalTokens, cacheWriteInputTokens } = value;
++  if (typeof inputTokens !== 'number' || typeof cachedInputTokens !== 'number' ||
++      typeof outputTokens !== 'number' || typeof reasoningOutputTokens !== 'number' ||
++      typeof totalTokens !== 'number') {
++    return undefined;
++  }
++  return {
++    inputTokens,
++    cachedInputTokens,
++    ...(typeof cacheWriteInputTokens === 'number' ? { cacheWriteInputTokens } : {}),
++    outputTokens,
++    reasoningOutputTokens,
++    totalTokens,
++  };
++}
++
++export function extractThreadTokenUsage(packet: Record<string, unknown>): WireThreadTokenUsage | undefined {
++  if (packet.method !== 'thread/tokenUsage/updated' || !isRecord(packet.params)) return undefined;
++  const usage = packet.params.tokenUsage;
++  if (!isRecord(usage)) return undefined;
++  const last = readTokenBreakdown(usage.last);
++  const total = readTokenBreakdown(usage.total);
++  if (!last || !total) return undefined;
++  const modelContextWindow = typeof usage.modelContextWindow === 'number' ? usage.modelContextWindow : null;
++  return { last, total, modelContextWindow };
++}
++
++function roundMs(ms: number): number {
++  return Math.max(0, Math.round(ms * 100) / 100);
++}
++
++function sanitizeFileSegment(id: string): string {
++  return id.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 64) || 'turn';
++}
++
++export interface WireRecorder {
++  readonly filePath: string;
++  recordMessage(direction: 'client->codex' | 'codex->client', packet: Record<string, unknown>): void;
++  updateReceipt(patch: Partial<WireReceiptRoute>): void;
++  updateTokenUsage(usage: WireThreadTokenUsage): void;
++  finalize(outcome: 'ok' | 'error' | 'cancelled', errorCode?: string): WireTurnSummaryRecord;
++}
++
++export function openWireRecorder(options: {
++  readonly directory: string;
++  readonly requestId: string;
++  readonly traceId?: string;
++  readonly pinnedCodexVersion?: string;
++  readonly requested: WireRequestedRoute;
++}): WireRecorder {
++  mkdirSync(options.directory, { recursive: true, mode: 0o700 });
++  const traceId = options.traceId ?? options.requestId;
++  const startedAt = new Date();
++  const startedMonoMs = performance.now();
++  const stamp = startedAt.toISOString().replace(/[:.]/g, '-');
++  const filePath = join(options.directory, `${sanitizeFileSegment(options.requestId)}-${stamp}.wire.jsonl`);
++
++  const writeLine = (record: WireRecord) => {
++    appendFileSync(filePath, JSON.stringify(record) + '\n', { encoding: 'utf8', mode: 0o600 });
++  };
++
++  writeLine({
++    kind: 'turn-header',
++    schemaVersion: WIRE_SCHEMA_VERSION,
++    traceId,
++    requestId: options.requestId,
++    startedAtIso: startedAt.toISOString(),
++    pinnedCodexVersion: options.pinnedCodexVersion ?? null,
++    requested: options.requested,
++  });
++
++  let seq = 0;
++  let finalized = false;
++  let tokenUsage: WireThreadTokenUsage | null = null;
++  const receipt: {
++    model?: string;
++    modelProvider?: string;
++    threadServiceTier?: string;
++    turnServiceTier?: string;
++    threadId?: string;
++    turnId?: string;
++  } = {};
++
++  return {
++    filePath,
++    recordMessage(direction, packet) {
++      if (finalized) return;
++      seq += 1;
++      const method = typeof packet.method === 'string' ? packet.method : undefined;
++      const rpcId = typeof packet.id === 'string' || typeof packet.id === 'number' ? packet.id : undefined;
++      writeLine({
++        kind: 'rpc-message',
++        seq,
++        direction,
++        tMs: roundMs(performance.now() - startedMonoMs),
++        wallIso: new Date().toISOString(),
++        traceId,
++        ...(method !== undefined ? { method } : {}),
++        ...(rpcId !== undefined ? { rpcId } : {}),
++        message: redactRpcPayload(packet),
++      });
++    },
++    updateReceipt(patch) {
++      if (patch.model !== undefined) receipt.model = patch.model;
++      if (patch.modelProvider !== undefined) receipt.modelProvider = patch.modelProvider;
++      if (patch.threadServiceTier !== undefined) receipt.threadServiceTier = patch.threadServiceTier;
++      if (patch.turnServiceTier !== undefined) receipt.turnServiceTier = patch.turnServiceTier;
++      if (patch.threadId !== undefined) receipt.threadId = patch.threadId;
++      if (patch.turnId !== undefined) receipt.turnId = patch.turnId;
++    },
++    updateTokenUsage(usage) {
++      tokenUsage = usage;
++    },
++    finalize(outcome, errorCode) {
++      const summary: WireTurnSummaryRecord = {
++        kind: 'turn-summary',
++        traceId,
++        requestId: options.requestId,
++        endedAtIso: new Date().toISOString(),
++        durationMs: roundMs(performance.now() - startedMonoMs),
++        outcome,
++        ...(errorCode !== undefined ? { errorCode } : {}),
++        requested: options.requested,
++        receipt: { ...receipt },
++        tokenUsage,
++        messageCount: seq,
++      };
++      if (!finalized) {
++        finalized = true;
++        writeLine(summary);
++      }
++      return summary;
++    },
++  };
++}
