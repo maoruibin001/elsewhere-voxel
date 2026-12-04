@@ -24,14 +24,14 @@ PASS 只对该门禁指定范围有效。FAIL 表示有实证不满足门禁、�
 | A3 | PASS（夹具范围） | A2 R1+A3 R1 独立 8/8、作者 9/9、兼容 69/69。真实路径记录目录和真实档位证据留给 E6；集成重测依赖最终 A2/A6。 [回执与脱敏原始](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A3-R1/independent-readback-r1.json) |
 | A4 | FAIL | R2 剩余 12 条 TS，类型退出 2。精确候选 replay 普通 JSON、NDJSON 200，定向 37/37，旧严格反例转红。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
 | A5 | FAIL | R2 原命令不出草原可用输入。适配 Chrome 和协商 schema 后真实合成 HTTP200、门框蓝、rev2，三段关联；原默认 502 仍被脚本视作 0、时钟精度未证。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
-| A6 | FAIL | R2 普通入口、TS、并发及派发前后 SIGKILL 已过，独立 12/13。仅丢掉历史种子即假恢复 18 次配额并多派一次。R3 已落启动。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A6-R2/QA.md) |
+| A6 | BLOCKED（R3 最后返工未过） | 缺种子已严格拒绝，TS、构建和相关97/97过；独立23/25。仅用自报来源改成已对账、历史清零即可额外派发，合法和无效日期各复现。恢复条件为可信对账来源加原样反例证据。 [R3 独立报告](../../acceptance/qa-v2/a-lane-preflight/A6-R3/QA.md) |
 | A7 | UNRUN 正式／无头通过 | Gemini 原样无头 A7 0.52/0.55/0.50 帧差，三次均过；正式有头仍需外部逐帧。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
 | A8 | PASS（诊断回种） | Gemini 原样 R1 的三类真实回种均红，三类正反对照可区分。编排产物身份、样本数与退出码仍需 Q R2。纯 V16 产品三项仍红。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
 | B1 | PASS | 固定只读 UE 537c21ccd68c38a714bd0c253504612e204e5a9d，PR69 1750eb9f367fd1536390d43899c444d0eb1bb671 为工程参考；排除本地 LCMovement.cpp。 [对象/源码](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B-source-spec-inventory.md) |
 | B2 | PASS（K0 初版） | 27 与 73 的并集确有 90，显式保留至少 7 项源码/资产不足。逐条判据未决项不得进产品 PASS。 [90 项规格和边界](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B2-source-spec-next.md) |
-| B3 | FAIL | R1 Bun 38 通过、15 失败、7 跳过，退出1，270 文件；Node 报 0/0/0，映射和校验缺陷，21 项纯规格。正式对等为0。R2 已派。 [独立验收](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/b3-r1/QA.md) |
+| B3 | FAIL | R2 原样 Node 与 Bun 同为52/16/7、退出1、各270份。16项含1项工具身份失败。真实 V16 错验 8/10、V15 stage 和伪历史反而放行。R3 返工说明已备；派发回执另登记。 [R2 实测](../../acceptance/qa-v2/b3-r2/QA-B3-R2.md) |
 | B4 | BLOCKED | 两次各 9 项已独立复查；第二批 5 差异、1 输入子规格一致、3 限制。完成 B3 对应动作及待决定规格后再签正式抽样。 [固定 Git 对象复核](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B4-QA-continuation.md) |
-| C1 | FAIL | 全量矩阵存在；实际普通路径只覆盖片段。保持已有分母口径，下一轮按 B3 可跑普通入口和已知 M1 差异继续。 [原始 C1](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/c1-audit/2026-12-05-d852568/ac-90-c1-audit.csv) |
+| C1 | FAIL | 普通根页草原子集可玩。三个新档从普通菜单进入 RC-04、WB-08、CA-01 所属场景均出生检查失败并退回草原。草原录制真实可解码，但 JSONL 缺 W/D。无新增完整 AC 签收。 [普通入口实测](../../acceptance/qa-v2/c1-player-slices-r1/QA-C1-non-model-slices.md) |
 | C2 | BLOCKED | 等 C1/B3 与 K0。M1 九步普通本地头less诊断可复用，不能放行全部旅程。 |
 | C3 | UNRUN | 没有本轮产品代码改动。等待 K0 封存，之后按相关功能小步验证边界和宿主行数。 |
 | C4 | UNRUN 正式／同机子测通过 | 编辑 4/4，哈希真实改变；篡改 tick 3 真实分岔。待同一正常入口造物+推动+重开，用双机逐 tick 对账。 [两次哈希](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/c1-audit/2026-12-05-d852568-continuation/continuation-checks/tick-hashes.json) |

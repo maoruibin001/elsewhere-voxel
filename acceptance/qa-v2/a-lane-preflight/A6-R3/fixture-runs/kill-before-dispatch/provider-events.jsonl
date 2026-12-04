@@ -1,0 +1,6 @@
+{"pid":83808,"event":"version-probe"}
+{"pid":83886,"event":"app-server-start"}
+{"pid":83886,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":83886,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":83886,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":83886,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"crash-active","entryId":"c9ab6497-d456-4702-b438-2ce78f834be8"}]}

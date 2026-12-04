@@ -1,0 +1,12 @@
+{"pid":83929,"event":"version-probe"}
+{"pid":83954,"event":"app-server-start"}
+{"pid":83954,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[]}
+{"pid":83954,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[]}
+{"pid":83954,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[]}
+{"pid":83954,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[]}
+{"pid":83954,"event":"rpc","method":"turn/start","requestId":"crash-active","ledgerAtRead":[]}
+{"pid":83991,"event":"version-probe"}
+{"pid":83997,"event":"app-server-start"}
+{"pid":83997,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[]}
+{"pid":83997,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[]}
+{"pid":83997,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[]}

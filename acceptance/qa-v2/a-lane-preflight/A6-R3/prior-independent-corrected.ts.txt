@@ -1,0 +1,205 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chmod, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { type TestContext } from 'node:test';
+import { readLedgerSummary, resolveDefaultLedgerPath } from './ledger.ts';
+import { readCodexConfig } from './config.ts';
+
+async function setup(t: TestContext, mode: 'normal' | 'thread-error' | 'turn-error' = 'normal') {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'a6-independent-')));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = join(dir, 'synthetic-provider.mjs');
+  const eventsPath = join(dir, 'provider-events.jsonl');
+  const ledgerPath = join(dir, 'voxel-ledger.jsonl');
+  const implicitLedgerPath = resolveDefaultLedgerPath(dir, { HOME:dir, TMPDIR:dir });
+  const source = `
+    import { appendFileSync, readFileSync } from 'node:fs';
+    import { createInterface } from 'node:readline';
+    if (process.argv.includes('--version')) { console.log('codex-cli 0.173.0'); process.exit(0); }
+    const mode = ${JSON.stringify(mode)};
+    const send = value => process.stdout.write(JSON.stringify(value) + '\\n');
+    const count = requestId => {
+      for (const candidatePath of ${JSON.stringify([ledgerPath,implicitLedgerPath])}) {
+        try { return readFileSync(candidatePath,'utf8').split('\\n').filter(Boolean).map(line=>JSON.parse(line)).filter(row=>row.kind==='call-reserved' && (!requestId || row.requestId===requestId)).length; } catch {}
+      }
+      return 0;
+    };
+    for await (const line of createInterface({ input: process.stdin })) {
+      const { id, method, params } = JSON.parse(line);
+      if (method === 'initialize') {
+        send({id,result:{userAgent:'codex-cli/0.173.0'}});
+      } else if (method === 'account/read') {
+        send({id,result:{account:{type:'chatgpt'}}});
+      } else if (method === 'thread/start') {
+        appendFileSync(${JSON.stringify(eventsPath)},JSON.stringify({method,count:count()})+'\\n');
+        if (mode === 'thread-error') { send({id,result:{model:'fixture-refused-model'}}); continue; }
+        send({id,result:{model:params.model,modelProvider:'openai',cwd:params.cwd,serviceTier:params.serviceTier,approvalPolicy:'never',sandbox:{type:'readOnly',networkAccess:false},thread:{id:'synthetic-thread',ephemeral:true}}});
+      } else if (method === 'turn/start') {
+        appendFileSync(${JSON.stringify(eventsPath)},JSON.stringify({method,requestId:params.clientUserMessageId,count:count(params.clientUserMessageId)})+'\\n');
+        send({id,result:{turn:{id:'synthetic-turn'}}});
+        const threadId = params.threadId;
+        if (mode !== 'turn-error') {
+          const text = JSON.stringify({action:'paint-door',color:'#315ebf',message:null});
+          send({method:'item/completed',params:{threadId,turnId:'synthetic-turn',item:{type:'agentMessage',phase:'final_answer',text}}});
+        }
+        send({method:'turn/completed',params:{threadId,turn:{id:'synthetic-turn',status:mode==='turn-error'?'failed':'completed'}}});
+      }
+    }
+  `;
+  await writeFile(bin, '#!' + process.execPath + '\n' + source);
+  await chmod(bin, 0o700);
+  const env = {
+    PATH: '/usr/bin:/bin', HOME: dir, TMPDIR: dir,
+    EW_MIMI_CODEX_HOME: dir, EW_MIMI_CODEX_BIN: bin, EW_MIMI_MODEL: 'gpt-6.2-sol', EW_MIMI_CODEX_PINNED_VERSION: '0.173.0',
+  };
+  const events = () => readFile(eventsPath, 'utf8').then(s => s.trim().split('\n').map(row => JSON.parse(row) as {method:string,requestId?:string,count:number}), e => {
+    if (e.code === 'ENOENT') return [];
+    throw e;
+  });
+  const rawLedger = () => readFile(ledgerPath, 'utf8').then(s => s.trim().split('\n').map(row => JSON.parse(row)), e => {
+    if (e.code === 'ENOENT') return [];
+    throw e;
+  });
+  return { dir, ledgerPath, env, events, rawLedger };
+}
+
+type Fixture = Awaited<ReturnType<typeof setup>>;
+function worker(fx: Fixture, requestIds: string[], budget?: number, ledgerPath = fx.ledgerPath) {
+  const handlerUrl = new URL('./handler.ts', import.meta.url).href;
+  const workerScript = `
+    import { createServer } from 'node:http';
+    import { createModelPlanHandler } from ${JSON.stringify(handlerUrl)};
+    const handler = createModelPlanHandler(process.env);
+    const server = createServer(async (req,res) => { if (!await handler(req,res)) res.writeHead(404).end(); });
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    const replies=[];
+    try {
+      for (const requestId of ${JSON.stringify(requestIds)}) {
+        const response=await fetch('http://127.0.0.1:'+server.address().port+'/api/model-plan', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,input:'把门涂成蓝色'}),signal:AbortSignal.timeout(7000)});
+        const body=await response.json();
+        replies.push({status:response.status,code:body.code ?? null,ok:body.ok});
+      }
+      console.log(JSON.stringify(replies));
+    } finally { server.close(); }
+  `;
+  return new Promise<Array<{status:number,code?:string,ok:boolean}>>((resolve, reject) => {
+    const env = {...fx.env, ...(budget === undefined ? {} : {EW_MIMI_LEDGER_PATH: ledgerPath, EW_MIMI_LEDGER_BUDGET:String(budget)})};
+    const child = spawn(process.execPath, ['--input-type=module','-e',workerScript], {env, stdio:['ignore','pipe','pipe']});
+    let stdout = '', stderr = '';
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    child.once('error',reject);
+    child.once('close',code => { if (code !== 0) reject(new Error(stderr)); else resolve(JSON.parse(stdout)); });
+  });
+}
+function report(caseId:string, data:Record<string,unknown>) {
+  console.log('QA_READBACK ' + JSON.stringify({caseId,...data}));
+}
+
+test('independent A6 ordinary service without ledger env preserves at least promotion or rejects safely on restart', async t => {
+  const fx = await setup(t);
+  const first = await worker(fx,['same-request']);
+  const reopened = await worker(fx,['same-request']);
+  const events = await fx.events(), turns = events.filter(e => e.method === 'turn/start');
+  report('A6-01a', { first, reopened, turns: turns.length, reservationsSeenAtTurns: turns.map(e=>e.count), implicitLedgerPath: readCodexConfig(fx.env).ledgerPath ?? null });
+  assert.equal(first[0]?.status,200);
+  assert.equal(reopened[0]?.status,200);
+  assert.deepEqual(turns.map(turn=>turn.count),[1]);
+});
+
+test('independent A6 two services race for one remaining slot and restart cannot exceed it', async t => {
+  const fx = await setup(t);
+  const [a,b] = await Promise.all([worker(fx,['parallel-A'],19),worker(fx,['parallel-B'],19)]);
+  const reopened=await worker(fx,['restart-C'],19);
+  const turns = (await fx.events()).filter(e=>e.method==='turn/start');
+  const summary = readLedgerSummary(fx.ledgerPath,19);
+  report('A6-01b', { racyStatuses:[a[0]?.status,b[0]?.status].sort(), reopened, turns:turns.length, reservationsAtFirstTurn:turns[0]?.count, summary });
+  assert.deepEqual([a[0]?.status,b[0]?.status].sort(),[200,429]);
+  assert.equal(reopened[0]?.status,429);
+  assert.equal(turns.length,1);
+  assert.equal(turns[0]?.count,1);
+  assert.equal(summary.totalRealCalls,19);
+});
+
+test('independent A6 no charged turn after a definite denial before any turn/start', async t => {
+  const fx = await setup(t,'thread-error');
+  const response=await worker(fx,['thread-rejected'],19);
+  const events=await fx.events();
+  const summary=readLedgerSummary(fx.ledgerPath,19);
+  const rows=await fx.rawLedger();
+  report('A6-02a', { response, turns:events.filter(e=>e.method==='turn/start').length, charged:summary.recordedRealCalls, remaining:summary.remainingCalls, settledAs:rows.find(r=>r.kind==='call-settled')?.outcome });
+  assert.equal(events.filter(e=>e.method==='turn/start').length,0);
+  assert.equal(summary.recordedRealCalls,0);
+  assert.equal(summary.remainingCalls,1);
+});
+
+test('independent A6 a failure after admitted turn remains one charged unsuccessful turn', async t => {
+  const fx = await setup(t,'turn-error');
+  const response=await worker(fx,['failed-turn'],19);
+  const reopened=await worker(fx,['second-request'],19);
+  const turns=(await fx.events()).filter(e=>e.method==='turn/start');
+  const summary=readLedgerSummary(fx.ledgerPath,19);
+  report('A6-02b', { response,reopened,turns:turns.length,charged:summary.recordedRealCalls,unsettled:summary.unsettledCalls });
+  assert.equal(response[0]?.status,502);
+  assert.equal(reopened[0]?.status,429);
+  assert.equal(summary.recordedRealCalls,1);
+  assert.equal(turns.length,1);
+});
+
+test('independent A6 ledger write failure prevents provider turn', async t => {
+  const fx = await setup(t);
+  const badParent=join(fx.dir,'file-as-parent'); await writeFile(badParent,'intentionally a file');
+  const response=await worker(fx,['failed-reservation'],19,join(badParent,'ledger.jsonl'));
+  const turns=(await fx.events()).filter(e=>e.method==='turn/start');
+  report('A6-02c', {response,turns:turns.length});
+  assert.equal(response[0]?.ok,false);
+  assert.equal(turns.length,0);
+});
+
+test('independent A6 same request is not recharged inside process or after restart', async t => {
+  const fx=await setup(t);
+  const first=await worker(fx,['same-id','same-id'],20);
+  const within=(await fx.events()).filter(e=>e.method==='turn/start').length;
+  const reopened=await worker(fx,['same-id'],20);
+  const after=(await fx.events()).filter(e=>e.method==='turn/start').length;
+  const summary=readLedgerSummary(fx.ledgerPath,20);
+  report('A6-03a', {first,within,reopened,after,charged:summary.recordedRealCalls});
+  assert.equal(within,1);
+  assert.equal(after,1);
+  assert.equal(summary.recordedRealCalls,1);
+});
+
+test('independent A6 project 1000 cap cannot be raised by runtime override', async t => {
+  const fx=await setup(t);
+  const env={...fx.env,EW_MIMI_LEDGER_PATH:fx.ledgerPath,EW_MIMI_LEDGER_BUDGET:'1001'};
+  let result:{budgetLimit?:number,code?:string};
+  try { result={budgetLimit:readCodexConfig(env).ledgerBudgetLimit}; } catch (error) { result={code:error.code}; }
+  report('A6-04a',result);
+  assert.equal(result.budgetLimit === undefined || result.budgetLimit<=1000,true);
+});
+
+test('independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration', async t => {
+  const fx=await setup(t);
+  const [first,second]=await Promise.all([worker(fx,['no-config-A']),worker(fx,['no-config-B'])]);
+  const turns=(await fx.events()).filter(e=>e.method==='turn/start');
+  report('A6-01c',{ statuses:[first[0]?.status,second[0]?.status],turns:turns.length,reservationsSeenAtTurns:turns.map(e=>e.count) });
+  assert.deepEqual([first[0]?.status,second[0]?.status],[200,200]);
+  assert.deepEqual(turns.map(turn=>turn.count),[1,1]);
+  assert.equal(readLedgerSummary(readCodexConfig(fx.env).ledgerPath,1000).recordedRealCalls,2);
+});
+
+test('independent A6 unknown ledger event cannot suppress historical seed and reopen budget', async t => {
+  const fx=await setup(t);
+  await writeFile(fx.ledgerPath,JSON.stringify({kind:'unrecognized-ledger-event'})+'\n');
+  const response=await worker(fx,['unknown-ledger-event'],19);
+  const turns=(await fx.events()).filter(e=>e.method==='turn/start');
+  let summaryCode = null;
+  try { readLedgerSummary(fx.ledgerPath,19); } catch(error) { summaryCode=(error as {code?:string}).code; }
+  report('A6-02d',{response,turns:turns.length,summaryCode});
+  assert.equal(response[0]?.status,503);
+  assert.equal(response[0]?.code,'MODEL_PLAN_LEDGER_ERROR');
+  assert.equal(summaryCode,'MODEL_PLAN_LEDGER_ERROR');
+  assert.equal(turns.length,0);
+});

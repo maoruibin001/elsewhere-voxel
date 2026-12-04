@@ -1,0 +1,18 @@
+{
+  "steps": [
+    {
+      "id": "FAILURE",
+      "reason": "locator.click: Timeout 4500ms exceeded.\nCall log:\n  - waiting for locator('#web-sandbox-panel > summary')\n    - locator resolved to <summary>灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）</summary>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    8 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 500ms\n",
+      "body": "草原\n本地新档\n场景设置\n在草原\nMIMI\n\n你可以说“创造一个小屋”，再沿小路走进去。\n\n+\n世界指令\n发送\n模型"
+    }
+  ],
+  "events": {
+    "errors": [],
+    "warnings": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "modelPosts": [],
+    "blockedExternal": []
+  },
+  "origin": "http://127.0.0.1:63705"
+}

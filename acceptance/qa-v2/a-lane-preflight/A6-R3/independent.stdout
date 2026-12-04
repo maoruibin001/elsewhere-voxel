@@ -1,0 +1,102 @@
+{
+  "ordinary-restart-fingerprint": {
+    "pass": true,
+    "error": null
+  },
+  "race-different-ids": {
+    "pass": true,
+    "error": null
+  },
+  "race-same-fingerprint": {
+    "pass": true,
+    "error": null
+  },
+  "kill-before-dispatch": {
+    "pass": true,
+    "error": null
+  },
+  "kill-after-provider-turn-read": {
+    "pass": true,
+    "error": null
+  },
+  "before-provider-rejection": {
+    "pass": true,
+    "error": null
+  },
+  "after-provider-rejection": {
+    "pass": true,
+    "error": null
+  },
+  "malformed-json": {
+    "pass": true,
+    "error": null
+  },
+  "unknown-kind": {
+    "pass": true,
+    "error": null
+  },
+  "file-in-place-of-parent": {
+    "pass": true,
+    "error": null
+  },
+  "hard-cap-1000": {
+    "pass": true,
+    "error": null
+  },
+  "too-high-1001": {
+    "pass": true,
+    "error": null
+  },
+  "nonempty-ledger-lost-historical-seed": {
+    "pass": true,
+    "error": null
+  },
+  "duplicate-seed": {
+    "pass": true,
+    "error": null
+  },
+  "misordered-seed": {
+    "pass": true,
+    "error": null
+  },
+  "wrong-pending-count": {
+    "pass": true,
+    "error": null
+  },
+  "wrong-cap-binding": {
+    "pass": true,
+    "error": null
+  },
+  "wrong-migration-source": {
+    "pass": true,
+    "error": null
+  },
+  "wrong-seed-schema": {
+    "pass": true,
+    "error": null
+  },
+  "missing-seed-default-ledger-configuration": {
+    "pass": true,
+    "error": null
+  },
+  "reconciled-missing-audit-source": {
+    "pass": true,
+    "error": null
+  },
+  "reconciled-arbitrary-nonauthoritative-source": {
+    "pass": false,
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n200 !== 503\n"
+  },
+  "reconciled-nondate-nonauthoritative-source": {
+    "pass": false,
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n200 !== 503\n"
+  },
+  "brand-new-zero-byte-ledger": {
+    "pass": true,
+    "error": null
+  },
+  "valid-legacy-v1-without-cap-field": {
+    "pass": true,
+    "error": null
+  }
+}

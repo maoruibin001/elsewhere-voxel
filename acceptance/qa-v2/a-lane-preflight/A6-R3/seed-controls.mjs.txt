@@ -1,0 +1,66 @@
+  const seed = readback['ordinary-restart-fingerprint'].ledger[0];
+  const chargeRows = readback['ordinary-restart-fingerprint'].ledger.slice(1);
+  assert.equal(seed.kind,'historical-seed');
+  assert.equal(seed.boundBudgetCap,1000);
+  const historyBadCases=[
+    {label:'duplicate-seed',records:[seed,seed,...chargeRows]},
+    {label:'misordered-seed',records:[chargeRows[0],seed,...chargeRows.slice(1)]},
+    {label:'wrong-pending-count',records:[{...seed,count:0},...chargeRows]},
+    {label:'wrong-cap-binding',records:[{...seed,boundBudgetCap:19},...chargeRows]},
+    {label:'wrong-migration-source',records:[{...seed,source:'qa-not-the-migration-source'},...chargeRows]},
+    {label:'wrong-seed-schema',records:[{...seed,schemaVersion:'qa-unsupported'},...chargeRows]},
+    {label:'missing-seed-default-ledger-configuration',records:chargeRows,implicit:true},
+    {label:'reconciled-missing-audit-source',records:[{...seed,count:0,reconciliationStatus:'reconciled',reconciledAtIso:'2026-12-05T00:00:00.000Z'},...chargeRows]},
+    {label:'reconciled-arbitrary-nonauthoritative-source',records:[{...seed,count:0,reconciliationStatus:'reconciled',reconciledAtIso:'2026-12-05T00:00:00.000Z',reconciliationSource:'qa-synthetic-unverified-label'},...chargeRows]},
+    {label:'reconciled-nondate-nonauthoritative-source',records:[{...seed,count:0,reconciliationStatus:'reconciled',reconciledAtIso:'qa-not-a-timestamp',reconciliationSource:'qa-synthetic-unverified-label'},...chargeRows]},
+  ];
+  for (const entry of historyBadCases) {
+    await perform(entry.label,async()=>{
+      const fx=await fixture(entry.label,'ordinary',{implicit:entry.implicit});
+      await mkdir(dirname(fx.ledgerPath),{recursive:true});
+      await writeFile(fx.ledgerPath,entry.records.map(row=>JSON.stringify(row)).join('\n')+'\n');
+      const before=await readFile(fx.ledgerPath,'utf8');
+      const worker=await start(fx);
+      const response=await worker.post('seed-gate-negative');
+      await worker.stop();
+      const events=await rows(fx.journal);
+      const after=await readFile(fx.ledgerPath,'utf8');
+      let summaryValue=null,summaryError=null;
+      try { summaryValue=readLedgerSummary(fx.ledgerPath,fx.budget); }
+      catch(error){summaryError={status:error.status,code:error.code};}
+      await markCase(entry.label,{response,events,providerAttempts:events.length,turns:events.filter(event=>event.method==='turn/start'),bytewiseUnmutated:before===after,summaryValue,summaryError,implicit:!!entry.implicit});
+      assert.equal(response.status,503);
+      assert.equal(response.body.code,'MODEL_PLAN_LEDGER_SEED_INVALID');
+      assert.equal(events.length,0);
+      assert.equal(after,before);
+      assert.deepEqual(summaryError,{status:503,code:'MODEL_PLAN_LEDGER_SEED_INVALID'});
+    });
+  }
+
+  for(const legacy of [false,true]){
+    const label=legacy?'valid-legacy-v1-without-cap-field':'brand-new-zero-byte-ledger';
+    await perform(label,async()=>{
+      const fx=await fixture(label);
+      const {boundBudgetCap,...legacySeed}=seed;
+      await writeFile(fx.ledgerPath,legacy?JSON.stringify(legacySeed)+'\n':'');
+      const initial=await start(fx);
+      const first=await initial.post('valid-next-id');
+      await initial.stop();
+      const reopened=await start(fx);
+      const replay=await reopened.post('valid-next-id');
+      const newOverCap=await reopened.post('one-too-many');
+      await reopened.stop();
+      const ledger=await rows(fx.ledgerPath);
+      const summary=readLedgerSummary(fx.ledgerPath,19);
+      const turns=await providerTurns(fx);
+      await markCase(label,{first,replay,newOverCap,ledger,summary,turns});
+      assert.equal(first.status,200);
+      assert.deepEqual(replay,first);
+      assert.equal(newOverCap.status,429);
+      assert.equal(turns.length,1);
+      const history=ledger.filter(row=>row.kind==='historical-seed');
+      assert.equal(history.length,1);
+      assert.equal(history[0].count,18);
+      assert.equal(history[0].boundBudgetCap,legacy?undefined:1000);
+    });
+  }

@@ -1,0 +1,81 @@
+{
+  "steps": [
+    {
+      "id": "normal-level-menu",
+      "options": [
+        [
+          "combat-arena@1/A",
+          "战术竞技场 · A 档"
+        ],
+        [
+          "combat-arena@1/B",
+          "战术竞技场 · B 档"
+        ],
+        [
+          "flood-lab@1/A",
+          "洪水试验槽 · A 档"
+        ],
+        [
+          "flood-lab@1/B",
+          "洪水试验槽 · B 档"
+        ],
+        [
+          "flood-town@1/A",
+          "防洪街区 · A 档"
+        ],
+        [
+          "flood-town@1/B",
+          "防洪街区 · B 档"
+        ],
+        [
+          "gravel-court@1/A",
+          "碎石庭院 · A 档"
+        ],
+        [
+          "gravel-court@1/B",
+          "碎石庭院 · B 档"
+        ],
+        [
+          "gravel-court@1/mechanics-demo",
+          "碎石庭院 · 机关与动态测试"
+        ],
+        [
+          "prairie@1/default",
+          "草原"
+        ],
+        [
+          "red-cliff@1/A",
+          "赤壁风火场 · A 档"
+        ],
+        [
+          "red-cliff@1/B",
+          "赤壁风火场 · B 档"
+        ],
+        [
+          "robocraft-proving-ground@1/A",
+          "机体拼装与试驾场 · A 档"
+        ],
+        [
+          "robocraft-proving-ground@1/B",
+          "机体拼装与试驾场 · B 档"
+        ]
+      ]
+    },
+    {
+      "id": "FAILURE",
+      "reason": "page.waitForFunction: Timeout 10000ms exceeded.",
+      "body": "草原\n本地新档\n场景设置\n在草原\nMIMI\n\n你可以说“创造一个小屋”，再沿小路走进去。\n\n+\n世界指令\n发送\n模型\n草原里还没有小屋\n\nWASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景\n\n高级模型设置\n打开网页伙伴\n场景与存档槽\n战术竞技场 · A 档\n战术竞技场 · B 档\n洪水试验槽 · A 档\n洪水试验槽 · B 档\n防洪街区 · A 档\n防洪街区 · B 档\n碎石庭院 · A 档\n碎石庭院 · B 档\n碎石庭院 · 机关与动态测试\n草原\n赤壁风火场 · A 档\n赤壁风火场 · B 档\n机体拼装与试驾场 · A 档\n机体拼装与试驾场 · B 档\n找不到可站立的出生点。\n查找场景对象\n创作帮助\n战术竞技场（CA-01..06）\n机体拼装与试驾（RC-01..12）\n灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）\n世界检查点\n小屋配方\n场景评审\n环境\n火源与天气\n材质\nRGB 与相机试采集\n开始说话\n\n中文语音在本机识别"
+    }
+  ],
+  "events": {
+    "errors": [],
+    "warnings": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+      "[RenderSystem.extract (mesh-renderer-material-override-overflow)] AssetError: [AssetError mesh-renderer-material-override-overflow] expected: materials.length <= materialSlots.length (1); hint: MeshRenderer.materials contains entries beyond MeshAsset.materialSlots; extra overrides are ignored\n    at resolveMeshSlotBindings (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34619:7)\n    at resolveEntityMaterialBindings (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34583:81)\n    at extractMeshRendererRow (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34469:21)\n    at visit (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33495:27)\n    at _ExecutableQuery.forEachAt (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-ecs/dist/chunk-WIR4T3LE.mjs:1832:33)\n    at extractMeshRenderers (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33497:14)\n    at extractGeometry (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33357:5)\n    at extractFrame (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33320:17)\n    at extractSource (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33097:13)\n    at build (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:78828:5)",
+      "[RenderSystem.extract (mesh-renderer-material-override-overflow)] AssetError: [AssetError mesh-renderer-material-override-overflow] expected: materials.length <= materialSlots.length (1); hint: MeshRenderer.materials contains entries beyond MeshAsset.materialSlots; extra overrides are ignored\n    at resolveMeshSlotBindings (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34619:7)\n    at resolveEntityMaterialBindings (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34583:81)\n    at extractMeshRendererRow (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:34469:21)\n    at visit (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33495:27)\n    at _ExecutableQuery.forEachAt (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-ecs/dist/chunk-WIR4T3LE.mjs:1832:33)\n    at extractMeshRenderers (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33497:14)\n    at extractGeometry (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33357:5)\n    at extractFrame (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33320:17)\n    at extractSource (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:33097:13)\n    at build (http://127.0.0.1:63705/sdk/node_modules/@forgeax/engine-render/dist/chunk-4M2IPHZD.mjs:78828:5)"
+    ],
+    "modelPosts": [],
+    "blockedExternal": []
+  },
+  "origin": "http://127.0.0.1:63705"
+}

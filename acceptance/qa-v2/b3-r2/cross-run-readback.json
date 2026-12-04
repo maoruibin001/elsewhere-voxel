@@ -1,0 +1,146 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "c1Ids": 90,
+  "assertionDescriptionOrExitMismatches": [],
+  "byteIdenticalCoverageTSV": true,
+  "persistence": {
+    "node": {
+      "actual": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": [],
+        "formal": 0,
+        "nonemptyStopAndRecovery": 90,
+        "withSuite": 53
+      },
+      "expected": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": []
+      },
+      "raw": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": []
+      }
+    },
+    "bun": {
+      "actual": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": [],
+        "formal": 0,
+        "nonemptyStopAndRecovery": 90,
+        "withSuite": 53
+      },
+      "expected": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": []
+      },
+      "raw": {
+        "count": 90,
+        "expectedIdSetMatch": true,
+        "extra": [],
+        "missing": []
+      }
+    }
+  },
+  "actualTotals": {
+    "passed": 52,
+    "failed": 16,
+    "skipped": 7,
+    "parseErrors": 0
+  },
+  "producerTotals": {
+    "passed": 53,
+    "failed": 15,
+    "skipped": 7,
+    "parseErrors": 0
+  },
+  "producerIdentity": {
+    "targetRoot": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H",
+    "expectedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "gitHead": null,
+    "gitHeadMatchesExpected": null,
+    "verifiedFileCount": 10,
+    "totalPinnedFiles": 10,
+    "fileSha256": {
+      "game.mjs": "eae0ed684b6b0247d8d45997a3a08b62308b43c47e7b68b06e16d55baa2b0f25",
+      "package.json": "3e3acb433b21dc971a5cb9cc614a6c8eddffac965a9b5e576ad970f44b5e5785",
+      "src/robocraft/internal/assembly.ts": "f62aa5f2c900f8ca7f9579f320b55a98007e84c733469e5e8ea84d59bffb8963",
+      "src/robocraft/internal/robocraft-runtime.ts": "22f880250d3bee8d7394629165dc4cad486b5b2c43c9f9f34b3def4be41903b7",
+      "src/render/internal/environment-render.ts": "6abf775bcb3a02d646bab7783fd0653765464e33f204d7f2ff222cde7195d7d1",
+      "src/command/planner/water-candidate.ts": "7f9dbadcc121811fc809cfad2b17a82175e0196032e4fbed229ffad50accdd94",
+      "src/store/internal/world-store.ts": "60c43623bf046f66bcefc91741c3a5816775d68d4312a66550800bc9a09cae4c",
+      "src/behavior/internal/runtime.ts": "afbd20581dfaf0067eb3011d9a9f27aa51c3bb8f06ba70313beb31482c7e6018",
+      "src/command/planner/query-candidate.ts": "fa5073d00aaf361b005cc69b1b79586c780a1e1ba89b1d78d3aeb219d53396b4",
+      "src/command/planner/help/catalog.ts": "73482d321c560f1efd83e6ec17c668aa37775b06ecd92343c01af717c2a12546"
+    },
+    "mismatchedFiles": [],
+    "sdkSpec": null,
+    "sdkTarballAccessible": true,
+    "sdkSha256": null,
+    "candidateVerified": true
+  },
+  "exactArchiveIdentity": {
+    "targetRoot": "/private/tmp/elsewhere-b3-r2-qa.nDjc9z/node",
+    "expectedV16Sha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "gitHead": null,
+    "gitHeadMatchesExpected": null,
+    "verifiedFileCount": 8,
+    "totalPinnedFiles": 10,
+    "fileSha256": {
+      "game.mjs": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "package.json": "3e3acb433b21dc971a5cb9cc614a6c8eddffac965a9b5e576ad970f44b5e5785",
+      "src/robocraft/internal/assembly.ts": "f62aa5f2c900f8ca7f9579f320b55a98007e84c733469e5e8ea84d59bffb8963",
+      "src/robocraft/internal/robocraft-runtime.ts": "22f880250d3bee8d7394629165dc4cad486b5b2c43c9f9f34b3def4be41903b7",
+      "src/render/internal/environment-render.ts": "6abf775bcb3a02d646bab7783fd0653765464e33f204d7f2ff222cde7195d7d1",
+      "src/command/planner/water-candidate.ts": "7f9dbadcc121811fc809cfad2b17a82175e0196032e4fbed229ffad50accdd94",
+      "src/store/internal/world-store.ts": "feedc74d4a9b2990536fb64889aafe285bf823055cb2c42593f681baf584202d",
+      "src/behavior/internal/runtime.ts": "afbd20581dfaf0067eb3011d9a9f27aa51c3bb8f06ba70313beb31482c7e6018",
+      "src/command/planner/query-candidate.ts": "fa5073d00aaf361b005cc69b1b79586c780a1e1ba89b1d78d3aeb219d53396b4",
+      "src/command/planner/help/catalog.ts": "73482d321c560f1efd83e6ec17c668aa37775b06ecd92343c01af717c2a12546"
+    },
+    "mismatchedFiles": [
+      "game.mjs",
+      "src/store/internal/world-store.ts"
+    ],
+    "sdkSpec": "file:/Users/maoruibin/extensions/github/elsewhere-voxel/.runtime-cache/engine-local-aca315b7/package/forgeax-engine-0.0.0-dev.aca315b7e93a.tgz",
+    "sdkTarballAccessible": true,
+    "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "candidateVerified": false
+  },
+  "liveHFileHashes": {
+    "game.mjs": "eae0ed684b6b0247d8d45997a3a08b62308b43c47e7b68b06e16d55baa2b0f25",
+    "src/store/internal/world-store.ts": "60c43623bf046f66bcefc91741c3a5816775d68d4312a66550800bc9a09cae4c"
+  },
+  "gitRefFileHashes": {
+    "d85256827169d3d94e91296aeed10276f79b841f": {
+      "game.mjs": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "src/store/internal/world-store.ts": "feedc74d4a9b2990536fb64889aafe285bf823055cb2c42593f681baf584202d"
+    },
+    "50908761097667186537172501e3e4e24979709c": {
+      "game.mjs": "8b7fbb933d10fc088663c618e063dbffc3a02fc451e54746646236d862c1bf2c",
+      "src/store/internal/world-store.ts": "60c43623bf046f66bcefc91741c3a5816775d68d4312a66550800bc9a09cae4c"
+    },
+    "e909b27": {
+      "game.mjs": "8b7fbb933d10fc088663c618e063dbffc3a02fc451e54746646236d862c1bf2c",
+      "src/store/internal/world-store.ts": "60c43623bf046f66bcefc91741c3a5816775d68d4312a66550800bc9a09cae4c"
+    }
+  },
+  "observedStatusCounts": {
+    "BLOCKED_NEEDS_BROWSER_E2E": 16,
+    "PARTIAL_RULE_PASS": 39,
+    "BLOCKED_NO_REAL_MODEL": 5,
+    "SPEC_PROPOSAL": 15,
+    "BLOCKED_MISSING_ASSET": 2,
+    "FAIL": 11,
+    "BLOCKED_DEPLOY_BOUNDARY": 2
+  }
+}

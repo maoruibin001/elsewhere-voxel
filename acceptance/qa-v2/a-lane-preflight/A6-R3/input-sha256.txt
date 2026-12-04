@@ -1,0 +1,9 @@
+base d85256827169d3d94e91296aeed10276f79b841f
+v24.14.1
+ebbb6ff9b8593ca41cd2c6b03425530f015028e0a7fefb42b9f50a7f6e79e865  input/A2-codex-version-guard-R3.patch
+b7c77587b91f2e15b05e8554c6d7819bf48badfe6d58c1d375a270721453ca06  input/A3-rpc-wire-recorder-R1.patch
+5f4f533dbebebf8fc9e34e0b3c919e21091f6233cf3804524230e304b742be47  input/A6-persistent-ledger-R2.patch
+0247d5291e26d6475e8588c59c2bdd3a625776feb35b2061e3524d020f457b43  input/A6-persistent-ledger-R3-over-R2.patch
+a99c560606019deb045c19ee08b8e48289d505106b1c48f9a04576a23f4ae226  input/A6-persistent-ledger-R3.patch
+0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568/identity/codex-app-server-0.173.0-schema.tar.gz
+070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b  /Users/maoruibin/extensions/github/elsewhere-voxel/.runtime-cache/engine-local-aca315b7/package/forgeax-engine-0.0.0-dev.aca315b7e93a.tgz

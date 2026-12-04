@@ -1,0 +1,13 @@
+{
+  "failed": [
+    {
+      "name": "CA-01",
+      "condition": "page.waitForFunction: Timeout 10000ms exceeded."
+    },
+    {
+      "name": "WB-08-prairie",
+      "condition": "locator.click: Timeout 4500ms exceeded.\nCall log:\n  - waiting for locator('#web-sandbox-panel > summary')\n    - locator resolved to <summary>灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）</summary>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 100ms\n    8 × waiting for element to be visible, enabled and stable\n      - element is not visible\n    - retrying click action\n      - waiting 500ms\n"
+    }
+  ],
+  "exitCode": 1
+}

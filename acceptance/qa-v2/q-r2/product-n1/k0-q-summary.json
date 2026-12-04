@@ -1,0 +1,84 @@
+{
+  "suite": "K0-Q-R2-A7-A8",
+  "suiteMode": "product",
+  "suiteOutcome": "ERROR",
+  "exitCode": 4,
+  "expectationMismatches": [
+    {
+      "stepId": "a8-gate1-pure",
+      "expectedOutcome": "PASS",
+      "actualOutcome": "FAIL"
+    },
+    {
+      "stepId": "a8-gate2-pure",
+      "expectedOutcome": "PASS",
+      "actualOutcome": "FAIL"
+    }
+  ],
+  "a7RequestedSamples": 1,
+  "stepTimeoutMs": 55000,
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "stageRef": {
+    "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17"
+  },
+  "output": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1",
+  "genuineModelCalls": 0,
+  "stageAvailable": true,
+  "hasError": true,
+  "hasNotRun": false,
+  "pureResults": [
+    {
+      "id": "a8-gate1-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-1-dual-tab-lock.pure.json"
+    },
+    {
+      "id": "a8-gate2-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-2-cancel-ghost.pure.json"
+    },
+    {
+      "id": "a8-gate3-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "ERROR",
+      "diagnosticReason": "PROCESS_TIMEOUT",
+      "injectionVerified": null,
+      "identityVerified": false,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-3-late-second-commit.pure.json"
+    },
+    {
+      "id": "a7-calibration",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "injectionVerified": null,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/a7-calibration-summary.json"
+    }
+  ],
+  "correctedControlResults": [],
+  "injectedReseedResults": [],
+  "allCorrectedControlsPass": false,
+  "allInjectedReseedsGenuineFail": false
+}

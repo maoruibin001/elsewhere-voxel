@@ -1,0 +1,13 @@
+{
+  "failed": [
+    {
+      "name": "RC-04",
+      "condition": "page.waitForFunction: Timeout 10000ms exceeded."
+    },
+    {
+      "name": "WB-08",
+      "condition": "page.waitForFunction: Timeout 10000ms exceeded."
+    }
+  ],
+  "exitCode": 1
+}

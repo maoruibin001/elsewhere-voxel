@@ -1,0 +1,73 @@
+TAP version 13
+# QA_READBACK {"caseId":"A6-01a","first":[{"status":200,"code":null,"ok":true}],"reopened":[{"status":200,"code":null,"ok":true}],"turns":1,"reservationsSeenAtTurns":[1],"implicitLedgerPath":"/private/tmp/a6-independent-3j6M3B/.elsewhere-voxel/ledger-a3d3e3b7eee22fc9.jsonl"}
+# Subtest: independent A6 ordinary service without ledger env preserves at least promotion or rejects safely on restart
+ok 1 - independent A6 ordinary service without ledger env preserves at least promotion or rejects safely on restart
+  ---
+  duration_ms: 1687.827584
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-01b","racyStatuses":[200,429],"reopened":[{"status":429,"code":"MODEL_PLAN_BUDGET_EXHAUSTED","ok":false}],"turns":1,"reservationsAtFirstTurn":1,"summary":{"budgetLimit":19,"historicalCount":18,"historicalReconciliationStatus":"pending_reconciliation","recordedRealCalls":1,"pendingReservations":0,"releasedPreTurnCalls":0,"failedRealCalls":0,"totalRealCalls":19,"remainingCalls":0,"unsettledCalls":0,"lastSeq":1}}
+# Subtest: independent A6 two services race for one remaining slot and restart cannot exceed it
+ok 2 - independent A6 two services race for one remaining slot and restart cannot exceed it
+  ---
+  duration_ms: 1767.146458
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-02a","response":[{"status":502,"code":"MODEL_PLAN_ROUTE_UNVERIFIED","ok":false}],"turns":0,"charged":0,"remaining":1}
+# Subtest: independent A6 no charged turn after a definite denial before any turn/start
+ok 3 - independent A6 no charged turn after a definite denial before any turn/start
+  ---
+  duration_ms: 557.224041
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-02b","response":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"reopened":[{"status":429,"code":"MODEL_PLAN_BUDGET_EXHAUSTED","ok":false}],"turns":1,"charged":1,"unsettled":0}
+# Subtest: independent A6 a failure after admitted turn remains one charged unsuccessful turn
+ok 4 - independent A6 a failure after admitted turn remains one charged unsuccessful turn
+  ---
+  duration_ms: 1301.462667
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-02c","response":[{"status":503,"code":"MODEL_PLAN_LEDGER_ERROR","ok":false}],"turns":0}
+# Subtest: independent A6 ledger write failure prevents provider turn
+ok 5 - independent A6 ledger write failure prevents provider turn
+  ---
+  duration_ms: 296.069791
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-03a","first":[{"status":200,"code":null,"ok":true},{"status":200,"code":null,"ok":true}],"within":1,"reopened":[{"status":200,"code":null,"ok":true}],"after":1,"charged":1}
+# Subtest: independent A6 same request is not recharged inside process or after restart
+ok 6 - independent A6 same request is not recharged inside process or after restart
+  ---
+  duration_ms: 1089.71725
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-04a","code":"MODEL_PLAN_BAD_CONFIG"}
+# Subtest: independent A6 project 1000 cap cannot be raised by runtime override
+ok 7 - independent A6 project 1000 cap cannot be raised by runtime override
+  ---
+  duration_ms: 11.452
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-01c","statuses":[200,200],"turns":2,"reservationsSeenAtTurns":[1,1]}
+# Subtest: independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+ok 8 - independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+  ---
+  duration_ms: 2119.84075
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-02d","response":[{"status":503,"code":"MODEL_PLAN_LEDGER_ERROR","ok":false}],"turns":0,"summaryCode":"MODEL_PLAN_LEDGER_ERROR"}
+# Subtest: independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+ok 9 - independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+  ---
+  duration_ms: 1214.106042
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10319.901875

@@ -1,0 +1,238 @@
+diff --git a/server/mimi-sidecar/ledger.test.ts b/server/mimi-sidecar/ledger.test.ts
+index 662dedb..39e5a4e 100644
+--- a/server/mimi-sidecar/ledger.test.ts
++++ b/server/mimi-sidecar/ledger.test.ts
+@@ -14,6 +14,7 @@ import {
+   DEFAULT_VOXEL_BUDGET_LIMIT,
+   HISTORICAL_PRE_K0_CALLS,
+   HISTORICAL_RECONCILIATION_PENDING,
++  LEDGER_SEED_INTEGRITY_ERROR_CODE,
+   markLedgerTurnDispatched,
+   MAX_APPROVED_VOXEL_BUDGET_LIMIT,
+   readLedgerSummary,
+@@ -613,3 +614,102 @@ test('A6-R2 keeps post-dispatch crash fail-closed in recordedRealCalls and unset
+   assert.equal(other.body.code, 'MODEL_PLAN_BUDGET_EXHAUSTED');
+   assert.equal(await fx.countTurns(), 0);
+ });
++
++
++test('A6-R3 fails closed with MODEL_PLAN_LEDGER_SEED_INVALID when historical seed is deleted from a non-empty 19-limit ledger', async t => {
++  const fx = await makeLedgerFixture(t);
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++
++  // Reach budget limit 19 via ordinary HTTP flow (18 historical + 1 real synthetic turn).
++  const first = await runHandlerWorker(env, 'a6-r3-legit-at-limit');
++  assert.equal(first.status, 200);
++  assert.equal(await fx.countTurns(), 1);
++  const before = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(before.historicalCount, 18);
++  assert.equal(before.recordedRealCalls, 1);
++  assert.equal(before.remainingCalls, 0);
++
++  // Remove ONLY line 1 (historical-seed), keeping all valid call records intact.
++  const lines = (await readFile(fx.ledgerPath, 'utf8')).trim().split('\n');
++  assert.equal((JSON.parse(lines[0]!) as LedgerRecord).kind, 'historical-seed');
++  await writeFile(fx.ledgerPath, lines.slice(1).join('\n') + '\n', 'utf8');
++
++  // Restarted sidecar must fail closed with independent code and 0 extra turn/start dispatches.
++  const second = await runHandlerWorker(env, 'a6-r3-new-after-lost-seed');
++  assert.equal(second.status, 503);
++  assert.equal(second.body.code, LEDGER_SEED_INTEGRITY_ERROR_CODE);
++  assert.equal(await fx.countTurns(), 1);
++
++  assert.throws(
++    () => readLedgerSummary(fx.ledgerPath, 19),
++    { code: LEDGER_SEED_INTEGRITY_ERROR_CODE, status: 503 },
++  );
++});
++
++test('A6-R3 rejects duplicate, out-of-order, and bound-config-mismatched historical seeds with 0 extra turns', async t => {
++  const fx = await makeLedgerFixture(t);
++  const baseEnv: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const initRes = await runHandlerWorker(baseEnv, 'a6-r3-seed-base');
++  assert.equal(initRes.status, 200);
++  const lines = (await readFile(fx.ledgerPath, 'utf8')).trim().split('\n');
++  const seedObj = JSON.parse(lines[0]!) as Record<string, unknown>;
++  const restLines = lines.slice(1);
++
++  const cases: readonly [string, string[]][] = [
++    ['duplicate-seed', [lines[0]!, lines[0]!, ...restLines]],
++    ['out-of-order-seed', [restLines[0]!, lines[0]!, ...restLines.slice(1)]],
++    ['tampered-count-0', [JSON.stringify({ ...seedObj, count: 0 }), ...restLines]],
++    ['bad-bound-cap', [JSON.stringify({ ...seedObj, boundBudgetCap: 5000 }), ...restLines]],
++    ['forged-source', [JSON.stringify({ ...seedObj, source: 'forged' }), ...restLines]],
++    ['unverified-reconciled', [JSON.stringify({ ...seedObj, count: 0, reconciliationStatus: 'reconciled', reconciledAtIso: null }), ...restLines]],
++  ];
++
++  for (const [label, contentLines] of cases) {
++    const badPath = join(fx.dir, `bad-${label}.jsonl`);
++    await writeFile(badPath, contentLines.join('\n') + '\n', 'utf8');
++    const res = await runHandlerWorker({ ...baseEnv, EW_MIMI_LEDGER_PATH: badPath }, `a6-r3-req-${label}`);
++    assert.equal(res.status, 503, `${label}: expected 503`);
++    assert.equal(res.body.code, LEDGER_SEED_INTEGRITY_ERROR_CODE, `${label}: expected dedicated seed error code`);
++  }
++  // Only the single initial setup turn ever ran.
++  assert.equal(await fx.countTurns(), 1);
++
++  // Valid legacy v1 ledger (without boundBudgetCap) and authorized reconciled ledger still work cleanly.
++  const legacySeed = { ...seedObj };
++  delete legacySeed.boundBudgetCap;
++  const legacyPath = join(fx.dir, 'valid-legacy-v1.jsonl');
++  await writeFile(legacyPath, [JSON.stringify(legacySeed), ...restLines].join('\n') + '\n', 'utf8');
++  const legacySummary = readLedgerSummary(legacyPath, 19);
++  assert.equal(legacySummary.historicalCount, 18);
++  assert.equal(legacySummary.remainingCalls, 0);
++
++  const reconciledPath = join(fx.dir, 'valid-reconciled.jsonl');
++  const reconciledSeed = {
++    ...seedObj,
++    count: 18,
++    reconciliationStatus: 'reconciled',
++    reconciledAtIso: '2026-12-05T00:00:00.000Z',
++    reconciliationSource: 'account-usage-page-audit',
++  };
++  await writeFile(reconciledPath, [JSON.stringify(reconciledSeed), ...restLines].join('\n') + '\n', 'utf8');
++  const recSummary = readLedgerSummary(reconciledPath, 19);
++  assert.equal(recSummary.historicalCount, 18);
++  assert.equal(recSummary.historicalReconciliationStatus, 'reconciled');
++  assert.equal(recSummary.remainingCalls, 0);
++});
+diff --git a/server/mimi-sidecar/ledger.ts b/server/mimi-sidecar/ledger.ts
+index 5f6805f..3af785d 100644
+--- a/server/mimi-sidecar/ledger.ts
++++ b/server/mimi-sidecar/ledger.ts
+@@ -13,6 +13,7 @@ export const DEFAULT_VOXEL_BUDGET_LIMIT = 1000;
+ export const MAX_APPROVED_VOXEL_BUDGET_LIMIT = 1000;
+ export const HISTORICAL_PRE_K0_CALLS = 18;
+ export const HISTORICAL_RECONCILIATION_PENDING = 'pending_reconciliation' as const;
++export const LEDGER_SEED_INTEGRITY_ERROR_CODE = 'MODEL_PLAN_LEDGER_SEED_INVALID' as const;
+ 
+ export interface LedgerCachedReceipt {
+   readonly route: ModelRoute;
+@@ -29,6 +30,8 @@ export interface LedgerHistoricalSeedRecord {
+   readonly note: string;
+   readonly recordedAtIso: string;
+   readonly reconciledAtIso: string | null;
++  readonly reconciliationSource?: string;
++  readonly boundBudgetCap?: number;
+ }
+ 
+ export interface LedgerCallReservedRecord {
+@@ -116,6 +119,10 @@ function ledgerError(message: string): PlanningError {
+   return new PlanningError('MODEL_PLAN_LEDGER_ERROR', 503, message);
+ }
+ 
++function ledgerSeedError(message: string): PlanningError {
++  return new PlanningError(LEDGER_SEED_INTEGRITY_ERROR_CODE, 503, message);
++}
++
+ export function assertValidLedgerPath(ledgerPath: unknown): asserts ledgerPath is string {
+   if (typeof ledgerPath !== 'string' || !ledgerPath.trim() || !isAbsolute(ledgerPath)) {
+     throw ledgerError('缺少有效的持久账本绝对路径，已拒绝开启真实回合。');
+@@ -215,8 +222,27 @@ function validateRecord(parsed: unknown, lineNumber: number): LedgerRecord {
+       if (parsed.schemaVersion !== LEDGER_SCHEMA_VERSION ||
+           typeof parsed.count !== 'number' || !Number.isInteger(parsed.count) || parsed.count < 0 ||
+           (parsed.reconciliationStatus !== HISTORICAL_RECONCILIATION_PENDING && parsed.reconciliationStatus !== 'reconciled') ||
+-          typeof parsed.source !== 'string' || !parsed.source) {
+-        throw ledgerError(`持久账本第 ${lineNumber} 行 historical-seed 字段无效。`);
++          parsed.source !== 'historical-pre-k0' ||
++          typeof parsed.recordedAtIso !== 'string' || !parsed.recordedAtIso.trim()) {
++        throw ledgerSeedError(`持久账本第 ${lineNumber} 行 historical-seed 与绑定配置不符或字段无效。`);
++      }
++      if (parsed.boundBudgetCap !== undefined &&
++          (typeof parsed.boundBudgetCap !== 'number' || !Number.isInteger(parsed.boundBudgetCap) ||
++           parsed.boundBudgetCap !== MAX_APPROVED_VOXEL_BUDGET_LIMIT)) {
++        throw ledgerSeedError(`持久账本第 ${lineNumber} 行 historical-seed 绑定硬上限不符（期望 ${MAX_APPROVED_VOXEL_BUDGET_LIMIT}）。`);
++      }
++      if (parsed.reconciliationStatus === HISTORICAL_RECONCILIATION_PENDING) {
++        if (parsed.count !== HISTORICAL_PRE_K0_CALLS) {
++          throw ledgerSeedError(`持久账本第 ${lineNumber} 行待对账历史种子计数不符（期望 ${HISTORICAL_PRE_K0_CALLS}，实际 ${parsed.count}）。`);
++        }
++        if (parsed.reconciledAtIso !== null && parsed.reconciledAtIso !== undefined) {
++          throw ledgerSeedError(`持久账本第 ${lineNumber} 行待对账历史种子不应包含对账时间。`);
++        }
++      } else {
++        if (typeof parsed.reconciledAtIso !== 'string' || !parsed.reconciledAtIso.trim() ||
++            typeof parsed.reconciliationSource !== 'string' || !parsed.reconciliationSource.trim()) {
++          throw ledgerSeedError(`持久账本第 ${lineNumber} 行已对账历史种子缺少授权来源或对账时间。`);
++        }
+       }
+       return parsed as unknown as LedgerHistoricalSeedRecord;
+     }
+@@ -262,7 +288,7 @@ function validateRecord(parsed: unknown, lineNumber: number): LedgerRecord {
+   }
+ }
+ 
+-function parseLedgerFile(ledgerPath: string): LedgerRecord[] {
++function parseLedgerFile(ledgerPath: string, requireHistoricalSeed = true): LedgerRecord[] {
+   if (!existsSync(ledgerPath)) return [];
+   let raw: string;
+   try {
+@@ -275,6 +301,7 @@ function parseLedgerFile(ledgerPath: string): LedgerRecord[] {
+   const records: LedgerRecord[] = [];
+   const seenReserved = new Set<string>();
+   const dispatchedIds = new Set<string>();
++  let historicalSeedCount = 0;
+   const lines = trimmedAll.split('\n');
+   for (let i = 0; i < lines.length; i++) {
+     const trimmed = lines[i]!.trim();
+@@ -286,7 +313,15 @@ function parseLedgerFile(ledgerPath: string): LedgerRecord[] {
+       throw ledgerError(`持久账本第 ${i + 1} 行 JSON 解析失败，已拒绝开启真实回合。`);
+     }
+     const record = validateRecord(parsed, i + 1);
+-    if (record.kind === 'call-reserved') {
++    if (record.kind === 'historical-seed') {
++      if (historicalSeedCount > 0) {
++        throw ledgerSeedError(`持久账本第 ${i + 1} 行存在重复的历史种子记录，已拒绝开启真实回合。`);
++      }
++      if (records.length > 0) {
++        throw ledgerSeedError(`持久账本第 ${i + 1} 行历史种子记录错序（必须位于首行），已拒绝开启真实回合。`);
++      }
++      historicalSeedCount += 1;
++    } else if (record.kind === 'call-reserved') {
+       if (seenReserved.has(record.entryId)) {
+         throw ledgerError(`持久账本存在重复预留编号 ${record.entryId}。`);
+       }
+@@ -310,6 +345,9 @@ function parseLedgerFile(ledgerPath: string): LedgerRecord[] {
+     }
+     records.push(record);
+   }
++  if (records.length > 0 && requireHistoricalSeed && historicalSeedCount === 0) {
++    throw ledgerSeedError('非空持久账本缺失首条历史种子记录，拒绝静默归零并禁止开启真实回合。');
++  }
+   return records;
+ }
+ 
+@@ -442,7 +480,7 @@ function appendRecordUnlocked(ledgerPath: string, record: LedgerRecord): void {
+ }
+ 
+ function ensureInitializedUnlocked(ledgerPath: string, seedHistorical18: boolean): LedgerRecord[] {
+-  const existing = parseLedgerFile(ledgerPath);
++  const existing = parseLedgerFile(ledgerPath, seedHistorical18);
+   if (existing.length > 0 || !seedHistorical18) return existing;
+   const seed: LedgerHistoricalSeedRecord = {
+     kind: 'historical-seed',
+@@ -453,6 +491,7 @@ function ensureInitializedUnlocked(ledgerPath: string, seedHistorical18: boolean
+     note: '历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。',
+     recordedAtIso: new Date().toISOString(),
+     reconciledAtIso: null,
++    boundBudgetCap: MAX_APPROVED_VOXEL_BUDGET_LIMIT,
+   };
+   appendRecordUnlocked(ledgerPath, seed);
+   return [seed];

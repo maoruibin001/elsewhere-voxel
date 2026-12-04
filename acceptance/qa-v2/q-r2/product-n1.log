@@ -1,0 +1,108 @@
+(node:75587) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Running a8-gate1-pure (pure, suiteMode=product) ===
+(node:75614) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-1-DUAL-TAB-LOCK-RELEASE","mode":"pure","outcome":"FAIL","diagnosticReason":null,"waitedAfterReleaseMs":8656,"autoEntered":false,"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-1-dual-tab-lock.pure.json"}
+
+=== Running a8-gate2-pure (pure, suiteMode=product) ===
+(node:78679) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-2-CANCEL-ROUGH-BOX-GHOST","mode":"pure","outcome":"FAIL","cases":[{"label":"pure-build-cancel","outcome":"PASS","maskPixels":431,"residualCyan":0,"fixedStepDelta":21},{"label":"pure-early-planning-cancel","outcome":"FAIL","maskPixels":431,"residualCyan":431,"fixedStepDelta":21}],"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-2-cancel-ghost.pure.json"}
+
+=== Running a8-gate3-pure (pure, suiteMode=product) ===
+(node:81213) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"gateId":"A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT","mode":"pure","outcome":"FAIL","cases":[{"scenario":"cancel-then-late-final","outcome":"PASS","expectedMaxRev":0,"observedMaxRev":0,"reloadRev":0,"fixedStepDelta":124},{"scenario":"terminal-reject-then-late-final","outcome":"FAIL","expectedMaxRev":0,"observedMaxRev":1,"reloadRev":1,"fixedStepDelta":121},{"scenario":"successful-single-final","outcome":"PASS","expectedMaxRev":1,"observedMaxRev":1,"reloadRev":1,"fixedStepDelta":126}],"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-3-late-second-commit.pure.json"}
+
+=== Running a7-calibration (pure, suiteMode=product) ===
+(node:86768) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"taskId":"A7-WIREFRAME-CALIBRATION","evidenceKind":"pure","outcome":"PASS","diagnosticReason":null,"artifactIdentity":{"artifactMode":"pure","isModifiedDelivery":false,"baseCandidateSha":"d85256827169d3d94e91296aeed10276f79b841f","baseSdkDigest":"070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b","baseStageManifestSha256":"fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac","baseGameMjsSha256":"4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17","deliveredGameMjsSha256":"4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17","appliedTransformations":[]},"browserVersion":"158.0.8127.108","browserMode":"headless diagnostic","timingScopeNote":"Clock calibration on fixed stage with offline fixture in headless/headed diagnostic mode; not real model latency or headed performance sign-off.","genuineModelCalls":0,"mockPlanPosts":1,"samples":1,"successful":1,"meanDeltaMs":2.89,"maxDeltaFrames60Hz":0.17,"thresholdFrames60Hz":2,"outFile":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/a7-calibration-summary.json"}
+
+=== K0-Q R2 Summary ===
+{
+  "suite": "K0-Q-R2-A7-A8",
+  "suiteMode": "product",
+  "suiteOutcome": "ERROR",
+  "exitCode": 4,
+  "expectationMismatches": [
+    {
+      "stepId": "a8-gate1-pure",
+      "expectedOutcome": "PASS",
+      "actualOutcome": "FAIL"
+    },
+    {
+      "stepId": "a8-gate2-pure",
+      "expectedOutcome": "PASS",
+      "actualOutcome": "FAIL"
+    }
+  ],
+  "a7RequestedSamples": 1,
+  "stepTimeoutMs": 55000,
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "stageRef": {
+    "stageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17"
+  },
+  "output": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1",
+  "genuineModelCalls": 0,
+  "stageAvailable": true,
+  "hasError": true,
+  "hasNotRun": false,
+  "pureResults": [
+    {
+      "id": "a8-gate1-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-1-dual-tab-lock.pure.json"
+    },
+    {
+      "id": "a8-gate2-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-2-cancel-ghost.pure.json"
+    },
+    {
+      "id": "a8-gate3-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "ERROR",
+      "diagnosticReason": "PROCESS_TIMEOUT",
+      "injectionVerified": null,
+      "identityVerified": false,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/gate-3-late-second-commit.pure.json"
+    },
+    {
+      "id": "a7-calibration",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "injectionVerified": null,
+      "identityVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r2-exact.E7iHAZ/proof/product-n1/a7-calibration-summary.json"
+    }
+  ],
+  "correctedControlResults": [],
+  "injectedReseedResults": [],
+  "allCorrectedControlsPass": false,
+  "allInjectedReseedsGenuineFail": false
+}

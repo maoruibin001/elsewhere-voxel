@@ -1,0 +1,12 @@
+{"pid":85182,"event":"version-probe"}
+{"pid":85328,"event":"app-server-start"}
+{"pid":85328,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":85328,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":85328,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":85328,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"}]}
+{"pid":85328,"event":"rpc","method":"turn/start","requestId":"valid-next-id","ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-turn-dispatched","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"}]}
+{"pid":85379,"event":"version-probe"}
+{"pid":85385,"event":"app-server-start"}
+{"pid":85385,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-turn-dispatched","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-settled","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"}]}
+{"pid":85385,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-turn-dispatched","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-settled","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"}]}
+{"pid":85385,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-turn-dispatched","requestId":"valid-next-id","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"},{"kind":"call-settled","entryId":"cc36671b-3264-4fcd-b620-6c56832508ba"}]}

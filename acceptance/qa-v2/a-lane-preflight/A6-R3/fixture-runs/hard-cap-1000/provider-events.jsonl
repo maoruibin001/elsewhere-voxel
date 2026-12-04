@@ -1,0 +1,7 @@
+{"pid":84251,"event":"version-probe"}
+{"pid":84293,"event":"app-server-start"}
+{"pid":84293,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":84293,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":84293,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":84293,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"ledger-cap-or-invalid","entryId":"9b5e4432-2d80-4fe4-8257-86f54836bbcc"}]}
+{"pid":84293,"event":"rpc","method":"turn/start","requestId":"ledger-cap-or-invalid","ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"ledger-cap-or-invalid","entryId":"9b5e4432-2d80-4fe4-8257-86f54836bbcc"},{"kind":"call-turn-dispatched","requestId":"ledger-cap-or-invalid","entryId":"9b5e4432-2d80-4fe4-8257-86f54836bbcc"}]}

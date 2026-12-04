@@ -1,0 +1,41 @@
+{
+  "targetRoot": "/tmp/ew-v16-a6-r3",
+  "failed": 0,
+  "results": [
+    {
+      "name": "ce1-missing-seed-nonempty-ledger",
+      "pass": true,
+      "status": 503,
+      "code": "MODEL_PLAN_LEDGER_SEED_INVALID",
+      "turns": 0
+    },
+    {
+      "name": "ce2-duplicate-seed",
+      "pass": true,
+      "status": 503,
+      "code": "MODEL_PLAN_LEDGER_SEED_INVALID",
+      "turns": 0
+    },
+    {
+      "name": "ce3-out-of-order-seed",
+      "pass": true,
+      "status": 503,
+      "code": "MODEL_PLAN_LEDGER_SEED_INVALID",
+      "turns": 0
+    },
+    {
+      "name": "ce4-tampered-seed-count-mismatch",
+      "pass": true,
+      "status": 503,
+      "code": "MODEL_PLAN_LEDGER_SEED_INVALID",
+      "turns": 0
+    },
+    {
+      "name": "ce5-unverified-reconciled-seed",
+      "pass": true,
+      "status": 503,
+      "code": "MODEL_PLAN_LEDGER_SEED_INVALID",
+      "turns": 0
+    }
+  ]
+}

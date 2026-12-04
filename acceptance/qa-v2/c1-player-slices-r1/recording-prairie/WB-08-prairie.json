@@ -1,0 +1,238 @@
+{
+  "steps": [
+    {
+      "id": "01-before",
+      "atMs": 2041.0999999940395,
+      "label": "草原",
+      "location": "在草原",
+      "save": "本地新档",
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "revision": 0,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "inputTick": 1,
+      "renderError": null,
+      "hud": {
+        "clean": false,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "panel": {
+        "rc": "",
+        "wb": "",
+        "arena": ""
+      },
+      "rc": null,
+      "arena": null
+    },
+    {
+      "id": "02-during",
+      "atMs": 2145.699999988079,
+      "label": "草原",
+      "location": "在草原",
+      "save": "本地新档",
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "revision": 0,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "inputTick": 1,
+      "renderError": null,
+      "hud": {
+        "clean": true,
+        "display": "flex",
+        "visibility": "hidden"
+      },
+      "panel": {
+        "rc": "",
+        "wb": "正在无 HUD 录制 3D 画面与同次动作日志…",
+        "arena": ""
+      },
+      "rc": null,
+      "arena": null
+    },
+    {
+      "id": "03-end-before-stop",
+      "atMs": 6704.0999999940395,
+      "label": "草原",
+      "location": "在草原",
+      "save": "本地新档",
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "player": {
+        "x": 3.3734824657440186,
+        "y": 0.5000606179237366,
+        "z": 3.5870397090911865
+      },
+      "revision": 0,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "inputTick": 262,
+      "renderError": null,
+      "hud": {
+        "clean": true,
+        "display": "flex",
+        "visibility": "hidden"
+      },
+      "panel": {
+        "rc": "",
+        "wb": "正在无 HUD 录制 3D 画面与同次动作日志…",
+        "arena": ""
+      },
+      "rc": null,
+      "arena": null
+    },
+    {
+      "id": "04-after",
+      "atMs": 6847.5,
+      "label": "草原",
+      "location": "在草原",
+      "save": "本地新档",
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "player": {
+        "x": 3.3734819889068604,
+        "y": 0.4999569356441498,
+        "z": 3.5870392322540283
+      },
+      "revision": 0,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "inputTick": 263,
+      "renderError": null,
+      "hud": {
+        "clean": false,
+        "display": "flex",
+        "visibility": "visible"
+      },
+      "panel": {
+        "rc": "",
+        "wb": "无 HUD 录制完成：WebM 217.0 KB · 动作事件 2 条",
+        "arena": ""
+      },
+      "rc": null,
+      "arena": null
+    },
+    {
+      "id": "normal-download",
+      "filename": "recording.webm",
+      "originalName": "wb08-clean.webm",
+      "failure": null
+    },
+    {
+      "id": "normal-download",
+      "filename": "actions.jsonl",
+      "originalName": "wb08-actions.jsonl",
+      "failure": null
+    },
+    {
+      "id": "approxRecordWallMs",
+      "durationBetweenReadbacks": 4558.4000000059605,
+      "beforeRev": 0
+    }
+  ],
+  "events": {
+    "errors": [],
+    "warnings": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "modelPosts": [],
+    "blockedExternal": []
+  },
+  "origin": "http://127.0.0.1:64864"
+}

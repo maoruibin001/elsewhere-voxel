@@ -1,0 +1,22 @@
+[
+  {
+    "step": "a8-gate2-pure",
+    "pristineOutcome": "FAIL",
+    "fabricatedCases": [
+      {}
+    ],
+    "actualOutcome": "PASS",
+    "identityVerified": true,
+    "diagnosticReason": null
+  },
+  {
+    "step": "a8-gate3-pure",
+    "pristineOutcome": "FAIL",
+    "fabricatedCases": [
+      {}
+    ],
+    "actualOutcome": "PASS",
+    "identityVerified": true,
+    "diagnosticReason": null
+  }
+]

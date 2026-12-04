@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "id": "normal-level-menu",
+      "options": [
+        [
+          "combat-arena@1/A",
+          "战术竞技场 · A 档"
+        ],
+        [
+          "combat-arena@1/B",
+          "战术竞技场 · B 档"
+        ],
+        [
+          "flood-lab@1/A",
+          "洪水试验槽 · A 档"
+        ],
+        [
+          "flood-lab@1/B",
+          "洪水试验槽 · B 档"
+        ],
+        [
+          "flood-town@1/A",
+          "防洪街区 · A 档"
+        ],
+        [
+          "flood-town@1/B",
+          "防洪街区 · B 档"
+        ],
+        [
+          "gravel-court@1/A",
+          "碎石庭院 · A 档"
+        ],
+        [
+          "gravel-court@1/B",
+          "碎石庭院 · B 档"
+        ],
+        [
+          "gravel-court@1/mechanics-demo",
+          "碎石庭院 · 机关与动态测试"
+        ],
+        [
+          "prairie@1/default",
+          "草原"
+        ],
+        [
+          "red-cliff@1/A",
+          "赤壁风火场 · A 档"
+        ],
+        [
+          "red-cliff@1/B",
+          "赤壁风火场 · B 档"
+        ],
+        [
+          "robocraft-proving-ground@1/A",
+          "机体拼装与试驾场 · A 档"
+        ],
+        [
+          "robocraft-proving-ground@1/B",
+          "机体拼装与试驾场 · B 档"
+        ]
+      ]
+    },
+    {
+      "id": "FAILURE",
+      "reason": "page.waitForFunction: Timeout 10000ms exceeded.",
+      "body": "草原\n本地新档\n场景设置\n在草原\nMIMI\n\n你可以说“创造一个小屋”，再沿小路走进去。\n\n+\n世界指令\n发送\n模型\n草原里还没有小屋\n\nWASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景\n\n高级模型设置\n打开网页伙伴\n场景与存档槽\n战术竞技场 · A 档\n战术竞技场 · B 档\n洪水试验槽 · A 档\n洪水试验槽 · B 档\n防洪街区 · A 档\n防洪街区 · B 档\n碎石庭院 · A 档\n碎石庭院 · B 档\n碎石庭院 · 机关与动态测试\n草原\n赤壁风火场 · A 档\n赤壁风火场 · B 档\n机体拼装与试驾场 · A 档\n机体拼装与试驾场 · B 档\n找不到可站立的出生点。\n查找场景对象\n创作帮助\n战术竞技场（CA-01..06）\n机体拼装与试驾（RC-01..12）\n灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）\n世界检查点\n小屋配方\n场景评审\n环境\n火源与天气\n材质\nRGB 与相机试采集\n开始说话\n\n中文语音在本机识别"
+    }
+  ],
+  "events": {
+    "errors": [],
+    "warnings": [
+      "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+    ],
+    "modelPosts": [],
+    "blockedExternal": []
+  },
+  "origin": "http://127.0.0.1:62728"
+}

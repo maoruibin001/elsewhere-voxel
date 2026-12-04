@@ -1,0 +1,125 @@
+{
+  "gateId": "A8-GATE-2-CANCEL-ROUGH-BOX-GHOST",
+  "evidenceKind": "pure",
+  "outcome": "FAIL",
+  "injectionVerified": true,
+  "artifactIdentity": {
+    "artifactMode": "pure",
+    "isModifiedDelivery": false,
+    "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "appliedTransformations": []
+  },
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "caseLabel": "pure-build-cancel",
+      "cancelKind": "construction-cancel",
+      "injectRetainOverlayOwner": false,
+      "injectionVerified": true,
+      "transformation": null,
+      "ready": {
+        "navigationMs": 2005.300000011921,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "previewMask": {
+        "maskPixels": 431,
+        "residualCyanPixels": 431,
+        "residualRatio": 1,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "afterCancelMask": {
+        "maskPixels": 431,
+        "residualCyanPixels": 0,
+        "residualRatio": 0,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "wireframeWasVisible": true,
+      "ghostCleared": true,
+      "zeroWrite": true,
+      "fixedStepDelta": 21,
+      "fixedStepContinued": true,
+      "obs": {
+        "revision": 0,
+        "structuresCount": 0,
+        "editorAssistance": null,
+        "modelStatus": "已取消建造。"
+      },
+      "mockPlanPosts": 1,
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "errors": []
+    },
+    {
+      "caseLabel": "pure-early-planning-cancel",
+      "cancelKind": "model-cancel",
+      "injectRetainOverlayOwner": false,
+      "injectionVerified": true,
+      "transformation": null,
+      "ready": {
+        "navigationMs": 2077.5,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "previewMask": {
+        "maskPixels": 431,
+        "residualCyanPixels": 431,
+        "residualRatio": 1,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "afterCancelMask": {
+        "maskPixels": 431,
+        "residualCyanPixels": 431,
+        "residualRatio": 1,
+        "roi": [
+          0.45,
+          0.32,
+          0.56,
+          0.49
+        ]
+      },
+      "wireframeWasVisible": true,
+      "ghostCleared": false,
+      "zeroWrite": true,
+      "fixedStepDelta": 21,
+      "fixedStepContinued": true,
+      "obs": {
+        "revision": 0,
+        "structuresCount": 0,
+        "editorAssistance": null,
+        "modelStatus": "已取消规划。"
+      },
+      "mockPlanPosts": 1,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "errors": []
+    }
+  ]
+}

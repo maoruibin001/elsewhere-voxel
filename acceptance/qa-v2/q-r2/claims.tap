@@ -1,0 +1,36 @@
+TAP version 13
+# (node:75545) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2 Fix 1: anti-false-red rejects missing identity, unverified injection, wrong target/SHA, stale JSON, and timeout without overwriting root cause
+ok 1 - R2 Fix 1: anti-false-red rejects missing identity, unverified injection, wrong target/SHA, stale JSON, and timeout without overwriting root cause
+  ---
+  duration_ms: 1.373916
+  type: 'test'
+  ...
+# Subtest: R2 Fix 2: A7 non-default sample counts (N=1, N=7) translate to --samples=N and enforce readback count
+ok 2 - R2 Fix 2: A7 non-default sample counts (N=1, N=7) translate to --samples=N and enforce readback count
+  ---
+  duration_ms: 0.567458
+  type: 'test'
+  ...
+# Subtest: R2 Fix 3: diagnostic vs product suite modes enforce distinct expectations and top-level exit codes
+ok 3 - R2 Fix 3: diagnostic vs product suite modes enforce distinct expectations and top-level exit codes
+  ---
+  duration_ms: 0.235917
+  type: 'test'
+  ...
+# Subtest: R2 replay against real R1 archived Chrome evidence confirms diagnostic=PASS(0) and product=FAIL(2)
+ok 4 - R2 replay against real R1 archived Chrome evidence confirms diagnostic=PASS(0) and product=FAIL(2)
+  ---
+  duration_ms: 5.88125
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.982958

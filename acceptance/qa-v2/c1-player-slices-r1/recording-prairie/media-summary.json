@@ -1,0 +1,19 @@
+{
+  "codec": "vp9",
+  "width": 1280,
+  "height": 720,
+  "containerDurationReported": null,
+  "streamNominalRate": "1000/1",
+  "streamAverageRate": "0/0",
+  "decodedFrames": 37,
+  "distinctDecodedFrameHashes": 37,
+  "packetFirstS": 0.0,
+  "packetLastS": 4.411,
+  "packetTimestampSpanS": 4.411,
+  "timestampsPositiveDeltaCount": 36,
+  "medianPositiveIntervalS": 0.03300000000000036,
+  "maxIntervalS": 2.817,
+  "effectiveVideoCadenceOverPacketSpanFps": 8.16141464520517,
+  "fileBytes": 222255,
+  "fileApproxBitsPerPacketSpanSec": 403092.2693266833
+}
