@@ -1,0 +1,71 @@
+{
+  "traceId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+  "source": "browser-performance",
+  "timeOriginEpochMs": 1796427990285.1,
+  "capturedAtIso": "2026-12-04T23:46:32.851Z",
+  "marks": [
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:submit",
+      "entryType": "mark",
+      "startTime": 2247.5,
+      "duration": 0,
+      "epochMs": 1796427992532.6
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-request-start",
+      "entryType": "mark",
+      "startTime": 2263.9000000059605,
+      "duration": 0,
+      "epochMs": 1796427992549
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2446,
+      "duration": 0,
+      "epochMs": 1796427992731.1
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2466.699999988079,
+      "duration": 0,
+      "epochMs": 1796427992751.8
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2493.4000000059605,
+      "duration": 0,
+      "epochMs": 1796427992778.5
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-response-end",
+      "entryType": "mark",
+      "startTime": 2534.300000011921,
+      "duration": 0,
+      "epochMs": 1796427992819.4
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:finalized",
+      "entryType": "mark",
+      "startTime": 2556,
+      "duration": 0,
+      "epochMs": 1796427992841.1
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2247.5,
+      "duration": 308.5,
+      "epochMs": 1796427992532.6
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-total",
+      "entryType": "measure",
+      "startTime": 2263.9000000059605,
+      "duration": 270.40000000596046,
+      "epochMs": 1796427992549
+    }
+  ]
+}

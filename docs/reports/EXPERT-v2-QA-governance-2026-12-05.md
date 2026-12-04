@@ -22,14 +22,14 @@ PASS 只对该门禁指定范围有效。FAIL 表示有实证不满足门禁、�
 | A1 | PASS（身份及处置范围） | 固定分支、标签、候选身份相同。20 项均重验摘要，2 项相同免移植、18 项放弃整文件移植，原内容保留。 [逐文件证据](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a1-porting-review/README.md) |
 | A2 | PASS（显式清单） | R3 独立 16/16、相关 74/74、构建/安装。三个严格反例全被拒。真实已装 0.173.0 的 484 个协议文件一致。普通 stage 用合成回合通过，正式真实启动须绑定归档。 [报告](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A2-R3/QA-A2-R3.md) |
 | A3 | PASS（夹具范围） | A2 R1+A3 R1 独立 8/8、作者 9/9、兼容 69/69。真实路径记录目录和真实档位证据留给 E6；集成重测依赖最终 A2/A6。 [回执与脱敏原始](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A3-R1/independent-readback-r1.json) |
-| A4 | FAIL | R2 剩余 12 条 TS，类型退出 2。精确候选 replay 普通 JSON、NDJSON 200，定向 37/37，旧严格反例转红。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
-| A5 | FAIL | R2 原命令不出草原可用输入。适配 Chrome 和协商 schema 后真实合成 HTTP200、门框蓝、rev2，三段关联；原默认 502 仍被脚本视作 0、时钟精度未证。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
+| A4 | PASS（合成回放范围） | R3 清零类型，标准构建，八文件37/37。正常 JSON 及两次 NDJSON 200。同一录制两次下游阶段时间差0.771ms，低于16.67ms。 [R3 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R3/QA-A4-A5-R3.md) |
+| A5 | BLOCKED（完整 R3 门禁） | 普通正例 HTTP/终态200，蓝门和rev2，三段可证；故意失败终态502且rev0，也可追踪。R3 工具错把 NDJSON 外层200当业务成功，使负例命令退出1。最后返工未过，保留正向范围通过。 [R3 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R3/QA-A4-A5-R3.md) |
 | A6 | BLOCKED（R3 最后返工未过） | 缺种子已严格拒绝，TS、构建和相关97/97过；独立23/25。仅用自报来源改成已对账、历史清零即可额外派发，合法和无效日期各复现。恢复条件为可信对账来源加原样反例证据。 [R3 独立报告](../../acceptance/qa-v2/a-lane-preflight/A6-R3/QA.md) |
 | A7 | UNRUN 正式／无头通过 | Gemini 原样无头 A7 0.52/0.55/0.50 帧差，三次均过；正式有头仍需外部逐帧。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
-| A8 | PASS（诊断回种） | Gemini 原样 R1 的三类真实回种均红，三类正反对照可区分。编排产物身份、样本数与退出码仍需 Q R2。纯 V16 产品三项仍红。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
+| A8 | PASS（诊断回种）／BLOCKED（产品门禁工具） | R1 三类真回种可重复；R3 空 cases 已拒绝。替换 ROI 但保留残影信号、伪造版本汇总但保留真写入时间线仍假绿。最后返工未过，三条 V16 产品行为仍失败。 [Q R3](../../acceptance/qa-v2/q-r3/QA-Q-R3.md) |
 | B1 | PASS | 固定只读 UE 537c21ccd68c38a714bd0c253504612e204e5a9d，PR69 1750eb9f367fd1536390d43899c444d0eb1bb671 为工程参考；排除本地 LCMovement.cpp。 [对象/源码](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B-source-spec-inventory.md) |
 | B2 | PASS（K0 初版） | 27 与 73 的并集确有 90，显式保留至少 7 项源码/资产不足。逐条判据未决项不得进产品 PASS。 [90 项规格和边界](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B2-source-spec-next.md) |
-| B3 | FAIL | R2 原样 Node 与 Bun 同为52/16/7、退出1、各270份。16项含1项工具身份失败。真实 V16 错验 8/10、V15 stage 和伪历史反而放行。R3 返工说明已备；派发回执另登记。 [R2 实测](../../acceptance/qa-v2/b3-r2/QA-B3-R2.md) |
+| B3 | BLOCKED（最后返工未过） | R3 Node/Bun 同为56/15/7，退出1，90×3。453 源校验通过、实际 V15 物理路径拒绝、伪历史拒绝；只改 stage 入口 HTML 仍被认证，软链路径能静默退出0且不执行。 [R3 实测](../../acceptance/qa-v2/b3-r3/QA-B3-R3.md) |
 | B4 | BLOCKED | 两次各 9 项已独立复查；第二批 5 差异、1 输入子规格一致、3 限制。完成 B3 对应动作及待决定规格后再签正式抽样。 [固定 Git 对象复核](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B4-QA-continuation.md) |
 | C1 | FAIL | 普通根页草原子集可玩。三个新档从普通菜单进入 RC-04、WB-08、CA-01 所属场景均出生检查失败并退回草原。草原录制真实可解码，但 JSONL 缺 W/D。无新增完整 AC 签收。 [普通入口实测](../../acceptance/qa-v2/c1-player-slices-r1/QA-C1-non-model-slices.md) |
 | C2 | BLOCKED | 等 C1/B3 与 K0。M1 九步普通本地头less诊断可复用，不能放行全部旅程。 |

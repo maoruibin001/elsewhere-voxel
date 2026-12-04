@@ -1,0 +1,173 @@
+--- a/run-k0-q-suite.ts
++++ b/run-k0-q-suite.ts
+@@ -1,5 +1,5 @@
+ /**
+- * K0-Q R2 Sequential Orchestrator
++ * K0-Q R3 Sequential Orchestrator (adds strict pure G1/G2/G3 anti-false-green semantic verification)
+  *
+  * Usage:
+  *   node --experimental-transform-types run-k0-q-suite.ts <stageDir> <outputDir> \
+@@ -280,6 +280,31 @@
+   if (step.expectedGateId === 'A8-GATE-1-DUAL-TAB-LOCK-RELEASE') {
+     if (typeof parsedJson.autoEntered !== 'boolean' || typeof parsedJson.waitedAfterReleaseMs !== 'number') {
+       return { ok: false, reason: 'G1_MISSING_BEHAVIOR_READBACK' };
++    }
++    if (step.evidenceKind === 'pure') {
++      const held = parsedJson.tabBWhileHeld;
++      const after = parsedJson.tabBAfterRelease;
++      if (!isObj(held) || held.sendDisabled !== true || !isObj(after) || typeof after.sendDisabled !== 'boolean') {
++        return { ok: false, reason: 'G1_PURE_CONTENTION_READBACK_MISSING' };
++      }
++      if (reportedOutcome === 'PASS') {
++        const ready = parsedJson.tabBReady;
++        if (
++          parsedJson.autoEntered !== true ||
++          after.sendDisabled !== false ||
++          typeof parsedJson.tabBPostEnterSimTickDelta !== 'number' ||
++          parsedJson.tabBPostEnterSimTickDelta <= 0 ||
++          !isObj(ready) ||
++          typeof ready.frameId !== 'number' ||
++          ready.frameId <= 0
++        ) {
++          return { ok: false, reason: 'G1_PURE_PASS_READBACK_INCONSISTENT' };
++        }
++      } else if (reportedOutcome === 'FAIL') {
++        if (parsedJson.autoEntered !== false || parsedJson.waitedAfterReleaseMs < 8000 || after.sendDisabled !== true) {
++          return { ok: false, reason: 'G1_PURE_FAIL_READBACK_INCONSISTENT' };
++        }
++      }
+     }
+     if (step.evidenceKind !== 'pure') {
+       if (parsedJson.injectionVerified !== true) {
+@@ -330,6 +355,72 @@
+     if (!Array.isArray(cases) || cases.length === 0) {
+       return { ok: false, reason: 'G2_MISSING_CASES_READBACK' };
+     }
++    if (step.evidenceKind === 'pure') {
++      const requiredPureG2: readonly { label: string; cancelKind: string }[] = [
++        { label: 'pure-build-cancel', cancelKind: 'construction-cancel' },
++        { label: 'pure-early-planning-cancel', cancelKind: 'model-cancel' },
++      ];
++      if (cases.length !== requiredPureG2.length) {
++        return { ok: false, reason: 'G2_PURE_REQUIRED_CASES_MISSING' };
++      }
++      let derivedAllPass = true;
++      for (const req of requiredPureG2) {
++        const matched = cases.find(c => isObj(c) && c.caseLabel === req.label) as Record<string, unknown> | undefined;
++        if (!matched) {
++          return { ok: false, reason: `G2_PURE_CASE_MISSING_${req.label}` };
++        }
++        if (
++          matched.cancelKind !== req.cancelKind ||
++          matched.injectRetainOverlayOwner !== false ||
++          matched.mockPlanPosts !== 1 ||
++          !Array.isArray(matched.errors) ||
++          matched.errors.length !== 0
++        ) {
++          return { ok: false, reason: 'G2_PURE_CASE_METADATA_INVALID' };
++        }
++        const previewMask = matched.previewMask;
++        const afterMask = matched.afterCancelMask;
++        const obs = matched.obs;
++        if (!isObj(previewMask) || !isObj(afterMask) || !isObj(obs)) {
++          return { ok: false, reason: 'G2_PURE_CASE_READBACK_MISSING' };
++        }
++        const previewRoi = previewMask.roi;
++        const afterRoi = afterMask.roi;
++        if (
++          typeof previewMask.maskPixels !== 'number' ||
++          previewMask.maskPixels < 40 ||
++          typeof afterMask.maskPixels !== 'number' ||
++          afterMask.maskPixels !== previewMask.maskPixels ||
++          typeof afterMask.residualCyanPixels !== 'number' ||
++          afterMask.residualCyanPixels < 0 ||
++          !Array.isArray(previewRoi) ||
++          previewRoi.length !== 4 ||
++          typeof previewRoi[1] !== 'number' ||
++          previewRoi[1] < 0.30 ||
++          !Array.isArray(afterRoi) ||
++          afterRoi.length !== 4 ||
++          typeof afterRoi[1] !== 'number' ||
++          afterRoi[1] < 0.30 ||
++          typeof matched.fixedStepDelta !== 'number' ||
++          matched.fixedStepDelta <= 0 ||
++          typeof obs.revision !== 'number' ||
++          typeof obs.structuresCount !== 'number'
++        ) {
++          return { ok: false, reason: 'G2_PURE_CASE_INSTRUMENTATION_INVALID' };
++        }
++        const derivedCasePass =
++          afterMask.residualCyanPixels <= 15 && obs.revision === 0 && obs.structuresCount === 0;
++        const derivedCaseOutcome: GateOutcome = derivedCasePass ? 'PASS' : 'FAIL';
++        if (matched.outcome !== derivedCaseOutcome) {
++          return { ok: false, reason: 'G2_PURE_CASE_OUTCOME_MISMATCH' };
++        }
++        if (!derivedCasePass) derivedAllPass = false;
++      }
++      const derivedTopOutcome: GateOutcome = derivedAllPass ? 'PASS' : 'FAIL';
++      if (reportedOutcome !== derivedTopOutcome) {
++        return { ok: false, reason: 'G2_PURE_OUTCOME_INCONSISTENT' };
++      }
++    }
+     if (step.evidenceKind === 'injected-reseed') {
+       if (parsedJson.injectionVerified !== true) {
+         return { ok: false, reason: 'INJECTION_NOT_VERIFIED' };
+@@ -380,6 +471,58 @@
+     const cases = parsedJson.cases;
+     if (!Array.isArray(cases) || cases.length === 0) {
+       return { ok: false, reason: 'G3_MISSING_CASES_READBACK' };
++    }
++    if (step.evidenceKind === 'pure') {
++      const requiredPureG3: readonly { scenario: string; expectedRev: number; expectedStructures: number }[] = [
++        { scenario: 'cancel-then-late-final', expectedRev: 0, expectedStructures: 0 },
++        { scenario: 'terminal-reject-then-late-final', expectedRev: 0, expectedStructures: 0 },
++        { scenario: 'successful-single-final', expectedRev: 1, expectedStructures: 1 },
++      ];
++      if (cases.length !== requiredPureG3.length) {
++        return { ok: false, reason: 'G3_PURE_REQUIRED_CASES_MISSING' };
++      }
++      let derivedAllPass = true;
++      for (const req of requiredPureG3) {
++        const matched = cases.find(c => isObj(c) && c.scenario === req.scenario) as Record<string, unknown> | undefined;
++        if (!matched) {
++          return { ok: false, reason: `G3_PURE_CASE_MISSING_${req.scenario}` };
++        }
++        const finalSample = matched.finalSample;
++        const reloadObs = matched.reloadObs;
++        if (
++          matched.mockPlanPosts !== 1 ||
++          !Array.isArray(matched.errors) ||
++          matched.errors.length !== 0 ||
++          typeof matched.observedFixedStepDelta !== 'number' ||
++          matched.observedFixedStepDelta < 120 ||
++          typeof matched.observedMaxRevision !== 'number' ||
++          !isObj(finalSample) ||
++          typeof finalSample.revision !== 'number' ||
++          typeof finalSample.structuresCount !== 'number' ||
++          !isObj(reloadObs) ||
++          typeof reloadObs.revision !== 'number' ||
++          typeof reloadObs.structuresCount !== 'number' ||
++          !Array.isArray(matched.revisionTimeline) ||
++          matched.revisionTimeline.length < 2
++        ) {
++          return { ok: false, reason: 'G3_PURE_CASE_INSTRUMENTATION_INVALID' };
++        }
++        const derivedCasePass =
++          matched.observedMaxRevision === req.expectedRev &&
++          finalSample.revision === req.expectedRev &&
++          finalSample.structuresCount === req.expectedStructures &&
++          reloadObs.revision === req.expectedRev &&
++          reloadObs.structuresCount === req.expectedStructures;
++        const derivedCaseOutcome: GateOutcome = derivedCasePass ? 'PASS' : 'FAIL';
++        if (matched.outcome !== derivedCaseOutcome) {
++          return { ok: false, reason: 'G3_PURE_CASE_OUTCOME_MISMATCH' };
++        }
++        if (!derivedCasePass) derivedAllPass = false;
++      }
++      const derivedTopOutcome: GateOutcome = derivedAllPass ? 'PASS' : 'FAIL';
++      if (reportedOutcome !== derivedTopOutcome) {
++        return { ok: false, reason: 'G3_PURE_OUTCOME_INCONSISTENT' };
++      }
+     }
+     if (step.evidenceKind === 'injected-reseed') {
+       if (parsedJson.injectionVerified !== true) {

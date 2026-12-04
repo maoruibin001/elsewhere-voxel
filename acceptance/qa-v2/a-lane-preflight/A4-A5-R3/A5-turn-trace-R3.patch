@@ -1,0 +1,2095 @@
+diff --git a/game.mjs b/game.mjs
+index 968cccd..cced18c 100644
+--- a/game.mjs
++++ b/game.mjs
+@@ -261,6 +261,31 @@ function message(kind, text) {
+ }
+ 
+ 
++function markBrowserTurnTrace(traceId, stage, detail) {
++  if (!traceId) return;
++  try {
++    if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
++      const epochMs = Number.isFinite(performance.timeOrigin)
++        ? Math.round((performance.timeOrigin + performance.now()) * 100) / 100
++        : Date.now();
++      performance.mark(`ew:turn:${traceId}:${stage}`, { detail: { ...(detail ?? {}), epochMs } });
++    }
++  } catch {}
++}
++
++function measureBrowserTurnTrace(traceId, span, startStage, endStage) {
++  if (!traceId) return;
++  try {
++    if (typeof performance !== 'undefined' && typeof performance.measure === 'function') {
++      performance.measure(
++        `ew:turn:${traceId}:${span}`,
++        `ew:turn:${traceId}:${startStage}`,
++        `ew:turn:${traceId}:${endStage}`,
++      );
++    }
++  } catch {}
++}
++
+ function roundMs(value) {
+   return Number.isFinite(value) ? Math.max(0, Math.round(value * 100) / 100) : null;
+ }
+@@ -417,6 +442,10 @@ function finalizeTurnReceipt(reqId, input, useModel, planning, startedMs, receip
+     worldRevision: receipt.worldRevision ?? store?.state.revision ?? 0,
+     detailText: receipt.message,
+   });
++  if (reqId) {
++    markBrowserTurnTrace(reqId, 'finalized', { status: receipt.status });
++    measureBrowserTurnTrace(reqId, 'submit-to-end', 'submit', 'finalized');
++  }
+   if (timingSample) {
+     timingSample.provider = planning?.route?.provider ?? (useModel ? 'codex' : 'local-router');
+     timingSample.model = planning?.route?.model ?? (useModel ? (selectedModel?.model ?? 'unconfigured') : 'deterministic-fast-path');
+@@ -1621,6 +1650,8 @@ function drawConstruction() {
+         if (!frame.editorAssistance) throw new Error('施工范围未出现在绘制回执。');
+         if (construction.timingSample && construction.timingSample.t2CoarseMs === null) {
+           construction.timingSample.t2CoarseMs = roundMs(performance.now() - construction.timingSample.submitStartedMs);
++          markBrowserTurnTrace(construction.requestId, 'coarse-drawn', { planId: construction.planId });
++          measureBrowserTurnTrace(construction.requestId, 'submit-to-coarse', 'submit', 'coarse-drawn');
+         }
+         construction.coarseConfirmed = true;
+         construction.confirmCoarse(moduleRuntime.simTick);
+@@ -1726,6 +1757,7 @@ async function submit(text, origin, companionRequest, reposition) {
+   const submitStartedMs = performance.now();
+   const remoteSignal = companionRequest?.signal;
+   let requestId = companionRequest?.requestId ?? crypto.randomUUID();
++  markBrowserTurnTrace(requestId, 'submit', { route: useModel ? 'codex' : 'local' });
+   const timingSample = {
+     timestampIso: new Date().toISOString(),
+     requestId,
+@@ -3279,6 +3311,27 @@ try {
+     gameplayHost = createGameplayRuntimeHost(moduleRuntime);
+     window.elsewhereGameplayHost = gameplayHost;
+     window.elsewhereModelAuditLog = () => modelAuditLog.slice();
++    window.elsewhereTurnTraceMarks = (traceId) => {
++      if (typeof performance === 'undefined' || typeof performance.getEntriesByType !== 'function') return [];
++      const prefix = traceId ? `ew:turn:${traceId}:` : 'ew:turn:';
++      const timeOrigin = Number.isFinite(performance.timeOrigin) ? performance.timeOrigin : undefined;
++      return [...performance.getEntriesByType('mark'), ...performance.getEntriesByType('measure')]
++        .filter(entry => entry.name.startsWith(prefix))
++        .map(entry => ({
++          name: entry.name,
++          entryType: entry.entryType,
++          startTime: entry.startTime,
++          duration: entry.duration,
++          ...(timeOrigin !== undefined ? { epochMs: Math.round((timeOrigin + entry.startTime) * 100) / 100 } : {}),
++        }));
++    };
++    window.elsewhereTurnTraceSnapshot = (traceId) => ({
++      traceId: traceId ?? null,
++      source: 'browser-performance',
++      timeOriginEpochMs: typeof performance !== 'undefined' && Number.isFinite(performance.timeOrigin) ? performance.timeOrigin : null,
++      capturedAtIso: new Date().toISOString(),
++      marks: window.elsewhereTurnTraceMarks(traceId),
++    });
+     window.elsewhereP0Telemetry = () => ({
+       candidateId: captureCandidate,
+       sdkDigest: captureSdkDigest,
+diff --git a/server/mimi-sidecar/handler.ts b/server/mimi-sidecar/handler.ts
+index 761f605..3c538c9 100644
+--- a/server/mimi-sidecar/handler.ts
++++ b/server/mimi-sidecar/handler.ts
+@@ -1,4 +1,6 @@
++import { appendFileSync, mkdirSync } from 'node:fs';
+ import type { IncomingMessage, ServerResponse } from 'node:http';
++import { dirname, isAbsolute } from 'node:path';
+ import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
+ import type {
+   ModelCatalogStatus, ModelFireWeatherContext, ModelPlanStageEvent, ModelReasoningEffort, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+@@ -63,13 +65,23 @@ interface SharedPlan {
+   readonly stageListeners: Set<(event: ModelPlanStageEvent) => void>;
+   readers: number;
+   settled: boolean;
++  traceWriteFailed?: boolean;
++  traceWriteError?: string;
+ }
+ 
+-function send(res: ServerResponse, status: number, body: ModelPlanStatus | ModelPlanResponse | ModelCatalogStatus): void {
++function send(
++  res: ServerResponse,
++  status: number,
++  body: ModelPlanStatus | ModelPlanResponse | ModelCatalogStatus,
++  traceId?: string,
++  extraHeaders?: Record<string, string>,
++): void {
+   if (res.destroyed) return;
+   res.writeHead(status, {
+     'Content-Type': 'application/json; charset=utf-8',
+     'Cache-Control': 'no-store',
++    ...(traceId ? { 'X-Elsewhere-Trace-Id': traceId } : {}),
++    ...(extraHeaders ?? {}),
+   }).end(JSON.stringify(body));
+ }
+ 
+@@ -92,7 +104,13 @@ async function deliverPlan(res: ServerResponse, call: SharedPlan, streamNdjson:
+   try {
+     if (!streamNdjson) {
+       const { status, body } = await call.reply;
+-      send(res, status, body);
++      send(
++        res,
++        status,
++        body,
++        call.requestId,
++        call.traceWriteFailed ? { 'X-Elsewhere-Trace-Status': 'write-failed' } : undefined,
++      );
+       return;
+     }
+     if (!res.destroyed) {
+@@ -100,6 +118,7 @@ async function deliverPlan(res: ServerResponse, call: SharedPlan, streamNdjson:
+         'Content-Type': 'application/x-ndjson; charset=utf-8',
+         'Cache-Control': 'no-store',
+         'X-Accel-Buffering': 'no',
++        'X-Elsewhere-Trace-Id': call.requestId,
+       });
+     }
+     const writeChunk = (payload: object) => {
+@@ -129,6 +148,15 @@ async function deliverPlan(res: ServerResponse, call: SharedPlan, streamNdjson:
+     if (listener) call.coarseListeners.delete(listener);
+     if (moduleListener) call.moduleListeners.delete(moduleListener);
+     if (stageListener) call.stageListeners.delete(stageListener);
++    if (call.traceWriteFailed) {
++      writeChunk({
++        kind: 'trace-diagnostic',
++        requestId: call.requestId,
++        ok: false,
++        code: 'MODEL_PLAN_TRACE_WRITE_FAILED',
++        message: call.traceWriteError ?? 'sidecar trace log write failed',
++      });
++    }
+     writeChunk({ kind: 'final', status, body });
+     if (!res.destroyed) res.end();
+   } finally {
+@@ -240,7 +268,33 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
+   return { requestId, input, format, formatKey, model, serviceTier, reasoningEffort, image: { mode: imageMode, references } };
+ }
+ 
++function roundTraceMs(value: number): number {
++  return Math.max(0, Math.round(value * 100) / 100);
++}
++
++function appendSidecarTrace(
++  tracePath: string | undefined,
++  record: Record<string, unknown>,
++): { readonly ok: true } | { readonly ok: false; readonly error: string } {
++  if (!tracePath) return { ok: true };
++  try {
++    mkdirSync(dirname(tracePath), { recursive: true, mode: 0o700 });
++    appendFileSync(tracePath, JSON.stringify(record) + '\n', { encoding: 'utf8', mode: 0o600 });
++    return { ok: true };
++  } catch (error) {
++    const code = isRecord(error) && typeof error.code === 'string' ? error.code : 'TRACE_WRITE_ERROR';
++    const message = `sidecar trace write failed (${code})`;
++    try {
++      process.stderr.write(`[mimi-sidecar] ${message}\n`);
++    } catch {}
++    return { ok: false, error: message };
++  }
++}
++
+ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
++  const rawTracePath = env.EW_MIMI_TRACE_LOG_PATH?.trim();
++  const tracePathInvalid = Boolean(rawTracePath && !isAbsolute(rawTracePath));
++  const sidecarTracePath = rawTracePath && isAbsolute(rawTracePath) ? rawTracePath : undefined;
+   let config: CodexConfig | undefined;
+   let readiness: ModelPlanStatus;
+   let configError: unknown;
+@@ -294,9 +348,19 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+       if (req.method !== 'POST' || pathname !== '/api/model-plan') {
+         throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 405, '该规划地址不支持此方法。');
+       }
++      const receivedMonoMs = performance.now();
++      const receivedTimeOriginEpochMs = performance.timeOrigin;
++      const receivedEpochMs = roundTraceMs(receivedTimeOriginEpochMs + receivedMonoMs);
++      const receivedAtIso = new Date(receivedEpochMs).toISOString();
+       const plan = await readPlanRequest(req);
+       if (res.destroyed || req.socket.destroyed) return true;
+       requestId = plan.requestId;
++      const headerTraceId = typeof req.headers['x-elsewhere-trace-id'] === 'string'
++        ? req.headers['x-elsewhere-trace-id'].trim()
++        : undefined;
++      if (headerTraceId && headerTraceId !== requestId) {
++        throw invalidRequest();
++      }
+       if (!config) throw configError;
+       const model = plan.model ?? config.model;
+ 
+@@ -324,17 +388,26 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+         const moduleListeners = new Set<(module: LggModule) => void>();
+         const stageEvents: ModelPlanStageEvent[] = [];
+         const stageListeners = new Set<(event: ModelPlanStageEvent) => void>();
++        const dispatchedOffsetMs = roundTraceMs(performance.now() - receivedMonoMs);
++        let firstStreamOffsetMs: number | null = null;
++        const noteFirstStream = () => {
++          if (firstStreamOffsetMs === null) {
++            firstStreamOffsetMs = roundTraceMs(performance.now() - receivedMonoMs);
++          }
++        };
+         const started: SharedPlan = {
+           requestId: id, input: plan.input, model, formatKey: plan.formatKey, controller, coarseListeners, readyModules, moduleListeners, stageEvents, stageListeners, readers: 0, settled: false,
+           reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query,
+             plan.model, plan.water, plan.teleport, plan.surface, plan.fireWeather, earlyPlan => {
+               if (started.settled || started.coarsePlan) return;
++              noteFirstStream();
+               started.coarsePlan = earlyPlan;
+               for (const fn of coarseListeners) {
+                 try { fn(earlyPlan); } catch {}
+               }
+             }, plan.serviceTier, plan.reasoningEffort, clarification, stageEvent => {
+               if (started.settled || stageEvents.length >= 8) return;
++              noteFirstStream();
+               stageEvents.push(stageEvent);
+               for (const fn of stageListeners) {
+                 try { fn(stageEvent); } catch {}
+@@ -342,6 +415,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+             }, readyModule => {
+               if (started.settled || !started.coarsePlan || readyModules.length >= 64) return;
+               if (readyModules.some(existing => existing.moduleId === readyModule.moduleId)) return;
++              noteFirstStream();
+               readyModules.push(readyModule);
+               for (const fn of moduleListeners) {
+                 try { fn(readyModule); } catch {}
+@@ -354,7 +428,40 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+             .then(reply => {
+               started.settled = true;
+               active = false;
+-              if (controller.signal.aborted) return replyError(planCancelled(), id);
++              const finalReply = controller.signal.aborted ? replyError(planCancelled(), id) : reply;
++              const settledMonoMs = performance.now();
++              const settledEpochMs = roundTraceMs(receivedTimeOriginEpochMs + settledMonoMs);
++              const durationMs = roundTraceMs(settledMonoMs - receivedMonoMs);
++              if (tracePathInvalid) {
++                started.traceWriteFailed = true;
++                started.traceWriteError = 'EW_MIMI_TRACE_LOG_PATH must be an absolute path';
++                try { process.stderr.write('[mimi-sidecar] ' + started.traceWriteError + '\n'); } catch {}
++              } else {
++                const writeRes = appendSidecarTrace(sidecarTracePath, {
++                  kind: 'sidecar-turn',
++                  traceId: id,
++                  requestId: id,
++                  receivedAtIso,
++                  receivedEpochMs,
++                  settledAtIso: new Date(settledEpochMs).toISOString(),
++                  settledEpochMs,
++                  timeOriginEpochMs: roundTraceMs(receivedTimeOriginEpochMs),
++                  receivedMonoMs: roundTraceMs(receivedMonoMs),
++                  clockDomain: 'node-wall-anchored-monotonic',
++                  dispatchedOffsetMs,
++                  firstStreamOffsetMs,
++                  durationMs,
++                  status: finalReply.status,
++                  ok: finalReply.body.ok,
++                  ...(!finalReply.body.ok ? { errorCode: finalReply.body.code } : {}),
++                  ...(finalReply.body.ok ? { threadId: finalReply.body.route.threadId, turnId: finalReply.body.route.turnId } : {}),
++                });
++                if (!writeRes.ok) {
++                  started.traceWriteFailed = true;
++                  started.traceWriteError = writeRes.error;
++                }
++              }
++              if (controller.signal.aborted) return finalReply;
+               if (reply.body.ok && reply.body.result.kind === 'clarification' && !clarification && plan.format !== false &&
+                   !plan.image && plan.query !== 'only' && !plan.teleport && !plan.surface && !plan.fireWeather) {
+                 lastClarification = { requestId: id, context: {
+@@ -374,7 +481,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+     } catch (error) {
+       const { status, body } = replyError(error, requestId);
+       req.resume();
+-      send(res, status, body);
++      send(res, status, body, requestId);
+     }
+     return true;
+   };
+diff --git a/src/command/planner/client.test.ts b/src/command/planner/client.test.ts
+index 7326126..bb54b03 100644
+--- a/src/command/planner/client.test.ts
++++ b/src/command/planner/client.test.ts
+@@ -4,6 +4,7 @@ import { getModelCatalog, requestModelPlan } from './client.ts';
+ import { maxModelProtocolBytes } from './protocol.ts';
+ 
+ const requestId = 'receipt-1';
++const traceHeaders = { headers: { 'X-Elsewhere-Trace-Id': requestId } };
+ const input = '把门涂成黄色';
+ const rawOutput = '\t  {\n  "message": null, "color":"#cb9129", "action": "paint-door"\n}\n';
+ const success = {
+@@ -43,14 +44,14 @@ test('model catalog preserves an unavailable default separately from actually se
+ test('explicit model selection cannot accept a different actual route or a model ID with extra URL syntax', async t => {
+   const fetch = t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+     assert.deepEqual(JSON.parse(String(options.body)), { requestId, input, model: 'fixture-selected' });
+-    return Response.json({ ...success, rawOutput });
++    return Response.json({ ...success, rawOutput }, traceHeaders);
+   });
+   const mismatch = await requestModelPlan(requestId, input, { model: 'fixture-selected' });
+   assert.ok(!mismatch.ok && mismatch.code === 'MODEL_PLAN_ROUTE_UNVERIFIED');
+   const invalid = await requestModelPlan(requestId, input, { model: 'fixture/selected' });
+   assert.ok(!invalid.ok && invalid.code === 'MODEL_PLAN_INVALID_REQUEST');
+   assert.equal(fetch.mock.callCount(), 1);
+-  fetch.mock.mockImplementation(async () => Response.json({ ...success, route: { ...success.route, model: 'fixture-selected' }, rawOutput }));
++  fetch.mock.mockImplementation(async () => Response.json({ ...success, route: { ...success.route, model: 'fixture-selected' }, rawOutput }, traceHeaders));
+   assert.equal((await requestModelPlan(requestId, input, { model: 'fixture-selected' })).ok, true);
+ });
+ 
+@@ -62,7 +63,7 @@ test('edit client verifies the returned references and the exact same-turn edit
+   const options = { accepts: 'structure-edit-v1', editContext } as const;
+   const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId, input, ...options });
+-    return Response.json({ ...proposed, rawOutput });
++    return Response.json({ ...proposed, rawOutput }, traceHeaders);
+   });
+   assert.deepEqual(await requestModelPlan(requestId, input, options), { ...proposed, rawOutput });
+   for (const result of [
+@@ -70,10 +71,10 @@ test('edit client verifies the returned references and the exact same-turn edit
+     { ...proposed, result: { kind: 'edit', edit: { ...edit, objectRef: 'unlisted' } }, rawOutput },
+     proposed,
+   ]) {
+-    transport.mock.mockImplementation(async () => Response.json(result));
++    transport.mock.mockImplementation(async () => Response.json(result, traceHeaders));
+     assert.equal((await requestModelPlan(requestId, input, options)).ok, false);
+   }
+-  transport.mock.mockImplementation(async () => Response.json({ ...proposed, rawOutput }));
++  transport.mock.mockImplementation(async () => Response.json({ ...proposed, rawOutput }, traceHeaders));
+   assert.equal((await requestModelPlan(requestId, input)).ok, false);
+   assert.equal((await requestModelPlan(requestId, input, { accepts: 'structure-edit-v1' })).ok, false);
+ });
+@@ -82,10 +83,10 @@ test('edit negotiation remains a strict superset of construction and legacy resu
+   const format = { action: 'structure', color: null, message: null, structure, edit: null };
+   const structureWire = { ...structureSuccess, rawOutput: JSON.stringify(format) };
+   const built = { ...success, rawOutput: JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null, structure: null, edit: null }) };
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureWire));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureWire, traceHeaders));
+   const options = { accepts: 'structure-edit-v1' } as const;
+   assert.deepEqual(await requestModelPlan(requestId, input, options), structureWire);
+-  fetchStub.mock.mockImplementation(async () => Response.json(built));
++  fetchStub.mock.mockImplementation(async () => Response.json(built, traceHeaders));
+   assert.deepEqual(await requestModelPlan(requestId, input, options), built);
+ });
+ 
+@@ -98,13 +99,13 @@ test('client query negotiation requires the same request ID and matching read-on
+   const proposed = { ...success, result };
+   const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, query: 'only' });
+-    return Response.json({ ...proposed, rawOutput: output(query) });
++    return Response.json({ ...proposed, rawOutput: output(query) }, traceHeaders);
+   });
+   assert.deepEqual(await requestModelPlan(requestId, text, options), { ...proposed, rawOutput: output(query) });
+   for (const response of [proposed, { ...proposed, requestId: 'older-request', rawOutput: output(query) },
+     { ...proposed, rawOutput: output({ ...query, order: 'id' }) }, { ...success, rawOutput },
+     { ...proposed, rawOutput: output({ ...query, originMeters: [0, 0, 0] }) }]) {
+-    transport.mock.mockImplementation(async () => Response.json(response));
++    transport.mock.mockImplementation(async () => Response.json(response, traceHeaders));
+     assert.equal((await requestModelPlan(requestId, text, options)).ok, false);
+   }
+   const count = transport.mock.callCount();
+@@ -125,7 +126,7 @@ test('BL-10 browser requires the exact same ordered proposal in the verified ass
+   const response = { ...success, result, rawOutput: raw(proposed) };
+   const transport = t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, surface });
+-    return Response.json(response);
++    return Response.json(response, traceHeaders);
+   });
+   assert.deepEqual(await requestModelPlan(requestId, text, { surface }), response);
+   for (const invalid of [
+@@ -134,7 +135,7 @@ test('BL-10 browser requires the exact same ordered proposal in the verified ass
+     { ...response, rawOutput: raw({ edits: [proposed.edits[0], { ...proposed.edits[1], worldId: 'world-1' }] }) },
+     { ...response, result: { kind: 'command', command: { type: 'build' } } },
+   ]) {
+-    transport.mock.mockImplementation(async () => Response.json(invalid));
++    transport.mock.mockImplementation(async () => Response.json(invalid, traceHeaders));
+     assert.equal((await requestModelPlan(requestId, text, { surface })).ok, false);
+   }
+   const calls = transport.mock.callCount();
+@@ -151,14 +152,14 @@ test('BL-10 ordinary material text without host bindings sends only an empty sho
+   const result = { kind: 'clarification', message };
+   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId, input: text, surface: { pairs: [] } });
+-    return Response.json({ ...success, result, rawOutput: JSON.stringify({ action: 'clarify', color: null, message, surface: null }) });
++    return Response.json({ ...success, result, rawOutput: JSON.stringify({ action: 'clarify', color: null, message, surface: null }) }, traceHeaders);
+   });
+   const clarified = await requestModelPlan(requestId, text);
+   assert.ok(clarified.ok && clarified.result.kind === 'clarification');
+ });
+ 
+ test('an already cancelled planner call returns its original ID without sending an HTTP request', async t => {
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success, traceHeaders));
+   const cancel = new AbortController();
+   cancel.abort();
+   assert.deepEqual(await requestModelPlan(requestId, input, { signal: cancel.signal }), {
+@@ -174,7 +175,7 @@ test('caller cancellation aborts HTTP and a late response cannot supply an execu
+     assert.deepEqual(JSON.parse(String(options.body)), { requestId, input, accepts: 'structure-v1' });
+     cancel.abort();
+     assert.equal(options.signal?.aborted, true);
+-    return Response.json(structureSuccess);
++    return Response.json(structureSuccess, traceHeaders);
+   });
+   assert.deepEqual(await requestModelPlan(requestId, input, { accepts: 'structure-v1', signal: cancel.signal }), {
+     ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。',
+@@ -182,9 +183,9 @@ test('caller cancellation aborts HTTP and a late response cannot supply an execu
+ });
+ 
+ test('fixture wire retains raw output without normalizing whitespace and still accepts legacy responses', async t => {
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...success, rawOutput }));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({ ...success, rawOutput }, traceHeaders));
+   assert.deepEqual(await requestModelPlan(requestId, input), { ...success, rawOutput });
+-  fetchStub.mock.mockImplementation(async () => Response.json(success));
++  fetchStub.mock.mockImplementation(async () => Response.json(success, traceHeaders));
+   const legacy = await requestModelPlan(requestId, input);
+   assert.deepEqual(legacy, success);
+   assert.equal(Object.hasOwn(legacy, 'rawOutput'), false);
+@@ -193,12 +194,12 @@ test('fixture wire retains raw output without normalizing whitespace and still a
+ test('fixture wire keeps Unicode and preserves different display and raw clarification whitespace', async t => {
+   const rawOutput = '{"action":"clarify","color":null,"message":"  你指哪扇门？  "}\r\n';
+   const expected = { ...success, result: { kind: 'clarification', message: '你指哪扇门？' }, rawOutput };
+-  t.mock.method(globalThis, 'fetch', async () => Response.json(expected));
++  t.mock.method(globalThis, 'fetch', async () => Response.json(expected, traceHeaders));
+   assert.deepEqual(await requestModelPlan(requestId, input), expected);
+ });
+ 
+ test('fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling', async t => {
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(success, traceHeaders));
+   const cases = [
+     null,
+     48,
+@@ -210,7 +211,7 @@ test('fixture wire rejects supplied provenance that is malformed, mismatched or
+     ' '.repeat(maxModelProtocolBytes) + rawOutput,
+   ];
+   for (const rawOutput of cases) {
+-    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput }));
++    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput }, traceHeaders));
+     const receipt = await requestModelPlan(requestId, input);
+     assert.equal(receipt.ok, false);
+     assert.equal(Object.hasOwn(receipt, 'rawOutput'), false);
+@@ -220,12 +221,12 @@ test('fixture wire rejects supplied provenance that is malformed, mismatched or
+ test('fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes', async t => {
+   const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json({
+     ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '路由无效', rawOutput,
+-  }, { status: 502 }));
++  }, { status: 502, ...traceHeaders }));
+   assert.deepEqual(await requestModelPlan(requestId, input), {
+     ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '路由无效',
+   });
+   for (const fields of [{ requestId: 'elsewhere' }, { route: { ...success.route, provider: 'unknown' } }]) {
+-    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput, ...fields }));
++    fetchStub.mock.mockImplementation(async () => Response.json({ ...success, rawOutput, ...fields }, traceHeaders));
+     const receipt = await requestModelPlan(requestId, input);
+     assert.equal(receipt.ok, false);
+     assert.equal(Object.hasOwn(receipt, 'rawOutput'), false);
+@@ -236,7 +237,7 @@ test('structure is accepted only when the game opts in, with the unchanged same-
+   const bodies: unknown[] = [];
+   t.mock.method(globalThis, 'fetch', async (_url: string, options: RequestInit) => {
+     bodies.push(JSON.parse(String(options.body)));
+-    return Response.json(structureSuccess);
++    return Response.json(structureSuccess, traceHeaders);
+   });
+   assert.deepEqual(await requestModelPlan(requestId, '造一座石拱', structureOption), structureSuccess);
+   assert.equal((await requestModelPlan(requestId, '造一座石拱')).ok, false);
+@@ -247,7 +248,7 @@ test('structure is accepted only when the game opts in, with the unchanged same-
+ });
+ 
+ test('structure requires matching raw output, legal bounds, and the configured material', async t => {
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureSuccess));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(structureSuccess, traceHeaders));
+   const movedBounds = { min: [-3, 0, 0], max: [4, 6, 2] };
+   const otherMaterial = {
+     ...structure, modules: [{ ...structure.modules[0], description: { kind: 'grid-box-v1', materialId: 'foreign' } }],
+@@ -264,7 +265,7 @@ test('structure requires matching raw output, legal bounds, and the configured m
+       rawOutput: JSON.stringify({ action: 'structure', color: null, message: null, structure: otherMaterial }) },
+     { ...structureSuccess, result: { kind: 'structure', ...extraModuleField } },
+   ]) {
+-    fetchStub.mock.mockImplementation(async () => Response.json(reply));
++    fetchStub.mock.mockImplementation(async () => Response.json(reply, traceHeaders));
+     const result = await requestModelPlan(requestId, '造一座石拱', structureOption);
+     assert.equal(result.ok, false);
+     assert.equal(Object.hasOwn(result, 'rawOutput'), false);
+@@ -277,9 +278,9 @@ test('opted-in client retains the existing command and clarification when struct
+     ...success, result: { kind: 'clarification', message: '哪座？' },
+     rawOutput: '{"action":"clarify","color":null,"message":"哪座？","structure":null}',
+   };
+-  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(command));
++  const fetchStub = t.mock.method(globalThis, 'fetch', async () => Response.json(command, traceHeaders));
+   assert.deepEqual(await requestModelPlan(requestId, input, structureOption), command);
+-  fetchStub.mock.mockImplementation(async () => Response.json(clarification));
++  fetchStub.mock.mockImplementation(async () => Response.json(clarification, traceHeaders));
+   assert.deepEqual(await requestModelPlan(requestId, '那座', structureOption), clarification);
+ });
+ 
+@@ -289,7 +290,7 @@ test('client aborts an oversized HTTP reply before parsing it', async t => {
+     pull(controller) { controller.enqueue(new Uint8Array(maxModelProtocolBytes)); },
+     cancel() { cancelled = true; },
+   });
+-  t.mock.method(globalThis, 'fetch', async () => new Response(stream));
++  t.mock.method(globalThis, 'fetch', async () => new Response(stream, traceHeaders));
+   assert.equal((await requestModelPlan(requestId, '造一座石拱', structureOption)).ok, false);
+   assert.equal(cancelled, true);
+ });
+diff --git a/src/command/planner/client.ts b/src/command/planner/client.ts
+index 89d87df..66041a1 100644
+--- a/src/command/planner/client.ts
++++ b/src/command/planner/client.ts
+@@ -9,6 +9,29 @@ import {
+ 
+ const allowedOpenCreationMaterials = new Set<string>(openCreationMaterials);
+ 
++function markTurnTrace(traceId: string, stage: string, detail?: Record<string, unknown>): void {
++  try {
++    if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
++      const epochMs = Number.isFinite(performance.timeOrigin)
++        ? Math.round((performance.timeOrigin + performance.now()) * 100) / 100
++        : Date.now();
++      performance.mark(`ew:turn:${traceId}:${stage}`, { detail: { ...(detail ?? {}), epochMs } });
++    }
++  } catch {}
++}
++
++function measureTurnTrace(traceId: string, span: string, startStage: string, endStage: string): void {
++  try {
++    if (typeof performance !== 'undefined' && typeof performance.measure === 'function') {
++      performance.measure(
++        `ew:turn:${traceId}:${span}`,
++        `ew:turn:${traceId}:${startStage}`,
++        `ew:turn:${traceId}:${endStage}`,
++      );
++    }
++  } catch {}
++}
++
+ function readPlanStageEvent(value: unknown): ModelPlanStageEvent | undefined {
+   if (!isRecord(value) || typeof value.stage !== 'string') return undefined;
+   if (value.stage === 'reasoning' || value.stage === 'drafting') {
+@@ -176,9 +199,10 @@ export async function requestModelPlan(requestId: string, input: string, options
+   const onModuleReady = options?.onModuleReady;
+   const onPlanStage = options?.onPlanStage;
+   const wantsStream = Boolean(onCoarsePlan || onModuleReady || onPlanStage);
+-  const headers: Record<string, string> = {};
++  const headers: Record<string, string> = { 'X-Elsewhere-Trace-Id': requestId };
+   if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+   if (wantsStream) headers['Accept'] = 'application/x-ndjson';
++  markTurnTrace(requestId, 'client-request-start', { traceId: requestId, wantsStream });
+   try {
+     const response = await fetch('/api/model-plan', {
+       method: 'POST',
+@@ -187,6 +211,26 @@ export async function requestModelPlan(requestId: string, input: string, options
+       signal,
+     });
+     if (cancellation?.aborted) return cancelled;
++    const responseTraceId = response.headers.get('x-elsewhere-trace-id')?.trim();
++    if (!responseTraceId || responseTraceId !== requestId) {
++      await response.body?.cancel().catch(() => {});
++      markTurnTrace(requestId, 'client-trace-header-mismatch', {
++        traceId: requestId,
++        expectedTraceId: requestId,
++        actualTraceId: responseTraceId ?? null,
++      });
++      return {
++        ok: false,
++        requestId,
++        code: 'MODEL_PLAN_TRACE_MISMATCH',
++        message: responseTraceId
++          ? `响应追踪标识与当前请求不一致（期望 ${requestId}，实际 ${responseTraceId}）。`
++          : '响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。',
++      };
++    }
++    if (response.headers.get('x-elsewhere-trace-status') === 'write-failed') {
++      markTurnTrace(requestId, 'sidecar-trace-write-failed', { traceId: requestId });
++    }
+     let httpOk = response.ok;
+     let data: unknown;
+     if (wantsStream && response.headers.get('content-type')?.includes('application/x-ndjson') && response.body) {
+@@ -220,12 +264,14 @@ export async function requestModelPlan(requestId: string, input: string, options
+               if (isRecord(packet) && packet.kind === 'plan-stage' && packet.requestId === requestId && onPlanStage) {
+                 const validStage = readPlanStageEvent(packet.event);
+                 if (validStage) {
++                  markTurnTrace(requestId, `stage-${validStage.stage}`, { traceId: requestId });
+                   try { onPlanStage(validStage); } catch {}
+                 }
+               } else if (isRecord(packet) && packet.kind === 'coarse-plan' && packet.requestId === requestId && !deliveredCoarsePlan) {
+                 try {
+                   const validCoarse = readLggCoarsePlan(packet.plan);
+                   deliveredCoarsePlan = validCoarse;
++                  markTurnTrace(requestId, 'coarse-plan', { traceId: requestId, planId: validCoarse.planId });
+                   if (onCoarsePlan) { try { onCoarsePlan(validCoarse); } catch {} }
+                 } catch {}
+               } else if (isRecord(packet) && packet.kind === 'module-ready' && packet.requestId === requestId && deliveredCoarsePlan && onModuleReady) {
+@@ -233,9 +279,15 @@ export async function requestModelPlan(requestId: string, input: string, options
+                   const validModule = readLggModule(packet.module, deliveredCoarsePlan, allowedOpenCreationMaterials);
+                   if (!deliveredModuleIds.has(validModule.moduleId)) {
+                     deliveredModuleIds.add(validModule.moduleId);
++                    markTurnTrace(requestId, `module-ready:${validModule.moduleId}`, { traceId: requestId });
+                     try { onModuleReady(validModule); } catch {}
+                   }
+                 } catch {}
++              } else if (isRecord(packet) && packet.kind === 'trace-diagnostic' && packet.requestId === requestId && packet.ok === false) {
++                markTurnTrace(requestId, 'sidecar-trace-write-failed', {
++                  traceId: requestId,
++                  code: typeof packet.code === 'string' ? packet.code : 'MODEL_PLAN_TRACE_WRITE_FAILED',
++                });
+               } else if (isRecord(packet) && packet.kind === 'final') {
+                 httpOk = packet.status === 200;
+                 data = packet.body;
+@@ -277,5 +329,8 @@ export async function requestModelPlan(requestId: string, input: string, options
+     if (cancellation?.aborted) return cancelled;
+     if (timeout.aborted) return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+     return failure;
++  } finally {
++    markTurnTrace(requestId, 'client-response-end', { traceId: requestId });
++    measureTurnTrace(requestId, 'client-total', 'client-request-start', 'client-response-end');
+   }
+ }
+diff --git a/src/command/planner/index.test.ts b/src/command/planner/index.test.ts
+index c150981..0784de6 100644
+--- a/src/command/planner/index.test.ts
++++ b/src/command/planner/index.test.ts
+@@ -17,7 +17,7 @@ test('planner service registers before any HTTP request and validates the eventu
+     assert.equal(resource, '/api/model-plan');
+     assert.equal(init?.method, 'POST');
+     assert.deepEqual(JSON.parse(String(init?.body)), { requestId: 'plan-1', input: '造个小屋' });
+-    return Response.json(expected);
++    return Response.json(expected, { headers: { 'X-Elsewhere-Trace-Id': 'plan-1' } });
+   });
+   const app = await bootstrap([module]);
+   t.after(() => app.dispose());
+@@ -37,7 +37,7 @@ test('planner service passes its public optional cancellation signal to a legacy
+     assert.equal(transportSignal?.aborted, false);
+     controller.abort();
+     transportSignal?.throwIfAborted();
+-    return Response.json({});
++    return Response.json({}, { headers: { 'X-Elsewhere-Trace-Id': 'cancel-1' } });
+   });
+   const app = await bootstrap([module]);
+   t.after(() => app.dispose());
+diff --git a/src/command/planner/teleport-candidate.test.ts b/src/command/planner/teleport-candidate.test.ts
+index 8f34c38..fd8353a 100644
+--- a/src/command/planner/teleport-candidate.test.ts
++++ b/src/command/planner/teleport-candidate.test.ts
+@@ -77,12 +77,12 @@ test('the browser independently blocks unsupported requests before HTTP and veri
+   const fetch = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+     assert.equal(url, '/api/model-plan');
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId: id, input: direct, teleport: one });
+-    return Response.json(response);
++    return Response.json(response, { headers: { 'X-Elsewhere-Trace-Id': id } });
+   });
+   assert.deepEqual(await requestModelPlan(id, direct, { teleport: one }), response);
+   for (const variant of [{ ...response, rawOutput: undefined }, { ...response, requestId: 'previous' },
+     { ...response, rawOutput: raw({ targetRef: 't2' }) }]) {
+-    fetch.mock.mockImplementation(async () => Response.json(variant));
++    fetch.mock.mockImplementation(async () => Response.json(variant, { headers: { 'X-Elsewhere-Trace-Id': id } }));
+     assert.equal((await requestModelPlan(id, direct, { teleport: one })).ok, false);
+   }
+   const before = fetch.mock.callCount();
+diff --git a/src/command/planner/water-candidate.test.ts b/src/command/planner/water-candidate.test.ts
+index 3e029fa..2db66ff 100644
+--- a/src/command/planner/water-candidate.test.ts
++++ b/src/command/planner/water-candidate.test.ts
+@@ -74,13 +74,13 @@ test('browser verifies both the request-bound raw water proposal and selected re
+   const fetch = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+     assert.equal(url, '/api/model-plan');
+     assert.deepEqual(JSON.parse(String(init.body)), { requestId: id, input: '删掉选中的水源', ...options });
+-    return Response.json(response);
++    return Response.json(response, { headers: { 'X-Elsewhere-Trace-Id': id } });
+   });
+   assert.deepEqual(await requestModelPlan(id, '删掉选中的水源', options), response);
+   for (const altered of [{ ...response, rawOutput: undefined }, { ...response, requestId: 'previous' },
+     { ...response, rawOutput: raw({ ...water, sourceRef: 'w2' }) },
+     { ...response, result: { kind: 'water', water: { ...water, sourceId: 'water-persisted' } } }]) {
+-    fetch.mock.mockImplementation(async () => Response.json(altered));
++    fetch.mock.mockImplementation(async () => Response.json(altered, { headers: { 'X-Elsewhere-Trace-Id': id } }));
+     assert.equal((await requestModelPlan(id, '删掉选中的水源', options)).ok, false);
+   }
+   const sent = fetch.mock.callCount();
+diff --git a/tools/metrics/capture-browser-turn-trace.mjs b/tools/metrics/capture-browser-turn-trace.mjs
+new file mode 100644
+index 0000000..a23ffaa
+--- /dev/null
++++ b/tools/metrics/capture-browser-turn-trace.mjs
+@@ -0,0 +1,334 @@
++#!/usr/bin/env node
++/**
++ * Official-stage ordinary-browser-entry Chrome trace capture tool for K0-A5 R3.
++ *
++ * Uses the fixed product stage server (`<stage>/serve.mjs` -> `createStageServer`),
++ * launches headless Chrome (default system `channel: 'chrome'` + Apple Metal WebGPU flags
++ * on macOS; configurable via `--channel` / `--executable-path` / `--gpu-args`; never
++ * auto-switches to headed browser), seeds a real house via ordinary UI in positive mode,
++ * submits a natural prompt through `#command` + `#send`, synthesizes Chrome Trace JSON
++ * from real browser/sidecar/wire events, and enforces strict positive vs. negative exit codes.
++ *
++ * Usage:
++ *   # Positive mode (default: seeds house rev1 via ordinary UI, paints door blue via negotiated schema, requires HTTP 200 + UI receipt + rev2 + synced 3-segment trace):
++ *   node tools/metrics/capture-browser-turn-trace.mjs \
++ *     --stage <official-stage-dir> \
++ *     --out <isolated-output-dir> \
++ *     [--prompt "把门涂成蓝色"] \
++ *     [--channel chrome] \
++ *     [--executable-path /path/to/chrome]
++ *
++ *   # Negative mode (verifies real HTTP rejection e.g. 502 with legacy schema while still linking 3-segment failure trace):
++ *   node tools/metrics/capture-browser-turn-trace.mjs \
++ *     --stage <official-stage-dir> \
++ *     --out <isolated-negative-out-dir> \
++ *     --mode negative \
++ *     --legacy-schema
++ */
++import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
++import { join, resolve } from 'node:path';
++import { pathToFileURL } from 'node:url';
++import { parseWireRecording } from '../../server/mimi-sidecar/replay-provider.ts';
++import { mergeTurnTrace, parseSidecarTraceLog, toChromeTraceEvents } from './turn-trace.ts';
++
++function parseArgs(argv) {
++  const args = {};
++  for (let i = 0; i < argv.length; i++) {
++    const key = argv[i];
++    if (key.startsWith('--')) {
++      const next = argv[i + 1];
++      if (!next || next.startsWith('--')) {
++        args[key.slice(2)] = true;
++      } else {
++        args[key.slice(2)] = next;
++        i++;
++      }
++    }
++  }
++  return args;
++}
++
++async function createSyntheticCodexFixture(outDir, legacySchema) {
++  const bin = join(outDir, legacySchema ? 'synthetic-codex-legacy-schema.mjs' : 'synthetic-codex-negotiated-schema.mjs');
++  const payload = legacySchema
++    ? { action: 'paint-door', color: '#315ebf', message: null }
++    : { action: 'paint-door', color: '#315ebf', message: null, structure: null, query: null, water: null };
++  await writeFile(
++    bin,
++    '#!' + process.execPath + '\n' + `
++import { createInterface } from 'node:readline';
++import { setTimeout as wait } from 'node:timers/promises';
++if (process.argv.includes('--version')) {
++  process.stdout.write('codex-cli 0.173.0\\n');
++  process.exit(0);
++}
++const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
++for await (const line of createInterface({ input: process.stdin })) {
++  const { id, method, params } = JSON.parse(line);
++  if (method === 'initialize') {
++    await wait(20);
++    send({ id, result: { userAgent: 'codex-cli/0.173.0', codexHome: '/tmp', platformFamily: 'unix', platformOs: 'macos' } });
++  } else if (method === 'account/read') {
++    await wait(10);
++    send({ id, result: { account: { type: 'chatgpt' } } });
++  } else if (method === 'thread/start') {
++    await wait(10);
++    send({
++      id,
++      result: {
++        model: params.model,
++        modelProvider: 'openai',
++        cwd: params.cwd,
++        serviceTier: params.serviceTier,
++        approvalPolicy: 'never',
++        sandbox: { type: 'readOnly', networkAccess: false },
++        thread: { id: 'browser-qa-thread', ephemeral: true },
++      },
++    });
++  } else if (method === 'turn/start') {
++    await wait(15);
++    send({ id, result: { turn: { id: 'browser-qa-turn', serviceTier: params.serviceTier ?? 'default' } } });
++    await wait(20);
++    send({ method: 'item/started', params: { threadId: params.threadId, turnId: 'browser-qa-turn', item: { type: 'reasoning' } } });
++    const text = ${JSON.stringify(JSON.stringify(payload))};
++    await wait(25);
++    send({ method: 'item/agentMessage/delta', params: { threadId: params.threadId, turnId: 'browser-qa-turn', delta: text } });
++    await wait(20);
++    send({ method: 'item/completed', params: { threadId: params.threadId, turnId: 'browser-qa-turn', item: { type: 'agentMessage', phase: 'final_answer', text } } });
++    await wait(15);
++    send({ method: 'turn/completed', params: { threadId: params.threadId, turn: { id: 'browser-qa-turn', status: 'completed', model: params.model, serviceTier: params.serviceTier ?? 'default' } } });
++  }
++}
++`,
++    'utf8',
++  );
++  await chmod(bin, 0o700);
++  return bin;
++}
++
++const opts = parseArgs(process.argv.slice(2));
++const mode = opts.mode === 'negative' ? 'negative' : 'positive';
++const legacySchema = Boolean(opts['legacy-schema']);
++const stageDir = resolve(opts.stage || opts.dist || 'stage');
++const outDir = resolve(opts.out || `.runtime-cache/browser-turn-trace-${mode}`);
++const promptText = opts.prompt || '把门涂成蓝色';
++const seedHouse = mode === 'positive' ? opts['skip-seed-house'] !== true : Boolean(opts['seed-house']);
++await mkdir(outDir, { recursive: true });
++
++const servePath = join(stageDir, 'serve.mjs');
++const mountsPath = join(stageDir, 'mounts.json');
++await stat(servePath);
++await stat(mountsPath);
++
++const identityDir = join(outDir, 'empty-codex-home');
++const wireDir = join(outDir, 'wire');
++const sidecarTracePath = join(outDir, 'sidecar-trace.jsonl');
++const ledgerPath = join(outDir, 'ledger.jsonl');
++await mkdir(identityDir, { recursive: true });
++await mkdir(wireDir, { recursive: true });
++
++const codexBin = opts['codex-bin']
++  ? resolve(opts['codex-bin'])
++  : await createSyntheticCodexFixture(outDir, legacySchema);
++
++Object.assign(process.env, {
++  EW_MIMI_CODEX_HOME: identityDir,
++  EW_MIMI_CODEX_BIN: codexBin,
++  EW_MIMI_MODEL: 'gpt-6.2-sol',
++  EW_MIMI_CODEX_PINNED_VERSION: '0.173.0',
++  EW_MIMI_WIRE_LOG_DIR: wireDir,
++  EW_MIMI_TRACE_LOG_PATH: sidecarTracePath,
++  EW_MIMI_LEDGER_PATH: ledgerPath,
++  ...(opts['replay-file'] ? { EW_MIMI_REPLAY_FILE: resolve(opts['replay-file']) } : {}),
++});
++
++const { createStageServer } = await import(pathToFileURL(servePath).href);
++const server = await createStageServer(stageDir);
++await new Promise(done => server.listen(0, '127.0.0.1', done));
++const port = server.address().port;
++const baseUrl = `http://127.0.0.1:${port}/`;
++
++let browser;
++try {
++  // Preflight: verify official stage server rewrites @@IMPORTS@@ and serves real #command composer.
++  const rootHtml = await (await fetch(baseUrl)).text();
++  if (rootHtml.includes('@@IMPORTS@@')) {
++    throw new Error('Stage root HTML still contains unrewritten @@IMPORTS@@.');
++  }
++  if (!rootHtml.includes('<input id="command"')) {
++    throw new Error('Stage root HTML does not contain ordinary composer <input id="command">.');
++  }
++
++  const { chromium } = await import('playwright');
++  const defaultGpuArgs = process.platform === 'darwin' ? ['--use-angle=metal', '--use-gl=angle'] : [];
++  const gpuArgs = typeof opts['gpu-args'] === 'string'
++    ? opts['gpu-args'].split(',').map(s => s.trim()).filter(Boolean)
++    : defaultGpuArgs;
++  const launchOptions = {
++    headless: true, // Never auto-switch to headed/visible browser.
++    args: gpuArgs,
++    ...(opts['executable-path']
++      ? { executablePath: resolve(opts['executable-path']) }
++      : { channel: typeof opts.channel === 'string' ? opts.channel : (process.platform === 'darwin' ? 'chrome' : undefined) }),
++  };
++  browser = await chromium.launch(launchOptions);
++  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
++  const logs = [];
++  page.on('pageerror', err => logs.push({ type: 'pageerror', message: err.message }));
++  page.on('console', msg => {
++    if (msg.type() === 'error' || msg.type() === 'warning') {
++      logs.push({ type: msg.type(), message: msg.text() });
++    }
++  });
++
++  try {
++    await page.goto(baseUrl, { waitUntil: 'networkidle' });
++    await page.waitForFunction(() => typeof window.elsewhereTurnTraceSnapshot === 'function', { timeout: 30_000 });
++
++    // Strictly target the ordinary composer `#command` (accessible label「世界指令」) and `#send`.
++    const commandInput = page.locator('#command');
++    const sendButton = page.locator('#send');
++    await commandInput.waitFor({ state: 'visible', timeout: 30_000 });
++    await page.waitForFunction(() => {
++      const input = document.getElementById('command');
++      const btn = document.getElementById('send');
++      return Boolean(input && !input.disabled && btn && !btn.disabled);
++    }, { timeout: 30_000 });
++
++    if (seedHouse) {
++      // Seed a real house via ordinary UI local route before switching to Codex route.
++      const scene = page.locator('#scene-settings-toggle');
++      const advanced = page.locator('#model-settings > summary');
++      const lane = page.locator('#command-route');
++      await scene.click();
++      await advanced.click();
++      await lane.selectOption('local');
++      await scene.click();
++
++      await commandInput.fill('创造一个小屋');
++      await sendButton.click();
++      await page.locator('#messages').getByText(/小屋 1已经建好/).waitFor({ state: 'visible', timeout: 15_000 });
++
++      await scene.click();
++      if (!(await lane.isVisible())) await advanced.click();
++      await lane.selectOption('codex');
++      await scene.click();
++    }
++
++    const networkReply = page.waitForResponse(
++      res => res.url().endsWith('/api/model-plan') && res.request().method() === 'POST',
++    );
++    await commandInput.fill(promptText);
++    await sendButton.click();
++
++    const reply = await networkReply;
++    const httpStatus = reply.status();
++    const traceId = await reply.headerValue('x-elsewhere-trace-id');
++    if (!traceId) throw new Error('Missing ordinary HTTP X-Elsewhere-Trace-Id response header.');
++
++    await page.waitForFunction(
++      id => window.elsewhereTurnTraceSnapshot(id)?.marks?.some(m => m.name === `ew:turn:${id}:finalized`),
++      traceId,
++      { timeout: 30_000 },
++    );
++
++    const replyBody = await reply.text();
++    const httpRecord = {
++      mode,
++      traceId,
++      status: httpStatus,
++      body: replyBody,
++      requestJson: reply.request().postDataJSON(),
++    };
++    await writeFile(join(outDir, 'ordinary-http.json'), JSON.stringify(httpRecord, null, 2) + '\n');
++
++    const snapshot = await page.evaluate(id => window.elsewhereTurnTraceSnapshot(id), traceId);
++    const uiCheck = await page.evaluate(() => {
++      const messagesEl = document.getElementById('messages');
++      const worldEl = document.getElementById('world');
++      const audit = typeof window.elsewhereModelAuditLog === 'function' ? window.elsewhereModelAuditLog() : [];
++      const latestAudit = Array.isArray(audit) && audit.length > 0 ? audit[audit.length - 1] : null;
++      return {
++        messagesText: messagesEl ? messagesEl.innerText : '',
++        worldDataset: worldEl ? { ...worldEl.dataset } : null,
++        latestAudit,
++      };
++    });
++
++    const sidecarRecord = parseSidecarTraceLog(await readFile(sidecarTracePath, 'utf8'), traceId);
++    const wireFiles = (await readdir(wireDir)).filter(f => f.startsWith(`${traceId}-`) && f.endsWith('.wire.jsonl'));
++    const wireRecording = wireFiles.length > 0
++      ? parseWireRecording(await readFile(join(wireDir, wireFiles[0]), 'utf8'))
++      : undefined;
++
++    const merged = mergeTurnTrace({
++      traceId,
++      browserMarks: snapshot.marks,
++      browserTimeOriginEpochMs: snapshot.timeOriginEpochMs ?? undefined,
++      sidecarRecord,
++      wireRecording,
++    });
++    const chrome = toChromeTraceEvents(merged);
++
++    await writeFile(join(outDir, 'browser-turn-trace.snapshot.json'), JSON.stringify(snapshot, null, 2) + '\n');
++    await writeFile(join(outDir, 'browser-turn-trace.merged.json'), JSON.stringify(merged, null, 2) + '\n');
++    await writeFile(join(outDir, 'browser-turn-trace.chrome.json'), JSON.stringify(chrome, null, 2) + '\n');
++
++    const positivePassed =
++      httpStatus === 200 &&
++      merged.complete &&
++      merged.turnSucceeded &&
++      merged.clockAlignment.synchronized &&
++      merged.clockAlignment.httpCausalOffsetBoundsMs !== null &&
++      (uiCheck.latestAudit?.worldRevision ?? 0) >= (seedHouse ? 2 : 1);
++
++    const negativePassed =
++      httpStatus !== 200 &&
++      sidecarRecord?.ok === false &&
++      merged.linkedSegments.browser &&
++      merged.linkedSegments.sidecar &&
++      merged.linkedSegments.codex &&
++      !merged.turnSucceeded;
++
++    const passed = mode === 'positive' ? positivePassed : negativePassed;
++
++    console.log(JSON.stringify({
++      artifactType: 'synthesized-chrome-trace-from-turn-events',
++      mode,
++      passed,
++      browserVersion: browser.version(),
++      stageDir,
++      traceId,
++      httpStatus,
++      turnSucceeded: merged.turnSucceeded,
++      complete: merged.complete,
++      linkedSegments: merged.linkedSegments,
++      clockAlignment: merged.clockAlignment,
++      diagnostics: merged.diagnostics,
++      latestAudit: uiCheck.latestAudit,
++      browserMarkCount: snapshot.marks.length,
++      chromeEventCount: chrome.traceEvents.length,
++      outDir,
++    }, null, 2));
++
++    if (!passed) {
++      process.exitCode = 1;
++    }
++  } finally {
++    const obs = await page.evaluate(() => ({
++      body: document.body.innerText.slice(0, 1600),
++      gpu: Boolean(navigator.gpu),
++      renderer: document.getElementById('world')?.dataset ?? null,
++      visibleInputEnabled: !document.getElementById('command')?.disabled,
++    })).catch(err => ({ error: err.message }));
++    await writeFile(
++      join(outDir, 'qa-diagnostic-page.json'),
++      JSON.stringify({ version: browser.version(), launchOptions, obs, logs }, null, 2) + '\n',
++    );
++    await page.screenshot({ path: join(outDir, 'qa-diagnostic-page.png') }).catch(() => undefined);
++  }
++} finally {
++  if (browser) await browser.close();
++  server.closeAllConnections();
++  await new Promise(done => server.close(done));
++}
+diff --git a/tools/metrics/turn-trace-e2e.test.ts b/tools/metrics/turn-trace-e2e.test.ts
+new file mode 100644
+index 0000000..67ccc18
+--- /dev/null
++++ b/tools/metrics/turn-trace-e2e.test.ts
+@@ -0,0 +1,99 @@
++import assert from 'node:assert/strict';
++import { chmod, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
++import { createServer } from 'node:http';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import test from 'node:test';
++import { requestModelPlan } from '../../src/command/planner/client.ts';
++import { createModelPlanHandler } from '../../server/mimi-sidecar/handler.ts';
++import { parseWireRecording } from '../../server/mimi-sidecar/replay-provider.ts';
++import {
++  mergeTurnTrace, parseSidecarTraceLog, toChromeTraceEvents, type BrowserTraceMark,
++} from './turn-trace.ts';
++
++/**
++ * End-to-end A5 integration test driving createModelPlanHandler -> runCodexPlan -> synthetic CLI.
++ * Requires a fixed A6 stack (A6 R2+ without codex.ts TDZ).
++ */
++test('A5 R2 E2E: links client marks, real sidecar trace, and Codex wire under one traceId', async t => {
++  const dir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a5-e2e-')));
++  t.after(() => rm(dir, { recursive: true, force: true }));
++  const bin = join(dir, 'trace-fixture.mjs');
++  const wireDir = join(dir, 'wire');
++  const sidecarTracePath = join(dir, 'sidecar-trace.jsonl');
++  await writeFile(
++    bin,
++    '#!' + process.execPath + '\n' + `
++      import { createInterface } from 'node:readline';
++      if (process.argv.includes('--version')) {
++        process.stdout.write('codex-cli 0.173.0\\n');
++        process.exit(0);
++      }
++      const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
++      for await (const line of createInterface({ input: process.stdin })) {
++        const { id, method, params } = JSON.parse(line);
++        if (method === 'initialize') {
++          send({ id, result: { userAgent: 'codex-cli/0.173.0', codexHome: '/tmp', platformFamily: 'unix', platformOs: 'macos' } });
++        } else if (method === 'account/read') {
++          send({ id, result: { account: { type: 'chatgpt' } } });
++        } else if (method === 'thread/start') {
++          send({ id, result: { model: params.model, modelProvider: 'openai', cwd: params.cwd, serviceTier: params.serviceTier, approvalPolicy: 'never', sandbox: { type: 'readOnly', networkAccess: false }, thread: { id: 'a5-e2e-thread', ephemeral: true } } });
++        } else if (method === 'turn/start') {
++          send({ id, result: { turn: { id: 'a5-e2e-turn', serviceTier: params.serviceTier ?? 'default' } } });
++          const text = JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null });
++          send({ method: 'item/agentMessage/delta', params: { threadId: params.threadId, turnId: 'a5-e2e-turn', delta: text } });
++          send({ method: 'item/completed', params: { threadId: params.threadId, turnId: 'a5-e2e-turn', item: { type: 'agentMessage', phase: 'final_answer', text } } });
++          send({ method: 'turn/completed', params: { threadId: params.threadId, turn: { id: 'a5-e2e-turn', status: 'completed', model: params.model, serviceTier: params.serviceTier ?? 'default' } } });
++        }
++      }
++    `,
++    'utf8',
++  );
++  await chmod(bin, 0o700);
++  const handler = createModelPlanHandler({
++    EW_MIMI_CODEX_HOME: dir,
++    EW_MIMI_CODEX_BIN: bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_CODEX_PINNED_VERSION: '0.173.0',
++    EW_MIMI_WIRE_LOG_DIR: wireDir,
++    EW_MIMI_TRACE_LOG_PATH: sidecarTracePath,
++    EW_MIMI_LEDGER_PATH: join(dir, 'ledger.jsonl'),
++  });
++  const server = createServer(async (req, res) => {
++    if (!await handler(req, res)) res.writeHead(404).end();
++  });
++  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
++  t.after(() => new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
++  const addr = server.address();
++  assert.ok(addr && typeof addr !== 'string');
++  const origin = `http://127.0.0.1:${addr.port}`;
++  const origFetch = globalThis.fetch;
++  t.mock.method(globalThis, 'fetch', (url: string | URL, init?: RequestInit) => origFetch(new URL(url, origin), init));
++
++  const traceId = 'a5-e2e-turn-01';
++  const reply = await requestModelPlan(traceId, '把门涂成黄色', { onPlanStage() {} });
++  assert.ok(reply.ok);
++  const browserMarks: BrowserTraceMark[] = [
++    ...performance.getEntriesByType('mark'),
++    ...performance.getEntriesByType('measure'),
++  ]
++    .filter(e => e.name.startsWith(`ew:turn:${traceId}:`))
++    .map(e => ({
++      name: e.name,
++      entryType: e.entryType === 'measure' ? 'measure' : 'mark',
++      startTime: e.startTime,
++      duration: e.duration,
++      epochMs: Math.round((performance.timeOrigin + e.startTime) * 100) / 100,
++    }));
++  const sidecarRecord = parseSidecarTraceLog(await readFile(sidecarTracePath, 'utf8'), traceId);
++  const wireFiles = (await readdir(wireDir)).filter(f => f.endsWith('.wire.jsonl'));
++  assert.equal(wireFiles.length, 1);
++  const wireRecording = parseWireRecording(await readFile(join(wireDir, wireFiles[0]!), 'utf8'));
++  const merged = mergeTurnTrace({ traceId, browserMarks, browserTimeOriginEpochMs: performance.timeOrigin, sidecarRecord, wireRecording });
++  assert.equal(merged.complete, true);
++  assert.equal(merged.clockAlignment.synchronized, true);
++  const chrome = toChromeTraceEvents(merged);
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'browser'));
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'sidecar'));
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'codex'));
++});
+diff --git a/tools/metrics/turn-trace.test.ts b/tools/metrics/turn-trace.test.ts
+new file mode 100644
+index 0000000..63dbfba
+--- /dev/null
++++ b/tools/metrics/turn-trace.test.ts
+@@ -0,0 +1,201 @@
++import assert from 'node:assert/strict';
++import { createServer } from 'node:http';
++import test from 'node:test';
++import { requestModelPlan } from '../../src/command/planner/client.ts';
++import { parseWireRecording, type ParsedWireRecording } from '../../server/mimi-sidecar/replay-provider.ts';
++import {
++  mergeTurnTrace, toChromeTraceEvents, type BrowserTraceMark, type SidecarTurnTraceRecord,
++} from './turn-trace.ts';
++
++function buildSyntheticThreeSegmentFixture() {
++  const traceId = 'a5-r3-trace-01';
++  const baseEpochMs = Date.parse('2026-12-05T07:00:00.000Z');
++  const browserTimeOriginEpochMs = baseEpochMs - 100;
++  const browserMarks: BrowserTraceMark[] = [
++    { name: `ew:turn:${traceId}:submit`, entryType: 'mark', startTime: 100, duration: 0, epochMs: baseEpochMs },
++    { name: `ew:turn:${traceId}:client-request-start`, entryType: 'mark', startTime: 102, duration: 0, epochMs: baseEpochMs + 2 },
++    { name: `ew:turn:${traceId}:client-response-end`, entryType: 'mark', startTime: 260, duration: 0, epochMs: baseEpochMs + 160 },
++    { name: `ew:turn:${traceId}:finalized`, entryType: 'mark', startTime: 265, duration: 0, epochMs: baseEpochMs + 165 },
++  ];
++  const sidecarRecord: SidecarTurnTraceRecord = {
++    kind: 'sidecar-turn',
++    traceId,
++    requestId: traceId,
++    receivedAtIso: new Date(baseEpochMs + 10).toISOString(),
++    receivedEpochMs: baseEpochMs + 10,
++    settledAtIso: new Date(baseEpochMs + 150).toISOString(),
++    settledEpochMs: baseEpochMs + 150,
++    dispatchedOffsetMs: 2,
++    firstStreamOffsetMs: 40,
++    durationMs: 140,
++    status: 200,
++    ok: true,
++    threadId: 'a5-thread',
++    turnId: 'a5-turn',
++  };
++  const finalText = JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null, structure: null, query: null, water: null });
++  const wireLines = [
++    { kind: 'turn-header', schemaVersion: 'k0-wire-v1', traceId, requestId: traceId, startedAtIso: new Date(baseEpochMs + 15).toISOString(), pinnedCodexVersion: '0.173.0', requested: { model: 'gpt-6.2-sol', serviceTier: 'default' } },
++    { kind: 'rpc-message', seq: 1, traceId, direction: 'client->codex', tMs: 0, method: 'thread/start', message: { id: 1, method: 'thread/start', params: {} } },
++    { kind: 'rpc-message', seq: 2, traceId, direction: 'codex->client', tMs: 10, message: { id: 1, result: { thread: { id: 'a5-thread' } } } },
++    { kind: 'rpc-message', seq: 3, traceId, direction: 'client->codex', tMs: 12, method: 'turn/start', message: { id: 2, method: 'turn/start', params: { threadId: 'a5-thread' } } },
++    { kind: 'rpc-message', seq: 4, traceId, direction: 'codex->client', tMs: 25, message: { id: 2, result: { turn: { id: 'a5-turn' } } } },
++    { kind: 'rpc-message', seq: 5, traceId, direction: 'codex->client', tMs: 80, method: 'item/completed', message: { method: 'item/completed', params: { threadId: 'a5-thread', turnId: 'a5-turn', item: { type: 'agentMessage', phase: 'final_answer', text: finalText } } } },
++    { kind: 'rpc-message', seq: 6, traceId, direction: 'codex->client', tMs: 110, method: 'turn/completed', message: { method: 'turn/completed', params: { threadId: 'a5-thread', turn: { id: 'a5-turn', status: 'completed' } } } },
++    { kind: 'turn-summary', schemaVersion: 'k0-wire-v1', traceId, requestId: traceId, outcome: 'ok', durationMs: 110, receipt: { model: 'gpt-6.2-sol', modelProvider: 'openai', threadId: 'a5-thread', turnId: 'a5-turn' } },
++  ];
++  const wireRecording: ParsedWireRecording = parseWireRecording(wireLines.map(r => JSON.stringify(r)).join('\n') + '\n');
++  return { traceId, browserMarks, browserTimeOriginEpochMs, sidecarRecord, wireRecording };
++}
++
++test('A5 R3 mergeTurnTrace computes same-HTTP causal clock bounds and rejects all negative counterexamples', () => {
++  const base = buildSyntheticThreeSegmentFixture();
++  const ok = mergeTurnTrace(base);
++  assert.equal(ok.complete, true);
++  assert.equal(ok.turnSucceeded, true);
++  assert.equal(ok.clockAlignment.synchronized, true);
++  assert.equal(ok.clockAlignment.method, 'same-http-causal-bracket');
++  assert.deepEqual(ok.clockAlignment.httpCausalOffsetBoundsMs, [-8, 10]);
++  assert.equal(ok.clockAlignment.httpCausalWindowWidthMs, 18);
++  assert.equal(ok.clockAlignment.httpCausalAbsoluteBoundMs, 10);
++  assert.ok((ok.clockAlignment.uncertaintyMs ?? 0) >= 10);
++  assert.equal(ok.clockAlignment.crossSegmentTimingAllowed, true);
++  assert.equal(ok.diagnostics.length, 0);
++
++  const chrome = toChromeTraceEvents(ok);
++  assert.equal(chrome.metadata.artifactType, 'synthesized-chrome-trace-from-turn-events');
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'browser'));
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'sidecar'));
++  assert.ok(chrome.traceEvents.some(ev => ev.cat === 'codex'));
++
++  // 0. Real HTTP 502 failure trace is distinguishable from succeeded turn
++  const failed502 = mergeTurnTrace({
++    ...base,
++    sidecarRecord: { ...base.sidecarRecord, status: 502, ok: false, errorCode: 'MODEL_PLAN_INVALID_OUTPUT' },
++  });
++  assert.equal(failed502.turnSucceeded, false);
++
++  // 1. Inner RPC foreign thread/turn despite matching outer traceId & summary
++  const nestedForeign = structuredClone(base.wireRecording);
++  for (const row of nestedForeign.messages) {
++    const msg = row.message as Record<string, unknown>;
++    if (msg.params && typeof msg.params === 'object') {
++      const p = msg.params as Record<string, unknown>;
++      if (p.turnId) p.turnId = 'qa-unrelated-turn';
++      if (p.threadId) p.threadId = 'qa-unrelated-thread';
++      if (p.turn && typeof p.turn === 'object') (p.turn as Record<string, unknown>).id = 'qa-unrelated-turn';
++    }
++    if (msg.result && typeof msg.result === 'object') {
++      const r = msg.result as Record<string, unknown>;
++      if (r.turn && typeof r.turn === 'object') (r.turn as Record<string, unknown>).id = 'qa-unrelated-turn';
++      if (r.thread && typeof r.thread === 'object') (r.thread as Record<string, unknown>).id = 'qa-unrelated-thread';
++    }
++  }
++  const rNested = mergeTurnTrace({ ...base, wireRecording: nestedForeign });
++  assert.equal(rNested.complete, false);
++  assert.ok(rNested.diagnostics.some(d => d.code === 'wire-inner-identity-mismatch'));
++
++  // 2. Stripped summary threadId / turnId
++  const stripped = structuredClone(base.wireRecording);
++  delete (stripped.summary!.receipt as Record<string, unknown>).threadId;
++  delete (stripped.summary!.receipt as Record<string, unknown>).turnId;
++  const rStripped = mergeTurnTrace({ ...base, wireRecording: stripped });
++  assert.equal(rStripped.complete, false);
++  assert.ok(rStripped.diagnostics.some(d => d.code === 'wire-summary-identity-missing'));
++
++  // 3. Missing wire turn/completed terminal
++  const noTerm = {
++    ...base.wireRecording,
++    messages: base.wireRecording.messages.filter(m => m.method !== 'turn/completed'),
++    serverMessages: base.wireRecording.serverMessages.filter(m => m.method !== 'turn/completed'),
++  };
++  const rNoTerm = mergeTurnTrace({ ...base, wireRecording: noTerm });
++  assert.equal(rNoTerm.complete, false);
++  assert.ok(rNoTerm.diagnostics.some(d => d.code === 'wire-terminal-missing'));
++
++  // 4. Only browser client-request-start (no end mark)
++  const onlyStart = mergeTurnTrace({
++    ...base,
++    browserMarks: base.browserMarks.filter(m => m.name.endsWith(':client-request-start')),
++  });
++  assert.equal(onlyStart.complete, false);
++  assert.equal(onlyStart.linkedSegments.browser, false);
++  assert.ok(onlyStart.diagnostics.some(d => d.code === 'browser-marks-incomplete'));
++
++  // 5. Missing browser epoch anchor
++  const unanchored = mergeTurnTrace({
++    ...base,
++    browserTimeOriginEpochMs: undefined,
++    browserMarks: base.browserMarks.map(({ name, entryType, startTime, duration }) => ({ name, entryType, startTime, duration })),
++  });
++  assert.equal(unanchored.clockAlignment.synchronized, false);
++  assert.equal(unanchored.clockAlignment.crossSegmentTimingAllowed, false);
++  assert.equal(unanchored.clockAlignment.httpCausalOffsetBoundsMs, null);
++
++  // 6. Contradictory wall-clock anchors (+30s browser shift)
++  const shifted = mergeTurnTrace({
++    ...base,
++    browserTimeOriginEpochMs: base.browserTimeOriginEpochMs + 30_000,
++    browserMarks: base.browserMarks.map(m => ({ ...m, epochMs: (m.epochMs ?? 0) + 30_000 })),
++  });
++  assert.equal(shifted.complete, false);
++  assert.equal(shifted.clockAlignment.synchronized, false);
++  assert.equal(shifted.clockAlignment.method, 'contradictory-clock-anchors');
++  assert.equal(shifted.clockAlignment.crossSegmentTimingAllowed, false);
++  assert.equal(shifted.clockAlignment.uncertaintyMs, null);
++  assert.ok(shifted.diagnostics.some(d => d.code === 'clock-anchor-causal-contradiction'));
++
++  // 7. Explicit sidecar persistence failure
++  const writeFailed = mergeTurnTrace({ ...base, sidecarRecord: { ...base.sidecarRecord, traceWriteFailed: true } });
++  assert.equal(writeFailed.complete, false);
++  assert.ok(writeFailed.diagnostics.some(d => d.code === 'sidecar-trace-write-failed'));
++});
++
++test('A5 R3 client verifies X-Elsewhere-Trace-Id and records sidecar write-failed diagnostics over loopback HTTP (A6-independent)', async t => {
++  const rawOutput = JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null });
++  let mode: 'intact' | 'wrong' | 'missing' | 'write-failed' = 'intact';
++  const server = createServer(async (req, res) => {
++    const chunks: Buffer[] = [];
++    for await (const c of req) chunks.push(c as Buffer);
++    const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { requestId: string };
++    const headers: Record<string, string> = { 'Content-Type': 'application/json; charset=utf-8' };
++    if (mode === 'intact') headers['X-Elsewhere-Trace-Id'] = body.requestId;
++    if (mode === 'wrong') headers['X-Elsewhere-Trace-Id'] = 'qa-incorrect-response-trace';
++    if (mode === 'write-failed') {
++      headers['X-Elsewhere-Trace-Id'] = body.requestId;
++      headers['X-Elsewhere-Trace-Status'] = 'write-failed';
++    }
++    res.writeHead(200, headers).end(JSON.stringify({
++      ok: true,
++      requestId: body.requestId,
++      route: { kind: 'codex', provider: 'openai', model: 'gpt-6.2-sol', threadId: 't1', turnId: 'u1' },
++      result: { kind: 'command', command: { type: 'paint-door', color: '#cb9129' } },
++      rawOutput,
++    }));
++  });
++  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
++  t.after(() => new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
++  const addr = server.address();
++  assert.ok(addr && typeof addr !== 'string');
++  const origin = `http://127.0.0.1:${addr.port}`;
++  const origFetch = globalThis.fetch;
++  t.mock.method(globalThis, 'fetch', (url: string | URL, init?: RequestInit) => origFetch(new URL(url, origin), init));
++
++  mode = 'intact';
++  assert.equal((await requestModelPlan('a5-http-intact', '把门涂成黄色')).ok, true);
++
++  mode = 'wrong';
++  const wrong = await requestModelPlan('a5-http-wrong', '把门涂成黄色');
++  assert.equal(wrong.ok, false);
++  assert.equal(wrong.code, 'MODEL_PLAN_TRACE_MISMATCH');
++
++  mode = 'missing';
++  const missing = await requestModelPlan('a5-http-missing', '把门涂成黄色');
++  assert.equal(missing.ok, false);
++  assert.equal(missing.code, 'MODEL_PLAN_TRACE_MISMATCH');
++
++  mode = 'write-failed';
++  const wf = await requestModelPlan('a5-http-writefail', '把门涂成黄色');
++  assert.equal(wf.ok, true);
++  assert.ok(performance.getEntriesByType('mark').some(m => m.name === 'ew:turn:a5-http-writefail:sidecar-trace-write-failed'));
++});
+diff --git a/tools/metrics/turn-trace.ts b/tools/metrics/turn-trace.ts
+new file mode 100644
+index 0000000..ead7dc9
+--- /dev/null
++++ b/tools/metrics/turn-trace.ts
+@@ -0,0 +1,733 @@
++import { isRecord } from '../../src/command/planner/protocol.ts';
++import type { ParsedWireRecording } from '../../server/mimi-sidecar/replay-provider.ts';
++
++export interface BrowserTraceMark {
++  readonly name: string;
++  readonly entryType: 'mark' | 'measure';
++  readonly startTime: number;
++  readonly duration: number;
++  /** Optional wall-clock epoch ms anchored from browser performance.timeOrigin + startTime. */
++  readonly epochMs?: number;
++}
++
++export interface SidecarTurnTraceRecord {
++  readonly kind: 'sidecar-turn';
++  readonly traceId: string;
++  readonly requestId: string;
++  readonly receivedAtIso: string;
++  readonly receivedEpochMs?: number;
++  readonly settledAtIso?: string;
++  readonly settledEpochMs?: number;
++  readonly timeOriginEpochMs?: number;
++  readonly receivedMonoMs?: number;
++  readonly clockDomain?: string;
++  readonly dispatchedOffsetMs: number;
++  readonly firstStreamOffsetMs: number | null;
++  readonly durationMs: number;
++  readonly status: number;
++  readonly ok: boolean;
++  readonly errorCode?: string;
++  readonly threadId?: string;
++  readonly turnId?: string;
++  readonly traceWriteFailed?: boolean;
++}
++
++export interface TraceMergeDiagnostic {
++  readonly severity: 'error' | 'warning';
++  readonly segment: 'browser' | 'sidecar' | 'codex' | 'cross-segment' | 'clock';
++  readonly code: string;
++  readonly detail: string;
++}
++
++export interface SegmentClockAnchor {
++  readonly originEpochMs: number | null;
++  readonly endEpochMs: number | null;
++  readonly offsetFromRootMs: number | null;
++  readonly clockSource: string;
++}
++
++export interface TurnTraceClockAlignment {
++  readonly synchronized: boolean;
++  readonly method: 'same-http-causal-bracket' | 'unaligned-local-clocks' | 'contradictory-clock-anchors';
++  readonly rootEpochMs: number | null;
++  /** Same-HTTP causal offset interval [B_send - S_recv, B_recv - S_send] in ms. */
++  readonly httpCausalOffsetBoundsMs: readonly [number, number] | null;
++  readonly httpCausalWindowWidthMs: number | null;
++  readonly httpCausalAbsoluteBoundMs: number | null;
++  readonly uncertaintyMs: number | null;
++  readonly uncertaintyBasis?: string;
++  readonly codexClockNote: string;
++  readonly crossSegmentTimingAllowed: boolean;
++  readonly reason?: string;
++  readonly causalChecks?: {
++    readonly browserStartBeforeSidecarMs: number;
++    readonly sidecarBeforeCodexMs: number;
++    readonly codexBeforeSidecarEndMs: number;
++    readonly sidecarEndBeforeBrowserEndMs: number | null;
++  };
++  readonly segments: {
++    readonly browser: SegmentClockAnchor;
++    readonly sidecar: SegmentClockAnchor;
++    readonly codex: SegmentClockAnchor;
++  };
++}
++
++export interface MergedTurnTrace {
++  readonly traceId: string;
++  readonly complete: boolean;
++  readonly turnSucceeded: boolean;
++  readonly linkedSegments: {
++    readonly browser: boolean;
++    readonly sidecar: boolean;
++    readonly codex: boolean;
++  };
++  readonly diagnostics: readonly TraceMergeDiagnostic[];
++  readonly clockAlignment: TurnTraceClockAlignment;
++  readonly browserMarks: readonly BrowserTraceMark[];
++  readonly sidecar?: SidecarTurnTraceRecord;
++  readonly codex?: {
++    readonly threadId?: string;
++    readonly turnId?: string;
++    readonly startedAtIso?: string;
++    readonly durationMs?: number;
++    readonly outcome?: 'ok' | 'error' | 'cancelled';
++    readonly messageCount: number;
++    readonly rpcEvents: readonly {
++      readonly seq: number;
++      readonly direction: 'client->codex' | 'codex->client';
++      readonly tMs: number;
++      readonly method?: string;
++    }[];
++  };
++}
++
++export interface ChromeTraceEvent {
++  readonly name: string;
++  readonly cat: string;
++  readonly ph: 'i' | 'X' | 'M';
++  readonly ts?: number;
++  readonly dur?: number;
++  readonly pid: number;
++  readonly tid: number;
++  readonly s?: 't';
++  readonly args: Record<string, unknown>;
++}
++
++const MAX_CAUSAL_JITTER_MS = 50;
++const CODEX_CLOCK_NOTE =
++  'Codex wire tMs is recorded by the sidecar process on the sidecar clock, not an independent Codex process clock.';
++
++export function parseSidecarTraceLog(jsonlText: string, traceId: string): SidecarTurnTraceRecord | undefined {
++  for (const rawLine of jsonlText.split('\n')) {
++    const line = rawLine.trim();
++    if (!line) continue;
++    const parsed: unknown = JSON.parse(line);
++    if (isRecord(parsed) && parsed.kind === 'sidecar-turn' && parsed.traceId === traceId) {
++      return parsed as unknown as SidecarTurnTraceRecord;
++    }
++  }
++  return undefined;
++}
++
++function roundMs(value: number): number {
++  return Math.round(value * 100) / 100;
++}
++
++function finiteEpoch(value: unknown): number | null {
++  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
++}
++
++function parseIsoEpoch(value: unknown): number | null {
++  if (typeof value !== 'string' || !value.trim()) return null;
++  const parsed = Date.parse(value);
++  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
++}
++
++function nonEmptyString(value: unknown): string | undefined {
++  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
++}
++
++export function mergeTurnTrace(input: {
++  readonly traceId: string;
++  readonly browserMarks?: readonly BrowserTraceMark[];
++  readonly browserTimeOriginEpochMs?: number;
++  readonly sidecarRecord?: SidecarTurnTraceRecord;
++  readonly wireRecording?: ParsedWireRecording;
++}): MergedTurnTrace {
++  const diagnostics: TraceMergeDiagnostic[] = [];
++  const prefix = `ew:turn:${input.traceId}:`;
++  const browserMarks = (input.browserMarks ?? [])
++    .filter(entry => entry.name.startsWith(prefix))
++    .slice()
++    .sort((a, b) => a.startTime - b.startTime);
++
++  const hasBrowserHeaderMismatch = browserMarks.some(m => m.name === `${prefix}client-trace-header-mismatch`);
++  const hasSidecarWriteFailureMark = browserMarks.some(m => m.name === `${prefix}sidecar-trace-write-failed`);
++  const hasBrowserStart = browserMarks.some(m => m.name === `${prefix}submit` || m.name === `${prefix}client-request-start`);
++  const hasBrowserEnd = browserMarks.some(m => m.name === `${prefix}client-response-end` || m.name === `${prefix}finalized`);
++
++  if (browserMarks.length === 0) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'browser',
++      code: 'browser-marks-missing',
++      detail: `No browser performance marks found for traceId '${input.traceId}'.`,
++    });
++  } else if (!hasBrowserStart || !hasBrowserEnd) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'browser',
++      code: 'browser-marks-incomplete',
++      detail: `Browser trace marks for '${input.traceId}' must include both a start mark (submit/client-request-start) and an end mark (client-response-end/finalized).`,
++    });
++  }
++  if (hasBrowserHeaderMismatch) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'browser',
++      code: 'browser-trace-header-mismatch',
++      detail: `Browser client rejected response due to missing or mismatched X-Elsewhere-Trace-Id header for '${input.traceId}'.`,
++    });
++  }
++  if (hasSidecarWriteFailureMark) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'sidecar',
++      code: 'sidecar-trace-write-failed',
++      detail: `Sidecar reported trace persistence failure for '${input.traceId}'.`,
++    });
++  }
++
++  let sidecar: SidecarTurnTraceRecord | undefined;
++  if (!input.sidecarRecord) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'sidecar',
++      code: 'sidecar-record-missing',
++      detail: `No sidecar trace record found for traceId '${input.traceId}'.`,
++    });
++  } else if (input.sidecarRecord.traceId !== input.traceId || input.sidecarRecord.requestId !== input.traceId) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'sidecar',
++      code: 'sidecar-trace-id-mismatch',
++      detail: `Sidecar record identity (traceId=${input.sidecarRecord.traceId}, requestId=${input.sidecarRecord.requestId}) does not match '${input.traceId}'.`,
++    });
++  } else if (input.sidecarRecord.traceWriteFailed) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'sidecar',
++      code: 'sidecar-trace-write-failed',
++      detail: `Sidecar record flagged traceWriteFailed for '${input.traceId}'.`,
++    });
++  } else {
++    sidecar = input.sidecarRecord;
++  }
++
++  let codexValid = false;
++  let codex: MergedTurnTrace['codex'];
++  if (!input.wireRecording) {
++    diagnostics.push({
++      severity: 'error',
++      segment: 'codex',
++      code: 'wire-recording-missing',
++      detail: `No Codex wire recording provided for traceId '${input.traceId}'.`,
++    });
++  } else {
++    const { header, summary, messages } = input.wireRecording;
++    let wireOk = true;
++    if (!header) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-header-missing',
++        detail: 'Codex wire recording is missing turn-header.',
++      });
++    } else if (header.traceId !== input.traceId || header.requestId !== input.traceId) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-header-trace-id-mismatch',
++        detail: `Wire header identity (traceId=${header.traceId}, requestId=${header.requestId}) does not match '${input.traceId}'.`,
++      });
++    }
++
++    if (!summary) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-summary-missing',
++        detail: 'Codex wire recording is missing turn-summary.',
++      });
++    } else if (summary.traceId !== input.traceId || summary.requestId !== input.traceId) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-summary-trace-id-mismatch',
++        detail: `Wire summary identity (traceId=${summary.traceId}, requestId=${summary.requestId}) does not match '${input.traceId}'.`,
++      });
++    }
++
++    if (messages.length === 0) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-messages-empty',
++        detail: 'Codex wire recording has zero rpc-message entries.',
++      });
++    } else {
++      const foreignTraceIds = [...new Set(messages.filter(m => m.traceId !== input.traceId).map(m => m.traceId))];
++      if (foreignTraceIds.length > 0) {
++        wireOk = false;
++        diagnostics.push({
++          severity: 'error',
++          segment: 'codex',
++          code: 'wire-message-trace-id-mismatch',
++          detail: `Wire recording contains rpc-message entries with foreign traceId(s): ${foreignTraceIds.join(', ')}.`,
++        });
++      }
++    }
++
++    const wireThreadId = nonEmptyString(summary?.receipt.threadId);
++    const wireTurnId = nonEmptyString(summary?.receipt.turnId);
++    const sidecarThreadId = nonEmptyString(sidecar?.threadId);
++    const sidecarTurnId = nonEmptyString(sidecar?.turnId);
++
++    if (summary && (!wireThreadId || !wireTurnId)) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-summary-identity-missing',
++        detail: `Wire summary receipt is missing threadId (${wireThreadId ?? 'missing'}) or turnId (${wireTurnId ?? 'missing'}).`,
++      });
++    }
++
++    if (sidecarThreadId && wireThreadId && sidecarThreadId !== wireThreadId) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'cross-segment',
++        code: 'cross-segment-thread-id-mismatch',
++        detail: `Sidecar threadId '${sidecarThreadId}' does not match Codex wire threadId '${wireThreadId}'.`,
++      });
++    }
++    if (sidecarTurnId && wireTurnId && sidecarTurnId !== wireTurnId) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'cross-segment',
++        code: 'cross-segment-turn-id-mismatch',
++        detail: `Sidecar turnId '${sidecarTurnId}' does not match Codex wire turnId '${wireTurnId}'.`,
++      });
++    }
++
++    const expectedThreadId = wireThreadId ?? sidecarThreadId;
++    const expectedTurnId = wireTurnId ?? sidecarTurnId;
++    const innerMismatches: string[] = [];
++    let sawVerifiedTerminal = false;
++    let sawNonCompletedTerminal = false;
++
++    for (const entry of messages) {
++      const msg = isRecord(entry.message) ? entry.message : undefined;
++      if (!msg) continue;
++      const params = isRecord(msg.params) ? msg.params : undefined;
++      const result = isRecord(msg.result) ? msg.result : undefined;
++
++      const innerThreads = [
++        nonEmptyString(params?.threadId),
++        isRecord(result?.thread) ? nonEmptyString(result.thread.id) : undefined,
++      ].filter((v): v is string => Boolean(v));
++      const innerTurns = [
++        nonEmptyString(params?.turnId),
++        isRecord(params?.turn) ? nonEmptyString(params.turn.id) : undefined,
++        isRecord(result?.turn) ? nonEmptyString(result.turn.id) : undefined,
++      ].filter((v): v is string => Boolean(v));
++
++      if (expectedThreadId) {
++        for (const t of innerThreads) {
++          if (t !== expectedThreadId) innerMismatches.push(`seq=${entry.seq}:thread=${t}`);
++        }
++      }
++      if (expectedTurnId) {
++        for (const u of innerTurns) {
++          if (u !== expectedTurnId) innerMismatches.push(`seq=${entry.seq}:turn=${u}`);
++        }
++      }
++
++      if (entry.direction === 'codex->client' && msg.method === 'turn/completed' && params && isRecord(params.turn)) {
++        const termThread = nonEmptyString(params.threadId);
++        const termTurn = nonEmptyString(params.turn.id);
++        const termStatus = nonEmptyString(params.turn.status);
++        const threadMatches = expectedThreadId ? termThread === expectedThreadId : Boolean(termThread);
++        const turnMatches = expectedTurnId ? termTurn === expectedTurnId : Boolean(termTurn);
++        if (threadMatches && turnMatches) {
++          if (summary?.outcome === 'ok' && termStatus !== 'completed') {
++            sawNonCompletedTerminal = true;
++          } else {
++            sawVerifiedTerminal = true;
++          }
++        }
++      }
++    }
++
++    if (innerMismatches.length > 0) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-inner-identity-mismatch',
++        detail: `Inner RPC payload thread/turn identity mismatches expected (${expectedThreadId ?? 'any'}, ${expectedTurnId ?? 'any'}): ${innerMismatches.slice(0, 6).join(', ')}.`,
++      });
++    }
++    if (sawNonCompletedTerminal) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-terminal-status-mismatch',
++        detail: 'Wire turn/completed notification reported a non-completed status for an ok summary.',
++      });
++    }
++    if (!sawVerifiedTerminal) {
++      wireOk = false;
++      diagnostics.push({
++        severity: 'error',
++        segment: 'codex',
++        code: 'wire-terminal-missing',
++        detail: `Wire recording lacks a verified turn/completed terminal notification matching (${expectedThreadId ?? 'any'}, ${expectedTurnId ?? 'any'}).`,
++      });
++    }
++
++    if (wireOk && header && summary) {
++      codexValid = true;
++      codex = {
++        ...(wireThreadId ? { threadId: wireThreadId } : {}),
++        ...(wireTurnId ? { turnId: wireTurnId } : {}),
++        startedAtIso: header.startedAtIso,
++        durationMs: summary.durationMs,
++        outcome: summary.outcome,
++        messageCount: messages.length,
++        rpcEvents: messages.map(msg => ({
++          seq: msg.seq,
++          direction: msg.direction,
++          tMs: msg.tMs,
++          ...(msg.method ? { method: msg.method } : {}),
++        })),
++      };
++    }
++  }
++
++  // Same-HTTP causal clock bracket: [B_send - S_recv, B_recv - S_send].
++  const markEpoch = (mark: BrowserTraceMark | undefined): number | null => {
++    if (!mark) return null;
++    const explicit = finiteEpoch(mark.epochMs);
++    if (explicit !== null) return explicit;
++    const origin = finiteEpoch(input.browserTimeOriginEpochMs);
++    if (origin !== null) return roundMs(origin + mark.startTime);
++    return null;
++  };
++
++  const browserFirstEpochMs = browserMarks.length > 0 ? markEpoch(browserMarks[0]) : null;
++  const httpSendMark = browserMarks.find(m => m.name === `${prefix}client-request-start`);
++  const httpRecvMark = browserMarks.findLast(m => m.name === `${prefix}client-response-end`);
++  const browserEndMark = browserMarks.findLast(m => m.name === `${prefix}finalized` || m.name === `${prefix}client-response-end`);
++  const browserSendEpochMs = markEpoch(httpSendMark);
++  const browserRecvEpochMs = markEpoch(httpRecvMark);
++  const browserEndEpochMs = markEpoch(browserEndMark);
++
++  const sidecarOriginEpochMs = sidecar
++    ? (finiteEpoch(sidecar.receivedEpochMs) ?? parseIsoEpoch(sidecar.receivedAtIso))
++    : null;
++  const sidecarEndEpochMs = sidecar
++    ? (finiteEpoch(sidecar.settledEpochMs) ?? (sidecarOriginEpochMs !== null ? roundMs(sidecarOriginEpochMs + sidecar.durationMs) : null))
++    : null;
++
++  const codexOriginEpochMs = codex
++    ? parseIsoEpoch(codex.startedAtIso)
++    : null;
++  const codexEndEpochMs = codex && codexOriginEpochMs !== null && typeof codex.durationMs === 'number'
++    ? roundMs(codexOriginEpochMs + codex.durationMs)
++    : null;
++
++  const hasHttpBracket = browserSendEpochMs !== null && browserRecvEpochMs !== null && sidecarOriginEpochMs !== null && sidecarEndEpochMs !== null;
++  const hasAllAnchors = browserFirstEpochMs !== null && sidecarOriginEpochMs !== null && codexOriginEpochMs !== null;
++  let clockAlignment: TurnTraceClockAlignment;
++
++  if (hasAllAnchors && hasHttpBracket) {
++    // Causal HTTP offset bracket for Delta = t_browser - t_sidecar:
++    //   B_send - S_recv <= Delta <= B_recv - S_send
++    const lowerBoundMs = roundMs(browserSendEpochMs - sidecarOriginEpochMs);
++    const upperBoundMs = roundMs(browserRecvEpochMs - sidecarEndEpochMs);
++    const windowWidthMs = roundMs(upperBoundMs - lowerBoundMs);
++    const absoluteBoundMs = roundMs(Math.max(Math.abs(lowerBoundMs), Math.abs(upperBoundMs)));
++
++    const browserStartBeforeSidecarMs = roundMs(sidecarOriginEpochMs - browserSendEpochMs);
++    const sidecarBeforeCodexMs = roundMs(codexOriginEpochMs - sidecarOriginEpochMs);
++    const codexBeforeSidecarEndMs = roundMs(sidecarEndEpochMs - codexOriginEpochMs);
++    const sidecarEndBeforeBrowserEndMs = roundMs(browserRecvEpochMs - sidecarEndEpochMs);
++
++    const causalViolations: string[] = [];
++    if (lowerBoundMs > upperBoundMs + MAX_CAUSAL_JITTER_MS) {
++      causalViolations.push(`inverted HTTP causal bracket [${lowerBoundMs}, ${upperBoundMs}]ms`);
++    }
++    if (browserStartBeforeSidecarMs < -MAX_CAUSAL_JITTER_MS) {
++      causalViolations.push(`browser send (${browserSendEpochMs}) is ${roundMs(-browserStartBeforeSidecarMs)}ms after sidecar receive (${sidecarOriginEpochMs})`);
++    }
++    if (sidecarBeforeCodexMs < -MAX_CAUSAL_JITTER_MS) {
++      causalViolations.push(`sidecar receive (${sidecarOriginEpochMs}) is ${roundMs(-sidecarBeforeCodexMs)}ms after codex wire start (${codexOriginEpochMs})`);
++    }
++    if (codexBeforeSidecarEndMs < -MAX_CAUSAL_JITTER_MS) {
++      causalViolations.push(`codex wire start (${codexOriginEpochMs}) is ${roundMs(-codexBeforeSidecarEndMs)}ms after sidecar settle (${sidecarEndEpochMs})`);
++    }
++    if (sidecarEndBeforeBrowserEndMs < -MAX_CAUSAL_JITTER_MS) {
++      causalViolations.push(`sidecar settle (${sidecarEndEpochMs}) is ${roundMs(-sidecarEndBeforeBrowserEndMs)}ms after browser receive (${browserRecvEpochMs})`);
++    }
++
++    if (causalViolations.length > 0) {
++      diagnostics.push({
++        severity: 'error',
++        segment: 'clock',
++        code: 'clock-anchor-causal-contradiction',
++        detail: `Clock anchors violate causal ordering: ${causalViolations.join('; ')}.`,
++      });
++      clockAlignment = {
++        synchronized: false,
++        method: 'contradictory-clock-anchors',
++        rootEpochMs: null,
++        httpCausalOffsetBoundsMs: [lowerBoundMs, upperBoundMs],
++        httpCausalWindowWidthMs: windowWidthMs,
++        httpCausalAbsoluteBoundMs: absoluteBoundMs,
++        uncertaintyMs: null,
++        codexClockNote: CODEX_CLOCK_NOTE,
++        crossSegmentTimingAllowed: false,
++        reason: 'causal-order-contradiction',
++        causalChecks: {
++          browserStartBeforeSidecarMs,
++          sidecarBeforeCodexMs,
++          codexBeforeSidecarEndMs,
++          sidecarEndBeforeBrowserEndMs,
++        },
++        segments: {
++          browser: { originEpochMs: roundMs(browserFirstEpochMs), endEpochMs: browserEndEpochMs, offsetFromRootMs: null, clockSource: browserMarks[0]?.epochMs !== undefined ? 'browser-mark-epochMs' : 'browser-timeOrigin+startTime' },
++          sidecar: { originEpochMs: roundMs(sidecarOriginEpochMs), endEpochMs: sidecarEndEpochMs, offsetFromRootMs: null, clockSource: sidecar?.receivedEpochMs !== undefined ? 'sidecar-timeOrigin+mono' : 'sidecar-receivedAtIso' },
++          codex: { originEpochMs: roundMs(codexOriginEpochMs), endEpochMs: codexEndEpochMs, offsetFromRootMs: null, clockSource: 'sidecar-recorded-wire-elapsed-same-clock' },
++        },
++      };
++    } else {
++      const rootEpochMs = Math.min(browserFirstEpochMs, sidecarOriginEpochMs, codexOriginEpochMs);
++      const isoQuantizationBoundMs = (sidecar?.receivedEpochMs === undefined ? 1 : 0) + 1;
++      // Honest uncertainty: bounded by same-HTTP causal offset window + ISO quantization (never claiming 1ms precision).
++      const uncertaintyMs = roundMs(Math.max(absoluteBoundMs, windowWidthMs / 2) + isoQuantizationBoundMs);
++      clockAlignment = {
++        synchronized: true,
++        method: 'same-http-causal-bracket',
++        rootEpochMs: roundMs(rootEpochMs),
++        httpCausalOffsetBoundsMs: [lowerBoundMs, upperBoundMs],
++        httpCausalWindowWidthMs: windowWidthMs,
++        httpCausalAbsoluteBoundMs: absoluteBoundMs,
++        uncertaintyMs,
++        uncertaintyBasis: `same-http-causal-bracket([${lowerBoundMs}, ${upperBoundMs}]ms, abs=${absoluteBoundMs}ms, width=${windowWidthMs}ms)+iso-quantization(${isoQuantizationBoundMs}ms)`,
++        codexClockNote: CODEX_CLOCK_NOTE,
++        crossSegmentTimingAllowed: true,
++        causalChecks: {
++          browserStartBeforeSidecarMs,
++          sidecarBeforeCodexMs,
++          codexBeforeSidecarEndMs,
++          sidecarEndBeforeBrowserEndMs,
++        },
++        segments: {
++          browser: {
++            originEpochMs: roundMs(browserFirstEpochMs),
++            endEpochMs: browserEndEpochMs,
++            offsetFromRootMs: roundMs(browserFirstEpochMs - rootEpochMs),
++            clockSource: browserMarks[0]?.epochMs !== undefined ? 'browser-mark-epochMs' : 'browser-timeOrigin+startTime',
++          },
++          sidecar: {
++            originEpochMs: roundMs(sidecarOriginEpochMs),
++            endEpochMs: sidecarEndEpochMs,
++            offsetFromRootMs: roundMs(sidecarOriginEpochMs - rootEpochMs),
++            clockSource: sidecar?.receivedEpochMs !== undefined ? 'sidecar-timeOrigin+mono' : 'sidecar-receivedAtIso',
++          },
++          codex: {
++            originEpochMs: roundMs(codexOriginEpochMs),
++            endEpochMs: codexEndEpochMs,
++            offsetFromRootMs: roundMs(codexOriginEpochMs - rootEpochMs),
++            clockSource: 'sidecar-recorded-wire-elapsed-same-clock',
++          },
++        },
++      };
++    }
++  } else {
++    diagnostics.push({
++      severity: 'warning',
++      segment: 'clock',
++      code: 'clock-anchor-missing',
++      detail: 'Missing wall-clock epoch anchor or same-HTTP client-request-start/client-response-end bracket; cross-segment durations must NOT be computed from overlapping ts values.',
++    });
++    clockAlignment = {
++      synchronized: false,
++      method: 'unaligned-local-clocks',
++      rootEpochMs: null,
++      httpCausalOffsetBoundsMs: null,
++      httpCausalWindowWidthMs: null,
++      httpCausalAbsoluteBoundMs: null,
++      uncertaintyMs: null,
++      codexClockNote: CODEX_CLOCK_NOTE,
++      crossSegmentTimingAllowed: false,
++      reason: hasAllAnchors ? 'missing-same-http-bracket' : 'missing-epoch-anchor',
++      segments: {
++        browser: {
++          originEpochMs: browserFirstEpochMs !== null ? roundMs(browserFirstEpochMs) : null,
++          endEpochMs: browserEndEpochMs,
++          offsetFromRootMs: null,
++          clockSource: browserFirstEpochMs !== null ? 'browser-epoch-anchor' : 'unanchored-local-monotonic',
++        },
++        sidecar: {
++          originEpochMs: sidecarOriginEpochMs !== null ? roundMs(sidecarOriginEpochMs) : null,
++          endEpochMs: sidecarEndEpochMs,
++          offsetFromRootMs: null,
++          clockSource: sidecarOriginEpochMs !== null ? 'sidecar-epoch-anchor' : 'unanchored-local-monotonic',
++        },
++        codex: {
++          originEpochMs: codexOriginEpochMs !== null ? roundMs(codexOriginEpochMs) : null,
++          endEpochMs: codexEndEpochMs,
++          offsetFromRootMs: null,
++          clockSource: codexOriginEpochMs !== null ? 'sidecar-recorded-wire-elapsed-same-clock' : 'unanchored-local-monotonic',
++        },
++      },
++    };
++  }
++
++  const linkedSegments = {
++    browser: browserMarks.length > 0 && hasBrowserStart && hasBrowserEnd && !hasBrowserHeaderMismatch,
++    sidecar: Boolean(sidecar) && !hasSidecarWriteFailureMark,
++    codex: codexValid,
++  };
++  const hasErrorDiagnostic = diagnostics.some(d => d.severity === 'error');
++  const complete = linkedSegments.browser && linkedSegments.sidecar && linkedSegments.codex && !hasErrorDiagnostic;
++  const turnSucceeded = Boolean(complete && sidecar?.ok === true && sidecar.status === 200 && codex?.outcome === 'ok');
++
++  return {
++    traceId: input.traceId,
++    complete,
++    turnSucceeded,
++    linkedSegments,
++    diagnostics,
++    clockAlignment,
++    browserMarks,
++    ...(sidecar ? { sidecar } : {}),
++    ...(codex ? { codex } : {}),
++  };
++}
++
++export function toChromeTraceEvents(merged: MergedTurnTrace): {
++  readonly traceEvents: readonly ChromeTraceEvent[];
++  readonly metadata: {
++    readonly artifactType: 'synthesized-chrome-trace-from-turn-events';
++    readonly traceId: string;
++    readonly complete: boolean;
++    readonly turnSucceeded: boolean;
++    readonly clockAlignment: TurnTraceClockAlignment;
++    readonly diagnostics: readonly TraceMergeDiagnostic[];
++  };
++} {
++  const events: ChromeTraceEvent[] = [
++    { name: 'process_name', cat: '__metadata', ph: 'M', pid: 1, tid: 1, args: { name: 'Browser / Client' } },
++    { name: 'process_name', cat: '__metadata', ph: 'M', pid: 2, tid: 1, args: { name: 'MIMI Sidecar' } },
++    { name: 'process_name', cat: '__metadata', ph: 'M', pid: 3, tid: 1, args: { name: 'Codex Wire STDIO (Sidecar Clock)' } },
++  ];
++
++  const synced = merged.clockAlignment.synchronized;
++  const browserBaseOffsetUs = synced && merged.clockAlignment.segments.browser.offsetFromRootMs !== null
++    ? Math.round(merged.clockAlignment.segments.browser.offsetFromRootMs * 1000)
++    : 0;
++  const sidecarBaseOffsetUs = synced && merged.clockAlignment.segments.sidecar.offsetFromRootMs !== null
++    ? Math.round(merged.clockAlignment.segments.sidecar.offsetFromRootMs * 1000)
++    : 0;
++  const codexBaseOffsetUs = synced && merged.clockAlignment.segments.codex.offsetFromRootMs !== null
++    ? Math.round(merged.clockAlignment.segments.codex.offsetFromRootMs * 1000)
++    : 0;
++
++  const browserOrigin = merged.browserMarks.length > 0 ? merged.browserMarks[0]!.startTime : 0;
++
++  for (const mark of merged.browserMarks) {
++    const relativeUs = Math.max(0, Math.round((mark.startTime - browserOrigin) * 1000));
++    const tsUs = browserBaseOffsetUs + relativeUs;
++    if (mark.entryType === 'measure') {
++      events.push({
++        name: mark.name,
++        cat: 'browser',
++        ph: 'X',
++        ts: tsUs,
++        dur: Math.max(0, Math.round(mark.duration * 1000)),
++        pid: 1,
++        tid: 1,
++        args: { traceId: merged.traceId, clockSynchronized: synced },
++      });
++    } else {
++      events.push({
++        name: mark.name,
++        cat: 'browser',
++        ph: 'i',
++        ts: tsUs,
++        pid: 1,
++        tid: 1,
++        s: 't',
++        args: { traceId: merged.traceId, clockSynchronized: synced },
++      });
++    }
++  }
++
++  if (merged.sidecar) {
++    events.push({
++      name: `sidecar:${merged.traceId}`,
++      cat: 'sidecar',
++      ph: 'X',
++      ts: sidecarBaseOffsetUs,
++      dur: Math.max(0, Math.round(merged.sidecar.durationMs * 1000)),
++      pid: 2,
++      tid: 1,
++      args: {
++        traceId: merged.traceId,
++        clockSynchronized: synced,
++        status: merged.sidecar.status,
++        ok: merged.sidecar.ok,
++        dispatchedOffsetMs: merged.sidecar.dispatchedOffsetMs,
++        firstStreamOffsetMs: merged.sidecar.firstStreamOffsetMs,
++      },
++    });
++  }
++
++  if (merged.codex) {
++    for (const rpc of merged.codex.rpcEvents) {
++      events.push({
++        name: `codex:${rpc.direction}:${rpc.method ?? 'response'}`,
++        cat: 'codex',
++        ph: 'i',
++        ts: codexBaseOffsetUs + Math.max(0, Math.round(rpc.tMs * 1000)),
++        pid: 3,
++        tid: 1,
++        s: 't',
++        args: { traceId: merged.traceId, clockSynchronized: synced, seq: rpc.seq, direction: rpc.direction },
++      });
++    }
++  }
++
++  return {
++    traceEvents: events,
++    metadata: {
++      artifactType: 'synthesized-chrome-trace-from-turn-events',
++      traceId: merged.traceId,
++      complete: merged.complete,
++      turnSucceeded: merged.turnSucceeded,
++      clockAlignment: merged.clockAlignment,
++      diagnostics: merged.diagnostics,
++    },
++  };
++}

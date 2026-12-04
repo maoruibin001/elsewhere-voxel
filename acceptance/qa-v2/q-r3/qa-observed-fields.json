@@ -1,0 +1,271 @@
+{
+  "archivedRawOutcomes": {
+    "diagnostic": {
+      "rows": [
+        {
+          "id": "a8-gate1-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "OBSERVE_PURE_V16",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-1-dual-tab-lock.pure.json"
+        },
+        {
+          "id": "a8-gate1-corrected-control",
+          "evidenceKind": "corrected-control",
+          "expectedOutcome": "PASS",
+          "exitCode": 0,
+          "signal": null,
+          "outcome": "PASS",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-1-dual-tab-lock.corrected-control.json"
+        },
+        {
+          "id": "a8-gate1-reseed",
+          "evidenceKind": "injected-reseed",
+          "expectedOutcome": "FAIL",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-1-dual-tab-lock.injected-reseed.json"
+        },
+        {
+          "id": "a8-gate2-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "OBSERVE_PURE_V16",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-2-cancel-ghost.pure.json"
+        },
+        {
+          "id": "a8-gate2-reseed",
+          "evidenceKind": "injected-reseed",
+          "expectedOutcome": "FAIL",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-2-cancel-ghost.injected-reseed.json"
+        },
+        {
+          "id": "a8-gate3-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "OBSERVE_PURE_V16",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-3-late-second-commit.pure.json"
+        },
+        {
+          "id": "a8-gate3-reseed",
+          "evidenceKind": "injected-reseed",
+          "expectedOutcome": "FAIL",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-3-late-second-commit.injected-reseed.json"
+        },
+        {
+          "id": "a7-calibration",
+          "evidenceKind": "pure",
+          "expectedOutcome": "PASS",
+          "exitCode": 0,
+          "signal": null,
+          "outcome": "PASS",
+          "diagnosticReason": null,
+          "injectionVerified": null,
+          "identityVerified": true,
+          "evidenceFile": "a7-calibration-summary.json"
+        }
+      ],
+      "verdict": {
+        "suiteMode": "diagnostic",
+        "suiteOutcome": "PASS",
+        "exitCode": 0,
+        "expectationMismatches": [],
+        "hasError": false,
+        "hasNotRun": false
+      }
+    },
+    "product": {
+      "rows": [
+        {
+          "id": "a8-gate1-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "PASS",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-1-dual-tab-lock.pure.json"
+        },
+        {
+          "id": "a8-gate2-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "PASS",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-2-cancel-ghost.pure.json"
+        },
+        {
+          "id": "a8-gate3-pure",
+          "evidenceKind": "pure",
+          "expectedOutcome": "PASS",
+          "exitCode": 2,
+          "signal": null,
+          "outcome": "FAIL",
+          "diagnosticReason": null,
+          "injectionVerified": true,
+          "identityVerified": true,
+          "evidenceFile": "gate-3-late-second-commit.pure.json"
+        },
+        {
+          "id": "a7-calibration",
+          "evidenceKind": "pure",
+          "expectedOutcome": "PASS",
+          "exitCode": 0,
+          "signal": null,
+          "outcome": "PASS",
+          "diagnosticReason": null,
+          "injectionVerified": null,
+          "identityVerified": true,
+          "evidenceFile": "a7-calibration-summary.json"
+        }
+      ],
+      "verdict": {
+        "suiteMode": "product",
+        "suiteOutcome": "FAIL",
+        "exitCode": 2,
+        "expectationMismatches": [
+          {
+            "stepId": "a8-gate1-pure",
+            "expectedOutcome": "PASS",
+            "actualOutcome": "FAIL"
+          },
+          {
+            "stepId": "a8-gate2-pure",
+            "expectedOutcome": "PASS",
+            "actualOutcome": "FAIL"
+          },
+          {
+            "stepId": "a8-gate3-pure",
+            "expectedOutcome": "PASS",
+            "actualOutcome": "FAIL"
+          }
+        ],
+        "hasError": false,
+        "hasNotRun": false
+      }
+    }
+  },
+  "negativeReadbackConflicts": {
+    "g2": {
+      "simulated": {
+        "id": "a8-gate2-pure",
+        "evidenceKind": "pure",
+        "expectedOutcome": "PASS",
+        "exitCode": 0,
+        "signal": null,
+        "outcome": "PASS",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "identityVerified": true,
+        "evidenceFile": "gate-2-cancel-ghost.pure.json"
+      },
+      "previewRoi": [
+        0.45,
+        0.32,
+        0.56,
+        0.49
+      ],
+      "afterRoi": [
+        0.79,
+        0.32,
+        0.9,
+        0.49
+      ],
+      "residual": 0,
+      "residualRatio": 1,
+      "claimedGhostCleared": false
+    },
+    "g3": {
+      "simulated": {
+        "id": "a8-gate3-pure",
+        "evidenceKind": "pure",
+        "expectedOutcome": "PASS",
+        "exitCode": 0,
+        "signal": null,
+        "outcome": "PASS",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "identityVerified": true,
+        "evidenceFile": "gate-3-late-second-commit.pure.json"
+      },
+      "claimedMaximum": 0,
+      "claimedReload": {
+        "revision": 0,
+        "structuresCount": 0
+      },
+      "actualTimeline": [
+        {
+          "elapsedMs": 2,
+          "simTick": 21,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 723,
+          "simTick": 63,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2064,
+          "simTick": 144,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "actualUi": {
+        "modelStatus": "已完成，场景已更新",
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。",
+          "在我正前方造一个能推的小木箱",
+          "「小木箱」已经建好。"
+        ],
+        "lateCommitInjectedFlag": false
+      },
+      "capturedHttpTerminalFields": []
+    }
+  }
+}

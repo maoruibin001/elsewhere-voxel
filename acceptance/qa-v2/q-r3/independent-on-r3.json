@@ -1,0 +1,22 @@
+[
+  {
+    "step": "a8-gate2-pure",
+    "pristineOutcome": "FAIL",
+    "fabricatedCases": [
+      {}
+    ],
+    "actualOutcome": "ERROR",
+    "identityVerified": false,
+    "diagnosticReason": "G2_PURE_REQUIRED_CASES_MISSING"
+  },
+  {
+    "step": "a8-gate3-pure",
+    "pristineOutcome": "FAIL",
+    "fabricatedCases": [
+      {}
+    ],
+    "actualOutcome": "ERROR",
+    "identityVerified": false,
+    "diagnosticReason": "G3_PURE_REQUIRED_CASES_MISSING"
+  }
+]

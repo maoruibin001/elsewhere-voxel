@@ -1,0 +1,18 @@
+d85256827169d3d94e91296aeed10276f79b841f
+fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac  /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA/candidate-manifest.json
+4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17  /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA/game.mjs
+67a9bb76483b6670a8652334df3d080ceaab4fc4fa913e66097ab2f21e2a3769  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/frozen/patches/k0-q-r3-from-r1-orchestrator.patch
+3600465761afab9ba069ff5fd2c74b8f26f000fc59e569b397a67c119d455a16  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/frozen/patches/k0-q-r3-orchestrator.patch
+5f17cf1334f43b2b5b7e9a4b21eee9829f5d8db699717a116bbaaef4cc79113d  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/proof/k0-q-r2-orchestrator.patch
+R1 + cumulative Q R3
+exit 0
+R1 + R2 + incremental Q R3
+exit 0
+all path A vs B match
+c7f1d3846ad693534b409f92faf4f9a368099c363ef406fac100c0aa261ad9a7  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/run-k0-q-suite.ts
+ac2935c0bf4f6d6b8aac6a073ee82b3975e9864c3b6b13bdd811124a3c2129ca  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/a8-gate-1-dual-tab-lock.ts
+5cf8a35a11b5598ab7664dcde0d653621d97128c710a23278e388fa3e4f34706  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/a8-gate-2-cancel-ghost.ts
+d4f101301faf4ccb8558cd5680d572ae19970a53d4986aecebd60e1d4f1b21b1  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/a8-gate-3-late-second-commit.ts
+01aa4bb8250c638c563b672c4a91948f82b3a8252f41e18ecdea0de666806352  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/a7-wireframe-calibration.ts
+e5889f05d9817d7811715b82a44390098da17d85af1b5bd69fe4d665dace18a6  /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r3-independent.N3wxZU/from-r2/lib/v16-stage-harness.ts
+all six shipped runner/harness files byte-equal

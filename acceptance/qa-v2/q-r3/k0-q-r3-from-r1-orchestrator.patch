@@ -1,0 +1,973 @@
+--- a/run-k0-q-suite.ts
++++ b/run-k0-q-suite.ts
+@@ -1,31 +1,63 @@
+ /**
+- * K0-Q R1 Sequential Orchestrator (A8 positive controls + 3 real reseeds + pure V16 + A7 calibration)
++ * K0-Q R3 Sequential Orchestrator (adds strict pure G1/G2/G3 anti-false-green semantic verification)
+  *
+  * Usage:
+- *   node --experimental-transform-types run-k0-q-suite.ts <stageDir> <outputDir> [--a7-samples=3] [--headed]
++ *   node --experimental-transform-types run-k0-q-suite.ts <stageDir> <outputDir> \
++ *     [--suite-mode=diagnostic|product] [--a7-samples=3] [--step-timeout-ms=120000] [--headed]
+  *
+- * Strict status discipline:
+- * - Missing stage / fixture -> `NOT_RUN` (exit 3)
+- * - Child crash, signal, timeout, missing/corrupt JSON, or `injectionVerified === false` -> `ERROR` (exit 4)
+- * - NEVER defaults missing JSON or runtime failures to behavioral `FAIL` / `RED`.
+- * - Runs strictly sequentially, strips `EW_MIMI_*` env vars, 0 real model calls.
++ * R2 fixes over R1:
++ * 1. Anti-false-red provenance & behavioral readback verification:
++ *    - Validates `evidenceKind`, `gateId`/`taskId`, `genuineModelCalls === 0`, and full `artifactIdentity`
++ *      (`artifactMode`, `baseCandidateSha`, `baseSdkDigest`, `baseStageManifestSha256`, `baseGameMjsSha256`,
++ *      `deliveredGameMjsSha256`, `isModifiedDelivery`, `appliedTransformations`).
++ *    - Verifies gate-specific transformation targets, unique `matchCount === 1`, `beforeSha256 !== afterSha256`,
++ *      and real behavioral readback fields (G1 wrapperHits/autoEntered, G2 ROI mask/residual/fixedStep,
++ *      G3 single POST/fixedStep>=120/reload persistence).
++ *    - Cleans stale per-step evidence files before running, verifies fresh file output, enforces per-step
++ *      timeout (`PROCESS_TIMEOUT`), and preserves exact `diagnosticReason` without overwriting it on exit-code checks.
++ * 2. A7 sample count passthrough & readback:
++ *    - Translates `--a7-samples=N` into `--samples=N` for `a7-wireframe-calibration.ts`.
++ *    - Asserts readback `samples === N` (and `successful === N` when PASS); mismatches classify as `ERROR`.
++ * 3. Separate `diagnostic` vs `product` suite modes and top-level exit rules:
++ *    - `diagnostic`: expects A7=PASS, corrected-control=PASS, 3 reseeds=FAIL; pure V16 branches are observed
++ *      independently. Any A7 red, control red, or reseed green exits non-zero (`2` = behavioral FAIL, never ERROR).
++ *    - `product`: runs pure A8 gates + A7 and requires all of them to be PASS; pure V16 product red exits `2` (FAIL).
++ *    - Exit codes: `0` (PASS), `2` (FAIL), `3` (NOT_RUN), `4` (ERROR).
+  */
+ import assert from 'node:assert/strict';
+ import { spawnSync } from 'node:child_process';
+-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
++import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+ import { dirname, join } from 'node:path';
+ import { fileURLToPath } from 'node:url';
+-import { EXIT_CODE_FOR_OUTCOME, type EvidenceKind, type GateOutcome } from './lib/v16-stage-harness.ts';
++import {
++  type CandidateManifest,
++  EXIT_CODE_FOR_OUTCOME,
++  EXPECTED_GAME_SHA,
++  EXPECTED_SDK_DIGEST,
++  type EvidenceKind,
++  type GateOutcome,
++  sha256Hex,
++} from './lib/v16-stage-harness.ts';
+ 
++export type SuiteMode = 'diagnostic' | 'product';
++
+ export interface StepSpec {
+   readonly id: string;
+   readonly script: string;
+   readonly evidenceKind: EvidenceKind;
++  readonly expectedGateId?: string;
++  readonly expectedTaskId?: string;
+   readonly expectedOutcome: GateOutcome | 'OBSERVE_PURE_V16';
+   readonly args: readonly string[];
+   readonly evidenceJson: string;
++  readonly auxiliaryCleanupFiles?: readonly string[];
+ }
+ 
++export interface StageReference {
++  readonly stageManifestSha256: string;
++  readonly baseGameMjsSha256: string | null;
++}
++
+ export interface StepResult {
+   readonly id: string;
+   readonly evidenceKind: EvidenceKind;
+@@ -35,20 +67,558 @@
+   readonly outcome: GateOutcome;
+   readonly diagnosticReason: string | null;
+   readonly injectionVerified: boolean | null;
++  readonly identityVerified: boolean;
+   readonly evidenceFile: string;
+ }
+ 
++export interface ExpectationMismatch {
++  readonly stepId: string;
++  readonly expectedOutcome: GateOutcome;
++  readonly actualOutcome: GateOutcome;
++}
++
++export interface SuiteVerdict {
++  readonly suiteMode: SuiteMode;
++  readonly suiteOutcome: GateOutcome;
++  readonly exitCode: number;
++  readonly expectationMismatches: readonly ExpectationMismatch[];
++  readonly hasError: boolean;
++  readonly hasNotRun: boolean;
++}
++
+ const VALID_OUTCOMES = new Set<GateOutcome>(['PASS', 'FAIL', 'NOT_RUN', 'ERROR']);
++const SHA256_RE = /^[0-9a-f]{64}$/;
++
++function isObj(value: unknown): value is Record<string, unknown> {
++  return typeof value === 'object' && value !== null && !Array.isArray(value);
++}
++
++function isSha256(value: unknown): value is string {
++  return typeof value === 'string' && SHA256_RE.test(value);
++}
++
++export function parseA7SamplesArg(argv: readonly string[]): number {
++  const raw = argv.find(a => a.startsWith('--a7-samples='))?.slice('--a7-samples='.length);
++  if (raw === undefined) return 3;
++  const n = Number(raw);
++  assert.ok(Number.isInteger(n) && n >= 1 && n <= 30, `--a7-samples must be an integer in 1..30, got ${raw}`);
++  return n;
++}
++
++export function parseSuiteModeArg(argv: readonly string[]): SuiteMode {
++  const raw = argv.find(a => a.startsWith('--suite-mode='))?.slice('--suite-mode='.length) ?? 'diagnostic';
++  assert.ok(raw === 'diagnostic' || raw === 'product', `--suite-mode must be diagnostic or product, got ${raw}`);
++  return raw;
++}
++
++export function parseStepTimeoutMsArg(argv: readonly string[]): number {
++  const raw = argv.find(a => a.startsWith('--step-timeout-ms='))?.slice('--step-timeout-ms='.length);
++  if (raw === undefined) return 120_000;
++  const n = Number(raw);
++  assert.ok(Number.isInteger(n) && n >= 1_000 && n <= 600_000, `--step-timeout-ms must be 1000..600000, got ${raw}`);
++  return n;
++}
++
++export function buildSuiteSteps(
++  a7Samples: number,
++  headedFlag: readonly string[],
++  suiteMode: SuiteMode = 'diagnostic',
++): StepSpec[] {
++  assert.ok(Number.isInteger(a7Samples) && a7Samples >= 1 && a7Samples <= 30, `Invalid a7Samples: ${a7Samples}`);
++  const pureExpectation: GateOutcome | 'OBSERVE_PURE_V16' = suiteMode === 'product' ? 'PASS' : 'OBSERVE_PURE_V16';
++
++  const pureSteps: StepSpec[] = [
++    {
++      id: 'a8-gate1-pure',
++      script: 'a8-gate-1-dual-tab-lock.ts',
++      evidenceKind: 'pure',
++      expectedGateId: 'A8-GATE-1-DUAL-TAB-LOCK-RELEASE',
++      expectedOutcome: pureExpectation,
++      args: ['--mode=pure', ...headedFlag],
++      evidenceJson: 'gate-1-dual-tab-lock.pure.json',
++    },
++    {
++      id: 'a8-gate2-pure',
++      script: 'a8-gate-2-cancel-ghost.ts',
++      evidenceKind: 'pure',
++      expectedGateId: 'A8-GATE-2-CANCEL-ROUGH-BOX-GHOST',
++      expectedOutcome: pureExpectation,
++      args: ['--mode=pure', ...headedFlag],
++      evidenceJson: 'gate-2-cancel-ghost.pure.json',
++    },
++    {
++      id: 'a8-gate3-pure',
++      script: 'a8-gate-3-late-second-commit.ts',
++      evidenceKind: 'pure',
++      expectedGateId: 'A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT',
++      expectedOutcome: pureExpectation,
++      args: ['--mode=pure', ...headedFlag],
++      evidenceJson: 'gate-3-late-second-commit.pure.json',
++    },
++    {
++      id: 'a7-calibration',
++      script: 'a7-wireframe-calibration.ts',
++      evidenceKind: 'pure',
++      expectedTaskId: 'A7-WIREFRAME-CALIBRATION',
++      expectedOutcome: 'PASS',
++      args: [`--samples=${a7Samples}`, ...headedFlag],
++      evidenceJson: 'a7-calibration-summary.json',
++      auxiliaryCleanupFiles: ['a7-calibration-samples.jsonl'],
++    },
++  ];
++
++  if (suiteMode === 'product') return pureSteps;
++
++  return [
++    pureSteps[0]!,
++    {
++      id: 'a8-gate1-corrected-control',
++      script: 'a8-gate-1-dual-tab-lock.ts',
++      evidenceKind: 'corrected-control',
++      expectedGateId: 'A8-GATE-1-DUAL-TAB-LOCK-RELEASE',
++      expectedOutcome: 'PASS',
++      args: ['--mode=corrected-control', ...headedFlag],
++      evidenceJson: 'gate-1-dual-tab-lock.corrected-control.json',
++    },
++    {
++      id: 'a8-gate1-reseed',
++      script: 'a8-gate-1-dual-tab-lock.ts',
++      evidenceKind: 'injected-reseed',
++      expectedGateId: 'A8-GATE-1-DUAL-TAB-LOCK-RELEASE',
++      expectedOutcome: 'FAIL',
++      args: ['--mode=injected-reseed', ...headedFlag],
++      evidenceJson: 'gate-1-dual-tab-lock.injected-reseed.json',
++    },
++    pureSteps[1]!,
++    {
++      id: 'a8-gate2-reseed',
++      script: 'a8-gate-2-cancel-ghost.ts',
++      evidenceKind: 'injected-reseed',
++      expectedGateId: 'A8-GATE-2-CANCEL-ROUGH-BOX-GHOST',
++      expectedOutcome: 'FAIL',
++      args: ['--mode=injected-reseed', ...headedFlag],
++      evidenceJson: 'gate-2-cancel-ghost.injected-reseed.json',
++    },
++    pureSteps[2]!,
++    {
++      id: 'a8-gate3-reseed',
++      script: 'a8-gate-3-late-second-commit.ts',
++      evidenceKind: 'injected-reseed',
++      expectedGateId: 'A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT',
++      expectedOutcome: 'FAIL',
++      args: ['--mode=injected-reseed', ...headedFlag],
++      evidenceJson: 'gate-3-late-second-commit.injected-reseed.json',
++    },
++    pureSteps[3]!,
++  ];
++}
++
++export function validateStepEvidence(params: {
++  step: StepSpec;
++  parsedJson: Record<string, unknown>;
++  reportedOutcome: GateOutcome;
++  requestedA7Samples?: number;
++  stageRef?: StageReference;
++}): { ok: true } | { ok: false; reason: string } {
++  const { step, parsedJson, reportedOutcome, requestedA7Samples, stageRef } = params;
++
++  if (parsedJson.evidenceKind !== step.evidenceKind) {
++    return { ok: false, reason: 'EVIDENCE_KIND_MISMATCH' };
++  }
++  if (step.expectedGateId && parsedJson.gateId !== step.expectedGateId) {
++    return { ok: false, reason: 'FOREIGN_GATE_ID' };
++  }
++  if (step.expectedTaskId && parsedJson.taskId !== step.expectedTaskId) {
++    return { ok: false, reason: 'FOREIGN_TASK_ID' };
++  }
++  if (parsedJson.genuineModelCalls !== 0) {
++    return { ok: false, reason: 'NONZERO_REAL_MODEL_CALLS' };
++  }
++
++  // Validate artifactIdentity on every PASS/FAIL behavioral claim
++  const id = parsedJson.artifactIdentity;
++  if (!isObj(id)) {
++    return { ok: false, reason: 'MISSING_ARTIFACT_IDENTITY' };
++  }
++  if (id.artifactMode !== step.evidenceKind) {
++    return { ok: false, reason: 'ARTIFACT_MODE_MISMATCH' };
++  }
++  if (id.baseCandidateSha !== EXPECTED_GAME_SHA) {
++    return { ok: false, reason: 'CANDIDATE_SHA_MISMATCH' };
++  }
++  if (id.baseSdkDigest !== EXPECTED_SDK_DIGEST) {
++    return { ok: false, reason: 'SDK_DIGEST_MISMATCH' };
++  }
++  if (!isSha256(id.baseStageManifestSha256)) {
++    return { ok: false, reason: 'MISSING_STAGE_MANIFEST_SHA' };
++  }
++  if (stageRef && id.baseStageManifestSha256 !== stageRef.stageManifestSha256) {
++    return { ok: false, reason: 'STAGE_MANIFEST_SHA_MISMATCH' };
++  }
++  if (!isSha256(id.baseGameMjsSha256) || !isSha256(id.deliveredGameMjsSha256)) {
++    return { ok: false, reason: 'MISSING_GAME_ENTRY_SHA' };
++  }
++  if (stageRef?.baseGameMjsSha256 && id.baseGameMjsSha256 !== stageRef.baseGameMjsSha256) {
++    return { ok: false, reason: 'BASE_GAME_SHA_MISMATCH' };
++  }
++  if (!Array.isArray(id.appliedTransformations)) {
++    return { ok: false, reason: 'MISSING_TRANSFORMATIONS_ARRAY' };
++  }
++
++  const transforms = id.appliedTransformations as Record<string, unknown>[];
++
++  if (step.evidenceKind === 'pure') {
++    if (id.isModifiedDelivery !== false || transforms.length !== 0) {
++      return { ok: false, reason: 'PURE_DELIVERY_UNEXPECTEDLY_MODIFIED' };
++    }
++    if (id.deliveredGameMjsSha256 !== id.baseGameMjsSha256) {
++      return { ok: false, reason: 'PURE_ENTRY_SHA_CHANGED' };
++    }
++  }
++
++  // Gate 1 checks (corrected-control & injected-reseed & pure)
++  if (step.expectedGateId === 'A8-GATE-1-DUAL-TAB-LOCK-RELEASE') {
++    if (typeof parsedJson.autoEntered !== 'boolean' || typeof parsedJson.waitedAfterReleaseMs !== 'number') {
++      return { ok: false, reason: 'G1_MISSING_BEHAVIOR_READBACK' };
++    }
++    if (step.evidenceKind === 'pure') {
++      const held = parsedJson.tabBWhileHeld;
++      const after = parsedJson.tabBAfterRelease;
++      if (!isObj(held) || held.sendDisabled !== true || !isObj(after) || typeof after.sendDisabled !== 'boolean') {
++        return { ok: false, reason: 'G1_PURE_CONTENTION_READBACK_MISSING' };
++      }
++      if (reportedOutcome === 'PASS') {
++        const ready = parsedJson.tabBReady;
++        if (
++          parsedJson.autoEntered !== true ||
++          after.sendDisabled !== false ||
++          typeof parsedJson.tabBPostEnterSimTickDelta !== 'number' ||
++          parsedJson.tabBPostEnterSimTickDelta <= 0 ||
++          !isObj(ready) ||
++          typeof ready.frameId !== 'number' ||
++          ready.frameId <= 0
++        ) {
++          return { ok: false, reason: 'G1_PURE_PASS_READBACK_INCONSISTENT' };
++        }
++      } else if (reportedOutcome === 'FAIL') {
++        if (parsedJson.autoEntered !== false || parsedJson.waitedAfterReleaseMs < 8000 || after.sendDisabled !== true) {
++          return { ok: false, reason: 'G1_PURE_FAIL_READBACK_INCONSISTENT' };
++        }
++      }
++    }
++    if (step.evidenceKind !== 'pure') {
++      if (parsedJson.injectionVerified !== true) {
++        return { ok: false, reason: 'INJECTION_NOT_VERIFIED' };
++      }
++      if (id.isModifiedDelivery !== true || id.deliveredGameMjsSha256 !== id.baseGameMjsSha256) {
++        return { ok: false, reason: 'G1_IDENTITY_OR_ENTRY_SHA_INVALID' };
++      }
++      if (transforms.length !== 1) {
++        return { ok: false, reason: 'G1_TRANSFORM_COUNT_INVALID' };
++      }
++      const tr = transforms[0]!;
++      const expectedFaultId =
++        step.evidenceKind === 'corrected-control'
++          ? 'enable-weblock-queue-auto-enter'
++          : 'force-weblock-ifAvailable-failfast';
++      if (
++        tr.kind !== 'weblock-init-script-wrapper' ||
++        tr.targetPath !== 'navigator.locks.request(elsewhere-voxel-world:*)' ||
++        tr.faultId !== expectedFaultId
++      ) {
++        return { ok: false, reason: 'G1_TRANSFORM_TARGET_OR_MODE_MISMATCH' };
++      }
++      const after = parsedJson.tabBAfterRelease;
++      if (!isObj(after) || typeof after.wrapperHits !== 'number' || after.wrapperHits < 1) {
++        return { ok: false, reason: 'G1_WEBLOCK_WRAPPER_NOT_HIT' };
++      }
++      if (step.evidenceKind === 'corrected-control' && reportedOutcome === 'PASS') {
++        if (
++          parsedJson.autoEntered !== true ||
++          typeof parsedJson.tabBPostEnterSimTickDelta !== 'number' ||
++          parsedJson.tabBPostEnterSimTickDelta <= 0
++        ) {
++          return { ok: false, reason: 'G1_CONTROL_READBACK_INCONSISTENT' };
++        }
++      }
++      if (step.evidenceKind === 'injected-reseed' && reportedOutcome === 'FAIL') {
++        if (parsedJson.autoEntered !== false || parsedJson.waitedAfterReleaseMs < 8000) {
++          return { ok: false, reason: 'G1_RESEED_READBACK_INCONSISTENT' };
++        }
++      }
++    }
++  }
++
++  // Gate 2 checks (injected-reseed & pure)
++  if (step.expectedGateId === 'A8-GATE-2-CANCEL-ROUGH-BOX-GHOST') {
++    const cases = parsedJson.cases;
++    if (!Array.isArray(cases) || cases.length === 0) {
++      return { ok: false, reason: 'G2_MISSING_CASES_READBACK' };
++    }
++    if (step.evidenceKind === 'pure') {
++      const requiredPureG2: readonly { label: string; cancelKind: string }[] = [
++        { label: 'pure-build-cancel', cancelKind: 'construction-cancel' },
++        { label: 'pure-early-planning-cancel', cancelKind: 'model-cancel' },
++      ];
++      if (cases.length !== requiredPureG2.length) {
++        return { ok: false, reason: 'G2_PURE_REQUIRED_CASES_MISSING' };
++      }
++      let derivedAllPass = true;
++      for (const req of requiredPureG2) {
++        const matched = cases.find(c => isObj(c) && c.caseLabel === req.label) as Record<string, unknown> | undefined;
++        if (!matched) {
++          return { ok: false, reason: `G2_PURE_CASE_MISSING_${req.label}` };
++        }
++        if (
++          matched.cancelKind !== req.cancelKind ||
++          matched.injectRetainOverlayOwner !== false ||
++          matched.mockPlanPosts !== 1 ||
++          !Array.isArray(matched.errors) ||
++          matched.errors.length !== 0
++        ) {
++          return { ok: false, reason: 'G2_PURE_CASE_METADATA_INVALID' };
++        }
++        const previewMask = matched.previewMask;
++        const afterMask = matched.afterCancelMask;
++        const obs = matched.obs;
++        if (!isObj(previewMask) || !isObj(afterMask) || !isObj(obs)) {
++          return { ok: false, reason: 'G2_PURE_CASE_READBACK_MISSING' };
++        }
++        const previewRoi = previewMask.roi;
++        const afterRoi = afterMask.roi;
++        if (
++          typeof previewMask.maskPixels !== 'number' ||
++          previewMask.maskPixels < 40 ||
++          typeof afterMask.maskPixels !== 'number' ||
++          afterMask.maskPixels !== previewMask.maskPixels ||
++          typeof afterMask.residualCyanPixels !== 'number' ||
++          afterMask.residualCyanPixels < 0 ||
++          !Array.isArray(previewRoi) ||
++          previewRoi.length !== 4 ||
++          typeof previewRoi[1] !== 'number' ||
++          previewRoi[1] < 0.30 ||
++          !Array.isArray(afterRoi) ||
++          afterRoi.length !== 4 ||
++          typeof afterRoi[1] !== 'number' ||
++          afterRoi[1] < 0.30 ||
++          typeof matched.fixedStepDelta !== 'number' ||
++          matched.fixedStepDelta <= 0 ||
++          typeof obs.revision !== 'number' ||
++          typeof obs.structuresCount !== 'number'
++        ) {
++          return { ok: false, reason: 'G2_PURE_CASE_INSTRUMENTATION_INVALID' };
++        }
++        const derivedCasePass =
++          afterMask.residualCyanPixels <= 15 && obs.revision === 0 && obs.structuresCount === 0;
++        const derivedCaseOutcome: GateOutcome = derivedCasePass ? 'PASS' : 'FAIL';
++        if (matched.outcome !== derivedCaseOutcome) {
++          return { ok: false, reason: 'G2_PURE_CASE_OUTCOME_MISMATCH' };
++        }
++        if (!derivedCasePass) derivedAllPass = false;
++      }
++      const derivedTopOutcome: GateOutcome = derivedAllPass ? 'PASS' : 'FAIL';
++      if (reportedOutcome !== derivedTopOutcome) {
++        return { ok: false, reason: 'G2_PURE_OUTCOME_INCONSISTENT' };
++      }
++    }
++    if (step.evidenceKind === 'injected-reseed') {
++      if (parsedJson.injectionVerified !== true) {
++        return { ok: false, reason: 'INJECTION_NOT_VERIFIED' };
++      }
++      if (id.isModifiedDelivery !== true || id.deliveredGameMjsSha256 !== id.baseGameMjsSha256) {
++        return { ok: false, reason: 'G2_IDENTITY_OR_ENTRY_SHA_INVALID' };
++      }
++      if (transforms.length !== 1) {
++        return { ok: false, reason: 'G2_TRANSFORM_COUNT_INVALID' };
++      }
++      const tr = transforms[0]!;
++      if (
++        tr.kind !== 'http-proxy-chunk-patch' ||
++        typeof tr.targetPath !== 'string' ||
++        !/^\/chunks\/.+\.js$/.test(tr.targetPath) ||
++        tr.faultId !== 'retain-editor-assistance-owner-on-cancel' ||
++        tr.matchCount !== 1 ||
++        !isSha256(tr.beforeSha256) ||
++        !isSha256(tr.afterSha256) ||
++        tr.beforeSha256 === tr.afterSha256
++      ) {
++        return { ok: false, reason: 'G2_TRANSFORM_TARGET_OR_SHA_INVALID' };
++      }
++      const reseedCase = cases.find(c => isObj(c) && c.caseLabel === 'injected-ghost-reseed') as Record<string, unknown> | undefined;
++      if (!reseedCase || !isObj(reseedCase.previewMask) || !isObj(reseedCase.afterCancelMask) || !isObj(reseedCase.obs)) {
++        return { ok: false, reason: 'G2_RESEED_CASE_READBACK_MISSING' };
++      }
++      if (
++        typeof reseedCase.previewMask.maskPixels !== 'number' ||
++        reseedCase.previewMask.maskPixels < 40 ||
++        typeof reseedCase.fixedStepDelta !== 'number' ||
++        reseedCase.fixedStepDelta <= 0 ||
++        reseedCase.mockPlanPosts !== 1
++      ) {
++        return { ok: false, reason: 'G2_RESEED_INSTRUMENTATION_INVALID' };
++      }
++      if (
++        reportedOutcome === 'FAIL' &&
++        (typeof reseedCase.afterCancelMask.residualCyanPixels !== 'number' || reseedCase.afterCancelMask.residualCyanPixels <= 15)
++      ) {
++        return { ok: false, reason: 'G2_RESEED_GHOST_PIXELS_NOT_OBSERVED' };
++      }
++    }
++  }
+ 
++  // Gate 3 checks (injected-reseed & pure)
++  if (step.expectedGateId === 'A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT') {
++    const cases = parsedJson.cases;
++    if (!Array.isArray(cases) || cases.length === 0) {
++      return { ok: false, reason: 'G3_MISSING_CASES_READBACK' };
++    }
++    if (step.evidenceKind === 'pure') {
++      const requiredPureG3: readonly { scenario: string; expectedRev: number; expectedStructures: number }[] = [
++        { scenario: 'cancel-then-late-final', expectedRev: 0, expectedStructures: 0 },
++        { scenario: 'terminal-reject-then-late-final', expectedRev: 0, expectedStructures: 0 },
++        { scenario: 'successful-single-final', expectedRev: 1, expectedStructures: 1 },
++      ];
++      if (cases.length !== requiredPureG3.length) {
++        return { ok: false, reason: 'G3_PURE_REQUIRED_CASES_MISSING' };
++      }
++      let derivedAllPass = true;
++      for (const req of requiredPureG3) {
++        const matched = cases.find(c => isObj(c) && c.scenario === req.scenario) as Record<string, unknown> | undefined;
++        if (!matched) {
++          return { ok: false, reason: `G3_PURE_CASE_MISSING_${req.scenario}` };
++        }
++        const finalSample = matched.finalSample;
++        const reloadObs = matched.reloadObs;
++        if (
++          matched.mockPlanPosts !== 1 ||
++          !Array.isArray(matched.errors) ||
++          matched.errors.length !== 0 ||
++          typeof matched.observedFixedStepDelta !== 'number' ||
++          matched.observedFixedStepDelta < 120 ||
++          typeof matched.observedMaxRevision !== 'number' ||
++          !isObj(finalSample) ||
++          typeof finalSample.revision !== 'number' ||
++          typeof finalSample.structuresCount !== 'number' ||
++          !isObj(reloadObs) ||
++          typeof reloadObs.revision !== 'number' ||
++          typeof reloadObs.structuresCount !== 'number' ||
++          !Array.isArray(matched.revisionTimeline) ||
++          matched.revisionTimeline.length < 2
++        ) {
++          return { ok: false, reason: 'G3_PURE_CASE_INSTRUMENTATION_INVALID' };
++        }
++        const derivedCasePass =
++          matched.observedMaxRevision === req.expectedRev &&
++          finalSample.revision === req.expectedRev &&
++          finalSample.structuresCount === req.expectedStructures &&
++          reloadObs.revision === req.expectedRev &&
++          reloadObs.structuresCount === req.expectedStructures;
++        const derivedCaseOutcome: GateOutcome = derivedCasePass ? 'PASS' : 'FAIL';
++        if (matched.outcome !== derivedCaseOutcome) {
++          return { ok: false, reason: 'G3_PURE_CASE_OUTCOME_MISMATCH' };
++        }
++        if (!derivedCasePass) derivedAllPass = false;
++      }
++      const derivedTopOutcome: GateOutcome = derivedAllPass ? 'PASS' : 'FAIL';
++      if (reportedOutcome !== derivedTopOutcome) {
++        return { ok: false, reason: 'G3_PURE_OUTCOME_INCONSISTENT' };
++      }
++    }
++    if (step.evidenceKind === 'injected-reseed') {
++      if (parsedJson.injectionVerified !== true) {
++        return { ok: false, reason: 'INJECTION_NOT_VERIFIED' };
++      }
++      if (id.isModifiedDelivery !== true || transforms.length !== 1) {
++        return { ok: false, reason: 'G3_TRANSFORM_COUNT_INVALID' };
++      }
++      const tr = transforms[0]!;
++      if (
++        tr.kind !== 'http-proxy-entry-patch' ||
++        tr.targetPath !== '/game.mjs' ||
++        tr.faultId !== 'allow-late-second-commit-same-turn' ||
++        tr.matchCount !== 1 ||
++        !isSha256(tr.beforeSha256) ||
++        !isSha256(tr.afterSha256) ||
++        tr.beforeSha256 === tr.afterSha256 ||
++        tr.beforeSha256 !== id.baseGameMjsSha256 ||
++        tr.afterSha256 !== id.deliveredGameMjsSha256
++      ) {
++        return { ok: false, reason: 'G3_TRANSFORM_TARGET_OR_SHA_INVALID' };
++      }
++      const reseedCase = cases.find(
++        c => isObj(c) && c.scenario === 'injected-duplicate-second-commit',
++      ) as Record<string, unknown> | undefined;
++      if (!reseedCase || !isObj(reseedCase.uiAfterObserve) || !isObj(reseedCase.reloadObs)) {
++        return { ok: false, reason: 'G3_RESEED_CASE_READBACK_MISSING' };
++      }
++      if (
++        reseedCase.mockPlanPosts !== 1 ||
++        typeof reseedCase.observedFixedStepDelta !== 'number' ||
++        reseedCase.observedFixedStepDelta < 120 ||
++        reseedCase.uiAfterObserve.lateCommitInjectedFlag !== true
++      ) {
++        return { ok: false, reason: 'G3_RESEED_INSTRUMENTATION_INVALID' };
++      }
++      if (
++        reportedOutcome === 'FAIL' &&
++        (typeof reseedCase.observedMaxRevision !== 'number' ||
++          reseedCase.observedMaxRevision < 2 ||
++          typeof reseedCase.reloadObs.revision !== 'number' ||
++          reseedCase.reloadObs.revision < 2)
++      ) {
++        return { ok: false, reason: 'G3_RESEED_DUPLICATE_COMMIT_NOT_OBSERVED' };
++      }
++    }
++  }
++
++  // A7 sample count readback check
++  if (step.expectedTaskId === 'A7-WIREFRAME-CALIBRATION') {
++    const expectedSamples = requestedA7Samples ?? 3;
++    if (typeof parsedJson.samples !== 'number' || parsedJson.samples !== expectedSamples) {
++      return { ok: false, reason: 'A7_SAMPLE_COUNT_MISMATCH' };
++    }
++    if (reportedOutcome === 'PASS') {
++      if (
++        parsedJson.successful !== expectedSamples ||
++        typeof parsedJson.maxDeltaFrames60Hz !== 'number' ||
++        parsedJson.maxDeltaFrames60Hz > 2
++      ) {
++        return { ok: false, reason: 'A7_PASS_READBACK_INCONSISTENT' };
++      }
++    }
++  }
++
++  return { ok: true };
++}
++
+ export function classifyOrchestratorStep(params: {
+   step: StepSpec;
+   exitCode: number | null;
+   signal: NodeJS.Signals | null;
++  timedOut?: boolean;
++  staleEvidence?: boolean;
+   parsedJson: Record<string, unknown> | null;
+   evidenceFile: string;
++  requestedA7Samples?: number;
++  stageRef?: StageReference;
+ }): StepResult {
+-  const { step, exitCode, signal, parsedJson, evidenceFile } = params;
++  const { step, exitCode, signal, timedOut, staleEvidence, parsedJson, evidenceFile, requestedA7Samples, stageRef } = params;
+ 
++  if (timedOut) {
++    return {
++      id: step.id,
++      evidenceKind: step.evidenceKind,
++      expectedOutcome: step.expectedOutcome,
++      exitCode,
++      signal,
++      outcome: 'ERROR',
++      diagnosticReason: 'PROCESS_TIMEOUT',
++      injectionVerified: null,
++      identityVerified: false,
++      evidenceFile,
++    };
++  }
++
+   if (signal !== null) {
+     return {
+       id: step.id,
+@@ -59,10 +629,26 @@
+       outcome: 'ERROR',
+       diagnosticReason: `PROCESS_TERMINATED_BY_SIGNAL_${signal}`,
+       injectionVerified: null,
++      identityVerified: false,
+       evidenceFile,
+     };
+   }
+ 
++  if (staleEvidence) {
++    return {
++      id: step.id,
++      evidenceKind: step.evidenceKind,
++      expectedOutcome: step.expectedOutcome,
++      exitCode,
++      signal,
++      outcome: 'ERROR',
++      diagnosticReason: 'STALE_EVIDENCE_JSON',
++      injectionVerified: null,
++      identityVerified: false,
++      evidenceFile,
++    };
++  }
++
+   if (!parsedJson || typeof parsedJson.outcome !== 'string' || !VALID_OUTCOMES.has(parsedJson.outcome as GateOutcome)) {
+     const outcome: GateOutcome = exitCode === EXIT_CODE_FOR_OUTCOME.NOT_RUN ? 'NOT_RUN' : 'ERROR';
+     return {
+@@ -74,24 +660,49 @@
+       outcome,
+       diagnosticReason: parsedJson ? 'MALFORMED_OUTCOME_FIELD' : 'MISSING_EVIDENCE_JSON',
+       injectionVerified: null,
++      identityVerified: false,
+       evidenceFile,
+     };
+   }
+ 
+-  let outcome = parsedJson.outcome as GateOutcome;
++  const reportedOutcome = parsedJson.outcome as GateOutcome;
++  let outcome: GateOutcome = reportedOutcome;
+   let diagnosticReason = typeof parsedJson.diagnosticReason === 'string' ? parsedJson.diagnosticReason : null;
+   const injectionVerified = typeof parsedJson.injectionVerified === 'boolean' ? parsedJson.injectionVerified : null;
++  let identityVerified = false;
+ 
+-  // Never allow an unverified injection to masquerade as a behavioral FAIL / RED.
+-  if (step.evidenceKind !== 'pure' && outcome === 'FAIL' && injectionVerified !== true) {
+-    outcome = 'ERROR';
+-    diagnosticReason = 'INJECTION_NOT_VERIFIED';
++  // Check exit code against the child's reported outcome BEFORE any evidence-validation downgrade,
++  // so root-cause diagnosticReason from evidence validation is NEVER overwritten by exit-code mismatch.
++  if (exitCode !== EXIT_CODE_FOR_OUTCOME[reportedOutcome]) {
++    return {
++      id: step.id,
++      evidenceKind: step.evidenceKind,
++      expectedOutcome: step.expectedOutcome,
++      exitCode,
++      signal,
++      outcome: 'ERROR',
++      diagnosticReason: `EXIT_CODE_MISMATCH_GOT_${String(exitCode)}_EXPECTED_${EXIT_CODE_FOR_OUTCOME[reportedOutcome]}`,
++      injectionVerified,
++      identityVerified: false,
++      evidenceFile,
++    };
+   }
+ 
+-  // Exit code must match the reported outcome; unexpected exit code indicates a crash or mismatch.
+-  if (exitCode !== EXIT_CODE_FOR_OUTCOME[outcome]) {
+-    outcome = 'ERROR';
+-    diagnosticReason = `EXIT_CODE_MISMATCH_GOT_${String(exitCode)}_EXPECTED_${EXIT_CODE_FOR_OUTCOME[parsedJson.outcome as GateOutcome]}`;
++  if (reportedOutcome === 'PASS' || reportedOutcome === 'FAIL') {
++    const check = validateStepEvidence({
++      step,
++      parsedJson,
++      reportedOutcome,
++      requestedA7Samples,
++      stageRef,
++    });
++    if (!check.ok) {
++      outcome = 'ERROR';
++      diagnosticReason = check.reason;
++      identityVerified = false;
++    } else {
++      identityVerified = true;
++    }
+   }
+ 
+   return {
+@@ -103,77 +714,47 @@
+     outcome,
+     diagnosticReason,
+     injectionVerified,
++    identityVerified,
+     evidenceFile,
+   };
+ }
+ 
+-export function buildSuiteSteps(a7SamplesArg: string, headedFlag: readonly string[]): StepSpec[] {
+-  return [
+-    {
+-      id: 'a8-gate1-pure',
+-      script: 'a8-gate-1-dual-tab-lock.ts',
+-      evidenceKind: 'pure',
+-      expectedOutcome: 'OBSERVE_PURE_V16',
+-      args: ['--mode=pure', ...headedFlag],
+-      evidenceJson: 'gate-1-dual-tab-lock.pure.json',
+-    },
+-    {
+-      id: 'a8-gate1-corrected-control',
+-      script: 'a8-gate-1-dual-tab-lock.ts',
+-      evidenceKind: 'corrected-control',
+-      expectedOutcome: 'PASS',
+-      args: ['--mode=corrected-control', ...headedFlag],
+-      evidenceJson: 'gate-1-dual-tab-lock.corrected-control.json',
+-    },
+-    {
+-      id: 'a8-gate1-reseed',
+-      script: 'a8-gate-1-dual-tab-lock.ts',
+-      evidenceKind: 'injected-reseed',
+-      expectedOutcome: 'FAIL',
+-      args: ['--mode=injected-reseed', ...headedFlag],
+-      evidenceJson: 'gate-1-dual-tab-lock.injected-reseed.json',
+-    },
+-    {
+-      id: 'a8-gate2-pure',
+-      script: 'a8-gate-2-cancel-ghost.ts',
+-      evidenceKind: 'pure',
+-      expectedOutcome: 'OBSERVE_PURE_V16',
+-      args: ['--mode=pure', ...headedFlag],
+-      evidenceJson: 'gate-2-cancel-ghost.pure.json',
+-    },
+-    {
+-      id: 'a8-gate2-reseed',
+-      script: 'a8-gate-2-cancel-ghost.ts',
+-      evidenceKind: 'injected-reseed',
+-      expectedOutcome: 'FAIL',
+-      args: ['--mode=injected-reseed', ...headedFlag],
+-      evidenceJson: 'gate-2-cancel-ghost.injected-reseed.json',
+-    },
+-    {
+-      id: 'a8-gate3-pure',
+-      script: 'a8-gate-3-late-second-commit.ts',
+-      evidenceKind: 'pure',
+-      expectedOutcome: 'OBSERVE_PURE_V16',
+-      args: ['--mode=pure', ...headedFlag],
+-      evidenceJson: 'gate-3-late-second-commit.pure.json',
+-    },
+-    {
+-      id: 'a8-gate3-reseed',
+-      script: 'a8-gate-3-late-second-commit.ts',
+-      evidenceKind: 'injected-reseed',
+-      expectedOutcome: 'FAIL',
+-      args: ['--mode=injected-reseed', ...headedFlag],
+-      evidenceJson: 'gate-3-late-second-commit.injected-reseed.json',
+-    },
+-    {
+-      id: 'a7-calibration',
+-      script: 'a7-wireframe-calibration.ts',
+-      evidenceKind: 'pure',
+-      expectedOutcome: 'PASS',
+-      args: [a7SamplesArg, ...headedFlag],
+-      evidenceJson: 'a7-calibration-summary.json',
+-    },
+-  ];
++export function evaluateSuiteVerdict(suiteMode: SuiteMode, results: readonly StepResult[]): SuiteVerdict {
++  const hasError = results.some(r => r.outcome === 'ERROR');
++  const hasNotRun = results.some(r => r.outcome === 'NOT_RUN');
++  const expectationMismatches: ExpectationMismatch[] = [];
++
++  for (const r of results) {
++    if (r.outcome === 'ERROR' || r.outcome === 'NOT_RUN') continue;
++    if (r.expectedOutcome === 'OBSERVE_PURE_V16') continue;
++    if (r.outcome !== r.expectedOutcome) {
++      expectationMismatches.push({
++        stepId: r.id,
++        expectedOutcome: r.expectedOutcome,
++        actualOutcome: r.outcome,
++      });
++    }
++  }
++
++  let suiteOutcome: GateOutcome;
++  if (hasError) {
++    suiteOutcome = 'ERROR';
++  } else if (hasNotRun) {
++    suiteOutcome = 'NOT_RUN';
++  } else if (expectationMismatches.length > 0) {
++    suiteOutcome = 'FAIL';
++  } else {
++    suiteOutcome = 'PASS';
++  }
++
++  return {
++    suiteMode,
++    suiteOutcome,
++    exitCode: EXIT_CODE_FOR_OUTCOME[suiteOutcome],
++    expectationMismatches,
++    hasError,
++    hasNotRun,
++  };
+ }
+ 
+ if (import.meta.url === `file://${process.argv[1]}`) {
+@@ -182,16 +763,35 @@
+   const positional = argv.filter(a => !a.startsWith('--'));
+   const stage = positional[0];
+   const output = positional[1];
+-  assert.ok(stage && output, 'Usage: run-k0-q-suite.ts <stageDir> <outputDir> [--a7-samples=3] [--headed]');
+-  const a7Samples = argv.find(a => a.startsWith('--a7-samples=')) ?? '--a7-samples=3';
++  assert.ok(
++    stage && output,
++    'Usage: run-k0-q-suite.ts <stageDir> <outputDir> [--suite-mode=diagnostic|product] [--a7-samples=3] [--step-timeout-ms=120000] [--headed]',
++  );
++  const suiteMode = parseSuiteModeArg(argv);
++  const a7Samples = parseA7SamplesArg(argv);
++  const stepTimeoutMs = parseStepTimeoutMsArg(argv);
+   const headedFlag = argv.includes('--headed') ? ['--headed'] : [];
+ 
+   mkdirSync(output, { recursive: true });
+-  const steps = buildSuiteSteps(a7Samples, headedFlag);
++  const steps = buildSuiteSteps(a7Samples, headedFlag, suiteMode);
+ 
+-  const stageAvailable = existsSync(stage) && existsSync(join(stage, 'candidate-manifest.json')) && existsSync(join(stage, 'serve.mjs'));
+-  const results: StepResult[] = [];
++  const manifestPath = join(stage, 'candidate-manifest.json');
++  const servePath = join(stage, 'serve.mjs');
++  const stageAvailable = existsSync(stage) && existsSync(manifestPath) && existsSync(servePath);
+ 
++  let stageRef: StageReference | undefined;
++  if (stageAvailable) {
++    try {
++      const manifestBytes = readFileSync(manifestPath);
++      const manifest = JSON.parse(manifestBytes.toString('utf8')) as CandidateManifest;
++      stageRef = {
++        stageManifestSha256: sha256Hex(manifestBytes),
++        baseGameMjsSha256: manifest.jsDigests?.['/game.mjs'] ?? null,
++      };
++    } catch {}
++  }
++
++  const results: StepResult[] = [];
+   for (const step of steps) {
+     const evidenceFile = join(output, step.evidenceJson);
+     if (!stageAvailable) {
+@@ -204,50 +804,84 @@
+         outcome: 'NOT_RUN',
+         diagnosticReason: 'STAGE_FIXTURE_MISSING',
+         injectionVerified: null,
++        identityVerified: false,
+         evidenceFile,
+       });
+       continue;
+     }
+ 
++    // Remove any pre-existing evidence or auxiliary files so stale data from prior runs can never be read back.
++    try { rmSync(evidenceFile, { force: true }); } catch {}
++    for (const aux of step.auxiliaryCleanupFiles ?? []) {
++      try { rmSync(join(output, aux), { force: true }); } catch {}
++    }
++
++    const stepStartMs = Date.now();
+     const scriptPath = join(__dirname, step.script);
+-    console.log(`\n=== Running ${step.id} (${step.evidenceKind}) ===`);
++    console.log(`\n=== Running ${step.id} (${step.evidenceKind}, suiteMode=${suiteMode}) ===`);
+     const proc = spawnSync(process.execPath, ['--experimental-transform-types', scriptPath, stage, output, ...step.args], {
+       stdio: 'inherit',
++      timeout: stepTimeoutMs,
+       env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('EW_MIMI_'))),
+     });
++
++    const timedOut = (proc.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT';
+     let parsed: Record<string, unknown> | null = null;
+-    try {
+-      parsed = JSON.parse(readFileSync(evidenceFile, 'utf8')) as Record<string, unknown>;
+-    } catch {}
++    let staleEvidence = false;
++    if (existsSync(evidenceFile)) {
++      const st = statSync(evidenceFile);
++      if (st.mtimeMs + 10 < stepStartMs) {
++        staleEvidence = true;
++      } else {
++        try {
++          parsed = JSON.parse(readFileSync(evidenceFile, 'utf8')) as Record<string, unknown>;
++        } catch {}
++      }
++    }
++
+     results.push(classifyOrchestratorStep({
+       step,
+       exitCode: proc.status,
+       signal: proc.signal,
++      timedOut,
++      staleEvidence,
+       parsedJson: parsed,
+       evidenceFile,
++      requestedA7Samples: a7Samples,
++      stageRef,
+     }));
+   }
+ 
++  const verdict = evaluateSuiteVerdict(suiteMode, results);
+   const reseedResults = results.filter(r => r.evidenceKind === 'injected-reseed');
+   const controlResults = results.filter(r => r.evidenceKind === 'corrected-control');
+-  const hasAnyErrorOrNotRun = results.some(r => r.outcome === 'ERROR' || r.outcome === 'NOT_RUN');
+ 
+   const summary = {
+-    suite: 'K0-Q-R1-A7-A8',
++    suite: 'K0-Q-R2-A7-A8',
++    suiteMode,
++    suiteOutcome: verdict.suiteOutcome,
++    exitCode: verdict.exitCode,
++    expectationMismatches: verdict.expectationMismatches,
++    a7RequestedSamples: a7Samples,
++    stepTimeoutMs,
+     stage,
++    stageRef: stageRef ?? null,
+     output,
+     genuineModelCalls: 0,
+     stageAvailable,
+-    hasAnyErrorOrNotRun,
++    hasError: verdict.hasError,
++    hasNotRun: verdict.hasNotRun,
+     pureResults: results.filter(r => r.evidenceKind === 'pure'),
+     correctedControlResults: controlResults,
+     injectedReseedResults: reseedResults,
+-    allCorrectedControlsPass: controlResults.length > 0 && controlResults.every(r => r.outcome === 'PASS' && r.injectionVerified === true),
+-    allInjectedReseedsGenuineFail: reseedResults.length > 0 && reseedResults.every(r => r.outcome === 'FAIL' && r.injectionVerified === true),
++    allCorrectedControlsPass:
++      controlResults.length > 0 && controlResults.every(r => r.outcome === 'PASS' && r.identityVerified),
++    allInjectedReseedsGenuineFail:
++      reseedResults.length > 0 && reseedResults.every(r => r.outcome === 'FAIL' && r.identityVerified && r.injectionVerified === true),
+   };
+ 
+   writeFileSync(join(output, 'k0-q-summary.json'), JSON.stringify(summary, null, 2) + '\n', 'utf8');
+-  console.log('\n=== K0-Q R1 Summary ===');
++  console.log('\n=== K0-Q R2 Summary ===');
+   console.log(JSON.stringify(summary, null, 2));
+-  process.exitCode = stageAvailable ? (hasAnyErrorOrNotRun ? EXIT_CODE_FOR_OUTCOME.ERROR : 0) : EXIT_CODE_FOR_OUTCOME.NOT_RUN;
++  process.exitCode = verdict.exitCode;
+ }

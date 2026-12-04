@@ -1,0 +1,46 @@
+d85256827169d3d94e91296aeed10276f79b841f
+v24.14.1
+ebbb6ff9b8593ca41cd2c6b03425530f015028e0a7fefb42b9f50a7f6e79e865  ../proof/patches/A2-codex-version-guard-R3.patch
+b7c77587b91f2e15b05e8554c6d7819bf48badfe6d58c1d375a270721453ca06  ../proof/patches/A3-rpc-wire-recorder-R1.patch
+48e80c9e2b6ee8126713d78b942aaea24e61af645588484d733dc53af8ef4814  ../proof/patches/A4-replay-provider-R3.patch
+c011961491813cff0a3d2502af6ac627df46470f2d46c8dba1b2b4bd7ff31f99  ../proof/patches/A5-turn-trace-R3.patch
+5f4f533dbebebf8fc9e34e0b3c919e21091f6233cf3804524230e304b742be47  ../proof/patches/A6-persistent-ledger-R2.patch
+30e380f76ad5e8a55f8bfd4e0bbff6587f23a68c31a1e023f8ab6c01dd0cae46  ../proof/source-fixture.wire.jsonl
+git apply --check A2-codex-version-guard-R3.patch
+check and apply exit=0
+git apply --check A3-rpc-wire-recorder-R1.patch
+check and apply exit=0
+git apply --check A6-persistent-ledger-R2.patch
+check and apply exit=0
+git apply --check A4-replay-provider-R3.patch
+check and apply exit=0
+git apply --check A5-turn-trace-R3.patch
+check and apply exit=0
+M	game.mjs
+M	server/mimi-sidecar/codex.ts
+M	server/mimi-sidecar/config.ts
+M	server/mimi-sidecar/handler.test.ts
+M	server/mimi-sidecar/handler.ts
+A	server/mimi-sidecar/ledger.test.ts
+A	server/mimi-sidecar/ledger.ts
+A	server/mimi-sidecar/replay-provider-e2e.test.ts
+A	server/mimi-sidecar/replay-provider.test.ts
+A	server/mimi-sidecar/replay-provider.ts
+A	server/mimi-sidecar/version-guard.test.ts
+A	server/mimi-sidecar/version-guard.ts
+A	server/mimi-sidecar/wire-recorder.test.ts
+A	server/mimi-sidecar/wire-recorder.ts
+M	src/command/planner/client.test.ts
+M	src/command/planner/client.ts
+M	src/command/planner/index.test.ts
+M	src/command/planner/teleport-candidate.test.ts
+M	src/command/planner/water-candidate.test.ts
+A	tools/metrics/capture-browser-turn-trace.mjs
+A	tools/metrics/replay-codex-bin.ts
+A	tools/metrics/turn-trace-e2e.test.ts
+A	tools/metrics/turn-trace.test.ts
+A	tools/metrics/turn-trace.ts
+Can't find lefthook in PATH
+57d17d558f7d772bb3f77f31e032ca11d7a26594
+?? .build/
+?? pnpm-lock.yaml

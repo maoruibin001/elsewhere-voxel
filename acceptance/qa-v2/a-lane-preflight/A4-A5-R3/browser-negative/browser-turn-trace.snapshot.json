@@ -1,0 +1,71 @@
+{
+  "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+  "source": "browser-performance",
+  "timeOriginEpochMs": 1796428024491.1,
+  "capturedAtIso": "2026-12-04T23:47:06.976Z",
+  "marks": [
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit",
+      "entryType": "mark",
+      "startTime": 2005.5,
+      "duration": 0,
+      "epochMs": 1796428026496.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-request-start",
+      "entryType": "mark",
+      "startTime": 2056.100000023842,
+      "duration": 0,
+      "epochMs": 1796428026547.2
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2367.300000011921,
+      "duration": 0,
+      "epochMs": 1796428026858.4
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2389.9000000059605,
+      "duration": 0,
+      "epochMs": 1796428026881
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2414.5,
+      "duration": 0,
+      "epochMs": 1796428026905.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-response-end",
+      "entryType": "mark",
+      "startTime": 2461.2000000178814,
+      "duration": 0,
+      "epochMs": 1796428026952.3
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:finalized",
+      "entryType": "mark",
+      "startTime": 2461.9000000059605,
+      "duration": 0,
+      "epochMs": 1796428026953
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2005.5,
+      "duration": 456.40000000596046,
+      "epochMs": 1796428026496.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-total",
+      "entryType": "measure",
+      "startTime": 2056.100000023842,
+      "duration": 405.09999999403954,
+      "epochMs": 1796428026547.2
+    }
+  ]
+}

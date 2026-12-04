@@ -1,0 +1,220 @@
+{
+  "traceId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+  "complete": true,
+  "turnSucceeded": true,
+  "linkedSegments": {
+    "browser": true,
+    "sidecar": true,
+    "codex": true
+  },
+  "diagnostics": [],
+  "clockAlignment": {
+    "synchronized": true,
+    "method": "same-http-causal-bracket",
+    "rootEpochMs": 1796427992532.6,
+    "httpCausalOffsetBoundsMs": [
+      -1.96,
+      1.52
+    ],
+    "httpCausalWindowWidthMs": 3.48,
+    "httpCausalAbsoluteBoundMs": 1.96,
+    "uncertaintyMs": 2.96,
+    "uncertaintyBasis": "same-http-causal-bracket([-1.96, 1.52]ms, abs=1.96ms, width=3.48ms)+iso-quantization(1ms)",
+    "codexClockNote": "Codex wire tMs is recorded by the sidecar process on the sidecar clock, not an independent Codex process clock.",
+    "crossSegmentTimingAllowed": true,
+    "causalChecks": {
+      "browserStartBeforeSidecarMs": 1.96,
+      "sidecarBeforeCodexMs": 9.04,
+      "codexBeforeSidecarEndMs": 257.88,
+      "sidecarEndBeforeBrowserEndMs": 1.52
+    },
+    "segments": {
+      "browser": {
+        "originEpochMs": 1796427992532.6,
+        "endEpochMs": 1796427992841.1,
+        "offsetFromRootMs": 0,
+        "clockSource": "browser-mark-epochMs"
+      },
+      "sidecar": {
+        "originEpochMs": 1796427992550.96,
+        "endEpochMs": 1796427992817.88,
+        "offsetFromRootMs": 18.36,
+        "clockSource": "sidecar-timeOrigin+mono"
+      },
+      "codex": {
+        "originEpochMs": 1796427992560,
+        "endEpochMs": 1796427992815.1,
+        "offsetFromRootMs": 27.4,
+        "clockSource": "sidecar-recorded-wire-elapsed-same-clock"
+      }
+    }
+  },
+  "browserMarks": [
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:submit",
+      "entryType": "mark",
+      "startTime": 2247.5,
+      "duration": 0,
+      "epochMs": 1796427992532.6
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2247.5,
+      "duration": 308.5,
+      "epochMs": 1796427992532.6
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-request-start",
+      "entryType": "mark",
+      "startTime": 2263.9000000059605,
+      "duration": 0,
+      "epochMs": 1796427992549
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-total",
+      "entryType": "measure",
+      "startTime": 2263.9000000059605,
+      "duration": 270.40000000596046,
+      "epochMs": 1796427992549
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2446,
+      "duration": 0,
+      "epochMs": 1796427992731.1
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2466.699999988079,
+      "duration": 0,
+      "epochMs": 1796427992751.8
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2493.4000000059605,
+      "duration": 0,
+      "epochMs": 1796427992778.5
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:client-response-end",
+      "entryType": "mark",
+      "startTime": 2534.300000011921,
+      "duration": 0,
+      "epochMs": 1796427992819.4
+    },
+    {
+      "name": "ew:turn:5ac3628f-139e-4b24-bc3b-e3097af7bfb2:finalized",
+      "entryType": "mark",
+      "startTime": 2556,
+      "duration": 0,
+      "epochMs": 1796427992841.1
+    }
+  ],
+  "sidecar": {
+    "kind": "sidecar-turn",
+    "traceId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+    "requestId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+    "receivedAtIso": "2026-12-04T23:46:32.550Z",
+    "receivedEpochMs": 1796427992550.96,
+    "settledAtIso": "2026-12-04T23:46:32.817Z",
+    "settledEpochMs": 1796427992817.88,
+    "timeOriginEpochMs": 1796427989272.59,
+    "receivedMonoMs": 3278.37,
+    "clockDomain": "node-wall-anchored-monotonic",
+    "dispatchedOffsetMs": 1.79,
+    "firstStreamOffsetMs": 179.08,
+    "durationMs": 266.92,
+    "status": 200,
+    "ok": true,
+    "threadId": "browser-qa-thread",
+    "turnId": "browser-qa-turn"
+  },
+  "codex": {
+    "threadId": "browser-qa-thread",
+    "turnId": "browser-qa-turn",
+    "startedAtIso": "2026-12-04T23:46:32.560Z",
+    "durationMs": 255.1,
+    "outcome": "ok",
+    "messageCount": 13,
+    "rpcEvents": [
+      {
+        "seq": 1,
+        "direction": "client->codex",
+        "tMs": 50.09,
+        "method": "initialize"
+      },
+      {
+        "seq": 2,
+        "direction": "codex->client",
+        "tMs": 107.91
+      },
+      {
+        "seq": 3,
+        "direction": "client->codex",
+        "tMs": 121.99,
+        "method": "initialized"
+      },
+      {
+        "seq": 4,
+        "direction": "client->codex",
+        "tMs": 122.43,
+        "method": "account/read"
+      },
+      {
+        "seq": 5,
+        "direction": "codex->client",
+        "tMs": 133.46
+      },
+      {
+        "seq": 6,
+        "direction": "client->codex",
+        "tMs": 137.79,
+        "method": "thread/start"
+      },
+      {
+        "seq": 7,
+        "direction": "codex->client",
+        "tMs": 150.82
+      },
+      {
+        "seq": 8,
+        "direction": "client->codex",
+        "tMs": 152.68,
+        "method": "turn/start"
+      },
+      {
+        "seq": 9,
+        "direction": "codex->client",
+        "tMs": 168.99
+      },
+      {
+        "seq": 10,
+        "direction": "codex->client",
+        "tMs": 190.12,
+        "method": "item/started"
+      },
+      {
+        "seq": 11,
+        "direction": "codex->client",
+        "tMs": 216.33,
+        "method": "item/agentMessage/delta"
+      },
+      {
+        "seq": 12,
+        "direction": "codex->client",
+        "tMs": 236.5,
+        "method": "item/completed"
+      },
+      {
+        "seq": 13,
+        "direction": "codex->client",
+        "tMs": 252.64,
+        "method": "turn/completed"
+      }
+    ]
+  }
+}

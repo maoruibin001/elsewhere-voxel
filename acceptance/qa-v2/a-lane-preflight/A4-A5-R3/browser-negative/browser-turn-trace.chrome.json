@@ -1,0 +1,411 @@
+{
+  "traceEvents": [
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "name": "Browser / Client"
+      }
+    },
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 2,
+      "tid": 1,
+      "args": {
+        "name": "MIMI Sidecar"
+      }
+    },
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "name": "Codex Wire STDIO (Sidecar Clock)"
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 0,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit-to-end",
+      "cat": "browser",
+      "ph": "X",
+      "ts": 0,
+      "dur": 456400,
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-request-start",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 50600,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-total",
+      "cat": "browser",
+      "ph": "X",
+      "ts": 50600,
+      "dur": 405100,
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-turn-started",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 361800,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-reasoning",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 384400,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-drafting",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 409000,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-response-end",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 455700,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:finalized",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 456400,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "sidecar:5fd5b27c-2afd-473b-a54c-6224083177a7",
+      "cat": "sidecar",
+      "ph": "X",
+      "ts": 52660,
+      "dur": 401370,
+      "pid": 2,
+      "tid": 1,
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "status": 502,
+        "ok": false,
+        "dispatchedOffsetMs": 2.01,
+        "firstStreamOffsetMs": 308.07
+      }
+    },
+    {
+      "name": "codex:client->codex:initialize",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 225970,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 1,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 299390,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 2,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:initialized",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 300190,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 3,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:client->codex:account/read",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 300580,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 4,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 312930,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 5,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:thread/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 323920,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 6,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 337350,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 7,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:turn/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 341570,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 8,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 359600,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 9,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/started",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 380660,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 10,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/agentMessage/delta",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 406960,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 11,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 426500,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 12,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:turn/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 442950,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+        "clockSynchronized": true,
+        "seq": 13,
+        "direction": "codex->client"
+      }
+    }
+  ],
+  "metadata": {
+    "artifactType": "synthesized-chrome-trace-from-turn-events",
+    "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+    "complete": true,
+    "turnSucceeded": false,
+    "clockAlignment": {
+      "synchronized": true,
+      "method": "same-http-causal-bracket",
+      "rootEpochMs": 1796428026496.6,
+      "httpCausalOffsetBoundsMs": [
+        -2.06,
+        1.67
+      ],
+      "httpCausalWindowWidthMs": 3.73,
+      "httpCausalAbsoluteBoundMs": 2.06,
+      "uncertaintyMs": 3.06,
+      "uncertaintyBasis": "same-http-causal-bracket([-2.06, 1.67]ms, abs=2.06ms, width=3.73ms)+iso-quantization(1ms)",
+      "codexClockNote": "Codex wire tMs is recorded by the sidecar process on the sidecar clock, not an independent Codex process clock.",
+      "crossSegmentTimingAllowed": true,
+      "causalChecks": {
+        "browserStartBeforeSidecarMs": 2.06,
+        "sidecarBeforeCodexMs": 9.74,
+        "codexBeforeSidecarEndMs": 391.63,
+        "sidecarEndBeforeBrowserEndMs": 1.67
+      },
+      "segments": {
+        "browser": {
+          "originEpochMs": 1796428026496.6,
+          "endEpochMs": 1796428026953,
+          "offsetFromRootMs": 0,
+          "clockSource": "browser-mark-epochMs"
+        },
+        "sidecar": {
+          "originEpochMs": 1796428026549.26,
+          "endEpochMs": 1796428026950.63,
+          "offsetFromRootMs": 52.66,
+          "clockSource": "sidecar-timeOrigin+mono"
+        },
+        "codex": {
+          "originEpochMs": 1796428026559,
+          "endEpochMs": 1796428026943.45,
+          "offsetFromRootMs": 62.4,
+          "clockSource": "sidecar-recorded-wire-elapsed-same-clock"
+        }
+      }
+    },
+    "diagnostics": []
+  }
+}

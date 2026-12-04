@@ -1,0 +1,78 @@
+{
+  "manifest": "57d17d558f7d772bb3f77f31e032ca11d7a26594",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "builtArtifacts": {
+    "game": "c09050c9260fe461f4ac038d571fb1fda90a89f8bcf7f9409f3e88d0fec6620c",
+    "client": "51eabf78a6de944c3776d0c3740d582ceb5585d74aa99bd627d39e673f0bd437",
+    "sidecar": "17a885fa3ac2876455b953174767b67300ffe233174fab3629244e2cc8ab696e",
+    "server": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489"
+  },
+  "readbacks": {
+    "positive": {
+      "traceId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+      "httpStatus": 200,
+      "terminalStatus": 200,
+      "terminalCode": null,
+      "wireOutcome": "ok",
+      "toolExit": 0,
+      "browserVersion": "158.0.8127.108",
+      "browserMarkCount": 9,
+      "traceEvents": 26,
+      "worldRevision": 2,
+      "entityId": "house-1",
+      "send": 1796427992549,
+      "recv": 1796427992819.4,
+      "sidecarReceived": 1796427992550.96,
+      "sidecarSettled": 1796427992817.88,
+      "offset": [
+        -1.96,
+        1.52
+      ],
+      "width": 3.48,
+      "uncertainty": 2.96,
+      "envelopeKeys": [
+        "accepts",
+        "input",
+        "query",
+        "requestId",
+        "water"
+      ],
+      "wirePaths": [
+        "5ac3628f-139e-4b24-bc3b-e3097af7bfb2-2026-12-04T23-46-32-560Z.wire.jsonl"
+      ]
+    },
+    "negative": {
+      "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+      "httpStatus": 200,
+      "terminalStatus": 502,
+      "terminalCode": "MODEL_PLAN_INVALID_OUTPUT",
+      "wireOutcome": "error",
+      "toolExit": 1,
+      "browserVersion": "158.0.8127.108",
+      "browserMarkCount": 9,
+      "traceEvents": 26,
+      "worldRevision": 0,
+      "entityId": null,
+      "send": 1796428026547.2,
+      "recv": 1796428026952.3,
+      "sidecarReceived": 1796428026549.26,
+      "sidecarSettled": 1796428026950.63,
+      "offset": [
+        -2.06,
+        1.67
+      ],
+      "width": 3.73,
+      "uncertainty": 3.06,
+      "envelopeKeys": [
+        "accepts",
+        "input",
+        "query",
+        "requestId",
+        "water"
+      ],
+      "wirePaths": [
+        "5fd5b27c-2afd-473b-a54c-6224083177a7-2026-12-04T23-47-06-559Z.wire.jsonl"
+      ]
+    }
+  }
+}

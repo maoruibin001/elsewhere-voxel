@@ -1,0 +1,5 @@
+Isolated commit initially invoked existing host local-hook convention. Moved its untracked artifacts under evidence and linked exact preinstalled V16 dependencies.
+57d17d558f7d772bb3f77f31e032ca11d7a26594
+?? node_modules
+lrwxr-xr-x  1 maoruibin  staff  62 Dec  5 07:45 node_modules -> /Users/maoruibin/.codex/worktrees/expert-v2-v16/H/node_modules
+Source status clean before isolated build.

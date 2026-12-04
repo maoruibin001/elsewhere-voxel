@@ -1,0 +1,44 @@
+{
+  "sameTsvAndCaseClassifications": true,
+  "expectedIdCount": 90,
+  "producerInputDrift": {},
+  "runs": {
+    "node": {
+      "files": {
+        "actual": 90,
+        "expected": 90,
+        "raw": 90
+      },
+      "hasSuite": 53,
+      "stopRecovery": 90,
+      "fullParitySigned": 0
+    },
+    "bun": {
+      "files": {
+        "actual": 90,
+        "expected": 90,
+        "raw": 90
+      },
+      "hasSuite": 53,
+      "stopRecovery": 90,
+      "fullParitySigned": 0
+    }
+  },
+  "passed": {
+    "passed": 56,
+    "failed": 15,
+    "skipped": 7,
+    "parseErrors": 0
+  },
+  "provenanceGatePassed": true,
+  "productRuleFailures": 15,
+  "acObserved": {
+    "BLOCKED_NEEDS_BROWSER_E2E": 16,
+    "PARTIAL_RULE_PASS": 39,
+    "BLOCKED_NO_REAL_MODEL": 5,
+    "SPEC_PROPOSAL": 15,
+    "BLOCKED_MISSING_ASSET": 2,
+    "FAIL": 11,
+    "BLOCKED_DEPLOY_BOUNDARY": 2
+  }
+}

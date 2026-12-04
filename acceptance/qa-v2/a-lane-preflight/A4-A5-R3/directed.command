@@ -1,0 +1,1 @@
+node --test --test-reporter=tap server/mimi-sidecar/replay-provider.test.ts server/mimi-sidecar/replay-provider-e2e.test.ts tools/metrics/turn-trace.test.ts tools/metrics/turn-trace-e2e.test.ts src/command/planner/client.test.ts src/command/planner/index.test.ts src/command/planner/teleport-candidate.test.ts src/command/planner/water-candidate.test.ts

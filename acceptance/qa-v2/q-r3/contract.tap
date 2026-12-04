@@ -1,0 +1,62 @@
+TAP version 13
+# (node:56993) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R2 Fix 1: anti-false-red rejects missing identity, unverified injection, wrong target/SHA, stale JSON, and timeout without overwriting root cause
+ok 1 - R2 Fix 1: anti-false-red rejects missing identity, unverified injection, wrong target/SHA, stale JSON, and timeout without overwriting root cause
+  ---
+  duration_ms: 1.207916
+  type: 'test'
+  ...
+# Subtest: R2 Fix 2: A7 non-default sample counts (N=1, N=7) translate to --samples=N and enforce readback count
+ok 2 - R2 Fix 2: A7 non-default sample counts (N=1, N=7) translate to --samples=N and enforce readback count
+  ---
+  duration_ms: 0.552042
+  type: 'test'
+  ...
+# Subtest: R2 Fix 3: diagnostic vs product suite modes enforce distinct expectations and top-level exit codes
+ok 3 - R2 Fix 3: diagnostic vs product suite modes enforce distinct expectations and top-level exit codes
+  ---
+  duration_ms: 0.232417
+  type: 'test'
+  ...
+# Subtest: R2 replay against real R1 archived Chrome evidence confirms diagnostic=PASS(0) and product=FAIL(2)
+ok 4 - R2 replay against real R1 archived Chrome evidence confirms diagnostic=PASS(0) and product=FAIL(2)
+  ---
+  duration_ms: 6.729541
+  type: 'test'
+  ...
+# (node:56995) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: R3 Independent QA Counterexamples 1 & 2: fabricated pure G2/G3 with outcome=PASS and cases=[{}] MUST be ERROR (never PASS)
+ok 5 - R3 Independent QA Counterexamples 1 & 2: fabricated pure G2/G3 with outcome=PASS and cases=[{}] MUST be ERROR (never PASS)
+  ---
+  duration_ms: 7.56825
+  type: 'test'
+  ...
+# Subtest: R3 pure G2 rejects missing scenario, contradictory PASS, zero fixedStep, and sky ROI, while accepting genuinely fixed G2
+ok 6 - R3 pure G2 rejects missing scenario, contradictory PASS, zero fixedStep, and sky ROI, while accepting genuinely fixed G2
+  ---
+  duration_ms: 0.521625
+  type: 'test'
+  ...
+# Subtest: R3 pure G3 rejects missing scenario, contradictory PASS, insufficient fixed steps, and reload mismatch, while accepting genuinely fixed G3
+ok 7 - R3 pure G3 rejects missing scenario, contradictory PASS, insufficient fixed steps, and reload mismatch, while accepting genuinely fixed G3
+  ---
+  duration_ms: 0.9305
+  type: 'test'
+  ...
+# Subtest: R3 pure G1 rejects contradictory PASS when autoEntered=false and accepts genuine fixed G1 PASS
+ok 8 - R3 pure G1 rejects contradictory PASS when autoEntered=false and accepts genuine fixed G1 PASS
+  ---
+  duration_ms: 2.414417
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 251.240334

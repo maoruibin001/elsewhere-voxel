@@ -1,0 +1,15 @@
+{
+  "mode": "positive",
+  "traceId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+  "status": 200,
+  "body": "{\"kind\":\"plan-stage\",\"requestId\":\"5ac3628f-139e-4b24-bc3b-e3097af7bfb2\",\"event\":{\"stage\":\"turn-started\",\"model\":\"gpt-6.2-sol\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"5ac3628f-139e-4b24-bc3b-e3097af7bfb2\",\"event\":{\"stage\":\"reasoning\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"5ac3628f-139e-4b24-bc3b-e3097af7bfb2\",\"event\":{\"stage\":\"drafting\"}}\n{\"kind\":\"final\",\"status\":200,\"body\":{\"ok\":true,\"requestId\":\"5ac3628f-139e-4b24-bc3b-e3097af7bfb2\",\"route\":{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.2-sol\",\"threadId\":\"browser-qa-thread\",\"turnId\":\"browser-qa-turn\"},\"result\":{\"kind\":\"command\",\"command\":{\"type\":\"paint-door\",\"color\":\"#315ebf\"}},\"rawOutput\":\"{\\\"action\\\":\\\"paint-door\\\",\\\"color\\\":\\\"#315ebf\\\",\\\"message\\\":null,\\\"structure\\\":null,\\\"query\\\":null,\\\"water\\\":null}\"}}\n",
+  "requestJson": {
+    "requestId": "5ac3628f-139e-4b24-bc3b-e3097af7bfb2",
+    "input": "把门涂成蓝色",
+    "accepts": "structure-v1",
+    "query": "allow",
+    "water": {
+      "sources": []
+    }
+  }
+}

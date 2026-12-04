@@ -1,0 +1,219 @@
+{
+  "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+  "complete": true,
+  "turnSucceeded": false,
+  "linkedSegments": {
+    "browser": true,
+    "sidecar": true,
+    "codex": true
+  },
+  "diagnostics": [],
+  "clockAlignment": {
+    "synchronized": true,
+    "method": "same-http-causal-bracket",
+    "rootEpochMs": 1796428026496.6,
+    "httpCausalOffsetBoundsMs": [
+      -2.06,
+      1.67
+    ],
+    "httpCausalWindowWidthMs": 3.73,
+    "httpCausalAbsoluteBoundMs": 2.06,
+    "uncertaintyMs": 3.06,
+    "uncertaintyBasis": "same-http-causal-bracket([-2.06, 1.67]ms, abs=2.06ms, width=3.73ms)+iso-quantization(1ms)",
+    "codexClockNote": "Codex wire tMs is recorded by the sidecar process on the sidecar clock, not an independent Codex process clock.",
+    "crossSegmentTimingAllowed": true,
+    "causalChecks": {
+      "browserStartBeforeSidecarMs": 2.06,
+      "sidecarBeforeCodexMs": 9.74,
+      "codexBeforeSidecarEndMs": 391.63,
+      "sidecarEndBeforeBrowserEndMs": 1.67
+    },
+    "segments": {
+      "browser": {
+        "originEpochMs": 1796428026496.6,
+        "endEpochMs": 1796428026953,
+        "offsetFromRootMs": 0,
+        "clockSource": "browser-mark-epochMs"
+      },
+      "sidecar": {
+        "originEpochMs": 1796428026549.26,
+        "endEpochMs": 1796428026950.63,
+        "offsetFromRootMs": 52.66,
+        "clockSource": "sidecar-timeOrigin+mono"
+      },
+      "codex": {
+        "originEpochMs": 1796428026559,
+        "endEpochMs": 1796428026943.45,
+        "offsetFromRootMs": 62.4,
+        "clockSource": "sidecar-recorded-wire-elapsed-same-clock"
+      }
+    }
+  },
+  "browserMarks": [
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit",
+      "entryType": "mark",
+      "startTime": 2005.5,
+      "duration": 0,
+      "epochMs": 1796428026496.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2005.5,
+      "duration": 456.40000000596046,
+      "epochMs": 1796428026496.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-request-start",
+      "entryType": "mark",
+      "startTime": 2056.100000023842,
+      "duration": 0,
+      "epochMs": 1796428026547.2
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-total",
+      "entryType": "measure",
+      "startTime": 2056.100000023842,
+      "duration": 405.09999999403954,
+      "epochMs": 1796428026547.2
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2367.300000011921,
+      "duration": 0,
+      "epochMs": 1796428026858.4
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2389.9000000059605,
+      "duration": 0,
+      "epochMs": 1796428026881
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2414.5,
+      "duration": 0,
+      "epochMs": 1796428026905.6
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:client-response-end",
+      "entryType": "mark",
+      "startTime": 2461.2000000178814,
+      "duration": 0,
+      "epochMs": 1796428026952.3
+    },
+    {
+      "name": "ew:turn:5fd5b27c-2afd-473b-a54c-6224083177a7:finalized",
+      "entryType": "mark",
+      "startTime": 2461.9000000059605,
+      "duration": 0,
+      "epochMs": 1796428026953
+    }
+  ],
+  "sidecar": {
+    "kind": "sidecar-turn",
+    "traceId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+    "requestId": "5fd5b27c-2afd-473b-a54c-6224083177a7",
+    "receivedAtIso": "2026-12-04T23:47:06.549Z",
+    "receivedEpochMs": 1796428026549.26,
+    "settledAtIso": "2026-12-04T23:47:06.950Z",
+    "settledEpochMs": 1796428026950.63,
+    "timeOriginEpochMs": 1796428023061.08,
+    "receivedMonoMs": 3488.17,
+    "clockDomain": "node-wall-anchored-monotonic",
+    "dispatchedOffsetMs": 2.01,
+    "firstStreamOffsetMs": 308.07,
+    "durationMs": 401.37,
+    "status": 502,
+    "ok": false,
+    "errorCode": "MODEL_PLAN_INVALID_OUTPUT"
+  },
+  "codex": {
+    "threadId": "browser-qa-thread",
+    "turnId": "browser-qa-turn",
+    "startedAtIso": "2026-12-04T23:47:06.559Z",
+    "durationMs": 384.45,
+    "outcome": "error",
+    "messageCount": 13,
+    "rpcEvents": [
+      {
+        "seq": 1,
+        "direction": "client->codex",
+        "tMs": 163.57,
+        "method": "initialize"
+      },
+      {
+        "seq": 2,
+        "direction": "codex->client",
+        "tMs": 236.99
+      },
+      {
+        "seq": 3,
+        "direction": "client->codex",
+        "tMs": 237.79,
+        "method": "initialized"
+      },
+      {
+        "seq": 4,
+        "direction": "client->codex",
+        "tMs": 238.18,
+        "method": "account/read"
+      },
+      {
+        "seq": 5,
+        "direction": "codex->client",
+        "tMs": 250.53
+      },
+      {
+        "seq": 6,
+        "direction": "client->codex",
+        "tMs": 261.52,
+        "method": "thread/start"
+      },
+      {
+        "seq": 7,
+        "direction": "codex->client",
+        "tMs": 274.95
+      },
+      {
+        "seq": 8,
+        "direction": "client->codex",
+        "tMs": 279.17,
+        "method": "turn/start"
+      },
+      {
+        "seq": 9,
+        "direction": "codex->client",
+        "tMs": 297.2
+      },
+      {
+        "seq": 10,
+        "direction": "codex->client",
+        "tMs": 318.26,
+        "method": "item/started"
+      },
+      {
+        "seq": 11,
+        "direction": "codex->client",
+        "tMs": 344.56,
+        "method": "item/agentMessage/delta"
+      },
+      {
+        "seq": 12,
+        "direction": "codex->client",
+        "tMs": 364.1,
+        "method": "item/completed"
+      },
+      {
+        "seq": 13,
+        "direction": "codex->client",
+        "tMs": 380.55,
+        "method": "turn/completed"
+      }
+    ]
+  }
+}

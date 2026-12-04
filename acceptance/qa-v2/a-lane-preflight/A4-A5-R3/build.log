@@ -1,0 +1,6 @@
+
+> elsewhere-voxel@0.4.0 build
+> node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts
+
+ForgeaX 0.0.0-dev.aca315b7e93a: 070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b
+/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a45-r3-independent.NwE3q6/candidate/.runtime-cache/sdk-stage-Ci7IEw
