@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "scenarios": {
+    "B-empty": {
+      "metrics": {
+        "frameMs": { "minSamples": 240, "p95Max": 20, "p99Max": 33, "fpsMin": 60 }
+      }
+    },
+    "C-phased-step": {
+      "metrics": {
+        "stepMs": { "minSamples": 240, "max": 6 }
+      }
+    },
+    "C-idb-store": {
+      "metrics": {
+        "commitMs": { "minSamples": 30, "p95Max": 350 }
+      }
+    },
+    "C-terrain-chunk": {
+      "metrics": {
+        "chunkMs": { "minSamples": 64, "p95Max": 120 }
+      }
+    },
+    "D1-recipe-storage": {
+      "metrics": {
+        "copyMs": { "minSamples": 30, "p95Max": 100 }
+      }
+    },
+    "D1-material-preview": {
+      "metrics": {
+        "previewMs": { "minSamples": 120, "p95Max": 5 }
+      }
+    },
+    "D1-lgg-30floor": {
+      "metrics": {
+        "compileMs": { "minSamples": 40, "p95Max": 50 }
+      }
+    },
+    "D2-input": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "max": 6 }
+      }
+    },
+    "D2-overview": {
+      "metrics": {
+        "overviewBatchMs": { "minSamples": 200, "p95Max": 3 }
+      }
+    },
+    "D2-dynamic-200": {
+      "metrics": {
+        "stepMs": { "minSamples": 120, "p95Max": 4 }
+      }
+    },
+    "D3-observation": {
+      "metrics": {
+        "captureMs": { "minSamples": 8, "p95Max": 20 }
+      }
+    },
+    "D3-chunk-surface": {
+      "metrics": {
+        "workerPrepareMs": { "minSamples": 80, "p95Max": 120 }
+      }
+    },
+    "E2-grid-candidate": {
+      "metrics": {
+        "parseMs": { "minSamples": 60, "p95Max": 5 }
+      }
+    },
+    "E3-chat-panel": {
+      "metrics": {
+        "feedbackMs": { "minSamples": 24, "p95Max": 100 }
+      }
+    },
+    "G2-assembly-preview": {
+      "metrics": {
+        "previewMs": { "minSamples": 160, "p95Max": 4 }
+      }
+    },
+    "G2-damage-propagation": {
+      "metrics": {
+        "damageMs": { "minSamples": 200, "p95Max": 2 }
+      }
+    },
+    "E1-local-parser": {
+      "metrics": {
+        "parseMs": { "minSamples": 200, "p95Max": 1 }
+      }
+    },
+    "E1-construction-growth": {
+      "metrics": {
+        "previewScheduleMs": { "minSamples": 200, "p95Max": 2 },
+        "growthTickMs": { "minSamples": 3600, "p95Max": 0.2 }
+      }
+    },
+    "G1-fixed-match": {
+      "metrics": {
+        "stepMs": { "minSamples": 240, "p95Max": 0.2 }
+      }
+    },
+    "G1-arena-full": {
+      "metrics": {
+        "stepMs": { "minSamples": 240, "p95Max": 1 }
+      }
+    },
+    "H-local-edit": {
+      "metrics": {
+        "editMs": { "minSamples": 200, "p50Max": 150, "p95Max": 350 },
+        "feedbackMs": { "minSamples": 200, "p95Max": 100 },
+        "correctness": { "minSamples": 200, "meanMin": 0.95 }
+      }
+    },
+    "I-rgb-capture": {
+      "metrics": {
+        "captureMs": { "minSamples": 60, "p95Max": 33 }
+      }
+    },
+    "J-rule-schedule": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 1 }
+      }
+    },
+    "J-behaviors-20hz": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 1 }
+      }
+    },
+    "F-water-field": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 2 }
+      }
+    },
+    "F-fire-weather": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 5 }
+      }
+    },
+    "F-dynamics-step": {
+      "metrics": {
+        "tickMs": { "minSamples": 240, "p95Max": 2 }
+      }
+    },
+    "W-scene-manifest": {
+      "metrics": {
+        "loadMs": { "minSamples": 160, "p95Max": 4 },
+        "registryLoadMs": { "minSamples": 160, "p95Max": 4 }
+      }
+    },
+    "W-flood-town": {
+      "metrics": {
+        "branchMs": { "minSamples": 160, "p95Max": 4 }
+      }
+    }
+  }
+}

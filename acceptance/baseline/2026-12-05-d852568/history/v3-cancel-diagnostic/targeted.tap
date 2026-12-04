@@ -1,0 +1,112 @@
+✔ query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation (329.283959ms)
+✔ query allow works beside the requested legacy format and preserves an opted-in edit (815.20525ms)
+✔ query only accepts a clarification and fails closed on writes, world scope, and final text from another turn (1299.135375ms)
+✔ malformed query negotiation and image plus query requests fail before taking the provider budget (305.425875ms)
+✔ same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID (307.132917ms)
+✔ water targeting supports approved aliases and ambiguity, including the combined query and structure schemas (949.349792ms)
+✔ out-of-scope water replies expose neither raw instructions nor a usable plan (625.927541ms)
+✔ invalid water negotiation stays local and valid maximal aliases fit alongside old structures (408.49775ms)
+✔ one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads (315.326209ms)
+✔ combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model (602.131417ms)
+✔ unresolved teleport destinations allow clarification alone, never a fallback world write (1427.557833ms)
+✔ HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn (292.333125ms)
+✔ BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result (304.639542ms)
+✔ BL-10 no bindings and a conditional material wish receive clarification only (912.176334ms)
+✔ BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output (638.645417ms)
+✔ BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken (293.406041ms)
+✔ the model catalog intersects owner approval with current Codex capabilities without starting a turn (368.471625ms)
+✔ subscription catalog exposes Fast and sends it to Codex with the chosen model (415.251042ms)
+✔ each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs (352.001333ms)
+✔ an unapproved, removed or incompatible selection never starts a fallback turn (387.861625ms)
+✔ actual reroute evidence or another completed model produces no planner proposal (335.204083ms)
+✔ an invalid approved-model configuration cannot enable the existing default or the model catalog (5.079291ms)
+✔ disabled configuration is diagnosed and never falls back to local intent handling (3.220417ms)
+✔ one routed turn serves duplicate request IDs and uses the existing palette (293.948333ms)
+✔ a disconnected duplicate leaves the other reader on the same private turn (309.891875ms)
+✔ the last disconnected reader cancels the process and retains a terminal receipt for reconnect (304.14225ms)
+✔ rejects not-logged-in without a command result (310.877375ms)
+✔ rejects different-model without a command result (302.9665ms)
+✔ rejects different-provider without a command result (292.76675ms)
+✔ rejects rerouted without a command result (340.495875ms)
+✔ rejects invalid without a command result (317.444875ms)
+✔ rejects oversized without a command result (309.866334ms)
+✔ ambiguous language yields a structured clarification without a command (335.415167ms)
+✔ private Codex fixture receipt retains verbatim final text and binds it to the validated turn (309.262542ms)
+✔ deadline aborts an app-server that is stuck before login (104.761166ms)
+✔ streams validated pony coarse geometry before terminal output with the fresh prairie water snapshot (350.552417ms)
+✔ streams validated aircraft coarse geometry before terminal output with the fresh prairie water snapshot (315.572791ms)
+✔ freeform flight and malformed compact geometry are never streamed as coarse plans (602.400666ms)
+✔ cancelling from one stream callback suppresses remaining callbacks buffered in the same chunk (0.564208ms)
+✔ provides only live one-use clarification context to a new private Codex turn (513.66425ms)
+✔ streams real turn-started, reasoning, drafting and coarse-plan while ignoring other turns and threads (322.598334ms)
+✔ bad output and mid-turn cancellation retain only genuinely occurred lifecycle events (624.086834ms)
+✔ loopback browser client receives a structured suggestion once from the same fixture turn (291.368958ms)
+✔ rejects legacy-structure without returning a structure or raw output (294.339292ms)
+✔ rejects structured-invalid without returning a structure or raw output (289.656958ms)
+✔ rejects structured-oversized without returning a structure or raw output (310.564375ms)
+✔ negotiated schema accepts existing commands and clarification without geometry (305.3395ms)
+✔ edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers (320.151875ms)
+✔ the edit schema returns an ambiguous request as clarification only (367.581417ms)
+✔ the sidecar rejects edit-unknown-anchor without an executable proposal (311.553916ms)
+✔ the sidecar rejects edit-no-context without an executable proposal (351.246125ms)
+✔ actual multipart sends only normalized private localImage files, with a read-only image-only prompt (308.781125ms)
+✔ an explicit image authoring turn yields one structured proposal, from the same private image fixture (299.374709ms)
+✔ image failure image-injection exposes no executable proposal or raw output (303.064666ms)
+✔ image failure image-unsupported exposes no executable proposal or raw output (305.368125ms)
+✔ sidecar rejects a mislabeled image before a model process is launched (6.58225ms)
+✔ cancelling the only image caller terminates its child and removes both attachments (309.546667ms)
+✔ catalog reasoning choices, owner route defaults and user standard override agree with the submitted turn (453.273625ms)
+✔ P0-MODEL streams validated modules progressively in one Codex turn without duplicates and fails closed on invalid modules (640.350958ms)
+✔ NDJSON plan-timing records monotonic local ms stages via browser client and strips all private data (391.422ms)
+✔ reroute failure clears verifiedModel/verifiedServiceTier and never passes requested route off as verified (439.100083ms)
+✔ mid-turn cancellation retains genuinely occurred timing milestones without pre-filling later stages (352.426ms)
+✔ NDJSON plan-timing never pre-fills stages that did not occur when turn fails (330.046208ms)
+✔ plain JSON response stays strictly unchanged without plan-timing fields (352.268791ms)
+✔ explicit contradictory turn serviceTier fails closed with MODEL_PLAN_ROUTE_UNVERIFIED (359.78975ms)
+✔ browser client rejects out-of-order timing and strips contradictory verifiedModel against authoritative final route (0.743708ms)
+✔ failed turn without retraction packet never exposes verifiedModel from mid-turn timing (0.38375ms)
+✔ default OFF toggle does not spawn on /status and keeps cold spawn behavior (90.444666ms)
+✔ controlled timing: preconnect executes zero paid RPCs and measurably cuts first-turn pre-flight ms (1152.510542ms)
+✔ account switch invalidates preconnected process and forces fresh isolated process with zero cross-talk (378.76275ms)
+✔ auth revocation fails closed with 503 MODEL_PLAN_LOGIN_REQUIRED and kills preconnected child (357.49325ms)
+✔ model switch enforces real Fast/effort capabilities and fails closed with 422 (383.704708ms)
+✔ mid-turn cancellation kills preconnected child and deletes its temp session directory (328.4715ms)
+✔ image turns always bypass preconnected session and run in isolated fresh process (391.080708ms)
+✔ same-window default-TTL account switch purges warm session and refuses Account A clarification for Account B (340.252083ms)
+✖ deliberately hung catalog times out, evicts hung child, and allows the next catalog call to succeed (216.210584ms)
+✔ cancel between thread/start and turn/start kills warm child and sends zero paid turn/start RPCs (417.333583ms)
+✔ emits validated first-envelope coarse plan immediately after plan.bounds before plan.modules streams (2.034333ms)
+✔ first-envelope fails closed on freeform mobility flying and never emits an invalid envelope (0.191167ms)
+✔ cancelling during onCoarseEnvelope suppresses subsequent coarse-plan, module-ready, and final commit (19.257125ms)
+✔ streams coarse plan then each validated module linearly across 1-char deltas with zero duplicates (2.084209ms)
+✔ does not mistake inner plan.modules for detailed modules and emits two same-delta modules once each (0.355292ms)
+✔ ignores decoy nested modules in clarify messages and rejects invalid materials, cutouts, and duplicate modules (0.617666ms)
+✔ expands compact aircraft and pony templates into both coarse plan and validated modules (0.488875ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 83
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 23663.837625
+
+✖ failing tests:
+
+test at server/mimi-sidecar/preconnect.test.ts:406:1
+✖ deliberately hung catalog times out, evicts hung child, and allows the next catalog call to succeed (216.210584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  409 !== 504
+  
+      at TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-envelope-v3.4xAHNh/candidate/server/mimi-sidecar/preconnect.test.ts:410:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 409,
+    expected: 504,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

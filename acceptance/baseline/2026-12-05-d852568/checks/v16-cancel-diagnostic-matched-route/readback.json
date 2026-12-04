@@ -1,0 +1,420 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "source": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H",
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "chrome": "158.0.8127.108",
+  "node": "v24.14.1",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "manifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "sourceHash": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "servedHash": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "errors": [],
+  "timeline": [
+    {
+      "kind": "plan-stage",
+      "stage": "turn-started",
+      "at": 6991.272459
+    },
+    {
+      "kind": "plan-stage",
+      "stage": "drafting",
+      "at": 6991.286792
+    },
+    {
+      "kind": "coarse-plan",
+      "at": 6991.298375
+    },
+    {
+      "kind": "construction-cancel-click-completed",
+      "at": 7234.218375
+    }
+  ],
+  "snapshots": {
+    "fresh": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "statusText": "",
+      "constructionText": "",
+      "sendDisabled": false,
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 6614.38825
+    },
+    "00-fresh-idle-control": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "statusText": "",
+      "constructionText": "",
+      "sendDisabled": false,
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 6750.512125
+    },
+    "01-coarse-plan-visible": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "preview",
+      "statusText": "施工范围已显示",
+      "constructionText": "施工范围已显示。",
+      "sendDisabled": true,
+      "sample": {
+        "timestampIso": "2026-12-04T22:01:03.486Z",
+        "requestId": "bc58d888-1e05-4f7c-9b9b-a2d5c0819811",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 5380.399999991059,
+        "t1ReceiptMs": 106.6,
+        "tModelTurnStartMs": 133,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 133.2,
+        "t2CoarseMs": 218,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": null,
+        "status": "pending",
+        "message": null,
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null
+      },
+      "sha256": "ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe",
+      "at": 7199.891209
+    },
+    "02-after-click-and-late-write": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 94,
+      "frame": {
+        "frameId": 9
+      },
+      "status": "cancelled",
+      "statusText": "已取消建造。",
+      "constructionText": "正在取消建造。",
+      "sendDisabled": false,
+      "sample": {
+        "timestampIso": "2026-12-04T22:01:03.486Z",
+        "requestId": "bc58d888-1e05-4f7c-9b9b-a2d5c0819811",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 5380.399999991059,
+        "t1ReceiptMs": 106.6,
+        "tModelTurnStartMs": 133,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 133.2,
+        "t2CoarseMs": 218,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": 432.9,
+        "status": "cancelled",
+        "message": "已取消建造。",
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null,
+        "provider": "openai",
+        "model": "gpt-6.2-sol"
+      },
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "at": 7330.484584
+    },
+    "03-terminal-or-observation-deadline": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 94,
+      "frame": {
+        "frameId": 9
+      },
+      "status": "cancelled",
+      "statusText": "已取消建造。",
+      "constructionText": "正在取消建造。",
+      "sendDisabled": false,
+      "sample": {
+        "timestampIso": "2026-12-04T22:01:03.486Z",
+        "requestId": "bc58d888-1e05-4f7c-9b9b-a2d5c0819811",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 5380.399999991059,
+        "t1ReceiptMs": 106.6,
+        "tModelTurnStartMs": 133,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 133.2,
+        "t2CoarseMs": 218,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": 432.9,
+        "status": "cancelled",
+        "message": "已取消建造。",
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null,
+        "provider": "openai",
+        "model": "gpt-6.2-sol"
+      },
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "at": 7414.78025
+    },
+    "04-idle-after-terminal": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 94,
+      "frame": {
+        "frameId": 9
+      },
+      "status": "cancelled",
+      "statusText": "已取消建造。",
+      "constructionText": "正在取消建造。",
+      "sendDisabled": false,
+      "sample": {
+        "timestampIso": "2026-12-04T22:01:03.486Z",
+        "requestId": "bc58d888-1e05-4f7c-9b9b-a2d5c0819811",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 5380.399999991059,
+        "t1ReceiptMs": 106.6,
+        "tModelTurnStartMs": 133,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 133.2,
+        "t2CoarseMs": 218,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": 432.9,
+        "status": "cancelled",
+        "message": "已取消建造。",
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null,
+        "provider": "openai",
+        "model": "gpt-6.2-sol"
+      },
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "at": 7946.278709
+    },
+    "06-reopened-after-cancel": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "statusText": "",
+      "constructionText": "",
+      "sendDisabled": false,
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 9713.041792
+    }
+  },
+  "realModelCalls": 0,
+  "scope": "Normal UI headless Chrome WebGPU, isolated local NDJSON planning fixture, diagnostic only",
+  "scheduler": "one valid coarse plan, normal cancel click, then duplicate plan and late modules/final",
+  "clock": "timeline and snapshots use Node performance.now; t2 comes from browser submit timing",
+  "fixtureRequestFailures": [],
+  "browserTransitions": [
+    {
+      "pageTimeMs": 2582.699999988079,
+      "stage": "loading",
+      "modelStatus": "正在进入草原，请稍候…",
+      "constructionStatus": "",
+      "sendDisabled": true,
+      "cancelDisabled": false,
+      "receivedAt": 4076.055125
+    },
+    {
+      "pageTimeMs": 4173.0999999940395,
+      "stage": "idle",
+      "modelStatus": "",
+      "constructionStatus": "",
+      "sendDisabled": false,
+      "cancelDisabled": false,
+      "revision": 0,
+      "receivedAt": 5654.866584
+    },
+    {
+      "pageTimeMs": 5383,
+      "stage": "accepted",
+      "modelStatus": "已收令，正在连接 Codex",
+      "constructionStatus": "",
+      "sendDisabled": true,
+      "cancelDisabled": false,
+      "revision": 0,
+      "receivedAt": 6874.579542
+    },
+    {
+      "pageTimeMs": 5524.899999991059,
+      "stage": "output",
+      "modelStatus": "已找到位置，正在绘制施工范围",
+      "constructionStatus": "正在绘制施工范围。",
+      "sendDisabled": true,
+      "cancelDisabled": false,
+      "revision": 0,
+      "receivedAt": 7005.715167
+    },
+    {
+      "pageTimeMs": 5598.5999999940395,
+      "stage": "preview",
+      "modelStatus": "施工范围已显示",
+      "constructionStatus": "施工范围已显示。",
+      "sendDisabled": true,
+      "cancelDisabled": false,
+      "revision": 0,
+      "receivedAt": 7079.020709
+    },
+    {
+      "pageTimeMs": 5753,
+      "stage": "preview",
+      "modelStatus": "施工范围已显示",
+      "constructionStatus": "正在取消建造。",
+      "sendDisabled": true,
+      "cancelDisabled": true,
+      "revision": 0,
+      "receivedAt": 7232.527459
+    },
+    {
+      "pageTimeMs": 5784.29999999702,
+      "stage": "preview",
+      "modelStatus": "施工范围已显示",
+      "constructionStatus": "正在取消建造。",
+      "sendDisabled": true,
+      "cancelDisabled": true,
+      "revision": 0,
+      "receivedAt": 7267.014834
+    },
+    {
+      "pageTimeMs": 5831,
+      "stage": "preview",
+      "modelStatus": "施工范围已显示",
+      "constructionStatus": "正在取消建造。",
+      "sendDisabled": true,
+      "cancelDisabled": true,
+      "revision": 0,
+      "receivedAt": 7310.446334
+    },
+    {
+      "pageTimeMs": 5831.0999999940395,
+      "stage": "cancelled",
+      "modelStatus": "已取消建造。",
+      "constructionStatus": "正在取消建造。",
+      "sendDisabled": false,
+      "cancelDisabled": true,
+      "revision": 0,
+      "receivedAt": 7311.034375
+    }
+  ],
+  "derivedHarnessSha256": "c77e1562cf44c55f71f6f5b1c4d5fff1874b0d293e98f2d756c9353b3c033718",
+  "comparedAttempt": "v16-cancel-diagnostic; its fixture lacked the requested priority and medium values",
+  "usage": "all plan responses are intercepted; subscription configuration absent and zero provider calls",
+  "webGPU": {
+    "description": "",
+    "vendor": "apple",
+    "isFallbackAdapter": false
+  },
+  "request": {
+    "requestId": "bc58d888-1e05-4f7c-9b9b-a2d5c0819811",
+    "input": "生成一个小木箱",
+    "accepts": "structure-v1",
+    "query": "allow",
+    "model": "gpt-6.2-sol",
+    "serviceTier": "priority",
+    "reasoningEffort": "medium",
+    "water": {
+      "sources": []
+    }
+  },
+  "fixtureRoute": {
+    "kind": "codex",
+    "provider": "openai",
+    "model": "gpt-6.2-sol",
+    "threadId": "fixture-thread",
+    "turnId": "fixture-turn",
+    "serviceTier": "priority",
+    "requestedReasoningEffort": "medium"
+  },
+  "lateWrite": {
+    "responseDestroyedAtAttempt": false,
+    "connectionClosedAtAttempt": false,
+    "kinds": [
+      "coarse-plan",
+      "module-ready",
+      "module-ready",
+      "module-ready",
+      "final"
+    ],
+    "attemptAt": 7234.458417,
+    "bytes": 2924,
+    "sha256": "d1a8536c55f84d8b37ab92b19e5c4e82cc08cce7c15c1e7464974366e70ab0be",
+    "writeCallback": "flushed-by-node",
+    "callbackAt": 7235.038459,
+    "connectionClosedByIdleSample": true
+  },
+  "assertions": {
+    "cancelled": true,
+    "noConstructionParts": true,
+    "noWritesBeforeReload": true,
+    "noWritesAfterReload": true,
+    "oneFixtureRequest": true,
+    "pageErrorFree": true,
+    "coldIdleSamePixels": true,
+    "immediatePixelsDifferFromPreview": true,
+    "idlePixelsDifferFromPreview": true,
+    "reopenedPixelsDifferFromPreview": true
+  },
+  "pass": true
+}

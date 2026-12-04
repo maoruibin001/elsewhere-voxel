@@ -1,0 +1,65 @@
+{
+  "size": [
+    894,
+    503
+  ],
+  "roiXYInclusiveExclusive": [
+    400,
+    140,
+    510,
+    250
+  ],
+  "cyanThreshold": "g>=165 and b>=170 and g-r>=90 and b-r>=85",
+  "method": "exact decoded RGB comparison relative to fresh.png",
+  "comparisons": [
+    {
+      "file": "fresh.png",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "pixelsDifferentFromFresh": 0,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    },
+    {
+      "file": "00-fresh-idle-control.png",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "pixelsDifferentFromFresh": 0,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    },
+    {
+      "file": "01-coarse-plan-visible.png",
+      "sha256": "ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe",
+      "pixelsDifferentFromFresh": 354280,
+      "roiPixelsDifferentFromFresh": 11246,
+      "roiCyanPixelCount": 736
+    },
+    {
+      "file": "02-after-click-and-late-write.png",
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "pixelsDifferentFromFresh": 5522,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    },
+    {
+      "file": "03-terminal-or-observation-deadline.png",
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "pixelsDifferentFromFresh": 5522,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    },
+    {
+      "file": "04-idle-after-terminal.png",
+      "sha256": "540827f6170bea2007cf2a66b28886f1af6835062de37727a25fc338f90d1a3b",
+      "pixelsDifferentFromFresh": 5522,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    },
+    {
+      "file": "06-reopened-after-cancel.png",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "pixelsDifferentFromFresh": 0,
+      "roiPixelsDifferentFromFresh": 0,
+      "roiCyanPixelCount": 0
+    }
+  ]
+}

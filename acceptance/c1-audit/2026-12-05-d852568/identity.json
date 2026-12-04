@@ -1,0 +1,82 @@
+{
+  "at": "2026-12-04T21:51:01.849774+00:00",
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdkEngine": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+  "sdkDigestExpected": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "sdkDigestActual": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "manifestSha256": "e9e962b88c8836c41895c7899d79477758173675c8e6220d21865f3412239432",
+  "manifestTrackedClean": true,
+  "v16Repo": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-locomotion.P8tyrj",
+  "processCwdStage": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-locomotion.P8tyrj/.runtime-cache/sdk-stage-FNnPvo",
+  "gitStatusTracked": "",
+  "gitStatusWithUntracked": "?? acceptance/",
+  "listener": {
+    "29354": "17913",
+    "51926": "53558"
+  },
+  "httpManifestArtifactChecks": {
+    "29354": {
+      "checks": 488,
+      "passed": 488,
+      "disagreements": []
+    },
+    "51926": {
+      "checks": 488,
+      "passed": 488,
+      "disagreements": []
+    }
+  },
+  "sourceAndHttp": {
+    "game.mjs": {
+      "expectedFromGit": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "actualByPort": {
+        "29354": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+        "51926": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17"
+      }
+    },
+    "scene.mjs": {
+      "expectedFromGit": "6fad40a36c19a5ddde9347f7df27408d51fd02f60509732af208f9b6781dbd15",
+      "actualByPort": {
+        "29354": "6fad40a36c19a5ddde9347f7df27408d51fd02f60509732af208f9b6781dbd15",
+        "51926": "6fad40a36c19a5ddde9347f7df27408d51fd02f60509732af208f9b6781dbd15"
+      }
+    },
+    "game.css": {
+      "expectedFromGit": "b1bf7b2ea8f63e0cfc16ea350e9e7a6f184f4d8dfcb595b8a8185781f8b2744b",
+      "actualByPort": {
+        "29354": "b1bf7b2ea8f63e0cfc16ea350e9e7a6f184f4d8dfcb595b8a8185781f8b2744b",
+        "51926": "b1bf7b2ea8f63e0cfc16ea350e9e7a6f184f4d8dfcb595b8a8185781f8b2744b"
+      }
+    },
+    "index.html": {
+      "expectedFromGit": "8fb5852f108e37097195842e0b2ff473a0ecea164fd8f94893e17ed7d6c86323",
+      "actualByPort": {
+        "29354": "8fb5852f108e37097195842e0b2ff473a0ecea164fd8f94893e17ed7d6c86323",
+        "51926": "8fb5852f108e37097195842e0b2ff473a0ecea164fd8f94893e17ed7d6c86323"
+      }
+    }
+  },
+  "stageServerDigests": {
+    "serve.mjs": {
+      "expected": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489",
+      "actual": "9b8bdfc234f71c9866e6f3dfd0b573c741fdeeb2c1d00e8b641b16cdfc672489"
+    },
+    ".server/model-plan.mjs": {
+      "expected": "067b8e65d9d8b1f05041f789b40852c0a550b6df2bb0902fcdcab4eb3a4cf671",
+      "actual": "067b8e65d9d8b1f05041f789b40852c0a550b6df2bb0902fcdcab4eb3a4cf671"
+    }
+  },
+  "environment": {
+    "node": "v24.14.1",
+    "system": "27.2",
+    "macModel": "Mac14,10",
+    "arch": "arm64",
+    "localCodexCli": "codex-cli 0.173.0",
+    "installedGoogleChrome": "Google Chrome 158.0.8127.108",
+    "actualBrowserMode": "hidden in-app browser, executable version not captured"
+  },
+  "modelRoute": {
+    "isolatedPort": "unconfigured via env -i",
+    "realModelCalls": 0
+  }
+}

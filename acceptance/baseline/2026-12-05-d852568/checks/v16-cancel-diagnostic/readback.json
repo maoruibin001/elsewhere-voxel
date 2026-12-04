@@ -1,0 +1,144 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "source": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H",
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "chrome": "158.0.8127.108",
+  "node": "v24.14.1",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "manifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "sourceHash": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "servedHash": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "errors": [],
+  "timeline": [
+    {
+      "kind": "plan-stage",
+      "stage": "turn-started",
+      "at": 4411.483458
+    },
+    {
+      "kind": "plan-stage",
+      "stage": "drafting",
+      "at": 4411.50525
+    },
+    {
+      "kind": "coarse-plan",
+      "at": 4411.529791
+    },
+    {
+      "kind": "construction-cancel-click-completed",
+      "at": 4598.660041
+    }
+  ],
+  "snapshots": {
+    "fresh": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 4140.393
+    },
+    "00-fresh-idle-control": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 4245.445041
+    },
+    "01-coarse-plan-visible": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "preview",
+      "sample": {
+        "timestampIso": "2026-12-04T21:58:08.235Z",
+        "requestId": "b327c0e8-29a1-4443-bb0b-bd953c640544",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 2428.0999999940395,
+        "t1ReceiptMs": 43.3,
+        "tModelTurnStartMs": null,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 86.7,
+        "t2CoarseMs": 149,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": null,
+        "status": "pending",
+        "message": null,
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null
+      },
+      "sha256": "ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe",
+      "at": 4562.496125
+    }
+  },
+  "realModelCalls": 0,
+  "scope": "Normal UI headless Chrome WebGPU, isolated local NDJSON planning fixture, diagnostic only",
+  "scheduler": "one valid coarse plan, normal cancel click, then duplicate plan and late modules/final",
+  "clock": "timeline and snapshots use Node performance.now; t2 comes from browser submit timing",
+  "fixtureRequestFailures": [],
+  "webGPU": {
+    "description": "",
+    "vendor": "apple",
+    "isFallbackAdapter": false
+  },
+  "request": {
+    "requestId": "b327c0e8-29a1-4443-bb0b-bd953c640544",
+    "input": "生成一个小木箱",
+    "accepts": "structure-v1",
+    "query": "allow",
+    "model": "gpt-6.2-sol",
+    "serviceTier": "priority",
+    "reasoningEffort": "medium",
+    "water": {
+      "sources": []
+    }
+  },
+  "lateWrite": {
+    "responseDestroyedAtAttempt": false,
+    "connectionClosedAtAttempt": false,
+    "kinds": [
+      "coarse-plan",
+      "module-ready",
+      "module-ready",
+      "module-ready",
+      "final"
+    ],
+    "attemptAt": 4598.772208,
+    "bytes": 2863,
+    "sha256": "6cfacd4090a45703687c386a0733298a7e780a2d725d22ef68605dcfca66a960",
+    "writeCallback": "flushed-by-node",
+    "callbackAt": 4599.079708
+  },
+  "failure": "page.waitForFunction: Timeout 8000ms exceeded.\n    at stageIs (/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568/checks/v16-cancel-diagnostic/cancel-browser.mjs:109:33)\n    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/baseline/2026-12-05-d852568/checks/v16-cancel-diagnostic/cancel-browser.mjs:172:9"
+}

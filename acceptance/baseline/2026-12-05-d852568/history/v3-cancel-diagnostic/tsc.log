@@ -1,0 +1,9 @@
+src/command/planner/first-envelope.test.ts(69,34): error TS2339: Property 'modules' does not exist on type 'never'.
+src/command/planner/first-envelope.test.ts(106,5): error TS2322: Type '{ min: number[]; max: number[]; }' is not assignable to type 'Aabb'.
+  Types of property 'min' are incompatible.
+    Type 'number[]' is not assignable to type 'Vec3'.
+      Target requires 3 element(s) but source may have fewer.
+src/command/planner/first-envelope.test.ts(107,39): error TS2322: Type '{ min: number[]; max: number[]; }' is not assignable to type 'Aabb'.
+  Types of property 'min' are incompatible.
+    Type 'number[]' is not assignable to type 'Vec3'.
+      Target requires 3 element(s) but source may have fewer.

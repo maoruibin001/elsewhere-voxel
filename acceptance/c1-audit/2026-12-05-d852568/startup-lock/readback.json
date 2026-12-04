@@ -1,0 +1,56 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "origin": "http://127.0.0.1:64123/",
+  "browserMode": "existing hidden in-app browser",
+  "realModelCalls": 0,
+  "scope": "two same-origin fresh browser tabs; no saves or commands were made",
+  "clocks": "Wall observation times captured by tools, not renderer-first-frame or notification-onset metrics",
+  "secondTabLaunchAt": "2026-12-04T21:53:53.746Z",
+  "firstTabCloseAt": "2026-12-04T21:54:02.371Z",
+  "manualReloadAt": "2026-12-04T21:54:19.103Z",
+  "secondTabStillBlockedAfterCloseMs": 8041,
+  "observations": {
+    "01-first-tab-ready": {
+      "observedAt": "2026-12-04T21:53:53.689Z",
+      "elapsedSinceSecondTabStartedMs": null,
+      "elapsedSinceFirstTabCloseMs": null,
+      "axResults": [
+        "\t\t20 text 本地新档",
+        "\t\t\t21 text 在草原",
+        "\t\t\t\t\t19 button 发送, ID: send"
+      ]
+    },
+    "02-second-tab-occupied": {
+      "observedAt": "2026-12-04T21:53:58.267Z",
+      "elapsedSinceSecondTabStartedMs": 4521,
+      "elapsedSinceFirstTabCloseMs": null,
+      "axResults": [
+        "\t\t\t9 text 正在进入草原",
+        "\t\t\t\t\t22 text 已有其他游戏页面打开此世界。请在原页面游玩。",
+        "\t\t\t\t\t19 button (disabled) 发送, ID: send",
+        "\t\t\t20 text 正在进入草原，请稍候…"
+      ]
+    },
+    "03-after-release-without-refresh": {
+      "observedAt": "2026-12-04T21:54:10.412Z",
+      "elapsedSinceSecondTabStartedMs": 16666,
+      "elapsedSinceFirstTabCloseMs": 8041,
+      "axResults": [
+        "\t\t\t9 text 正在进入草原",
+        "\t\t\t\t\t22 text 已有其他游戏页面打开此世界。请在原页面游玩。",
+        "\t\t\t\t\t19 button (disabled) 发送, ID: send",
+        "\t\t\t20 text 正在进入草原，请稍候…"
+      ]
+    },
+    "04-manual-refresh-enters": {
+      "observedAt": "2026-12-04T21:54:20.713Z",
+      "elapsedSinceSecondTabStartedMs": 26967,
+      "elapsedSinceFirstTabCloseMs": 18342,
+      "axResults": [
+        "\t\t5 text 本地新档",
+        "\t\t\t10 text 在草原",
+        "\t\t\t\t\t22 button 发送, ID: send"
+      ]
+    }
+  }
+}

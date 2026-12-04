@@ -1,0 +1,79 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "entry": "http://127.0.0.1:51926/",
+  "browser": "Codex in-app browser, hidden",
+  "backend": "no credential variables available, real planner unconfigured",
+  "realRequests": 0,
+  "artifacts": [
+    {
+      "name": "01-fresh-prairie",
+      "time": "2026-12-04T21:46:43.989Z"
+    },
+    {
+      "name": "02-default-j2-real-required",
+      "time": "2026-12-04T21:46:54.941Z"
+    },
+    {
+      "name": "03-local-j2-house",
+      "time": "2026-12-04T21:47:18.087Z"
+    },
+    {
+      "name": "04-j3-in-house",
+      "time": "2026-12-04T21:47:25.779Z"
+    },
+    {
+      "name": "05-j4-add-floor",
+      "time": "2026-12-04T21:47:29.149Z"
+    },
+    {
+      "name": "06-j11-overview",
+      "time": "2026-12-04T21:47:34.954Z"
+    },
+    {
+      "name": "07-j11-return",
+      "time": "2026-12-04T21:47:39.054Z"
+    },
+    {
+      "name": "08-j5-stairs-attempt",
+      "time": "2026-12-04T21:47:40.095Z"
+    },
+    {
+      "name": "09-j6-undo-ground-floor",
+      "time": "2026-12-04T21:47:49.352Z"
+    },
+    {
+      "name": "10-j7-exit-first-attempt",
+      "time": "2026-12-04T21:47:57.451Z"
+    },
+    {
+      "name": "11-j7-outside-undo",
+      "time": "2026-12-04T21:48:35.263Z"
+    },
+    {
+      "name": "12-j9-reopen-house",
+      "time": "2026-12-04T21:48:47.666Z"
+    },
+    {
+      "name": "13-j10-blue-door",
+      "time": "2026-12-04T21:48:53.103Z"
+    },
+    {
+      "name": "14-j10-local-blue-door",
+      "time": "2026-12-04T21:49:54.522Z"
+    },
+    {
+      "name": "15-j10-local-blue-door-suggested",
+      "time": "2026-12-04T21:49:58.744Z"
+    },
+    {
+      "name": "16-j10-local-blue-door-result",
+      "time": "2026-12-04T21:50:02.890Z"
+    },
+    {
+      "name": "17-j8-local-crate-unsupported",
+      "time": "2026-12-04T21:50:08.461Z"
+    }
+  ],
+  "containsProductTimingMeasurements": false,
+  "secondaryTab": "not created: IAB visibility is not supported in a subagent thread"
+}

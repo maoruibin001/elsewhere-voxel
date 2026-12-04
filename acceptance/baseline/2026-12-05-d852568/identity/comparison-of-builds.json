@@ -1,0 +1,23 @@
+{
+  "sameSourceSha": true,
+  "sameSdkSha": true,
+  "sameEngine": true,
+  "sameLock": true,
+  "sameKernels": true,
+  "bundledJSCount": 480,
+  "changedBundledJS": {
+    "/cordis.mjs": [
+      "e52ba246e531f0472ac1913ed4eea2ce8a5cfc93ae4509fcfba1a008b1f3b81f",
+      "2941c256d3c69e3f443973981b280ee15339b86224468579017df04ed02fc0f0"
+    ],
+    "/pako.mjs": [
+      "5e89b76d7166d67ac546371036ed4c61edcee96b4a371a200d16b11a3e697d29",
+      "767bd9fb5edc7b964b6e0b0c01dced9e55fb19a194bad89638f7be9daaa327a9"
+    ]
+  },
+  "shaderDigests": [
+    "d218ceb6bac0b3d088a479c42c24a0c1982bf952da8b249bf26ee52a9bc4a35a",
+    "cf3ec8706a01cd951c796aad2ed1e613a4b51df93f0d18e9270ea8d8d255145a"
+  ],
+  "interpretation": "cordis and pako bundle path representations differ with package placement; shader manifest one ray-screen-probe-atlas identifier and its key contain installation absolute path; shader source hash/prepared programs unchanged. Keep measurement evidence attached to each respective artifact identity."
+}

@@ -1,0 +1,157 @@
+{
+  "oldCandidate": "f032b177e9ca79e9b111e980a773389f190db7b6",
+  "newCandidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "browser": "158.0.8127.108",
+  "errors": [],
+  "modelPosts": 0,
+  "runtimeHashes": {
+    "0": {
+      "game.mjs": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "scene.mjs": "3720bfab3eef7ef5b5ec4dc97bfe2d1a81461c8555c037f922b30c7edc7d2a5b"
+    },
+    "1": {
+      "game.mjs": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "scene.mjs": "6fad40a36c19a5ddde9347f7df27408d51fd02f60509732af208f9b6781dbd15",
+      "runtime/player-locomotion.js": "2da0381b89fbb3b4c9bdcbf2901a0dc16a09db162c845fb25f807a280dcf5d43"
+    }
+  },
+  "scope": "exact shared isolated origin, one old durable house and one short V16 no-edit movement log",
+  "v15": {
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 1.5,
+      "floors": 1,
+      "doorColor": "#315ebf"
+    },
+    "level": "prairie",
+    "player": {
+      "x": 0.125,
+      "y": 0.4999997913837433,
+      "z": 6.5
+    },
+    "frameId": 6,
+    "candidate": "f032b177e9ca79e9b111e980a773389f190db7b6",
+    "writerEpoch": 1
+  },
+  "v16Reopened": {
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 1.5,
+      "floors": 1,
+      "doorColor": "#315ebf"
+    },
+    "level": "prairie",
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+    "writerEpoch": 2
+  },
+  "v16Played": {
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 1.5,
+      "floors": 1,
+      "doorColor": "#315ebf"
+    },
+    "level": "prairie",
+    "player": {
+      "x": 1.6249275207519531,
+      "y": 0.500099778175354,
+      "z": 5.180728435516357
+    },
+    "frameId": 2,
+    "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+    "writerEpoch": 2
+  },
+  "input": {
+    "meta": {
+      "candidateId": "d85256827169d3d94e91296aeed10276f79b841f",
+      "seed": 0,
+      "tickRateHz": 60,
+      "firstTick": 1,
+      "endTick": 131
+    },
+    "sha256": "4b8bf3a057534acac18af4301339fcd0eac72518dc3810599a23a9d5e1f9fd45",
+    "samples": 131
+  },
+  "authoritativeWorld": {
+    "count": 132,
+    "first": {
+      "simTick": 0,
+      "sha256": "baec76ba3a09da7c8c5cc9502905c7be7719165b467bec5366961f5b53f0f761"
+    },
+    "last": {
+      "simTick": 131,
+      "sha256": "baec76ba3a09da7c8c5cc9502905c7be7719165b467bec5366961f5b53f0f761"
+    },
+    "same": true
+  },
+  "nativeReplay": {
+    "first": {
+      "traceSha256": "2f3631dbddf7a2eff79450f262a33beaae027808c653c55cd0376eac836493d7",
+      "traceBytes": 10716,
+      "last": {
+        "simTick": 131,
+        "player": {
+          "x": 1.6249275207519531,
+          "y": 0.500099778175354,
+          "z": 5.180728435516357,
+          "rotationX": 0,
+          "rotationY": 0,
+          "rotationZ": 0,
+          "rotationW": 1,
+          "grounded": true,
+          "verticalSpeed": 0,
+          "yaw": 0,
+          "pitch": 0
+        }
+      },
+      "finalPosition": {
+        "x": 1.6249275207519531,
+        "y": 0.500099778175354,
+        "z": 5.180728435516357
+      },
+      "motionSamples": 60
+    },
+    "second": {
+      "traceSha256": "2f3631dbddf7a2eff79450f262a33beaae027808c653c55cd0376eac836493d7",
+      "traceBytes": 10716,
+      "last": {
+        "simTick": 131,
+        "player": {
+          "x": 1.6249275207519531,
+          "y": 0.500099778175354,
+          "z": 5.180728435516357,
+          "rotationX": 0,
+          "rotationY": 0,
+          "rotationZ": 0,
+          "rotationW": 1,
+          "grounded": true,
+          "verticalSpeed": 0,
+          "yaw": 0,
+          "pitch": 0
+        }
+      },
+      "finalPosition": {
+        "x": 1.6249275207519531,
+        "y": 0.500099778175354,
+        "z": 5.180728435516357
+      },
+      "motionSamples": 60
+    },
+    "comparedTicks": 132,
+    "onlinePositionDeltaMeters": 0
+  },
+  "pass": true
+}

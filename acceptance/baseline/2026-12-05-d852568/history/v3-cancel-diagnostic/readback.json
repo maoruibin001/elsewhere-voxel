@@ -1,0 +1,150 @@
+{
+  "stage": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-envelope-v3.4xAHNh/candidate/.runtime-cache/sdk-stage-5yfVKG",
+  "chrome": "158.0.8127.108",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "sourceHash": "4f56d21fd739b6488005cbaf49acca33bb21b8c2a07f86936f6b77481b53b336",
+  "servedHash": "4f56d21fd739b6488005cbaf49acca33bb21b8c2a07f86936f6b77481b53b336",
+  "errors": [],
+  "timeline": [
+    {
+      "kind": "plan-stage",
+      "stage": "turn-started",
+      "at": 3587.709208
+    },
+    {
+      "kind": "plan-stage",
+      "stage": "drafting",
+      "at": 3587.744541
+    },
+    {
+      "kind": "coarse-envelope",
+      "at": 3587.783208
+    }
+  ],
+  "snapshots": {
+    "fresh": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "idle",
+      "sha256": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+      "at": 3436.507208
+    },
+    "01-coarse-envelope-visible": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "preview",
+      "sample": {
+        "timestampIso": "2026-12-04T13:02:09.440Z",
+        "requestId": "088469ce-1174-4020-9036-5b283d9de200",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 2045,
+        "t1ReceiptMs": 63.6,
+        "tModelTurnStartMs": null,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 85.6,
+        "serverTiming": null,
+        "t2CoarseMs": 154.6,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": null,
+        "status": "pending",
+        "message": null,
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null
+      },
+      "sha256": "ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe",
+      "at": 3746.7315
+    },
+    "02-after-cancel-and-late-final": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "inputTick": 1,
+      "frame": {
+        "frameId": 2
+      },
+      "status": "cancelled",
+      "sample": {
+        "timestampIso": "2026-12-04T13:02:09.440Z",
+        "requestId": "088469ce-1174-4020-9036-5b283d9de200",
+        "input": "生成一个小木箱",
+        "route": "codex",
+        "submitStartedMs": 2045,
+        "t1ReceiptMs": 63.6,
+        "tModelTurnStartMs": null,
+        "tModelReasoningMs": null,
+        "tModelFirstDeltaMs": 85.6,
+        "serverTiming": null,
+        "t2CoarseMs": 154.6,
+        "t2FirstBuildMs": null,
+        "t2FirstVisiblePartsMs": null,
+        "t2FirstVisiblePartsKind": null,
+        "t2FirstVisiblePartsFrameId": null,
+        "t2ReadyMs": null,
+        "totalTurnMs": 278.6,
+        "status": "cancelled",
+        "message": "已取消规划。",
+        "entityId": null,
+        "worldRevision": 0,
+        "t3Interaction": null,
+        "provider": "codex",
+        "model": "gpt-6.2-sol"
+      },
+      "sha256": "ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe",
+      "at": 3876.850583
+    }
+  },
+  "realModelCalls": 0,
+  "scope": "Normal UI WebGPU, local NDJSON gateway fixture, diagnostic-only stage",
+  "request": {
+    "requestId": "088469ce-1174-4020-9036-5b283d9de200",
+    "input": "生成一个小木箱",
+    "accepts": "structure-v1",
+    "query": "allow",
+    "model": "gpt-6.2-sol",
+    "serviceTier": "priority",
+    "reasoningEffort": "medium",
+    "water": {
+      "sources": []
+    }
+  },
+  "lateWrite": {
+    "responseDestroyed": false,
+    "connectionClosed": false,
+    "kinds": [
+      "coarse-plan",
+      "module-ready",
+      "module-ready",
+      "module-ready",
+      "final"
+    ]
+  },
+  "failure": "AssertionError [ERR_ASSERTION]: Expected \"actual\" to be strictly unequal to:\n\n'ad6e2e1101c83cd172e919556718f99c8c81d0449a8ce4975ea9d215a27dc1fe'\n    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v16-envelope-v3.4xAHNh/cancel-browser.mjs:144:10"
+}

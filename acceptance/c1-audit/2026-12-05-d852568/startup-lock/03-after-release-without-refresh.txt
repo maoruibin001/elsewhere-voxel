@@ -1,0 +1,29 @@
+Browser tab: 3, Title: "Elsewhere · 草原", URL: "http://127.0.0.1:64123/".
+0 AXWebArea Elsewhere · 草原, URL: 127.0.0.1:64123/
+	1 container
+		2 heading 草原, Value: 1, ID: level-title
+			3 text 草原
+		21 text 未打开存档
+		5 button (collapsed) 场景设置, ID: scene-settings-toggle, Secondary Actions: Expand
+	6 container
+		7 container 体素草原
+			8 image Description: 草原游戏画面, ID: world
+			9 text 正在进入草原
+		10 container MIMI
+			11 heading MIMI, Value: 2, ID: console-title
+				12 text MIMI
+			13 container
+				14 button (expanded) Description: 切换对话, Help: 展开或收起对话, Secondary Actions: Collapse
+				15 container Description: 游戏对话, ID: messages
+					22 text 已有其他游戏页面打开此世界。请在原页面游玩。
+				23 button 添加参考图
+				16 container command-form
+					17 text 世界指令
+					18 text field (disabled) 世界指令, ID: command
+					19 button (disabled) 发送, ID: send
+				24 container model-quick-settings
+					25 button (collapsed) Description: 模型设置, Help: 模型, Secondary Actions: Expand
+						26 text 模型
+			20 text 正在进入草原，请稍候…
+
+The focused UI element is 0 AXWebArea Elsewhere · 草原, URL: 127.0.0.1:64123/

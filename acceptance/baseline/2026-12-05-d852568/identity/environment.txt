@@ -1,0 +1,18 @@
+2026-12-05T05:51:40+0800
+d85256827169d3d94e91296aeed10276f79b841f
+3ebb86119cd51d1cc7770ce50cec64c7daf79c5c
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+hw.model: Mac14,10
+hw.memsize: 34359738368
+machdep.cpu.brand_string: Apple M2 Pro
+Google Chrome 158.0.8127.108 
+v24.14.1
+11.11.0
+/opt/homebrew/bin/codex
+codex-cli 0.173.0
+c1b28ffe0db1902e6b4e0c8c7df8c028cd0f4509e248ed13e0008bd3923df6f2  /opt/homebrew/bin/codex
+Test settings: shell overrides EW_MIMI_* removed for build, test and protocol schema; no subscription requests.
+d55e660045a7a862eb41750610d92641f370a7f08843ed838dcdaf6102fee979  package-lock.json
+070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b  /Users/maoruibin/extensions/github/elsewhere-voxel/.runtime-cache/engine-local-aca315b7/package/forgeax-engine-0.0.0-dev.aca315b7e93a.tgz

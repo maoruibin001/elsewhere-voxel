@@ -1,0 +1,9 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 check:boundaries
+> node tools/build/check-boundaries.ts
+
+TypeScript module boundaries, manifests, and annotated paths passed
+real 1.10
+user 1.64
+sys 0.14
