@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="dark">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ForgeaX WebGPU 空场景</title>
+  <style>
+    html { background: #11151b; color: #f0f4fa; font: 15px system-ui; }
+    body { margin: 0; }
+    canvas { display: block; width: min(100vw, 1280px); height: auto; }
+    output { position: absolute; top: 16px; left: 16px; padding: 8px 12px; background: #11151b; }
+  </style>
+</head>
+<body>
+  <canvas width="1280" height="720" aria-label="WebGPU 空场景"></canvas>
+  <output role="status" aria-live="polite" id="probe-status">正在启动 WebGPU</output>
+  <script type="importmap">@@IMPORTS@@</script>
+  <script type="module" src="/runtime/empty.js"></script>
+</body>
+</html>

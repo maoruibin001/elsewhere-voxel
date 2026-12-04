@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Elsewhere · 草原</title>
+  <link rel="stylesheet" href="/game.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="level-title">草原</h1>
+    <div class="topbar-actions">
+      <div class="save" id="save-status" role="status">正在打开存档</div>
+      <button id="scene-settings-toggle" type="button" popovertarget="scene-settings">场景设置</button>
+    </div>
+  </header>
+  <main class="layout">
+    <section class="view" aria-label="体素草原">
+      <canvas id="world" tabindex="0" width="1104" height="654" aria-label="草原游戏画面"></canvas>
+      <div class="world-hud">
+        <span id="location">正在进入草原</span>
+      </div>
+    </section>
+    <aside class="console" aria-labelledby="console-title">
+      <h2 id="console-title">MIMI</h2>
+      <div class="dialogue">
+        <details data-chat-panel open>
+          <summary class="chat-toggle" aria-label="切换对话" title="展开或收起对话"></summary>
+          <div class="dialogue-content">
+            <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
+            <div class="command-controls">
+              <div class="chat-images" data-chat-images></div>
+              <form id="command-form">
+                <label class="sr-only" for="command">世界指令</label>
+                <input id="command" placeholder="说说你想创造什么" maxlength="140" autocomplete="off" required disabled>
+                <button id="send" type="submit" disabled>发送</button>
+              </form>
+              <details id="model-quick-settings" class="model-quick-settings" hidden>
+                <summary aria-label="模型设置">模型</summary>
+                <div class="model-quick-options" aria-label="下一条指令的模型设置">
+                  <label>模型<select id="model-choice" aria-label="可用模型" disabled><option>正在读取</option></select></label>
+                  <label>思考强度<select id="model-effort" aria-label="思考强度" disabled><option value="">默认</option></select></label>
+                  <label class="model-fast"><input id="model-speed" type="checkbox" disabled>Fast</label>
+                  <output id="model-connection"></output>
+                </div>
+              </details>
+            </div>
+          </div>
+        </details>
+        <div class="model-feedback">
+          <output id="model-status" aria-live="polite" hidden></output>
+          <button id="model-cancel" type="button" hidden>取消</button>
+          <button id="model-retry" type="button" hidden>再试</button>
+          <button id="view-aircraft" type="button" hidden>看飞机</button>
+          <button id="model-place-again" type="button" hidden>朝当前方向重新放置</button>
+          <div id="construction-controls" hidden>
+            <output id="construction-status" aria-live="polite"></output>
+            <button id="construction-skip" type="button" title="Esc">跳过演出</button>
+            <button id="construction-cancel" type="button">取消建造</button>
+          </div>
+        </div>
+        <dialog id="structure-delete" aria-labelledby="structure-delete-title">
+          <h2 id="structure-delete-title">删除结构</h2>
+          <p>确定删除 <strong id="structure-delete-name"></strong>？</p>
+          <form method="dialog">
+            <button value="cancel" autofocus>取消删除</button>
+            <button value="delete">确认删除</button>
+          </form>
+        </dialog>
+      </div>
+      <div id="scene-settings" class="console-tools" popover="auto" role="region" aria-labelledby="scene-settings-toggle">
+        <div class="property" id="property">草原里还没有小屋</div>
+        <p class="movement-help">WASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景</p>
+        <details id="model-settings" hidden>
+          <summary>高级模型设置</summary>
+          <div class="model-route">
+            <label for="command-route">指令处理</label>
+            <select id="command-route" disabled>
+              <option value="codex" selected>真实模型</option>
+              <option value="local">本地快道</option>
+            </select>
+          </div>
+          <button id="model-refresh" type="button">刷新模型目录</button>
+          <output id="model-list-status" aria-live="polite"></output>
+          <a id="model-audit-download" download="mimi-model-audit.jsonl" hidden>下载真模型调用审计日志（JSONL）</a>
+          <div id="receipt-banner" class="receipt-banner" data-receipt-banner hidden aria-live="polite"></div>
+        </details>
+        <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
+        <div id="level-controls" hidden>
+          <label for="level-choice">场景与存档槽</label>
+          <select id="level-choice" disabled></select>
+          <output id="level-status" aria-live="polite"></output>
+        </div>
+      <details id="structure-objects" hidden>
+        <summary>结构对象</summary>
+        <label for="structure-target">选中结构</label>
+        <select id="structure-target"></select>
+        <div class="view-select-box">
+          <label for="view-select-relation">视角空间指代（QS-03）</label>
+          <select id="view-select-relation">
+            <option value="front">视野正前</option>
+            <option value="view_left">视野偏左</option>
+            <option value="view_right">视野偏右</option>
+            <option value="nearest">距离最近</option>
+          </select>
+          <button id="view-select-lock" type="button">锁定视角目标（120s 令牌）</button>
+          <output id="view-select-status" aria-live="polite"></output>
+        </div>
+        <div id="structure-menu-root"></div>
+      </details>
+      <details id="entity-query" hidden>
+        <summary>查找场景对象</summary>
+        <div id="entity-query-root"></div>
+      </details>
+      <details id="creation-help" hidden>
+        <summary>创作帮助</summary>
+        <div id="creation-help-root"></div>
+      </details>
+      <details id="arena-panel" hidden>
+        <summary>战术竞技场（CA-01..06）</summary>
+        <label for="arena-locomotion">行进底盘</label>
+        <select id="arena-locomotion">
+          <option value="foot">步兵步行</option>
+          <option value="wheel">轮式机动</option>
+          <option value="track">履带突击</option>
+        </select>
+        <div class="environment-actions">
+          <button id="arena-push-crate" type="button">推进中场货箱入占领区</button>
+          <button id="arena-fire-target" type="button">射击东侧靶位</button>
+          <button id="arena-restart" type="button">重开本局</button>
+        </div>
+        <output id="arena-status" aria-live="polite"></output>
+      </details>
+      <details id="robocraft-panel" hidden>
+        <summary>机体拼装与试驾（RC-01..12）</summary>
+        <label for="rc-preset">预设载具舱位</label>
+        <select id="rc-preset"></select>
+        <div class="environment-actions">
+          <button id="rc-spawn" type="button">生成载具并校验连通</button>
+          <button id="rc-board" type="button">登舱驾驶</button>
+          <button id="rc-dismount" type="button">离舱</button>
+          <button id="rc-drive-step" type="button">推进试驾与地效采样</button>
+          <button id="rc-hit-part" type="button">受创断离部件（验证能力丧失）</button>
+        </div>
+        <output id="rc-status" aria-live="polite"></output>
+      </details>
+      <details id="mechanics-panel">
+        <summary>机关、受控脚本、规则与动态场</summary>
+        <div class="environment-actions">
+          <button id="mech-switch" type="button">触发升降门开关</button>
+          <button id="mech-ribbon" type="button">拨动弹性丝带波池</button>
+          <button id="mech-shell-soften" type="button">软化壳体并压缩</button>
+          <button id="mech-emit-particles" type="button">发射寻的粒子</button>
+          <button id="mech-recall-1" type="button">召回槽 #1</button>
+          <button id="mech-recall-2" type="button">召回槽 #2</button>
+          <button id="mech-emitter-toggle" type="button">切换发射器余辉</button>
+        </div>
+        <form id="mech-script-form">
+          <label for="mech-script-input">受控行为脚本（PH-05 / BE-05）</label>
+          <input id="mech-script-input" value="let amp = 2; oscillate_vel_y amp 0.8" maxlength="120" autocomplete="off">
+          <div class="environment-actions">
+            <button type="submit">应用脚本</button>
+            <button id="mech-script-fault" type="button">注入越界脚本验证隔离</button>
+          </div>
+        </form>
+        <output id="mech-status" aria-live="polite"></output>
+      </details>
+      <details id="web-sandbox-panel" hidden>
+        <summary>灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）</summary>
+        <div class="environment-actions">
+          <button id="wb-overview-toggle" type="button">切换 S1 全城/聚焦机位</button>
+          <button id="wb-preset-storm" type="button">触发暴雨/洪峰</button>
+          <button id="wb-preset-levee" type="button">筑堤封口</button>
+          <button id="wb-preset-tower" type="button">升起高塔</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-save-a" type="button">存 A 档</button>
+          <button id="wb-restore-a" type="button">回 A 档</button>
+          <button id="wb-save-b" type="button">存 B 档</button>
+          <button id="wb-restore-b" type="button">回 B 档</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-cf-preview" type="button">反事实预演（零主世界污染）</button>
+          <button id="wb-cf-commit" type="button" disabled>采纳预演分支</button>
+          <button id="wb-cf-cancel" type="button" disabled>放弃预演</button>
+        </div>
+        <div class="environment-actions">
+          <button id="wb-record-start" type="button">开始无 HUD WebM+JSONL 录制</button>
+          <button id="wb-record-stop" type="button" disabled>停止并导出无 HUD 媒体</button>
+        </div>
+        <a id="wb-webm-download" download="wb08-clean.webm" hidden>下载无 HUD WebM 视频</a>
+        <a id="wb-jsonl-download" download="wb08-actions.jsonl" hidden>下载同次动作 JSONL</a>
+        <output id="wb-status" aria-live="polite"></output>
+      </details>
+      <details id="checkpoint-panel" hidden>
+        <summary>世界检查点</summary>
+        <form id="checkpoint-form">
+          <label for="checkpoint-name">检查点名称</label>
+          <input id="checkpoint-name" required maxlength="40" autocomplete="off">
+          <button id="checkpoint-save" type="submit">保存检查点</button>
+        </form>
+        <div class="checkpoint-restore">
+          <label for="checkpoint-target">恢复目标</label>
+          <select id="checkpoint-target"></select>
+          <button id="checkpoint-restore" type="button">恢复检查点</button>
+        </div>
+        <output id="checkpoint-status" aria-live="polite"></output>
+      </details>
+      <details id="recipe-panel" hidden>
+        <summary>小屋配方</summary>
+        <div class="recipe-controls">
+          <label for="recipe-name">配方名称</label>
+          <input id="recipe-name" maxlength="40" autocomplete="off">
+          <button id="recipe-save" type="button">保存当前小屋</button>
+          <label for="recipe-target">已保存的配方</label>
+          <select id="recipe-target"></select>
+          <button id="recipe-place" type="button">放置小屋</button>
+          <button id="recipe-copy" type="button">复制为新配方</button>
+          <button id="recipe-publish" type="button">发布新版本</button>
+        </div>
+        <output id="recipe-status" aria-live="polite"></output>
+      </details>
+      <details id="scene-review" hidden>
+        <summary>场景评审</summary>
+        <form id="review-sightline">
+          <label>目标 X（m）<input id="review-x" type="number" step="any" required></label>
+          <label>目标 Y（m）<input id="review-y" type="number" step="any" required></label>
+          <label>目标 Z（m）<input id="review-z" type="number" step="any" required></label>
+          <button type="submit">检查视线</button>
+        </form>
+        <output id="review-line" aria-live="polite"></output>
+        <div class="review-capture-controls">
+          <label for="review-slot">机位</label>
+          <select id="review-slot"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+          <button id="review-capture-a" type="button">截图 A</button>
+          <button id="review-capture-b" type="button">截图 B</button>
+          <button id="review-cancel" type="button" hidden>取消截图</button>
+        </div>
+        <output id="review-status" aria-live="polite"></output>
+        <div class="review-comparison">
+          <a id="review-download-a" download="review-A.png" hidden><img alt="截图 A">下载 A</a>
+          <a id="review-download-b" download="review-B.png" hidden><img alt="截图 B">下载 B</a>
+        </div>
+        <a id="review-download-data" download="review.json" hidden>下载评审读回</a>
+        <button id="review-timing" type="button">下载最近帧时</button>
+      </details>
+      <details id="environment-panel" hidden>
+        <summary>环境</summary>
+        <label for="environment-preset">预设</label>
+        <select id="environment-preset"></select>
+        <label>雾浓度<input id="environment-fog" type="range" min="0" max="0.1" step="0.001"></label>
+        <label>雾参考高度（m）<input id="environment-fog-height" type="number" step="any"></label>
+        <label>曝光（EV）<input id="environment-exposure" type="range" min="-10" max="10" step="0.05"></label>
+        <div class="environment-actions">
+          <button id="environment-cancel" type="button">取消预览</button>
+          <button id="environment-apply" type="button">应用环境</button>
+        </div>
+        <label>预设名称<input id="environment-name" maxlength="40"></label>
+        <button id="environment-save" type="button">保存为预设</button>
+        <output id="environment-status" aria-live="polite"></output>
+      </details>
+      <details id="fire-weather-panel" hidden>
+        <summary>火源与天气</summary>
+        <form id="fire-weather-form">
+          <label>降雨强度<input id="weather-rain" type="number" min="0" max="1" step="any" required></label>
+          <label>风速（m/s）<input id="weather-wind" type="number" min="0" max="50" step="any" required></label>
+          <label>风向（°）<input id="weather-yaw" type="number" min="-360" max="360" step="any" required></label>
+          <div class="environment-actions">
+            <button type="submit">应用雨风</button>
+            <button id="weather-stop" type="button">停雨</button>
+          </div>
+        </form>
+        <button id="fire-ignite" type="button">在脚下点火</button>
+        <label for="fire-target">已有火源</label>
+        <select id="fire-target"></select>
+        <button id="fire-remove" type="button">移除火源</button>
+        <output id="fire-weather-status" aria-live="polite"></output>
+      </details>
+      <details id="surface-panel" hidden>
+        <summary>材质</summary>
+        <form id="surface-form">
+          <label for="surface-target">表面</label>
+          <select id="surface-target"></select>
+          <label for="surface-preset">材质预设</label>
+          <select id="surface-preset" required></select>
+          <label>颜色（留空沿用预设）<input id="surface-tint" type="text" pattern="#[0-9a-fA-F]{6}" placeholder="#rrggbb"></label>
+          <label>粗糙度<input name="roughness" type="number" min="0" max="1" step="any"></label>
+          <label>金属度<input name="metallic" type="number" min="0" max="1" step="any"></label>
+          <label>发光<input name="emissive" type="number" min="0" max="50" step="any"></label>
+          <label>法线强度<input name="normalStrength" type="number" min="0" max="2" step="any"></label>
+          <label>湿润度<input name="wetness" type="number" min="0" max="1" step="any"></label>
+          <div class="environment-actions">
+            <button type="submit">预览材质</button>
+            <button id="surface-cancel" type="button" disabled>取消材质预览</button>
+            <button id="surface-apply" type="button" disabled>应用材质</button>
+          </div>
+        </form>
+        <output id="surface-status" aria-live="polite"></output>
+      </details>
+      <details id="capture-panel" hidden>
+        <summary>RGB 与相机试采集</summary>
+        <button id="capture-start" type="button">录制 1 秒</button>
+        <output id="capture-status" aria-live="polite"></output>
+        <div class="capture-profile-controls">
+          <a id="capture-profile" href="?capture=channels">打开八通道采集档</a>
+          <div id="full-capture-controls" hidden>
+            <button id="full-capture-start" type="button" disabled>采集 8 帧</button>
+            <output id="full-capture-status" aria-live="polite"></output>
+            <a id="full-capture-download" hidden>下载八通道原始记录</a>
+          </div>
+        </div>
+        <div class="live-8ch-controls">
+          <button id="live-8ch-short-start" type="button">短录 2 秒八通道 WebDataset（60 帧对齐核验）</button>
+          <button id="live-8ch-10min-start" type="button">开始 10 分钟 720p30 八通道长录</button>
+          <button id="live-8ch-stop" type="button" hidden>停止并封包八通道分片</button>
+          <output id="live-8ch-status" aria-live="polite"></output>
+          <a id="live-8ch-tar-download" download="episode-8ch-720p30.tar" hidden>下载八通道 WebDataset (.tar)</a>
+          <a id="live-8ch-manifest-download" download="episode-8ch-manifest.json" hidden>下载逐帧哈希 Manifest (.json)</a>
+        </div>
+        <div class="input-episode-controls">
+          <button id="input-episode-start" type="button">记录 10 分钟输入</button>
+          <button id="world-episode-start" type="button" hidden disabled>记录 10 分钟世界与输入</button>
+          <button id="input-episode-cancel" type="button" hidden>取消输入记录</button>
+          <output id="input-episode-status" aria-live="polite"></output>
+          <a id="input-episode-download" hidden>下载键鼠输入日志</a>
+          <a id="player-episode-download" hidden>下载玩家运动轨迹</a>
+          <a id="teleport-episode-download" hidden>下载传送轨迹</a>
+          <a id="construction-episode-download" hidden>下载施工视觉轨迹</a>
+          <output id="construction-episode-status" aria-live="polite"></output>
+        </div>
+      </details>
+      <button class="voice" id="microphone" type="button" disabled>开始说话</button>
+      <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
+      </div>
+    </aside>
+  </main>
+  <script type="importmap">@@IMPORTS@@</script>
+  <script type="module" src="/game.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "elsewhere-voxel",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts",
+    "dev": "node tools/build/dev.ts",
+    "test": "node tools/build/test.ts && vitest run --config tools/build/vitest.config.ts && npm run check:boundaries",
+    "test:browser": "node tools/build/probe-chrome.ts",
+    "check:boundaries": "node tools/build/check-boundaries.ts",
+    "new:module": "node tools/build/new-module.ts",
+    "perf": "node perf/runner/run.ts"
+  },
+  "dependencies": {
+    "@forgeax/engine": "file:/Users/maoruibin/extensions/github/elsewhere-voxel/.runtime-cache/engine-local-aca315b7/package/forgeax-engine-0.0.0-dev.aca315b7e93a.tgz"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

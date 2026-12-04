@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Elsewhere · 网页伴侣</title>
+  <link rel="stylesheet" href="/companion/style.css">
+</head>
+<body>
+  <main class="companion">
+    <header>
+      <div>
+        <h1>网页伴侣</h1>
+        <output id="companion-status" role="status">正在寻找主游戏。</output>
+        <p id="companion-world"></p>
+      </div>
+      <a class="game-link" href="/" target="_blank" rel="noopener">打开主游戏</a>
+    </header>
+    <ol id="companion-messages" aria-label="游戏对话"></ol>
+    <form id="companion-form">
+      <label for="companion-command">世界指令</label>
+      <div class="send-row">
+        <input id="companion-command" maxlength="140" autocomplete="off" required>
+        <button id="companion-send" disabled>发送</button>
+      </div>
+    </form>
+    <div class="receipt">
+      <output id="companion-receipt" role="status"></output>
+      <small id="companion-request" hidden></small>
+      <div class="actions">
+        <button id="companion-query" type="button" hidden>查询原回执</button>
+        <button id="companion-cancel" type="button" hidden>取消指令</button>
+        <button id="companion-dismiss" type="button" hidden>清除等待</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/companion/page.js"></script>
+</body>
+</html>

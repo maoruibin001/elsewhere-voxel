@@ -1,0 +1,322 @@
+import type {
+  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelResult,
+  ModelReasoningEffort, ModelRoute, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+} from '../../contracts/services/planner.ts';
+import { readModelFireWeather } from './fire-weather-candidate.ts';
+import { isRecord } from './json.ts';
+import { readModelEntityQuery } from './query-candidate.ts';
+import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
+import { readModelEditContext, readModelStructureEdit } from './structure-edit-candidate.ts';
+import { readModelSurface } from './surface-candidate.ts';
+import { expandStructureTemplate } from './structure-templates.ts';
+import { readModelTeleport } from './teleport-candidate.ts';
+import { readModelWaterIntent } from './water-candidate.ts';
+
+export { isRecord } from './json.ts';
+export type {
+  DoorColor, ModelCommand, ModelFireWeatherContext, ModelPlanFailure, ModelPlanOptions, ModelPlanResponse,
+  ModelPlanStageEvent, ModelPlanStatus, ModelPlanSuccess, ModelResult, ModelRoute,
+} from '../../contracts/services/planner.ts';
+
+export const maxModelProtocolBytes = 1_048_576;
+export const structureCapability = 'structure-v1';
+export const structureEditCapability = 'structure-edit-v1';
+export const structureMaterial = 'stone';
+export const openCreationMaterials = [
+  'stone', 'limestone', 'brick', 'wood', 'metal', 'steel', 'bronze', 'brass',
+  'plaster', 'sandstone', 'terracotta', 'slate', 'clay', 'glass', 'grass',
+  'water', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
+  'blue-stone', 'blue-glass',
+] as const;
+const allowedOpenCreationMaterials = new Set<string>(openCreationMaterials);
+const encoder = new TextEncoder();
+
+/** Legacy and structure-only modes use booleans. Only explicit edit negotiation carries a shortlist. */
+export type ModelWireFormat = boolean | { readonly editContext?: ModelEditContext };
+export type ModelImageMode = ModelImageInput['mode'];
+export type ModelQueryMode = NonNullable<ModelPlanOptions['query']>;
+
+export function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
+  return value === 'none' || value === 'minimal' || value === 'low' || value === 'medium' ||
+    value === 'high' || value === 'xhigh' || value === 'max' || value === 'ultra';
+}
+
+export function isModelId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(value);
+}
+
+export function isModelImageMode(value: unknown): value is ModelImageMode {
+  return value === 'analyze' || value === 'author';
+}
+
+export function isModelQueryMode(value: unknown): value is ModelQueryMode {
+  return value === 'allow' || value === 'only';
+}
+
+export function readModelWireFormat(accepts: unknown, editContext: unknown): ModelWireFormat | undefined {
+  if (accepts === structureEditCapability) {
+    if (editContext === undefined) return {};
+    const context = readModelEditContext(editContext);
+    return context ? { editContext: context } : undefined;
+  }
+  if (editContext !== undefined) return undefined;
+  if (accepts === undefined) return false;
+  return accepts === structureCapability ? true : undefined;
+}
+
+export const doorColors = ['#aa3a2b', '#315ebf', '#307e57', '#cb9129', '#995d39'] as const satisfies readonly DoorColor[];
+
+export function isRoute(value: unknown): value is ModelRoute {
+  if (!isRecord(value) || value.kind !== 'codex' || value.provider !== 'openai') return false;
+  return (value.serviceTier === undefined || value.serviceTier === 'priority') &&
+    (value.requestedReasoningEffort === undefined || isModelReasoningEffort(value.requestedReasoningEffort)) &&
+    [value.model, value.threadId, value.turnId].every(item => typeof item === 'string' && item.length > 0);
+}
+
+function imageAnalysis(kind: unknown, message: unknown): ModelResult | undefined {
+  if (typeof message !== 'string') return undefined;
+  const text = message.trim();
+  if (!text) return undefined;
+  if (kind === 'image-analysis' && text.length <= 2_000) return { kind, message: text };
+  if (kind === 'clarification' && text.length <= 240) return { kind, message: text };
+  return undefined;
+}
+
+export function readModelResult(
+  value: unknown,
+  format: ModelWireFormat,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext || fireWeatherContext;
+  if (!isRecord(value) || (imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
+  if (fireWeatherContext) {
+    if (waterContext || teleportContext || surfaceContext || (typeof format === 'object' && format.editContext) ||
+        Object.keys(value).length !== 2) return undefined;
+    if (value.kind === 'clarification') return imageAnalysis(value.kind, value.message);
+    if (value.kind !== 'fire-weather') return undefined;
+    const fireWeather = readModelFireWeather(value.fireWeather, fireWeatherContext);
+    return fireWeather ? { kind: 'fire-weather', fireWeather } : undefined;
+  }
+  if (surfaceContext) {
+    if (waterContext || teleportContext || (typeof format === 'object' && format.editContext) || Object.keys(value).length !== 2) return;
+    if (value.kind === 'clarification') return imageAnalysis(value.kind, value.message);
+    if (value.kind !== 'surface') return;
+    const surface = readModelSurface(value.surface, surfaceContext);
+    return surface ? { kind: 'surface', surface } : undefined;
+  }
+  if (teleportContext && teleportContext.targets.length !== 1 && value.kind !== 'clarification') return undefined;
+  if (imageMode === 'analyze') return Object.keys(value).length === 2 ? imageAnalysis(value.kind, value.message) : undefined;
+  if (imageMode === 'author' && value.kind !== 'structure' && value.kind !== 'clarification') return undefined;
+  if (value.kind === 'query') {
+    if (!queryMode || imageMode || Object.keys(value).length !== 2) return undefined;
+    const query = readModelEntityQuery(value.query);
+    return query ? { kind: 'query', query } : undefined;
+  }
+  if (value.kind === 'water') {
+    if (!waterContext || Object.keys(value).length !== 2) return undefined;
+    const water = readModelWaterIntent(value.water, waterContext);
+    return water ? { kind: 'water', water } : undefined;
+  }
+  if (value.kind === 'teleport') {
+    if (!teleportContext || Object.keys(value).length !== 2) return undefined;
+    const teleport = readModelTeleport(value.teleport, teleportContext);
+    return teleport ? { kind: 'teleport', teleport } : undefined;
+  }
+  if (queryMode === 'only' && value.kind !== 'clarification') return undefined;
+  if (value.kind === 'edit') {
+    if (typeof format !== 'object' || Object.keys(value).length !== 2) return undefined;
+    const edit = readModelStructureEdit(value.edit, format.editContext);
+    return edit ? { kind: 'edit', edit } : undefined;
+  }
+  if (value.kind === 'structure') {
+    if (format === false || Object.keys(value).length !== 3) return undefined;
+    return readStructure({ plan: value.plan, modules: value.modules }, !imageMode);
+  }
+  if (value.kind === 'clarification') {
+    if ((queryMode || hasWorldAction) && Object.keys(value).length !== 2) return undefined;
+    if (typeof value.message === 'string' && value.message.trim().length > 0 && value.message.length <= 240) {
+      return { kind: 'clarification', message: value.message };
+    }
+    return undefined;
+  }
+  if (value.kind !== 'command' || !isRecord(value.command) || ((queryMode || hasWorldAction) && Object.keys(value).length !== 2)) return undefined;
+  const command = value.command;
+  if (command.type === 'paint-door' && Object.keys(command).length === 2) {
+    const color = doorColors.find(color => color === command.color);
+    if (color) return { kind: 'command', command: { type: 'paint-door', color } };
+  }
+  if (Object.keys(command).length === 1 &&
+      (command.type === 'build' || command.type === 'add-floor' || command.type === 'undo')) {
+    return { kind: 'command', command: { type: command.type } };
+  }
+  return undefined;
+}
+
+function readStructure(value: unknown, allowFlight = false): ModelResult | undefined {
+  const candidate = readGridBoxCandidate(value);
+  if (
+    !candidate.ok || (candidate.plan.mobility === 'flying' && !allowFlight) ||
+    candidate.modules.some(module =>
+      typeof module.description.materialId !== 'string' || !allowedOpenCreationMaterials.has(module.description.materialId))
+  ) {
+    return undefined;
+  }
+  return { kind: 'structure', plan: candidate.plan, modules: candidate.modules };
+}
+
+/** Interpret the final assistant text without rewriting the text used as provenance. */
+export function parseModelOutput(
+  output: string,
+  format: ModelWireFormat = false,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): ModelResult | undefined {
+  const hasWorldAction = waterContext || teleportContext || surfaceContext || fireWeatherContext;
+  if ((imageMode && (queryMode || hasWorldAction)) || (queryMode === 'only' && hasWorldAction)) return undefined;
+  const byteLimit = queryMode === 'only' || surfaceContext || fireWeatherContext
+    ? 8_192
+    : format === false ? maxModelProtocolBytes : maxGridCandidateBytes;
+  if (output.length > byteLimit || encoder.encode(output).byteLength > byteLimit) return undefined;
+  let value: unknown;
+  try {
+    value = JSON.parse(output);
+  } catch {
+    return undefined;
+  }
+  if (imageMode === 'analyze') {
+    if (!isRecord(value) || Object.keys(value).length !== 2) return undefined;
+    const kind = value.action === 'clarify' ? 'clarification' : value.action;
+    return imageAnalysis(kind, value.message);
+  }
+  if (queryMode === 'only') {
+    if (!isRecord(value) || Object.keys(value).length !== 3) return undefined;
+    if (value.action === 'clarify' && value.query === null) return imageAnalysis('clarification', value.message);
+    if (value.action !== 'query' || value.message !== null) return undefined;
+    const query = readModelEntityQuery(value.query, true);
+    return query ? { kind: 'query', query } : undefined;
+  }
+  const editNegotiated = typeof format === 'object';
+  const fieldCount = 3 + Number(format !== false) + Number(editNegotiated) + Number(queryMode === 'allow') +
+    Number(!!waterContext) + Number(!!teleportContext) + Number(!!surfaceContext) + Number(!!fireWeatherContext);
+  if (!isRecord(value) || Object.keys(value).length !== fieldCount) return undefined;
+  if (fireWeatherContext) {
+    if (waterContext || teleportContext || surfaceContext || (editNegotiated && format.editContext) ||
+        value.color !== null || (format !== false && value.structure !== null) ||
+        (editNegotiated && value.edit !== null) || (queryMode === 'allow' && value.query !== null)) return undefined;
+    if (value.action === 'clarify' && value.fireWeather === null) return imageAnalysis('clarification', value.message);
+    if (value.action !== 'fire-weather' || value.message !== null) return undefined;
+    const fireWeather = readModelFireWeather(value.fireWeather, fireWeatherContext);
+    return fireWeather ? { kind: 'fire-weather', fireWeather } : undefined;
+  }
+  if (surfaceContext) {
+    if (waterContext || teleportContext || (editNegotiated && format.editContext) || value.color !== null ||
+        (format !== false && value.structure !== null) || (editNegotiated && value.edit !== null) ||
+        (queryMode === 'allow' && value.query !== null)) return;
+    if (value.action === 'clarify' && value.surface === null) return imageAnalysis('clarification', value.message);
+    if (value.action !== 'surface' || value.message !== null) return;
+    const surface = readModelSurface(value.surface, surfaceContext);
+    return surface ? { kind: 'surface', surface } : undefined;
+  }
+  if (teleportContext && teleportContext.targets.length !== 1 && value.action !== 'clarify') return undefined;
+  if (imageMode === 'author' && value.action !== 'structure' && value.action !== 'clarify') return undefined;
+  if (teleportContext) {
+    if (value.action === 'teleport') {
+      if (value.message !== null || value.color !== null || (format !== false && value.structure !== null) ||
+          (editNegotiated && value.edit !== null) || (queryMode === 'allow' && value.query !== null) ||
+          (waterContext && value.water !== null)) return undefined;
+      const teleport = readModelTeleport(value.teleport, teleportContext);
+      return teleport ? { kind: 'teleport', teleport } : undefined;
+    }
+    if (value.teleport !== null) return undefined;
+  }
+  if (waterContext) {
+    if (value.action === 'water') {
+      if (value.message !== null || value.color !== null || (format !== false && value.structure !== null) ||
+          (editNegotiated && value.edit !== null) || (queryMode === 'allow' && value.query !== null)) return undefined;
+      const water = readModelWaterIntent(value.water, waterContext, true);
+      return water ? { kind: 'water', water } : undefined;
+    }
+    if (value.water !== null) return undefined;
+  }
+  if (queryMode === 'allow') {
+    if (value.action === 'query') {
+      if (value.message !== null || value.color !== null || (format !== false && value.structure !== null) ||
+          (editNegotiated && value.edit !== null)) return undefined;
+      const query = readModelEntityQuery(value.query, true);
+      return query ? { kind: 'query', query } : undefined;
+    }
+    if (value.query !== null) return undefined;
+  }
+  if (editNegotiated) {
+    if (value.action === 'edit' && value.color === null && value.message === null && value.structure === null) {
+      const edit = readModelStructureEdit(value.edit, format.editContext);
+      return edit ? { kind: 'edit', edit } : undefined;
+    }
+    if (value.edit !== null) return undefined;
+  }
+  if (format !== false) {
+    if (value.action === 'structure' && value.color === null && value.message === null) {
+      const template = imageMode ? undefined : expandStructureTemplate(value.structure);
+      return readStructure(template ?? value.structure, Boolean(template));
+    }
+    if (value.structure !== null) return undefined;
+  }
+  if (value.action === 'clarify' && value.color === null && typeof value.message === 'string' &&
+      value.message.trim().length > 0 && value.message.length <= 240) {
+    return { kind: 'clarification', message: value.message.trim() };
+  }
+  if (value.message !== null) return undefined;
+  if (value.action === 'paint-door') {
+    const color = doorColors.find(item => item === value.color);
+    if (color) return { kind: 'command', command: { type: 'paint-door', color } };
+  }
+  if ((value.action === 'build' || value.action === 'add-floor' || value.action === 'undo') && value.color === null) {
+    return { kind: 'command', command: { type: value.action } };
+  }
+  return undefined;
+}
+
+export function isModelOutputFor(
+  output: unknown,
+  result: ModelResult,
+  format: ModelWireFormat,
+  imageMode?: ModelImageMode,
+  queryMode?: ModelQueryMode,
+  waterContext?: ModelWaterContext,
+  teleportContext?: ModelTeleportContext,
+  surfaceContext?: ModelSurfaceContext,
+  fireWeatherContext?: ModelFireWeatherContext,
+): output is string {
+  if (typeof output !== 'string') return false;
+  const parsed = parseModelOutput(output, format, imageMode, queryMode, waterContext, teleportContext, surfaceContext, fireWeatherContext);
+  if (!parsed || parsed.kind !== result.kind) return false;
+  if (parsed.kind === 'clarification') {
+    return result.kind === 'clarification' && parsed.message === result.message;
+  }
+  if (parsed.kind === 'structure') {
+    return result.kind === 'structure' &&
+      JSON.stringify(parsed.plan) === JSON.stringify(result.plan) &&
+      JSON.stringify(parsed.modules) === JSON.stringify(result.modules);
+  }
+  if (parsed.kind === 'edit') return result.kind === 'edit' && JSON.stringify(parsed.edit) === JSON.stringify(result.edit);
+  if (parsed.kind === 'image-analysis') return result.kind === 'image-analysis' && parsed.message === result.message;
+  if (parsed.kind === 'query') return result.kind === 'query' && JSON.stringify(parsed.query) === JSON.stringify(result.query);
+  if (parsed.kind === 'water') return result.kind === 'water' && JSON.stringify(parsed.water) === JSON.stringify(result.water);
+  if (parsed.kind === 'teleport') return result.kind === 'teleport' && parsed.teleport.targetRef === result.teleport.targetRef;
+  if (parsed.kind === 'surface') return result.kind === 'surface' && JSON.stringify(parsed.surface) === JSON.stringify(result.surface);
+  if (parsed.kind === 'fire-weather') {
+    return result.kind === 'fire-weather' && JSON.stringify(parsed.fireWeather) === JSON.stringify(result.fireWeather);
+  }
+  return parsed.kind === 'command' && result.kind === 'command' && parsed.command.type === result.command.type &&
+    (parsed.command.type !== 'paint-door' ||
+      (result.command.type === 'paint-door' && parsed.command.color === result.command.color));
+}

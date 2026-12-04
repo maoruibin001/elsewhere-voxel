@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>体素版实现方案</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* 设计方向：深色工程图册。石板蓝底、琥珀阳光、苔绿表示已对等；体素 = 方块与 0.25 m 网格 */
+  :root {
+    --bg: #0d1218;
+    --bg-soft: #111922;
+    --panel: #151f29;
+    --panel-2: #1a2531;
+    --line: #27343f;
+    --line-strong: #37495a;
+    --fg: #e6ecf2;
+    --fg-dim: #9aaab8;
+    --fg-faint: #6e7f8d;
+    --accent: #e0a35a;
+    --accent-soft: rgba(224, 163, 90, 0.13);
+    --ok: #79b99e;
+    --bad: #d5796f;
+    --info: #83a9d6;
+    --radius: 10px;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f5f3ee;
+      --bg-soft: #eeebe4;
+      --panel: #ffffff;
+      --panel-2: #f3f0e9;
+      --line: #dfd9cd;
+      --line-strong: #c3bba9;
+      --fg: #1a222b;
+      --fg-dim: #56636f;
+      --fg-faint: #7b8792;
+      --accent: #a8651f;
+      --accent-soft: rgba(168, 101, 31, 0.12);
+      --ok: #2f7a5f;
+      --bad: #a8443a;
+      --info: #2d5f96;
+      color-scheme: light;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f3ee;
+    --bg-soft: #eeebe4;
+    --panel: #ffffff;
+    --panel-2: #f3f0e9;
+    --line: #dfd9cd;
+    --line-strong: #c3bba9;
+    --fg: #1a222b;
+    --fg-dim: #56636f;
+    --fg-faint: #7b8792;
+    --accent: #a8651f;
+    --accent-soft: rgba(168, 101, 31, 0.12);
+    --ok: #2f7a5f;
+    --bad: #a8443a;
+    --info: #2d5f96;
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* 顶栏 */
+  header {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+    display: flex; align-items: center; gap: 16px;
+    padding: 10px 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+    z-index: 30; background: var(--bg);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .brand b { font-family: "Space Grotesk", "Noto Sans SC", sans-serif; font-size: 15px; letter-spacing: .01em; white-space: nowrap; }
+  .brand span { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--fg-faint); }
+  .brand .sub { color: var(--fg-faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .nav .count { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--fg-dim); font-variant-numeric: tabular-nums; }
+  button.navbtn {
+    appearance: none; background: var(--panel); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 8px;
+    width: 34px; height: 32px; cursor: pointer; font-size: 15px; line-height: 1;
+    display: grid; place-items: center;
+  }
+  button.navbtn:hover { border-color: var(--line-strong); color: var(--accent); }
+  button.navbtn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* 进度条 */
+  .progress { position: fixed; left: 0; top: 0; height: 2px; width: 0; background: var(--accent); z-index: 40; }
+  .progress { top: env(safe-area-inset-top, 0px); }
+
+  /* 幻灯片 */
+  .slide {
+    scroll-snap-align: start;
+    padding-block: 48px 40px;
+    max-width: 1180px;
+    margin: 0 auto;
+    min-height: calc(100vh - 60px);
+    display: flex; flex-direction: column; gap: 22px;
+  }
+  .eyebrow {
+    display: flex; align-items: center; gap: 12px;
+    font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--fg-faint);
+  }
+  .eyebrow .no { color: var(--accent); }
+  .eyebrow::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  h1 { font-family: "Space Grotesk", "Noto Sans SC", sans-serif; font-size: clamp(30px, 5vw, 52px); line-height: 1.12; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+  h2 { font-family: "Space Grotesk", "Noto Sans SC", sans-serif; font-size: clamp(24px, 3.4vw, 36px); line-height: 1.2; margin: 0; text-wrap: balance; }
+  .lead { font-size: clamp(16px, 1.7vw, 19px); color: var(--fg-dim); max-width: 62ch; margin: 0; }
+  p { margin: 0; }
+  .small { font-size: 13px; color: var(--fg-dim); }
+  .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+  .accent { color: var(--accent); }
+  .ok { color: var(--ok); }
+
+  /* 封面 */
+  .cover { justify-content: center; gap: 26px; position: relative; }
+  .cover .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 12px;
+    padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg-dim);
+    background: var(--panel);
+  }
+  .chip.hot { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+  .voxel-art { display: grid; grid-template-columns: repeat(12, 18px); gap: 3px; margin-top: 12px; }
+  .voxel-art i { width: 18px; height: 18px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 2px; }
+  .voxel-art i.lit { background: var(--accent); border-color: var(--accent); opacity: .9; }
+  .voxel-art i.mid { background: var(--line-strong); border-color: var(--line-strong); }
+
+  /* 卡片 */
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px; min-width: 0;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 15px; font-family: "Space Grotesk", "Noto Sans SC", sans-serif; }
+  .card p { font-size: 14px; color: var(--fg-dim); }
+  .card .k { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--fg-faint); display: block; margin-bottom: 6px; }
+  .card.hot { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+  .card.hot .k { color: var(--accent); }
+
+  /* 编号列表 */
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  ol.steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+  ol.steps .n {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+    border-radius: 6px; width: 30px; height: 24px; display: grid; place-items: center;
+  }
+  ol.steps b { font-weight: 600; }
+  ol.steps p { font-size: 14px; color: var(--fg-dim); }
+
+  /* 表格 */
+  .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--fg-faint); font-weight: 500; background: var(--bg-soft); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.dim { color: var(--fg-dim); }
+  td.num, th.num { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+  td .id { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent); white-space: nowrap; }
+  tr.total td { background: var(--bg-soft); font-weight: 600; }
+  td .tag { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--fg-dim); white-space: nowrap; }
+  td .tag.warn { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+  td .tag.good { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+
+  /* 流程 */
+  .flow { display: grid; gap: 10px; }
+  .frow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+  .fbox {
+    flex: 1 1 170px; min-width: 0; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--fg-dim);
+  }
+  .fbox b { display: block; color: var(--fg); font-size: 13px; font-family: "Space Grotesk", "Noto Sans SC", sans-serif; font-weight: 600; }
+  .fbox.actor { border-color: color-mix(in srgb, var(--info) 40%, var(--line)); }
+  .fbox.core { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); }
+  .fbox.core b { color: var(--accent); }
+  .arrow { align-self: center; color: var(--fg-faint); font-family: "JetBrains Mono", monospace; }
+
+  /* 轨道（流程时间线） */
+  .rail { display: grid; gap: 0; }
+  .rail .stop { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .rail .stop:last-child { border-bottom: 0; }
+  .rail .when { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--accent); padding-top: 2px; }
+  .rail .what { font-size: 14px; color: var(--fg-dim); }
+  .rail .what b { color: var(--fg); }
+
+  pre.code {
+    margin: 0; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-family: "JetBrains Mono", monospace; font-size: 12.5px;
+    line-height: 1.65; color: var(--fg-dim);
+  }
+  pre.code .c { color: var(--fg-faint); }
+  pre.code .s { color: var(--accent); }
+
+  .split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .note { font-size: 13px; color: var(--fg-faint); border-left: 2px solid var(--line-strong); padding-left: 12px; }
+
+  .verdicts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .v { font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+  .v.g { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+  .v.y { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .v.r { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .v.n { color: var(--fg-faint); }
+
+  /* 右侧点导航 */
+  .dots { position: fixed; right: max(10px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); display: grid; gap: 7px; z-index: 20; }
+  .dots a { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); display: block; }
+  .dots a.on { background: var(--accent); transform: scale(1.35); }
+  .dots a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  footer.deckfoot { padding: 20px 0 40px; color: var(--fg-faint); font-size: 12px; border-top: 1px solid var(--line); max-width: 1180px; margin: 0 auto; }
+
+  @media (max-width: 900px) {
+    .dots { display: none; }
+    .split, .g3 { grid-template-columns: 1fr; }
+    .g2 { grid-template-columns: 1fr; }
+    .slide { padding-block: 34px 28px; min-height: 0; }
+    .rail .stop { grid-template-columns: 96px 1fr; gap: 10px; }
+    .voxel-art { grid-template-columns: repeat(12, 12px); }
+    .voxel-art i { width: 12px; height: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header>
+  <div class="brand">
+    <b>Elsewhere 体素版</b>
+    <span>v0.5</span>
+    <span class="sub">实现方案与需求 · 架构 · 性能 · 缺口与处理</span>
+  </div>
+  <nav class="nav" aria-label="幻灯片导航">
+    <span class="count" id="count">01 / 19</span>
+    <button class="navbtn" id="prev" aria-label="上一页">↑</button>
+    <button class="navbtn" id="next" aria-label="下一页">↓</button>
+  </nav>
+</header>
+
+<main class="deck" id="deck">
+
+  <!-- 01 封面 -->
+  <section class="slide cover" id="s1">
+    <div class="eyebrow"><span class="no">01</span><span>方案评审稿 · 2026-12-02</span></div>
+    <h1>用体素重做 Elsewhere：<br>功能与原版对等，<br>言出法随要快。</h1>
+    <p class="lead">范围是原版 91 项能力减去语音，共 90 项；验收方式是原版和体素版同一步骤、同机位、成对截图逐项判定。这一份把需求、缺口和处理方案压到一页页可拍板的结论。</p>
+    <div class="meta">
+      <span class="chip hot">90 项能力对等签收</span>
+      <span class="chip">16 个工作单并行</span>
+      <span class="chip">Engine aca315b7</span>
+      <span class="chip">Modeling 77f7489</span>
+      <span class="chip hot">模块化 + 性能门禁</span>
+      <span class="chip">M0–M5</span>
+    </div>
+    <div class="voxel-art" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i class="mid"></i><i class="mid"></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i class="mid"></i><i class="lit"></i><i class="lit"></i><i class="mid"></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i class="mid"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="mid"></i><i></i><i></i><i></i>
+      <i></i><i></i><i class="mid"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="lit"></i><i class="mid"></i><i></i><i></i>
+    </div>
+    <p class="note">来源：docs/implementation-requirements.md v0.5 · docs/dispatch/COMMON.md · docs/dispatch/ORDERS.md</p>
+  </section>
+
+  <!-- 02 一页结论 -->
+  <section class="slide" id="s2">
+    <div class="eyebrow"><span class="no">02</span><span>一页结论</span></div>
+    <h2>六句话读完整个方案</h2>
+    <div class="grid g2">
+      <div class="card">
+        <span class="k">架构</span>
+        <h3>单一写者</h3>
+        <p>主页面里的 WorldHost 独占写权，World、渲染、Rapier 同线程。输入框、模型规划、伴侣页只提交 <span class="mono">CommandEnvelope</span>，由宿主校验、接纳、回执。</p>
+      </div>
+      <div class="card">
+        <span class="k">产品行为</span>
+        <h3>心想事成照原版</h3>
+        <p>已知配方走本地快道；开放描述先出粗框 <span class="mono">lgg_plan</span>，再逐模块生长（约 3 秒/块），交齐后一次提交。没有「确定」按钮，Esc 只跳过演出。</p>
+      </div>
+      <div class="card hot">
+        <span class="k">速度 · 硬验收</span>
+        <h3>本地 350 ms，开放 3 秒见框</h3>
+        <p>短指令 p95 ≤ 350 ms；热配方粗框 ≤ 500 ms、可进 ≤ 2 s；开放创作粗框 ≤ 3 s、整件 p95 ≤ 30 s；全程 60 FPS。</p>
+      </div>
+      <div class="card">
+        <span class="k">必要元素</span>
+        <h3>M1 就要能玩</h3>
+        <p>草原地形、太阳阴影、原版 3C、门洞可通行、可推动态体、施工演出、撤销 30、重开续档。M2 再加开放创作与环境预设。</p>
+      </div>
+      <div class="card">
+        <span class="k">签收标准</span>
+        <h3>90 项全部「对等」</h3>
+        <p>按原版 08 号文档的 AC 步骤成对执行。呈现可以不同；少一个步骤、换一个失败分支，都不算对等。M5 要求全绿。</p>
+      </div>
+      <div class="card">
+        <span class="k">数据</span>
+        <h3>可重放，才能训练</h3>
+        <p>固定步、逐 tick 输入、播种随机、规划原文全部入日志；离线重渲染输出 RGB、深度、法线、ID、运动矢量、相机。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 范围与计数 -->
+  <section class="slide" id="s3">
+    <div class="eyebrow"><span class="no">03</span><span>范围</span></div>
+    <h2>原版 91 项，本次做 90 项</h2>
+    <p class="lead">唯一不做的是语音 AI-02。其余全部纳入，包括之前排在「以后」的图片输入、QuickJS 行为、规则、动态、Arena、Robocraft 和旧 Web 关卡。</p>
+    <div class="split">
+      <div class="scroll">
+        <table>
+          <thead><tr><th>组</th><th class="num">数量</th><th>体素版主要期</th></tr></thead>
+          <tbody>
+            <tr><td>PL 玩家</td><td class="num">3</td><td class="dim">M1–M2</td></tr>
+            <tr><td>AI 对话与模型</td><td class="num">5</td><td class="dim">M2–M3（不含 AI-02）</td></tr>
+            <tr><td>BL 建造</td><td class="num">11</td><td class="dim">M1–M3</td></tr>
+            <tr><td>QS 查询</td><td class="num">7</td><td class="dim">M1–M3</td></tr>
+            <tr><td>TX 事务存档</td><td class="num">5</td><td class="dim">M1–M3</td></tr>
+            <tr><td>PH 物理</td><td class="num">5</td><td class="dim">M1–M2</td></tr>
+            <tr><td>BE 行为</td><td class="num">5</td><td class="dim">M3</td></tr>
+            <tr><td>FX 环境</td><td class="num">6</td><td class="dim">M1–M4</td></tr>
+            <tr><td>DY 动态</td><td class="num">5</td><td class="dim">M4</td></tr>
+            <tr><td>RL 规则</td><td class="num">4</td><td class="dim">M3</td></tr>
+            <tr><td>CA 竞技场</td><td class="num">6</td><td class="dim">M4</td></tr>
+            <tr><td>RC Robocraft</td><td class="num">12</td><td class="dim">M4</td></tr>
+            <tr><td>WB 旧 Web</td><td class="num">16</td><td class="dim">M4</td></tr>
+            <tr class="total"><td>合计</td><td class="num">90</td><td>M5 全部对等</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid" style="gap:14px">
+        <div class="card hot">
+          <span class="k">签收逻辑</span>
+          <h3>每期签收 = 该期 AC 的成对证据</h3>
+          <p>M1 的 J1–J12 旅程也遵守这条：每项都要有原版和体素版两侧的截图、读回与判定，不能等到 M5 才补。</p>
+        </div>
+        <div class="card">
+          <span class="k">本轮不做</span>
+          <h3>五项明确排除</h3>
+          <p>语音 AI-02；UE SQLite 与历史 Web 存档导入；跨线程世界宿主；远端仓库与凭证（brief 要求 owner 单独确认）。</p>
+        </div>
+        <div class="card">
+          <span class="k">允许的差异</span>
+          <h3>只在呈现层</h3>
+          <p>网格与体素外观、贴图精度、UI 样式、0.25 m 量化。功能、步骤、选项、失败与澄清分支、反馈，一项都不能差。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 缺口 A：代码现状 -->
+  <section class="slide" id="s4">
+    <div class="eyebrow"><span class="no">04</span><span>缺口 · 代码现状</span></div>
+    <h2>基线 ffdb8ba 离目标最远的九处</h2>
+    <p class="lead">这些是现状里会直接卡住 M1 的问题，每一处都对应到明确的处理方案和责任单。</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th style="width:34%">现状缺口</th><th>处理方案</th><th>责任</th><th>期</th></tr></thead>
+        <tbody>
+          <tr><td>世界只有一间房屋配方，没有区块</td><td class="dim">0.25 m 格 + 32³ 区块 + 原件两层数据模型；区块走 Worker 网格化</td><td><span class="id">C</span></td><td class="num">M1</td></tr>
+          <tr><td>存档整份重写，撤销存快照</td><td class="dim">存档 v2 不可变快照 + 短 IDB 事务；撤销改逆差分，窗口 30</td><td><span class="id">C</span></td><td class="num">M1</td></tr>
+          <tr><td>SDK 按 CI 摘要核对，Modeling WASM 与本地包不一致</td><td class="dim">改以 tgz SHA 070659ea 为准，生成候选清单；shader manifest 用包内工具离线生成，不行改官方 Vite 构建</td><td><span class="id">B</span></td><td class="num">M0</td></tr>
+          <tr><td>移动跑在 rAF + 墙钟上，无法重放</td><td class="dim">FixedUpdate 成为唯一时钟，玩家、KCC、行为、生长、接纳全部进固定步；渲染只插值</td><td><span class="id">C · D2</span></td><td class="num">M1</td></tr>
+          <tr><td>解析只有几条正则</td><td class="dim">三级分流：本地完整命中直接执行；目录命中先出粗框；开放描述交模型。配方目录走热路径</td><td><span class="id">E1 · E2</span></td><td class="num">M1–M2</td></tr>
+          <tr><td>没有光影预设、动态物体、施工演出</td><td class="dim">太阳阴影/天空/雾进 M1；Rapier 动态体与施工生长轨进 M1；环境预设事务进 M2</td><td><span class="id">D3 · D2 · E1</span></td><td class="num">M1–M2</td></tr>
+          <tr><td>接线只有 engine、logger 和 onFixedUpdate；Intent 与 WorldOp 是封闭联合类型</td><td class="dim">C 单 24 小时内落地 src/kernel 与契约 v1：ModuleDef、服务 token、注册表、声明合并扩展；其余单先对着签名写接口</td><td><span class="id">C · B</span></td><td class="num">M0</td></tr>
+          <tr><td>编辑是逐格对象，没有预算、遥测和性能门禁</td><td class="dim">压缩 op 与压缩 ChunkDiff；系统预算与遥测；perf/budgets.json 加 npm run perf；每单交付性能场景</td><td><span class="id">C · B · 各单</span></td><td class="num">M0–M1</td></tr>
+          <tr><td>语音代码 voice.mjs</td><td class="dim">本次不做；CommandRouter 保留 <span class="mono">ui.voice</span> 来源，以后可接入</td><td><span class="id">—</span></td><td class="num">不做</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">原则：先把地基（固定步、事务、存档、区块）在 M1 一次做对。确定性晚加会返工，这是文档里点名的主要风险。</p>
+  </section>
+
+  <!-- 05 缺口 B：待证假设 -->
+  <section class="slide" id="s5">
+    <div class="eyebrow"><span class="no">05</span><span>缺口 · 待证假设</span></div>
+    <h2>十二个工程假设，每个都有退路</h2>
+    <p class="lead">这些不是已知 bug，而是方案成立的前提。H-1 到 H-12 全部在 M1–M2 内用真实 Chrome 验证，证伪就走右侧退路，不推倒重来。</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>ID</th><th>假设</th><th>证伪后的退路</th></tr></thead>
+        <tbody>
+          <tr><td class="id">H-1</td><td>新旧 mesh / collider 可并存，持久成功后再释放旧句柄</td><td class="dim">持久失败时整场重建</td></tr>
+          <tr><td class="id">H-2</td><td>包内 shader-publication 能离线生成 manifest</td><td class="dim">改走官方 Vite 构建</td></tr>
+          <tr><td class="id">H-3</td><td>32³ 区块碰撞重建在 120 ms / 4 ms 预算内</td><td class="dim">降到 16³，或分帧准备</td></tr>
+          <tr><td class="id">H-4</td><td>Rapier + 固定步同构建同平台可位级重放</td><td class="dim">轨迹回放（按录下的位姿驱动）</td></tr>
+          <tr><td class="id">H-5</td><td>KCC、相机、动态体都能放进 FixedUpdate</td><td class="dim">自定义固定步调度器</td></tr>
+          <tr><td class="id">H-6</td><td>正式渲染能输出深度、法线、ID、运动矢量并异步回读</td><td class="dim">render-graph 自定义 pass，或多次渲染</td></tr>
+          <tr><td class="id">H-7</td><td>dawn-node 能在浏览器外跑同一场景</td><td class="dim">GPU Chrome</td></tr>
+          <tr><td class="id">H-8</td><td>Linux Chrome 的 WebGPU 可用且画面与 macOS 一致</td><td class="dim">macOS / Windows 机群</td></tr>
+          <tr><td class="id">H-9</td><td>实时阴影 + 60 FPS 在 1280×720 可达</td><td class="dim">降级联和阴影分辨率，采集档离线补高质量阴影</td></tr>
+          <tr><td class="id">H-11</td><td>内核阶段调度与服务查找在热路径上开销可忽略（每步 &lt; 0.2 ms）</td><td class="dim">编译期固化系统列表成数组，运行时不查表</td></tr>
+          <tr><td class="id">H-12</td><td>Worker 用可转移缓冲，往返 &lt; 2 ms</td><td class="dim">批量合并消息，或共享内存</td></tr>
+          <tr><td class="id">H-10</td><td>Codex 首 token 加 plan 调用 3 秒内到达</td><td class="dim">本地按目录先出粗框，模型只补模块；或换更快路由</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">H-10 是速度线里唯一依赖外部模型的风险点，必须在 M2 前实测，不能等到集成阶段才发现。</p>
+  </section>
+
+  <!-- 06 缺口 C：外部条件 -->
+  <section class="slide" id="s6">
+    <div class="eyebrow"><span class="no">06</span><span>缺口 · 外部条件</span></div>
+    <h2>四个卡在项目外的缺口</h2>
+    <p class="lead">代码之外的阻塞只有四件。三件等 owner 授权，一件是法务确认。它们都不挡开工，但会挡对应的签收。</p>
+    <div class="grid g2">
+      <div class="card hot">
+        <span class="k">D-30 · 原版 UE 基线</span>
+        <h3>UE 5.8 没装完，assets 没权限</h3>
+        <p><span class="mono">/Users/Shared/Epic Games/UE_5.8</span> 只有 .egstore；<span class="mono">elsewhere-assets</span> 返回 Repository not found；MIMI Codex 未登录。处理：owner 补三项；O 单先做 Web 原版与历史媒体，UE 项标「历史证据」。</p>
+      </div>
+      <div class="card">
+        <span class="k">D-30 · Windows</span>
+        <h3>没有 Windows 机器</h3>
+        <p>CA-01～06、RC-04～09 的 Windows 启动与 Chaos 驾驶路径无法重跑。处理：用历史证据 + 源码测试对照，判定栏注明「原版仅 S/L/H」。</p>
+      </div>
+      <div class="card">
+        <span class="k">D-29 · 训练条款</span>
+        <h3>Codex 输出能否用于训练</h3>
+        <p>全部规划沿用 MIMI Codex。法务确认前，批量数据只能内部试用，不进正式训练集；manifest 记录模型实际路由，方便事后筛除。</p>
+      </div>
+      <div class="card">
+        <span class="k">安全 · 体素版新增约束</span>
+        <h3>撤销不能把玩家埋进地底</h3>
+        <p>玩家站在将被移除的支撑上时，撤销被拒并提示安全条件，零写入。这是原版没有、brief 明确要求的体素版安全分支（J6）。</p>
+      </div>
+    </div>
+    <p class="note">处理策略统一：不阻塞主线。缺原版证据的项先做体素版并留待补，缺授权的项写进每日日报的 owner 待办。</p>
+  </section>
+
+  <!-- 07 运行时结构 -->
+  <section class="slide" id="s7">
+    <div class="eyebrow"><span class="no">07</span><span>架构</span></div>
+    <h2>一条命令怎么走到用户眼前</h2>
+    <div class="flow">
+      <div class="frow">
+        <div class="fbox actor"><b>输入框 / 按钮</b>ui.text · ui.button</div>
+        <span class="arrow">→</span>
+        <div class="fbox"><b>CommandRouter</b>本地解析 + 配方目录（热路径）</div>
+        <span class="arrow">→</span>
+        <div class="fbox"><b>PlannerClient</b>本地 MIMI sidecar（Codex / Claude），流式 plan → module… → done</div>
+      </div>
+      <div class="frow">
+        <div class="fbox core" style="flex-basis:100%"><b>WorldHost（唯一写者）</b>去重 → 校验 → LGG 编译 → WorldPatch → Worker 预备 → 固定步成对接纳（保留旧句柄）→ 短 IDB 事务 → publish → observe</div>
+      </div>
+      <div class="frow">
+        <div class="fbox"><b>GrowthPresenter</b>粗框 / 逐块生长 / 施工镜头</div>
+        <div class="fbox"><b>ObservationTracker</b>可见帧 → observed</div>
+        <div class="fbox"><b>EpisodeRecorder（I）</b>输入 / 命令 / 规划原文 / 哈希</div>
+        <div class="fbox"><b>CaptureRenderer（I）</b>RGB / 深度 / 法线 / ID / 流 / 相机</div>
+      </div>
+    </div>
+    <div class="grid g3">
+      <div class="card"><span class="k">规则 1</span><h3>先接纳、后持久、再公开</h3><p>接纳时保留旧句柄；持久失败就成对换回，画面和碰撞永不错版本。</p></div>
+      <div class="card"><span class="k">规则 2</span><h3>固定步是唯一时间源</h3><p>玩家、KCC、行为、动态体、生长、接纳全在 FixedUpdate；模拟代码禁止 Date.now 和 Math.random。</p></div>
+      <div class="card"><span class="k">规则 3</span><h3>版本分开跟踪</h3><p>worldRevision、entity/chunkRevision、simTick、frameId 各自独立，回执和读回都用得到。</p></div>
+    </div>
+  </section>
+
+  <!-- 08 数据与存档 -->
+  <section class="slide" id="s8">
+    <div class="eyebrow"><span class="no">08</span><span>数据模型</span></div>
+    <h2>两层世界，一份可重放的存档</h2>
+    <div class="split">
+      <div>
+        <pre class="code"><span class="c">// 地形：0.25 m 格，32³ 区块（8 m 边）</span>
+<span class="s">ChunkRecord</span>  { key, revision, palette, cells }
+<span class="s">EntityRecord</span> { entityId, revision, name, aliases,
+               prototype, params, pose, overrides,
+               body?, behaviors? }
+<span class="s">MaterialDef</span>  { id, baseColor, roughness, metallic,
+               <span class="s">semanticClass</span>, density, flammable? }
+<span class="s">EnvironmentState</span> { preset, sunAzimuth, sunElevation,
+               fog, exposure, sky }</pre>
+        <p class="small" style="margin-top:10px">单事务先按 greedy quad 数和字节预估；超限返回 <span class="mono">RESOURCE_LIMIT</span>，零写入，不偷偷拆成多个事务。</p>
+      </div>
+      <div>
+        <div class="scroll">
+          <table style="min-width:0">
+            <thead><tr><th>store</th><th>内容</th></tr></thead>
+            <tbody>
+              <tr><td class="id">heads</td><td class="dim">版本头、日志尾、种子</td></tr>
+              <tr><td class="id">chunks · entities</td><td class="dim">不可变快照</td></tr>
+              <tr><td class="id">environment</td><td class="dim">环境状态</td></tr>
+              <tr><td class="id">bodies</td><td class="dim">动态体姿态、速度、休眠</td></tr>
+              <tr><td class="id">log</td><td class="dim">WorldPatch、逆差分、requestId、admittedTick；撤销窗口 30</td></tr>
+              <tr><td class="id">checkpoints</td><td class="dim">命名检查点、状态哈希</td></tr>
+              <tr><td class="id">requests</td><td class="dim">幂等指纹 + 回执</td></tr>
+              <tr><td class="id">episodes</td><td class="dim">录制段元信息 + 输入流</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin-top:10px">v1 旧档自动迁移并保留只读备份。</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- A1 模块化架构 -->
+  <section class="slide" id="sA1">
+    <div class="eyebrow"><span class="no">09</span><span>模块化 · v0.5 新增</span></div>
+    <h2>新增玩法只加文件，不改核心</h2>
+    <p class="lead">不是把功能堆进同一个仓库，而是五层结构、服务通信、注册表扩展。每个模块都能单独摘掉，其余照常启动。</p>
+    <div class="flow">
+      <div class="frow"><div class="fbox"><b>L4 装配</b>game.ts 只是模块清单，不含逻辑 · H</div></div>
+      <div class="frow"><div class="fbox"><b>L3 关卡与界面</b>Arena · Robocraft · 旧 Web 关卡 · UI 面板，只消费服务</div></div>
+      <div class="frow">
+        <div class="fbox"><b>L2 功能模块</b>world · physics · player · content · render · command · behavior · sim · capture …</div>
+      </div>
+      <div class="frow"><div class="fbox core"><b>L1 内核（C）</b>模块宿主 · 服务 token · 注册表 · 事件总线 · 阶段调度 · 固定步驱动器 · 遥测 · Worker 池</div></div>
+      <div class="frow"><div class="fbox actor"><b>L0 契约</b>纯类型与 token，无运行时逻辑；只有 C 可改</div></div>
+    </div>
+    <div class="grid g3">
+      <div class="card">
+        <span class="k">依赖规则</span>
+        <h3>只能向下，只经契约</h3>
+        <p>模块只能 import 契约和内核。禁止 import 其他模块的任何文件，包括它的 index。跨模块能力走服务 token，由边界检查器自动拦截。</p>
+      </div>
+      <div class="card">
+        <span class="k">扩展点</span>
+        <h3>十四类注册表</h3>
+        <p>意图、配方、材质、刚体类别、行为、规则、场、环境预设、解析规则、规划工具、关卡、采集通道、UI 面板。重复注册抛错，列表有序。</p>
+      </div>
+      <div class="card hot">
+        <span class="k">验收判据</span>
+        <h3>diff 里不出现核心</h3>
+        <p>新增一种意图、一个配方、一个材质、一个预设、一个关卡，各自只新增文件，不出现 contracts、kernel、game.ts 的改动。H 在 M1 前演示。</p>
+      </div>
+    </div>
+    <pre class="code"><span class="c">// F 单自己的 types.ts，不碰契约</span>
+declare module '../contracts/command.ts' {
+  interface IntentMap { <span class="s">ignite</span>: { target: Ref; radiusMeters: number } }
+}
+<span class="c">// F 单的 index.ts</span>
+ctx.extend(IntentHandlers, <span class="s">'ignite'</span>, { validate, plan })</pre>
+  </section>
+
+  <!-- A2 确定性与性能 -->
+  <section class="slide" id="sA2">
+    <div class="eyebrow"><span class="no">10</span><span>架构层面的性能约束 · v0.5 新增</span></div>
+    <h2>性能写进设计，再用门禁守住</h2>
+    <div class="split">
+      <div class="grid" style="gap:12px">
+        <div class="card"><span class="k">数据形状</span><h3>压缩编辑，不用逐格对象</h3><p>大编辑用 fillBox、游程、整块压缩数据；CellEdit 只限 ≤ 64 格。ChunkDiff 带脏盒。LGG 编译、配方输出盒与游程。</p></div>
+        <div class="card"><span class="k">热路径</span><h3>固定步和渲染帧零分配</h3><p>不出现 JSON、字符串拼接、新闭包、Array.from、展开运算符。日志写环形缓冲，批量刷出。</p></div>
+        <div class="card"><span class="k">脏集合</span><h3>只处理变了的区块</h3><p>订阅 chunkDiffs，禁止每帧全场扫描；查询走空间索引；缓存 LRU 有上限，远区块降级或驱逐。</p></div>
+        <div class="card"><span class="k">线程</span><h3>重活进 Worker</h3><p>网格化、碰撞合并、LGG 编译、采集编码、存档序列化。可转移缓冲，往返目标 &lt; 2 ms。</p></div>
+      </div>
+      <div>
+        <div class="scroll">
+          <table style="min-width:0">
+            <thead><tr><th>预算</th><th>数值</th></tr></thead>
+            <tbody>
+              <tr><td>帧耗</td><td class="num">p95 ≤ 20 ms · p99 ≤ 33 ms</td></tr>
+              <tr><td>固定步（60 Hz）单步总预算</td><td class="num">≤ 6 ms</td></tr>
+              <tr><td>接纳每帧</td><td class="num">≤ 4 ms</td></tr>
+              <tr><td>区块编辑</td><td class="num">p95 ≤ 120 ms</td></tr>
+              <tr><td>每帧追赶步数</td><td class="num">≤ 5，超出记 dropped_steps</td></tr>
+              <tr><td>每个系统</td><td class="dim">声明 budgetMs，超出记遥测</td></tr>
+              <tr><td>渲染</td><td class="dim">一区块一材质一 draw，视锥剔除，远处合并</td></tr>
+              <tr><td>物理</td><td class="dim">碰撞按区块合并成 box，休眠不更新，CCD 仅快速体</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card hot" style="margin-top:12px">
+          <span class="k">门禁</span>
+          <h3>三项全绿才能合入 integration</h3>
+          <p>边界检查 · 测试 · <span class="mono">npm run perf</span>（真实 Chrome 对照 perf/budgets.json）。每单必须交付至少一个性能场景。性能回退超预算 10% 的合并退回。</p>
+        </div>
+        <p class="note" style="margin-top:12px">确定性调度：固定步 11 个阶段，顺序 = (阶段, order, id)，与安装顺序无关；随机数用 ctx.rng(流名)，每个模块一条独立播种流。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 09 速度线 -->
+  <section class="slide" id="s9">
+    <div class="eyebrow"><span class="no">11</span><span>速度 · 硬验收</span></div>
+    <h2>每条路径都有毫秒线</h2>
+    <p class="lead">数字直接取自原版 03 号方案的速度预算，不是拍脑袋目标。超出任意一条，该期不签收。</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>路径</th><th>计时区间</th><th>目标</th></tr></thead>
+        <tbody>
+          <tr><td><b>所有提交</b></td><td class="dim">输入 → 同一回合可见的收令反馈</td><td class="num">p95 ≤ 100 ms</td></tr>
+          <tr><td><b>本地短指令</b></td><td class="dim">输入 → 正确提交、第一帧局部改变</td><td class="num">p50 ≤ 150 · p95 ≤ 350 ms</td></tr>
+          <tr class="total"><td>预热的已知配方</td><td class="dim">输入 → 占地粗框 / 小屋可进</td><td class="num">≤ 500 ms / ≤ 2 s</td></tr>
+          <tr class="total"><td>开放式复杂创作</td><td class="dim">输入 → 有效粗框 / 首段施工 / 整体可用</td><td class="num">≤ 3 s / ≤ 8 s；整件 p50 15 s · p95 30 s</td></tr>
+          <tr><td><b>歧义与越界</b></td><td class="dim">输入 → 正确澄清或拒绝，期间零差分</td><td class="num">本地 350 ms · 模型 3 s</td></tr>
+          <tr><td><b>持续运行</b></td><td class="dim">Chrome 1280×720，1080p 复测</td><td class="num">60 FPS；p95 ≤ 20 · p99 ≤ 33 ms</td></tr>
+          <tr><td><b>区块编辑</b></td><td class="dim">邻块重建入队 → 可见且可碰</td><td class="num">p95 ≤ 120 ms；单帧提交 ≤ 4 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g2">
+      <div class="card"><span class="k">原版对照</span><h3>46.6 s → 38.8 s</h3><p>UE 版真实 MIMI 测试：12 题 × 3 版 × 5 次，题均中位数。体素版用同一组题再测，这是唯一的横向比较基线。</p></div>
+      <div class="card"><span class="k">计时点</span><h3>11 个埋点，分开统计</h3><p class="mono" style="font-size:12px;line-height:1.9">input_final · received_visible · snapshot_ready · route_selected · first_model_token · valid_bounds · mesh_built · physics_admitted · first_effect_visible · first_behavior_observed · ready</p></div>
+    </div>
+  </section>
+
+  <!-- 10 速度手段 -->
+  <section class="slide" id="s10">
+    <div class="eyebrow"><span class="no">12</span><span>速度 · 手段</span></div>
+    <h2>七条手段，把秒压到毫秒</h2>
+    <ol class="steps">
+      <li><div class="n">01</div><div><b>三级分流，能本地就不走模型。</b><p>完整命中直接执行（配方、加层、改色、撤销、检查点、环境预设名）；目录命中但参数待定，本地出粗框、模型补参数；完全开放才交给模型。</p></div></li>
+      <li><div class="n">02</div><div><b>模型只输出结构，不输出体素。</b><p>模型产出 LGG 风格的盒、组合、repeat 和部件语义，本地编译器展开成格子。输出 token 压到最少，这是开放创作能进 3 秒的根本。</p></div></li>
+      <li><div class="n">03</div><div><b>粗框优先的流式协议。</b><p>模型第一个工具调用必须是 plan（包围盒 + 模块列表），宿主立刻画线框、推施工镜头；之后每到一个模块就开始生长，设计和演出重叠。</p></div></li>
+      <li><div class="n">04</div><div><b>会话常驻预热。</b><p>MIMI 会话与提示前缀常驻可缓存，每回合只追加 ≤ 4 KB 的 WorldRead 增量。</p></div></li>
+      <li><div class="n">05</div><div><b>网格化和碰撞放进 Worker。</b><p>主线程只做成对接纳，每帧 ≤ 4 ms；greedy meshing + 脏块增量；shader 与管线启动时预热。</p></div></li>
+      <li><div class="n">06</div><div><b>配方小屋走热路径。</b><p>部件模板预编译缓存，参数化展开 ≤ 50 ms；生长演出压缩到 ≤ 1.5 s，满足 2 秒可进。</p></div></li>
+      <li><div class="n">07</div><div><b>默认不做三件拖慢的事。</b><p>每次全场重建；同步 IDB 大事务；每格一个 collider。分别改成增量、短事务推进 head、合并 box 碰撞。</p></div></li>
+    </ol>
+  </section>
+
+  <!-- 11 心想事成链路 -->
+  <section class="slide" id="s11">
+    <div class="eyebrow"><span class="no">13</span><span>核心体验</span></div>
+    <h2>心想事成：从一句话到能走进去</h2>
+    <div class="rail">
+      <div class="stop"><div class="when">0 ms</div><div class="what"><b>输入框发消息。</b>焦点随时可聚焦，聚焦时移动键不泄漏进游戏。</div></div>
+      <div class="stop"><div class="when">≤ 100 ms</div><div class="what"><b>可见收令。</b>回执条先亮「已收到」，再由本地解析或模型接管。</div></div>
+      <div class="stop"><div class="when">≤ 500 ms / 3 s</div><div class="what"><b>粗框出现。</b>本地热配方 500 ms 内出米制占地框；开放创作 3 秒内。粗框只是幽灵对象，不进权威世界。</div></div>
+      <div class="stop"><div class="when">每块 ≈ 3 s</div><div class="what"><b>逐模块生长。</b>真实几何从底向上露出；静态多模块每块约 3 秒，单模块或整场约 5 秒；带运动的造物整场显露。</div></div>
+      <div class="stop"><div class="when">交齐即提交</div><div class="what"><b>一次事务。</b>全部模块走一个 composite 事务，没有「确定」按钮。提交前做 canTraverse 通行检查。</div></div>
+      <div class="stop"><div class="when">≤ 2 s</div><div class="what"><b>小屋可进。</b>配方路径把生长压到 1.5 s 以内；玩家用原版 3C 走进门洞。</div></div>
+      <div class="stop"><div class="when">随时</div><div class="what"><b>不打断、可撤回。</b>移动鼠标、移动角色都不打断生长；Esc 只跳过演出，输入「取消」才撤掉未提交的作业；已提交的走撤销。</div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><span class="k">M1 旅程 J1–J12</span><h3>新档 → 造屋 → 加层 → 上楼 → 撤销 → 推箱 → 重开 → 改色 → F6 → 导出重放</h3><p>断浏览器重开后，同一原件、同一 revision、箱子保留姿态；整段旅程导出 episode，每 N 个 tick 状态哈希一致。</p></div>
+      <div class="card"><span class="k">M2 正负例</span><h3>两句原句要亲自走通</h3><p>「三柱弧形门廊」与「折线小院」。负例全部零写入：含糊指代澄清、会困住玩家拒绝、同名原件澄清、取消未完成施工。正确完成率 ≥ 95%。</p></div>
+    </div>
+  </section>
+
+  <!-- 12 必要元素 -->
+  <section class="slide" id="s12">
+    <div class="eyebrow"><span class="no">14</span><span>必要元素</span></div>
+    <h2>物理、光影、交互，各有硬编号</h2>
+    <div class="grid g3">
+      <div class="card">
+        <span class="k">R-PH-1 … 5</span>
+        <h3>物理</h3>
+        <p>画面和碰撞同源同版本；门洞净宽 ≥ 胶囊直径 + 0.2 m，净高 ≥ 胶囊高 + 0.1 m，用胶囊扫掠验证。质量 = 体积 × 材料密度；推、滚、落、叠可区分；快速物体开 CCD；姿态、速度、休眠入档；static/dynamic/trigger 三类，trigger 事件带 tick 与版本；楼梯用斜面代理。</p>
+      </div>
+      <div class="card">
+        <span class="k">R-LT-1 … 4</span>
+        <h3>光影</h3>
+        <p>太阳方向光 + 实时阴影（墙、屋檐、角色都投影），天空、远景雾、色调映射。默认草原观感；采集档另设中性光，与游玩同一场景。环境预设先预览再提交、取消、命名，可撤销、重开保持。光照参数写进 episode 当增广变量。</p>
+      </div>
+      <div class="card">
+        <span class="k">R-IX-1 … 5</span>
+        <h3>交互</h3>
+        <p>PL-01 全套操控、F6 全景、输入框随时可聚焦。施工演出不被打断。回执逐段可见：收令 → 粗框 → 施工中 → 已提交 → 已观察；澄清高亮候选可点选。视角相对指代、移动、旋转、删除、表面编辑、检查点、运动行为、移动平台承载。模型面板换模型下一条消息生效。</p>
+      </div>
+    </div>
+    <div class="card hot">
+      <span class="k">与原版一致的关键判定</span>
+      <h3>施工演出结束前，角色不能碰到新几何</h3>
+      <p>碰撞和画面同版本成对接纳；演出中角色穿过会掉下去，所以接触在 applied 之后才开放。这条和「不要确认按钮」一起，是原版体验里最容易被实现方擅自改掉的两处。</p>
+    </div>
+  </section>
+
+  <!-- 13 训练数据 -->
+  <section class="slide" id="s13">
+    <div class="eyebrow"><span class="no">15</span><span>训练数据</span></div>
+    <h2>录可重放的源，离线重渲染</h2>
+    <p class="lead">游戏的产出要训练视频模型、并被视频模型增强渲染。所以在线只录「源」：初始快照、种子、逐 tick 输入、命令、规划原文、哈希；画面按任意分辨率帧率离线重渲。</p>
+    <div class="split">
+      <div>
+        <div class="scroll">
+          <table style="min-width:0">
+            <thead><tr><th>通道</th><th>格式</th></tr></thead>
+            <tbody>
+              <tr><td>RGB（干净，无 UI）</td><td class="dim">无损 PNG / 近无损视频</td></tr>
+              <tr><td>深度</td><td class="dim">线性 f32 EXR 或 16-bit PNG + near/far</td></tr>
+              <tr><td>法线</td><td class="dim">8/16-bit PNG</td></tr>
+              <tr><td>实例 / 部件 / 语义 ID</td><td class="dim">uint PNG + id-map.json</td></tr>
+              <tr><td>运动矢量</td><td class="dim">2×f16 EXR</td></tr>
+              <tr><td>相机</td><td class="dim">camera.jsonl 内外参</td></tr>
+              <tr><td>事件与光照</td><td class="dim">指令区间、回执、差分、EnvironmentState</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="small" style="margin-top:10px">采集档关闭 TAA 抖动、自动曝光和随机后处理，或把参数录下。ID 跨段稳定，三角形顺序固定。</p>
+      </div>
+      <div>
+        <pre class="code">episode-&lt;uuid&gt;/
+  manifest.json   <span class="c"># 摘要、seed、指令、标签、环境</span>
+  replay/         snapshot.bin inputs.bin
+                  commands · planner · receipts
+                  hashes · poses
+  render/&lt;profile&gt;/ rgb depth normal
+                  ids flow camera.jsonl
+  preview.webm    <span class="c"># 人工审阅</span></pre>
+        <div class="grid" style="gap:10px;margin-top:12px">
+          <div class="card"><span class="k">质量门槛（任一不过即作废）</span><p>重放哈希一致 · 零丢帧 · 重投影误差在阈值内 · ID 覆盖率一致 · 干净 RGB 无 UI 像素 · 回执与结果一致。</p></div>
+          <div class="card"><span class="k">已定决策</span><p>两类片段都要；先全通道后收敛；720p30；不回游戏；失败片段保留打标；指令来源 = 脚本 + 模板 + LLM（全部走 Codex）。</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 对照验收 -->
+  <section class="slide" id="s14">
+    <div class="eyebrow"><span class="no">16</span><span>验收</span></div>
+    <h2>与原版一一对比，而不是自己定标准</h2>
+    <div class="split">
+      <div>
+        <ol class="steps">
+          <li><div class="n">1</div><div><b>同一步骤。</b><p>直接取原版 08 文档里 AC 的「普通入口与操作」。调接口、预置内部状态只能定位问题，不算签收。</p></div></li>
+          <li><div class="n">2</div><div><b>同一场景、同一机位。</b><p>体素测试档按原版场景重建；按米制对齐机位。每步至少三张：操作前、过程、操作后。</p></div></li>
+          <li><div class="n">3</div><div><b>动态项录视频。</b><p>BL-04、BE、PH-04、FX、DY、RC 等，另录 ≥ 5 秒。</p></div></li>
+          <li><div class="n">4</div><div><b>功能靠读回判断。</b><p>身份与数量、位置尺寸（容差 0.25 m）、回执与错误分支、物理量、事件顺序、时延。</p></div></li>
+          <li><div class="n">5</div><div><b>证据分等级。</b><p>B 浏览器原路径 · H 历史实机 · F 浏览器夹具 · L 受控测试 · S 源码。原版只有 S/L 的，用其测试输出对照，体素版仍须实机截图。</p></div></li>
+        </ol>
+      </div>
+      <div>
+        <pre class="code">acceptance/parity/&lt;AC-ID&gt;/
+  original/  step-01…03.png  clip.webm
+             readback.json  source.json
+  voxel/     同名截图与录像  readback.json
+  diff.json  逐项差异与容差
+  verdict.md 判定 + 缺口 + 复测记录</pre>
+        <p class="small" style="margin-top:12px">四种判定：</p>
+        <div class="verdicts">
+          <span class="v g">对等</span>
+          <span class="v y">部分对等</span>
+          <span class="v r">不对等</span>
+          <span class="v n">无法对比</span>
+        </div>
+        <p class="small" style="margin-top:12px">只有「对等」计入签收。报告页是本地 HTML，90 项并排显示成对截图和录像，可按组、期、判定筛选，默认深色。</p>
+        <div class="card hot" style="margin-top:12px"><span class="k">停在这里的典型原因</span><p>原版基线缺失 → 判「无法对比」，不等同于通过。O 单必须为每项留下原版证据或「无法采集」的书面说明。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 里程碑 -->
+  <section class="slide" id="s15">
+    <div class="eyebrow"><span class="no">17</span><span>里程碑</span></div>
+    <h2>六个里程碑，每期都带成对证据</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>期</th><th>内容</th><th>签收条件</th></tr></thead>
+        <tbody>
+          <tr><td><span class="id">M0</span></td><td class="dim">B 单本地 tgz 跑通并迁到 TS；C 冻结契约、episode 与输入日志格式；O 采集 Web 原版基线</td><td>候选清单与实际加载一致</td></tr>
+          <tr><td><span class="id">M1</span></td><td class="dim">草原、光影、3C、F6、配方小屋加施工演出、动态箱、撤销、续档、固定步与重放</td><td>J1–J12 通过并有成对截图；配方速度线达标；60 FPS</td></tr>
+          <tr><td><span class="id">M2</span></td><td class="dim">开放创作与原版 M2 行为（运动、视角指代、环境预设、表面、检查点、平台）；I1 单段多通道导出</td><td>正负例；全部速度线；多通道对齐；该期 AC 成对对比</td></tr>
+          <tr><td><span class="id">M3</span></td><td class="dim">MIMI 面板、伴侣页、图片输入、QuickJS 行为、规则、查询扩展、配方另存、资产库；I2 批量生产</td><td>该期 AC 成对对比；批量质量门槛</td></tr>
+          <tr><td><span class="id">M4</span></td><td class="dim">水、火、天气、动态；Arena、Robocraft；旧 Web 关卡与沙盒原语</td><td>该期 AC 成对对比；重开后接续</td></tr>
+          <tr class="total"><td><span class="id">M5</span></td><td>对等总签收</td><td class="ok">90 项全部「对等」，报告页经 owner 确认</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">首批 B、C、D、E、F、G、H、I、O 全部同时开工（owner 选定最大并行）。C 单第一天发契约草案 v0，其他单对着草案开发，冻结后再对齐。</p>
+  </section>
+
+  <!-- 16 并行派工 -->
+  <section class="slide" id="s16">
+    <div class="eyebrow"><span class="no">18</span><span>组织</span></div>
+    <h2>16 个工作单，文件归属先行</h2>
+    <p class="lead">一单一个 git worktree、一个分支，不建远端；契约和内核只有 C 能改，装配清单只有 H 能改。每单导出一个 ModuleDef，并交付自己的性能场景。</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>单</th><th>主题</th><th class="num">能力</th><th>拥有的路径</th></tr></thead>
+        <tbody>
+          <tr><td class="id">B</td><td>SDK、工具链、stage</td><td class="num">—</td><td class="dim">runtime/ · tools/build/（含边界检查、脚手架）· perf/runner/</td></tr>
+          <tr><td class="id">C</td><td>契约、世界、事务、存档、固定步</td><td class="num">6</td><td class="dim">kernel/ · contracts/ · world/ · store/ · engine/ · terrain/</td></tr>
+          <tr><td class="id">D1</td><td>配方、LGG 编译、材质、资产库</td><td class="num">7</td><td class="dim">src/content/</td></tr>
+          <tr><td class="id">D2</td><td>3C 与物理</td><td class="num">7</td><td class="dim">src/player/ · src/physics/</td></tr>
+          <tr><td class="id">D3</td><td>光影、环境、截图评审</td><td class="num">2</td><td class="dim">src/render/</td></tr>
+          <tr><td class="id">E1</td><td>本地快道、施工演出、回执</td><td class="num">4</td><td class="dim">command/local · presentation · ui/input · ui/receipt</td></tr>
+          <tr><td class="id">E2</td><td>开放规划与 MIMI sidecar</td><td class="num">4</td><td class="dim">command/planner · server/mimi-sidecar</td></tr>
+          <tr><td class="id">E3</td><td>伙伴、面板、图片、语义查询</td><td class="num">5</td><td class="dim">ui/chat · companion · query</td></tr>
+          <tr><td class="id">J</td><td>行为与规则</td><td class="num">12</td><td class="dim">src/behavior · src/rules</td></tr>
+          <tr><td class="id">F</td><td>水、火、天气、动态</td><td class="num">9</td><td class="dim">src/sim</td></tr>
+          <tr><td class="id">G1</td><td>竞技场</td><td class="num">6</td><td class="dim">src/levels/arena</td></tr>
+          <tr><td class="id">G2</td><td>Robocraft</td><td class="num">12</td><td class="dim">src/robocraft</td></tr>
+          <tr><td class="id">W</td><td>旧 Web 关卡与沙盒</td><td class="num">16</td><td class="dim">src/levels/web</td></tr>
+          <tr><td class="id">I</td><td>视频训练数据</td><td class="num">—</td><td class="dim">src/capture · tools/batch</td></tr>
+          <tr><td class="id">O</td><td>原版基线采集</td><td class="num">—</td><td class="dim">acceptance/parity/*/original · tools/parity/original</td></tr>
+          <tr><td class="id">H</td><td>合流与签收</td><td class="num">—</td><td class="dim">game.ts · index.html · acceptance 总报告</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 17 owner 待办 -->
+  <section class="slide" id="s17">
+    <div class="eyebrow"><span class="no">19</span><span>开工前</span></div>
+    <h2>只有四件事等你，其余都已定案</h2>
+    <div class="grid g2">
+      <div class="card hot">
+        <span class="k">owner 待办 1</span>
+        <h3>开通 elsewhere-assets 读权限</h3>
+        <p>原版 UE 资产子仓远端返回 Repository not found。没有它，UE 原版基线跑不起来，PL / AI / BL / QS / TX / PH 的大量 AC 只能挂「历史证据」。</p>
+      </div>
+      <div class="card hot">
+        <span class="k">owner 待办 2</span>
+        <h3>装完 UE 5.8</h3>
+        <p>当前只有 .egstore，没有完整安装。安装完成后，O 单才能按同一步骤、同机位采集 UE 一侧的截图与录像。</p>
+      </div>
+      <div class="card hot">
+        <span class="k">owner 待办 3</span>
+        <h3>登录 MIMI Codex</h3>
+        <p>开放规划的正式启动契约就是这个会话。E2 的真实路由核对和 H-10 首 token 实测都依赖它。凭证只留在本地 sidecar。</p>
+      </div>
+      <div class="card">
+        <span class="k">owner 待办 4 · 法务</span>
+        <h3>确认 Codex 条款允许训练</h3>
+        <p>确认前，批量数据仅内部试用，manifest 记录实际路由。若不允许，需要改模型路由并重采，影响范围是 I 单而非架构。</p>
+      </div>
+    </div>
+    <div class="card">
+      <span class="k">已经定下来的（无需再问）</span>
+      <h3>八项决策 + 十二项技术选型 + 架构规范 v0.5</h3>
+      <p>语音不做；训练片段两类都要、全通道先做、720p30、失败片段保留、增强结果不回游戏、指令走模板加 LLM、规划全部走 Codex、原版补 UE 不补 Windows。开发按本机 worktree、一单一分支、专职合流会话、全部同时开工执行。</p>
+    </div>
+    <p class="note">派单文件：docs/dispatch/COMMON.md（通用规则）· docs/dispatch/ORDERS.md（16 单任务书与能力分配）</p>
+  </section>
+
+</main>
+
+<footer class="deckfoot">
+  Elsewhere 体素版 · 实现方案与需求 v0.5 · 2026-12-02 · 依据 elsewhere-ue/docs/forgeax-migration 01/03/06/08
+</footer>
+
+<nav class="dots" id="dots" aria-label="页面跳转"></nav>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('section.slide'));
+  var count = document.getElementById('count');
+  var dots = document.getElementById('dots');
+  var progress = document.getElementById('progress');
+  var current = 0;
+
+  slides.forEach(function (s, i) {
+    var a = document.createElement('a');
+    a.href = '#' + (i + 1);
+    a.setAttribute('aria-label', '第 ' + (i + 1) + ' 页');
+    a.addEventListener('click', function (e) { e.preventDefault(); go(i, true); });
+    dots.appendChild(a);
+  });
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function paint() {
+    count.textContent = pad(current + 1) + ' / ' + pad(slides.length);
+    Array.prototype.forEach.call(dots.children, function (a, i) {
+      a.classList.toggle('on', i === current);
+    });
+  }
+  function go(i, pushHash) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides[current].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    paint();
+    if (pushHash) {
+      try { if (location.hash !== '#' + (current + 1)) location.hash = String(current + 1); } catch (e) {}
+    }
+  }
+
+  document.getElementById('prev').addEventListener('click', function () { go(current - 1, true); });
+  document.getElementById('next').addEventListener('click', function () { go(current + 1, true); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    var k = e.key;
+    if (k === 'ArrowDown' || k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); go(current + 1, true); }
+    else if (k === 'ArrowUp' || k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); go(current - 1, true); }
+    else if (k === 'Home') { e.preventDefault(); go(0, true); }
+    else if (k === 'End') { e.preventDefault(); go(slides.length - 1, true); }
+  });
+
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) {
+        var i = slides.indexOf(en.target);
+        if (i >= 0) { current = i; paint(); }
+      }
+    });
+  }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+  slides.forEach(function (s) { io.observe(s); });
+
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    progress.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function fromHash() {
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    if (n >= 1 && n <= slides.length) {
+      current = n - 1;
+      paint();
+    }
+  }
+  window.addEventListener('hashchange', function () {
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    if (n >= 1 && n <= slides.length) {
+      slides[n - 1].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      current = n - 1; paint();
+    }
+  });
+  fromHash();
+  paint();
+})();
+</script>
+</body>
+</html>

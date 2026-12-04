@@ -1,0 +1,31 @@
+{
+  "browser": "Chrome/158.0.8127.89",
+  "scope": "Local Vosk model and actual Chrome microphone capture tested separately and in combination",
+  "status": "voice-to-build-not-accepted",
+  "offlineRecognitionDiagnostic": {
+    "source": "Direct WAV decoding to the same Vosk WASM worker, outside the product UI",
+    "model": "vosk-model-small-cn-0.22",
+    "buildHouseWavFinal": "造 一间 小屋",
+    "buildHomeWavFinal": "帮 我 建 一个 房子"
+  },
+  "physicalMicrophone": {
+    "source": "macOS speakers and built-in microphone via normal Chrome getUserMedia",
+    "fixture": "Synthetic Mandarin voice reading 帮我建一个房子",
+    "fixtureSha256": "594d0cd55009ea04a4948f7b13be510bb78b623075a8675ea2f217bfb568b6f9",
+    "inputHardwareHz": 48000,
+    "separateMeterBackgroundRms": 0.0023985932219668924,
+    "separateMeterPlaybackRms": 0.049676842694258004,
+    "separateMeterPlaybackPeak": 0.3538437485694885,
+    "uiFinal": "[unk]",
+    "coldOpenToRecordingMs": 2656,
+    "beforeRevision": 0,
+    "afterRevision": 0,
+    "housesAfter": 0
+  },
+  "chromiumFakeDevice": {
+    "firstCaptureSamples": 79872,
+    "firstCapturePeak": 0,
+    "normalizedRiffAndDedicatedProfileTrialsBothPeak": 0,
+    "stderr": "media/audio/simple_sources.cc:35 Failed to read ... as input to the fake device."
+  }
+}
