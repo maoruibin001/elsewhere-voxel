@@ -1,0 +1,38 @@
+[
+  {
+    "name": "ew:turn:qa-a45-real-handler:client-request-start",
+    "entryType": "mark",
+    "startTime": 106.932791,
+    "duration": 0
+  },
+  {
+    "name": "ew:turn:qa-a45-real-handler:client-total",
+    "entryType": "measure",
+    "startTime": 106.932791,
+    "duration": 656.728292
+  },
+  {
+    "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+    "entryType": "mark",
+    "startTime": 622.596916,
+    "duration": 0
+  },
+  {
+    "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+    "entryType": "mark",
+    "startTime": 649.345958,
+    "duration": 0
+  },
+  {
+    "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+    "entryType": "mark",
+    "startTime": 688.338625,
+    "duration": 0
+  },
+  {
+    "name": "ew:turn:qa-a45-real-handler:client-response-end",
+    "entryType": "mark",
+    "startTime": 763.661083,
+    "duration": 0
+  }
+]

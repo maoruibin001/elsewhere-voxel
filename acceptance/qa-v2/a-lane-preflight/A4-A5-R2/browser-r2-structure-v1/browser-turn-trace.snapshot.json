@@ -1,0 +1,71 @@
+{
+  "traceId": "538f0117-932f-4691-93d2-dc8b71f432ed",
+  "source": "browser-performance",
+  "timeOriginEpochMs": 1796427306115.1,
+  "capturedAtIso": "2026-12-04T23:35:08.601Z",
+  "marks": [
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:submit",
+      "entryType": "mark",
+      "startTime": 2215.5999999940395,
+      "duration": 0,
+      "epochMs": 1796427308330.7
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:client-request-start",
+      "entryType": "mark",
+      "startTime": 2232.199999988079,
+      "duration": 0,
+      "epochMs": 1796427308347.3
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2387,
+      "duration": 0,
+      "epochMs": 1796427308502.1
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2407.4000000059605,
+      "duration": 0,
+      "epochMs": 1796427308522.5
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2434.800000011921,
+      "duration": 0,
+      "epochMs": 1796427308549.9
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:client-response-end",
+      "entryType": "mark",
+      "startTime": 2476.199999988079,
+      "duration": 0,
+      "epochMs": 1796427308591.3
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:finalized",
+      "entryType": "mark",
+      "startTime": 2476.800000011921,
+      "duration": 0,
+      "epochMs": 1796427308591.9
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2215.5999999940395,
+      "duration": 261.2000000178814,
+      "epochMs": 1796427308330.7
+    },
+    {
+      "name": "ew:turn:538f0117-932f-4691-93d2-dc8b71f432ed:client-total",
+      "entryType": "measure",
+      "startTime": 2232.199999988079,
+      "duration": 244,
+      "epochMs": 1796427308347.3
+    }
+  ]
+}

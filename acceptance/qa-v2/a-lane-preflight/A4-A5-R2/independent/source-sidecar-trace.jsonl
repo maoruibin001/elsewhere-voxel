@@ -1,0 +1,2 @@
+{"kind":"sidecar-turn","traceId":"qa-a45-real-handler","requestId":"qa-a45-real-handler","receivedAtIso":"2026-12-04T22:43:56.801Z","dispatchedOffsetMs":2.92,"firstStreamOffsetMs":502.42,"durationMs":644.64,"status":200,"ok":true,"threadId":"qa-local-thread","turnId":"qa-local-turn"}
+{"kind":"sidecar-turn","traceId":"qa-a45-response-tamper","requestId":"qa-a45-response-tamper","receivedAtIso":"2026-12-04T22:43:57.451Z","dispatchedOffsetMs":0.11,"firstStreamOffsetMs":245.57,"durationMs":389.13,"status":200,"ok":true,"threadId":"qa-local-thread","turnId":"qa-local-turn"}

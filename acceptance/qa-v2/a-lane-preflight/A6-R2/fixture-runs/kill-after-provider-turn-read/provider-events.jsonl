@@ -1,0 +1,7 @@
+{"pid":5008,"event":"version-probe"}
+{"pid":5048,"event":"app-server-start"}
+{"pid":5048,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5048,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5048,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5048,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"crash-active","entryId":"4ae39e68-1845-4620-9760-86240f49aaab"}]}
+{"pid":5048,"event":"rpc","method":"turn/start","requestId":"crash-active","ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"crash-active","entryId":"4ae39e68-1845-4620-9760-86240f49aaab"},{"kind":"call-turn-dispatched","requestId":"crash-active","entryId":"4ae39e68-1845-4620-9760-86240f49aaab"}]}

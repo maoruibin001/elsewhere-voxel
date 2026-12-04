@@ -1,0 +1,26 @@
+{
+  "taskId": "A7-WIREFRAME-CALIBRATION",
+  "evidenceKind": "pure",
+  "outcome": "PASS",
+  "diagnosticReason": null,
+  "artifactIdentity": {
+    "artifactMode": "pure",
+    "isModifiedDelivery": false,
+    "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "appliedTransformations": []
+  },
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "timingScopeNote": "Clock calibration on fixed stage with offline fixture in headless/headed diagnostic mode; not real model latency or headed performance sign-off.",
+  "genuineModelCalls": 0,
+  "mockPlanPosts": 3,
+  "samples": 3,
+  "successful": 3,
+  "meanDeltaMs": 8.68,
+  "maxDeltaFrames60Hz": 0.55,
+  "thresholdFrames60Hz": 2
+}

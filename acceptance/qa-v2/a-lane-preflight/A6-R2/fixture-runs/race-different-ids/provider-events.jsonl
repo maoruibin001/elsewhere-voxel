@@ -1,0 +1,17 @@
+{"pid":4768,"event":"version-probe"}
+{"pid":4767,"event":"version-probe"}
+{"pid":4776,"event":"app-server-start"}
+{"pid":4775,"event":"app-server-start"}
+{"pid":4775,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4776,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4776,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4775,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4775,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4776,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":4775,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"}]}
+{"pid":4775,"event":"rpc","method":"turn/start","requestId":"racing-b","ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-turn-dispatched","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"}]}
+{"pid":4798,"event":"version-probe"}
+{"pid":4799,"event":"app-server-start"}
+{"pid":4799,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-turn-dispatched","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-settled","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"}]}
+{"pid":4799,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-turn-dispatched","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-settled","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"}]}
+{"pid":4799,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-turn-dispatched","requestId":"racing-b","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"},{"kind":"call-settled","entryId":"10197e11-bf18-4881-8a43-8c22e7294c69"}]}

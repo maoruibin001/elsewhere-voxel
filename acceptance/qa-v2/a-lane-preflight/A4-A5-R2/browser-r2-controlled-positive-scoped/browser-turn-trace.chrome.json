@@ -1,0 +1,402 @@
+{
+  "traceEvents": [
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "name": "Browser / Client"
+      }
+    },
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 2,
+      "tid": 1,
+      "args": {
+        "name": "MIMI Sidecar"
+      }
+    },
+    {
+      "name": "process_name",
+      "cat": "__metadata",
+      "ph": "M",
+      "pid": 3,
+      "tid": 1,
+      "args": {
+        "name": "Codex Wire STDIO"
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:submit",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 0,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:submit-to-end",
+      "cat": "browser",
+      "ph": "X",
+      "ts": 0,
+      "dur": 467300,
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-request-start",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 17000,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-total",
+      "cat": "browser",
+      "ph": "X",
+      "ts": 17000,
+      "dur": 449100,
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-turn-started",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 316200,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-reasoning",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 345800,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-drafting",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 386600,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-response-end",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 466100,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:finalized",
+      "cat": "browser",
+      "ph": "i",
+      "ts": 467300,
+      "pid": 1,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true
+      }
+    },
+    {
+      "name": "sidecar:09b892e8-4760-4610-bbb2-502aca3b4d91",
+      "cat": "sidecar",
+      "ph": "X",
+      "ts": 18790,
+      "dur": 446050,
+      "pid": 2,
+      "tid": 1,
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "status": 502,
+        "ok": false,
+        "dispatchedOffsetMs": 1.64,
+        "firstStreamOffsetMs": 296.35
+      }
+    },
+    {
+      "name": "codex:client->codex:initialize",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 132790,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 1,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 217310,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 2,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:initialized",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 217800,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 3,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:client->codex:account/read",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 218170,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 4,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 247190,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 5,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:thread/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 249250,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 6,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 278820,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 7,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:client->codex:turn/start",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 280450,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 8,
+        "direction": "client->codex"
+      }
+    },
+    {
+      "name": "codex:codex->client:response",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 313630,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 9,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/started",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 343920,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 10,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/agentMessage/delta",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 384200,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 11,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:item/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 431360,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 12,
+        "direction": "codex->client"
+      }
+    },
+    {
+      "name": "codex:codex->client:turn/completed",
+      "cat": "codex",
+      "ph": "i",
+      "ts": 457640,
+      "pid": 3,
+      "tid": 1,
+      "s": "t",
+      "args": {
+        "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+        "clockSynchronized": true,
+        "seq": 13,
+        "direction": "codex->client"
+      }
+    }
+  ],
+  "metadata": {
+    "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+    "complete": true,
+    "clockAlignment": {
+      "synchronized": true,
+      "method": "same-host-wall-epoch-anchor",
+      "rootEpochMs": 1796427263080.6,
+      "uncertaintyMs": 1,
+      "uncertaintyBasis": "iso-ms-quantization(1ms)+observed-causal-slack(0ms)",
+      "crossSegmentTimingAllowed": true,
+      "causalChecks": {
+        "browserStartBeforeSidecarMs": 18.79,
+        "sidecarBeforeCodexMs": 4.61,
+        "codexBeforeSidecarEndMs": 441.44,
+        "sidecarEndBeforeBrowserEndMs": 2.46
+      },
+      "segments": {
+        "browser": {
+          "originEpochMs": 1796427263080.6,
+          "endEpochMs": 1796427263547.9,
+          "offsetFromRootMs": 0,
+          "clockSource": "browser-mark-epochMs"
+        },
+        "sidecar": {
+          "originEpochMs": 1796427263099.39,
+          "endEpochMs": 1796427263545.44,
+          "offsetFromRootMs": 18.79,
+          "clockSource": "sidecar-timeOrigin+mono"
+        },
+        "codex": {
+          "originEpochMs": 1796427263104,
+          "endEpochMs": 1796427263542.06,
+          "offsetFromRootMs": 23.4,
+          "clockSource": "wire-header-startedAtIso+tMs"
+        }
+      }
+    },
+    "diagnostics": []
+  }
+}

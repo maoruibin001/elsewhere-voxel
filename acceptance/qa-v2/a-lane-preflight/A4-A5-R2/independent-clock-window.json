@@ -1,0 +1,54 @@
+{
+  "browser-r2-apple-chrome": {
+    "exit": 0,
+    "terminalStatus": 502,
+    "error": "MODEL_PLAN_INVALID_OUTPUT",
+    "traceId": "9d9e76d2-472b-48ec-807a-5e1c4db0e5aa",
+    "httpCausalOffsetBoundsMs": [
+      -2.18,
+      1.05
+    ],
+    "widthMs": 3.23,
+    "absoluteBoundMs": 2.18,
+    "reportedUncertaintyMs": 1
+  },
+  "browser-r2-controlled-positive-scoped": {
+    "exit": 0,
+    "terminalStatus": 502,
+    "error": "MODEL_PLAN_INVALID_OUTPUT",
+    "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+    "httpCausalOffsetBoundsMs": [
+      -1.79,
+      1.26
+    ],
+    "widthMs": 3.05,
+    "absoluteBoundMs": 1.79,
+    "reportedUncertaintyMs": 1
+  },
+  "browser-r2-structure-v1": {
+    "exit": 0,
+    "terminalStatus": 502,
+    "error": "MODEL_PLAN_INVALID_OUTPUT",
+    "traceId": "538f0117-932f-4691-93d2-dc8b71f432ed",
+    "httpCausalOffsetBoundsMs": [
+      -1.63,
+      1.08
+    ],
+    "widthMs": 2.71,
+    "absoluteBoundMs": 1.63,
+    "reportedUncertaintyMs": 1
+  },
+  "browser-r2-negotiated-schema": {
+    "exit": 0,
+    "terminalStatus": 200,
+    "error": null,
+    "traceId": "f2beb255-f5d8-4447-bb96-3028d775ff34",
+    "httpCausalOffsetBoundsMs": [
+      -2.07,
+      1.43
+    ],
+    "widthMs": 3.5,
+    "absoluteBoundMs": 2.07,
+    "reportedUncertaintyMs": 1
+  }
+}

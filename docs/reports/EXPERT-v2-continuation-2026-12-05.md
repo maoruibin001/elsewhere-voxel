@@ -47,3 +47,14 @@ D2 现状 30 次模型调用仍未执行。源码规格清单齐备仅指每项�
 新建 Gemini Task 在目录控件阶段出现 CUA 超时和 `noWindowsAvailable`。随后显式按 Gemini app ID 重新连接，在各自此前已验证过落盘、仍绑定 Elsewhere 的 Task 会话确认模型和目录后退回 B3、Q。继续使用 Gemini Neon Task。通用终止报错的服务端原因仍未证实。
 
 至这一检查点，原样 V16 和 integration 均未混入候审补丁，新增真实模型调用 0。有头冷启与性能门禁、完整普通入口 C1、真实生成基线仍未签。当前结论按原 v2 硬线执行。
+
+## 第三批关键路径复验
+
+- A2 R3 显式清单范围独立 16/16、相关 74/74、SDK/构建过线，真实本机 Codex 0.173.0 的 484 个协议文件逐一匹配。正式 stage 普通 HTTP 的合成回合可用。发布运行还需用实际候选绑定这份归档。 [A2 R3](../../acceptance/qa-v2/a-lane-preflight/A2-R3/QA-A2-R3.md)
+- A6 R2 修了实际派发、重启与强杀恢复，独立 12/13。仅移走历史种子记录，账本错误恢复 18 次配额并多派一次。按事实标为严格门禁失败。R3 已写本地启动。 [A6 R2](../../acceptance/qa-v2/a-lane-preflight/A6-R2/QA.md)
+- A4/A5 R2 的 37 项定向通过，仍有 12 条 A4 类型错误。A4 原反例已验证。A5 原浏览器命令超时，改用无头系统 Chrome 和正确协商协议的独立合成回复后，普通命令真实改蓝、落档 rev2，HTTP 200，9 个真实浏览器标记和两段日志关联。量化 1ms 并无实测依据。R3 已派。 [A4/A5 R2](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md)
+- A7 无头夹具再次 3/3，最大 0.55 帧。Q R1 原样都能实测，A8 三类确切回种全部检出且独立绿对照通过。产品 V16 的三类故障仍复现。Q R2 已派编排完整性修复。 [Q R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md)
+- 隐藏内置浏览器的 V16 草原从普通入口验证人物、光影、走动和本地造屋，W 真正走至一层。C5 独立 12 次无头定量诊断确认步行、慢行范围，同时两次完整跳顶 1.234167m，低于固定源码测试的 1.245m 筛查下限。 [内置浏览器](../../acceptance/qa-v2/in-app-v16-prairie/README.md) · [C5 实测](../../acceptance/qa-v2/c5-movement-v16/QA-C5.md)
+- B3 R1 Bun 实测 38/15/7，Node 把 TAP 以外的原始结果误计为 0/0/0。通过确认原会话报错后单次 Try again 恢复，B3 R2 真正落盘并进入验收。六个匿名旧样本双评分一致 13/13，已知答案每人 12/12。 [B3 R1](../../acceptance/qa-v2/b3-r1/QA.md) · [D7 盲校准](../../acceptance/qa-v2/d7-calibration-r1/README.md)
+
+[31 项门禁与恢复条件](EXPERT-v2-QA-governance-2026-12-05.md)

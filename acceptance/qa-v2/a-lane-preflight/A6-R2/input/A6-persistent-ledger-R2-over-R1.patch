@@ -1,0 +1,579 @@
+diff --git a/server/mimi-sidecar/codex.ts b/server/mimi-sidecar/codex.ts
+index b0c80a6..acffa81 100644
+--- a/server/mimi-sidecar/codex.ts
++++ b/server/mimi-sidecar/codex.ts
+@@ -105,16 +105,45 @@ export async function runCodexPlan(
+   selectedReasoningEffort?: ModelReasoningEffort, clarification?: VerifiedClarification,
+   onPlanStage?: (event: ModelPlanStageEvent) => void,
+   onModuleReady?: (module: LggModule) => void,
+-  imageDigests?: readonly (readonly [string, string])[],
+ ): Promise<CodexPlanReceipt> {
+   assertValidLedgerPath(config.ledgerPath);
+   assertValidBudgetLimit(config.ledgerBudgetLimit);
++  const fireWeatherScope = readModelFireWeatherContext(fireWeather, input);
++  if ((fireWeather && !fireWeatherScope) || (fireWeatherScope && (image || query === 'only' || water || teleport || surface ||
++      (typeof format === 'object' && format.editContext)))) {
++    throw new PlanningError(fireWeatherAuthorizationFailure.code, 400, fireWeatherAuthorizationFailure.message);
++  }
++  const surfaceScope = readModelSurfaceContext(surface, input);
++  if ((surface && !surfaceScope) || (surfaceScope && (image || query === 'only' || water || teleport ||
++      (typeof format === 'object' && format.editContext)))) {
++    throw new PlanningError(surfaceAuthorizationFailure.code, 400, surfaceAuthorizationFailure.message);
++  }
++  if (teleport && (image || query === 'only' || !readModelTeleportContext(teleport, input))) {
++    throw new PlanningError(teleportAuthorizationFailure.code, 400, teleportAuthorizationFailure.message);
++  }
++  if ((image && (query || water)) || (query === 'only' && water)) {
++    throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
++  }
++  const model = selectedModel ?? config.model;
++  if (!config.useSubscriptionCatalog && !config.approvedModels.has(model)) throw unapprovedModel();
++  const verifyCatalog = config.verifyCatalog || selectedModel !== undefined;
++  const useOwnerDefaults = model === config.model;
++  const serviceTier = selectedServiceTier ?? (useOwnerDefaults ? config.defaultServiceTier : undefined) ?? 'default';
++  const reasoningEffort = selectedReasoningEffort ?? (useOwnerDefaults ? config.defaultReasoningEffort : undefined);
++  const deadline = AbortSignal.timeout(27_000);
++  const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
++  function aborted(): PlanningError {
++    if (cancellation?.aborted && signal.reason === cancellation.reason) return planCancelled();
++    return new PlanningError('MODEL_PLAN_TIMEOUT', 504, '真实模型规划超时。');
++  }
++  if (signal.aborted) throw aborted();
++  const imageDigests = image ? image.references.map(ref => [ref.mime, ref.digest] as const) : undefined;
+   const requestFingerprint = createHash('sha256')
+     .update(JSON.stringify({
+       input,
+       model,
+       format,
+-      imageMode: imageMode ?? null,
++      imageMode: image?.mode ?? null,
+       imageDigests: imageDigests ?? null,
+       query: query ?? null,
+       water: water ?? null,
+@@ -143,35 +172,6 @@ export async function runCodexPlan(
+       existingLedger.errorMessage ?? '该请求在持久账本中已终结失败，已拒绝重复开启真实回合。',
+     );
+   }
+-  const fireWeatherScope = readModelFireWeatherContext(fireWeather, input);
+-  if ((fireWeather && !fireWeatherScope) || (fireWeatherScope && (image || query === 'only' || water || teleport || surface ||
+-      (typeof format === 'object' && format.editContext)))) {
+-    throw new PlanningError(fireWeatherAuthorizationFailure.code, 400, fireWeatherAuthorizationFailure.message);
+-  }
+-  const surfaceScope = readModelSurfaceContext(surface, input);
+-  if ((surface && !surfaceScope) || (surfaceScope && (image || query === 'only' || water || teleport ||
+-      (typeof format === 'object' && format.editContext)))) {
+-    throw new PlanningError(surfaceAuthorizationFailure.code, 400, surfaceAuthorizationFailure.message);
+-  }
+-  if (teleport && (image || query === 'only' || !readModelTeleportContext(teleport, input))) {
+-    throw new PlanningError(teleportAuthorizationFailure.code, 400, teleportAuthorizationFailure.message);
+-  }
+-  if ((image && (query || water)) || (query === 'only' && water)) {
+-    throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
+-  }
+-  const model = selectedModel ?? config.model;
+-  if (!config.useSubscriptionCatalog && !config.approvedModels.has(model)) throw unapprovedModel();
+-  const verifyCatalog = config.verifyCatalog || selectedModel !== undefined;
+-  const useOwnerDefaults = model === config.model;
+-  const serviceTier = selectedServiceTier ?? (useOwnerDefaults ? config.defaultServiceTier : undefined) ?? 'default';
+-  const reasoningEffort = selectedReasoningEffort ?? (useOwnerDefaults ? config.defaultReasoningEffort : undefined);
+-  const deadline = AbortSignal.timeout(27_000);
+-  const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
+-  function aborted(): PlanningError {
+-    if (cancellation?.aborted && signal.reason === cancellation.reason) return planCancelled();
+-    return new PlanningError('MODEL_PLAN_TIMEOUT', 504, '真实模型规划超时。');
+-  }
+-  if (signal.aborted) throw aborted();
+   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-'));
+   try {
+     const cwd = await realpath(directory);
+@@ -185,9 +185,8 @@ export async function runCodexPlan(
+       }
+     }
+     if (signal.aborted) throw aborted();
+-    const imageDigests = image ? image.references.map(ref => [ref.mime, ref.digest] as const) : undefined;
+     const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
+-      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope, onCoarsePlan, serviceTier, reasoningEffort, clarification, onPlanStage, onModuleReady, imageDigests);
++      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope, onCoarsePlan, serviceTier, reasoningEffort, clarification, onPlanStage, onModuleReady, requestFingerprint);
+     if (signal.aborted) throw aborted();
+     return receipt;
+   } catch (error) {
+@@ -371,6 +370,7 @@ async function runPrivateTurn(
+   reasoningEffort?: ModelReasoningEffort, clarification?: VerifiedClarification,
+   onPlanStage?: (event: ModelPlanStageEvent) => void,
+   onModuleReady?: (module: LggModule) => void,
++  requestFingerprint?: string,
+ ): Promise<CodexPlanReceipt> {
+   const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather);
+   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
+@@ -428,7 +428,7 @@ async function runPrivateTurn(
+       config.ledgerBudgetLimit,
+       {
+         requestId,
+-        requestFingerprint,
++        ...(requestFingerprint ? { requestFingerprint } : {}),
+         model,
+         requestedServiceTier: serviceTier,
+         ...(reasoningEffort ? { requestedReasoningEffort: reasoningEffort } : {}),
+@@ -572,7 +572,7 @@ async function runPrivateTurn(
+         }
+         return {
+           route: {
+-            kind: 'codex', provider: 'openai', model: started.model, threadId, turnId,
++            kind: 'codex' as const, provider: 'openai' as const, model: started.model, threadId, turnId,
+             ...(verifiedTurnTier === 'priority' ? { serviceTier: 'priority' as const } : {}),
+             ...(reasoningEffort ? { requestedReasoningEffort: reasoningEffort } : {}),
+           },
+diff --git a/server/mimi-sidecar/ledger.test.ts b/server/mimi-sidecar/ledger.test.ts
+index 9d9cc70..662dedb 100644
+--- a/server/mimi-sidecar/ledger.test.ts
++++ b/server/mimi-sidecar/ledger.test.ts
+@@ -1,19 +1,23 @@
+ import assert from 'node:assert/strict';
+ import { spawn } from 'node:child_process';
++import { EventEmitter } from 'node:events';
+ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+-import { createServer } from 'node:http';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
++import { Readable } from 'node:stream';
+ import test, { type TestContext } from 'node:test';
+ import { runCodexPlan } from './codex.ts';
+ import { readCodexConfig } from './config.ts';
+ import { createModelPlanHandler } from './handler.ts';
+ import {
++  acquireLedgerSlot,
+   DEFAULT_VOXEL_BUDGET_LIMIT,
+   HISTORICAL_PRE_K0_CALLS,
+   HISTORICAL_RECONCILIATION_PENDING,
++  markLedgerTurnDispatched,
+   MAX_APPROVED_VOXEL_BUDGET_LIMIT,
+   readLedgerSummary,
++  releaseLedgerCall,
+   resolveDefaultLedgerPath,
+   type LedgerRecord,
+ } from './ledger.ts';
+@@ -110,64 +114,104 @@ async function makeLedgerFixture(t: TestContext, opts: LedgerFixtureOptions = {}
+   };
+ }
+ 
+-async function startLoopbackHandler(t: TestContext, env: NodeJS.ProcessEnv) {
++async function startLoopbackHandler(_t: TestContext, env: NodeJS.ProcessEnv) {
+   const handler = createModelPlanHandler(env);
+-  const server = createServer(async (req, res) => {
+-    if (!(await handler(req, res))) res.writeHead(404).end();
+-  });
+-  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+-  t.after(() => new Promise<void>((resolve, reject) => server.close(err => (err ? reject(err) : resolve()))));
+-  const addr = server.address();
+-  assert.ok(addr && typeof addr !== 'string');
+-  const origin = `http://127.0.0.1:${addr.port}`;
+   return {
+-    post: (requestId: string, input = '把门涂成黄色') =>
+-      fetch(`${origin}/api/model-plan`, {
+-        method: 'POST',
+-        headers: { 'Content-Type': 'application/json' },
+-        body: JSON.stringify({ requestId, input }),
+-      }),
++    async post(requestId: string, input = '把门涂成黄色') {
++      const payload = Buffer.from(JSON.stringify({ requestId, input }), 'utf8');
++      const req = Readable.from([payload]) as unknown as import('node:http').IncomingMessage;
++      req.method = 'POST';
++      req.url = '/api/model-plan';
++      req.headers = { 'content-type': 'application/json' };
++      (req as { socket: { destroyed: boolean } }).socket = { destroyed: false };
++
++      let statusCode = 200;
++      const chunks: Buffer[] = [];
++      const emitter = new EventEmitter();
++      const res = Object.assign(emitter, {
++        destroyed: false,
++        writeHead(status: number) {
++          statusCode = status;
++          return res;
++        },
++        write(chunk: string | Buffer) {
++          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8'));
++          return true;
++        },
++        end(chunk?: string | Buffer) {
++          if (chunk !== undefined) {
++            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8'));
++          }
++          emitter.emit('close');
++          return res;
++        },
++      }) as unknown as import('node:http').ServerResponse;
++
++      const handled = await handler(req, res);
++      assert.equal(handled, true);
++      const text = Buffer.concat(chunks).toString('utf8');
++      return {
++        status: statusCode,
++        async json() {
++          return JSON.parse(text);
++        },
++      };
++    },
+   };
+ }
+ 
+-function runHandlerWorker(env: NodeJS.ProcessEnv, requestId: string, input = '把门涂成黄色'): Promise<{ status: number; body: Record<string, unknown> }> {
++async function runHandlerWorker(env: NodeJS.ProcessEnv, requestId: string, input = '把门涂成黄色'): Promise<{ status: number; body: Record<string, unknown> }> {
+   const handlerUrl = new URL('./handler.ts', import.meta.url).href;
++  const workerDir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a6-worker-')));
++  const workerPath = join(workerDir, 'worker.mjs');
+   const script = `
+-    import { createServer } from 'node:http';
++    import { EventEmitter } from 'node:events';
++    import { Readable } from 'node:stream';
+     import { createModelPlanHandler } from ${JSON.stringify(handlerUrl)};
+     const handler = createModelPlanHandler(process.env);
+-    const server = createServer(async (req, res) => {
+-      if (!(await handler(req, res))) res.writeHead(404).end();
++    const payload = Buffer.from(JSON.stringify({ requestId: ${JSON.stringify(requestId)}, input: ${JSON.stringify(input)} }), 'utf8');
++    const req = Readable.from([payload]);
++    req.method = 'POST';
++    req.url = '/api/model-plan';
++    req.headers = { 'content-type': 'application/json' };
++    req.socket = { destroyed: false };
++    let statusCode = 200;
++    const chunks = [];
++    const emitter = new EventEmitter();
++    const res = Object.assign(emitter, {
++      destroyed: false,
++      writeHead(status) { statusCode = status; return res; },
++      write(chunk) { chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8')); return true; },
++      end(chunk) {
++        if (chunk !== undefined) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf8'));
++        emitter.emit('close');
++        return res;
++      },
+     });
+-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+-    const addr = server.address();
+-    try {
+-      const res = await fetch('http://127.0.0.1:' + addr.port + '/api/model-plan', {
+-        method: 'POST',
+-        headers: { 'Content-Type': 'application/json' },
+-        body: JSON.stringify({ requestId: ${JSON.stringify(requestId)}, input: ${JSON.stringify(input)} }),
+-      });
+-      const body = await res.json();
+-      process.stdout.write(JSON.stringify({ status: res.status, body }) + '\\n');
+-    } finally {
+-      await new Promise(resolve => server.close(() => resolve()));
+-    }
++    await handler(req, res);
++    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
++    process.stdout.write(JSON.stringify({ status: statusCode, body }) + '\\n');
+   `;
+-  return new Promise((resolve, reject) => {
+-    const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+-      env,
+-      stdio: ['ignore', 'pipe', 'pipe'],
+-    });
+-    let out = '';
+-    let err = '';
+-    child.stdout.on('data', chunk => { out += chunk.toString('utf8'); });
+-    child.stderr.on('data', chunk => { err += chunk.toString('utf8'); });
+-    child.once('error', reject);
+-    child.once('close', code => {
+-      if (code !== 0) reject(new Error(`worker exited ${code}: ${err}`));
+-      else resolve(JSON.parse(out.trim()));
++  await writeFile(workerPath, script, 'utf8');
++  try {
++    return await new Promise((resolve, reject) => {
++      const child = spawn(process.execPath, [workerPath], {
++        env,
++        stdio: ['ignore', 'pipe', 'pipe'],
++      });
++      let out = '';
++      let err = '';
++      child.stdout.on('data', chunk => { out += chunk.toString('utf8'); });
++      child.stderr.on('data', chunk => { err += chunk.toString('utf8'); });
++      child.once('error', reject);
++      child.once('close', code => {
++        if (code !== 0) reject(new Error(`worker exited ${code}: ${err}`));
++        else resolve(JSON.parse(out.trim()));
++      });
+     });
+-  });
++  } finally {
++    await rm(workerDir, { recursive: true, force: true });
++  }
+ }
+ 
+ test('A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history', async t => {
+@@ -437,3 +481,135 @@ test('A6 charges zero calls when A2 rejects CLI version mismatch', async t => {
+   assert.equal(await fx.countTurns(), 0);
+   assert.equal(readLedgerSummary(fx.ledgerPath, 20).recordedRealCalls, 0);
+ });
++
++
++test('A6-R2 separates live pendingReservations from recordedRealCalls while still enforcing hard budget', async t => {
++  const fx = await makeLedgerFixture(t);
++  const acquired = acquireLedgerSlot(fx.ledgerPath, 19, {
++    requestId: 'a6-r2-pending-live',
++    requestFingerprint: 'fp-pending-live',
++    model: 'gpt-6.2-sol',
++    requestedServiceTier: 'default',
++    pinnedCodexVersion: '0.173.0',
++  });
++  assert.equal(acquired.kind, 'reserved');
++
++  const during = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(during.recordedRealCalls, 0);
++  assert.equal(during.pendingReservations, 1);
++  assert.equal(during.unsettledCalls, 0);
++  assert.equal(during.remainingCalls, 0);
++
++  assert.throws(
++    () =>
++      acquireLedgerSlot(fx.ledgerPath, 19, {
++        requestId: 'a6-r2-pending-other',
++        requestFingerprint: 'fp-pending-other',
++        model: 'gpt-6.2-sol',
++        requestedServiceTier: 'default',
++        pinnedCodexVersion: '0.173.0',
++      }),
++    { code: 'MODEL_PLAN_BUDGET_EXHAUSTED', status: 429 },
++  );
++
++  releaseLedgerCall(fx.ledgerPath, acquired.reservation.entryId, 'a6-r2-pending-live', {
++    reason: 'pre-turn-test-release',
++  });
++  const afterRelease = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(afterRelease.recordedRealCalls, 0);
++  assert.equal(afterRelease.pendingReservations, 0);
++  assert.equal(afterRelease.releasedPreTurnCalls, 1);
++  assert.equal(afterRelease.remainingCalls, 1);
++});
++
++test('A6-R2 safely releases proven pre-dispatch crash reservation and restores budget without charging recordedRealCalls', async t => {
++  const fx = await makeLedgerFixture(t);
++  const ledgerUrl = new URL('./ledger.ts', import.meta.url).href;
++  const crashScript = join(fx.dir, 'crash-pre-dispatch.mjs');
++  await writeFile(
++    crashScript,
++    `import { acquireLedgerSlot } from ${JSON.stringify(ledgerUrl)};
++     const res = acquireLedgerSlot(${JSON.stringify(fx.ledgerPath)}, 19, {
++       requestId: 'a6-r2-crash-pre',
++       requestFingerprint: 'fp-crash-pre',
++       model: 'gpt-6.2-sol',
++       requestedServiceTier: 'default',
++       pinnedCodexVersion: '0.173.0',
++     });
++     if (res.kind !== 'reserved') process.exit(2);
++     process.kill(process.pid, 'SIGKILL');
++    `,
++    'utf8',
++  );
++  await new Promise<void>(resolve => {
++    const child = spawn(process.execPath, [crashScript], { stdio: 'ignore' });
++    child.once('close', () => resolve());
++  });
++
++  const summary = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(summary.recordedRealCalls, 0);
++  assert.equal(summary.pendingReservations, 0);
++  assert.equal(summary.unsettledCalls, 0);
++  assert.equal(summary.releasedPreTurnCalls, 1);
++  assert.equal(summary.remainingCalls, 1);
++
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const next = await runHandlerWorker(env, 'a6-r2-after-pre-crash');
++  assert.equal(next.status, 200);
++  assert.equal(next.body.ok, true);
++  assert.equal(await fx.countTurns(), 1);
++});
++
++test('A6-R2 keeps post-dispatch crash fail-closed in recordedRealCalls and unsettledCalls', async t => {
++  const fx = await makeLedgerFixture(t);
++  const ledgerUrl = new URL('./ledger.ts', import.meta.url).href;
++  const crashScript = join(fx.dir, 'crash-post-dispatch.mjs');
++  await writeFile(
++    crashScript,
++    `import { acquireLedgerSlot, markLedgerTurnDispatched } from ${JSON.stringify(ledgerUrl)};
++     const res = acquireLedgerSlot(${JSON.stringify(fx.ledgerPath)}, 19, {
++       requestId: 'a6-r2-crash-post',
++       requestFingerprint: 'fp-crash-post',
++       model: 'gpt-6.2-sol',
++       requestedServiceTier: 'default',
++       pinnedCodexVersion: '0.173.0',
++     });
++     if (res.kind !== 'reserved') process.exit(2);
++     markLedgerTurnDispatched(${JSON.stringify(fx.ledgerPath)}, res.reservation.entryId, 'a6-r2-crash-post', 'thread-post');
++     process.kill(process.pid, 'SIGKILL');
++    `,
++    'utf8',
++  );
++  await new Promise<void>(resolve => {
++    const child = spawn(process.execPath, [crashScript], { stdio: 'ignore' });
++    child.once('close', () => resolve());
++  });
++
++  const summary = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(summary.recordedRealCalls, 1);
++  assert.equal(summary.pendingReservations, 0);
++  assert.equal(summary.unsettledCalls, 1);
++  assert.equal(summary.remainingCalls, 0);
++
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const other = await runHandlerWorker(env, 'a6-r2-other-after-post-crash');
++  assert.equal(other.status, 429);
++  assert.equal(other.body.code, 'MODEL_PLAN_BUDGET_EXHAUSTED');
++  assert.equal(await fx.countTurns(), 0);
++});
+diff --git a/server/mimi-sidecar/ledger.ts b/server/mimi-sidecar/ledger.ts
+index 19b39ea..5f6805f 100644
+--- a/server/mimi-sidecar/ledger.ts
++++ b/server/mimi-sidecar/ledger.ts
+@@ -97,6 +97,7 @@ export interface LedgerSummary {
+   readonly historicalCount: number;
+   readonly historicalReconciliationStatus: typeof HISTORICAL_RECONCILIATION_PENDING | 'reconciled' | 'none';
+   readonly recordedRealCalls: number;
++  readonly pendingReservations: number;
+   readonly releasedPreTurnCalls: number;
+   readonly failedRealCalls: number;
+   readonly totalRealCalls: number;
+@@ -357,9 +358,36 @@ function indexEntries(records: readonly LedgerRecord[]): {
+   return { historicalCount, historicalReconciliationStatus, entries, entriesByRequestId, lastSeq };
+ }
+ 
++function isProvenPreTurnDead(entry: IndexedEntry): boolean {
++  if (entry.dispatched || entry.released || entry.settled) return false;
++  const pid = entry.reserved.pid;
++  return Number.isInteger(pid) && pid > 0 && !isProcessAlive(pid);
++}
++
++function reconcileStalePreTurnReservationsUnlocked(ledgerPath: string, records: LedgerRecord[]): LedgerRecord[] {
++  const { entries } = indexEntries(records);
++  let updated = false;
++  for (const entry of entries.values()) {
++    if (!isProvenPreTurnDead(entry)) continue;
++    const releaseRecord: LedgerCallReleasedRecord = {
++      kind: 'call-released',
++      entryId: entry.reserved.entryId,
++      requestId: entry.reserved.requestId,
++      timestampIso: new Date().toISOString(),
++      pid: process.pid,
++      reason: 'pre-turn-process-crashed',
++    };
++    appendRecordUnlocked(ledgerPath, releaseRecord);
++    records.push(releaseRecord);
++    updated = true;
++  }
++  return updated ? records : records;
++}
++
+ function summarizeRecords(records: readonly LedgerRecord[], budgetLimit: number): LedgerSummary {
+   const { historicalCount, historicalReconciliationStatus, entries, lastSeq } = indexEntries(records);
+   let recordedRealCalls = 0;
++  let pendingReservations = 0;
+   let releasedPreTurnCalls = 0;
+   let failedRealCalls = 0;
+   let unsettledCalls = 0;
+@@ -369,11 +397,24 @@ function summarizeRecords(records: readonly LedgerRecord[], budgetLimit: number)
+       releasedPreTurnCalls += 1;
+       continue;
+     }
+-    recordedRealCalls += 1;
+-    if (!entry.settled) {
++    if (entry.dispatched || entry.settled) {
++      recordedRealCalls += 1;
++      if (!entry.settled) {
++        unsettledCalls += 1;
++      } else if (entry.settled.outcome !== 'ok') {
++        failedRealCalls += 1;
++      }
++      continue;
++    }
++    const pid = entry.reserved.pid;
++    if (Number.isInteger(pid) && pid > 0 && isProcessAlive(pid)) {
++      pendingReservations += 1;
++    } else if (isProvenPreTurnDead(entry)) {
++      releasedPreTurnCalls += 1;
++    } else {
++      // Unprovable pre-turn state (invalid/missing pid) stays fail-closed.
++      recordedRealCalls += 1;
+       unsettledCalls += 1;
+-    } else if (entry.settled.outcome !== 'ok') {
+-      failedRealCalls += 1;
+     }
+   }
+   const totalRealCalls = historicalCount + recordedRealCalls;
+@@ -382,10 +423,11 @@ function summarizeRecords(records: readonly LedgerRecord[], budgetLimit: number)
+     historicalCount,
+     historicalReconciliationStatus,
+     recordedRealCalls,
++    pendingReservations,
+     releasedPreTurnCalls,
+     failedRealCalls,
+     totalRealCalls,
+-    remainingCalls: Math.max(0, budgetLimit - totalRealCalls),
++    remainingCalls: Math.max(0, budgetLimit - totalRealCalls - pendingReservations),
+     unsettledCalls,
+     lastSeq,
+   };
+@@ -423,7 +465,10 @@ export function readLedgerSummary(
+ ): LedgerSummary {
+   assertValidBudgetLimit(budgetLimit);
+   return withFileLock(ledgerPath, () => {
+-    const records = ensureInitializedUnlocked(ledgerPath, seedHistorical18);
++    const records = reconcileStalePreTurnReservationsUnlocked(
++      ledgerPath,
++      ensureInitializedUnlocked(ledgerPath, seedHistorical18),
++    );
+     return summarizeRecords(records, budgetLimit);
+   });
+ }
+@@ -520,7 +565,10 @@ export function lookupLedgerRequest(
+ ): LedgerLookupResult {
+   assertValidBudgetLimit(budgetLimit);
+   return withFileLock(ledgerPath, () => {
+-    const records = ensureInitializedUnlocked(ledgerPath, seedHistorical18);
++    const records = reconcileStalePreTurnReservationsUnlocked(
++      ledgerPath,
++      ensureInitializedUnlocked(ledgerPath, seedHistorical18),
++    );
+     return inspectExistingRequest(records, requestId, requestFingerprint);
+   });
+ }
+@@ -533,16 +581,19 @@ export function acquireLedgerSlot(
+   assertValidBudgetLimit(budgetLimit);
+   const fingerprint = input.requestFingerprint ?? input.requestId;
+   return withFileLock(ledgerPath, () => {
+-    const records = ensureInitializedUnlocked(ledgerPath, input.seedHistorical18 ?? true);
++    const records = reconcileStalePreTurnReservationsUnlocked(
++      ledgerPath,
++      ensureInitializedUnlocked(ledgerPath, input.seedHistorical18 ?? true),
++    );
+     const existing = inspectExistingRequest(records, input.requestId, fingerprint);
+     if (existing.kind !== 'none') return existing;
+ 
+     const summary = summarizeRecords(records, budgetLimit);
+-    if (summary.totalRealCalls >= budgetLimit) {
++    if (summary.totalRealCalls + summary.pendingReservations >= budgetLimit) {
+       throw new PlanningError(
+         'MODEL_PLAN_BUDGET_EXHAUSTED',
+         429,
+-        `持久账本真实调用额度已达上限（${summary.totalRealCalls}/${budgetLimit}，含待对账历史 ${summary.historicalCount} 次）。`,
++        `持久账本真实调用额度已达上限（${summary.totalRealCalls + summary.pendingReservations}/${budgetLimit}，含待对账历史 ${summary.historicalCount} 次、挂起预占 ${summary.pendingReservations} 次）。`,
+       );
+     }
+     const entryId = randomUUID();

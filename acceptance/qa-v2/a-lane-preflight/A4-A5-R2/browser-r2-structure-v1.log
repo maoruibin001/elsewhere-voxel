@@ -1,0 +1,48 @@
+{
+  "stageDir": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-a5-r2-stack.BMTn9O/r2/.runtime-cache/sdk-stage-4HfMDm",
+  "traceId": "538f0117-932f-4691-93d2-dc8b71f432ed",
+  "complete": true,
+  "linkedSegments": {
+    "browser": true,
+    "sidecar": true,
+    "codex": true
+  },
+  "clockAlignment": {
+    "synchronized": true,
+    "method": "same-host-wall-epoch-anchor",
+    "rootEpochMs": 1796427308330.7,
+    "uncertaintyMs": 1,
+    "uncertaintyBasis": "iso-ms-quantization(1ms)+observed-causal-slack(0ms)",
+    "crossSegmentTimingAllowed": true,
+    "causalChecks": {
+      "browserStartBeforeSidecarMs": 18.23,
+      "sidecarBeforeCodexMs": 8.07,
+      "codexBeforeSidecarEndMs": 233.22,
+      "sidecarEndBeforeBrowserEndMs": 1.68
+    },
+    "segments": {
+      "browser": {
+        "originEpochMs": 1796427308330.7,
+        "endEpochMs": 1796427308591.9,
+        "offsetFromRootMs": 0,
+        "clockSource": "browser-mark-epochMs"
+      },
+      "sidecar": {
+        "originEpochMs": 1796427308348.93,
+        "endEpochMs": 1796427308590.22,
+        "offsetFromRootMs": 18.23,
+        "clockSource": "sidecar-timeOrigin+mono"
+      },
+      "codex": {
+        "originEpochMs": 1796427308357,
+        "endEpochMs": 1796427308587.61,
+        "offsetFromRootMs": 26.3,
+        "clockSource": "wire-header-startedAtIso+tMs"
+      }
+    }
+  },
+  "diagnostics": [],
+  "browserMarkCount": 9,
+  "chromeEventCount": 26,
+  "outDir": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-a5-r2-stack.BMTn9O/proof/browser-r2-structure-v1"
+}

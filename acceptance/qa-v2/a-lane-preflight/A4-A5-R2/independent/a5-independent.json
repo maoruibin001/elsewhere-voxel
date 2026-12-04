@@ -1,0 +1,1546 @@
+{
+  "environment": "Reprocessed historical local-synthetic wire and genuine Node client performance marks. Browser epoch injected for merger-only fixtures. No browser or real model.",
+  "cases": {
+    "control": {
+      "traceId": "qa-a45-real-handler",
+      "complete": true,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": true
+      },
+      "diagnostics": [],
+      "clockAlignment": {
+        "synchronized": true,
+        "method": "same-host-wall-epoch-anchor",
+        "rootEpochMs": 1796424236781,
+        "uncertaintyMs": 9.91,
+        "uncertaintyBasis": "iso-ms-quantization(2ms)+observed-causal-slack(7.91ms)",
+        "crossSegmentTimingAllowed": true,
+        "causalChecks": {
+          "browserStartBeforeSidecarMs": 20,
+          "sidecarBeforeCodexMs": 5,
+          "codexBeforeSidecarEndMs": 639.64,
+          "sidecarEndBeforeBrowserEndMs": -7.91
+        },
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": 0,
+            "clockSource": "browser-timeOrigin+startTime"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": 20,
+            "clockSource": "sidecar-receivedAtIso"
+          },
+          "codex": {
+            "originEpochMs": 1796424236806,
+            "endEpochMs": 1796424237445.34,
+            "offsetFromRootMs": 25,
+            "clockSource": "wire-header-startedAtIso+tMs"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "codex": {
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn",
+        "startedAtIso": "2026-12-04T22:43:56.806Z",
+        "durationMs": 639.34,
+        "outcome": "ok",
+        "messageCount": 13,
+        "rpcEvents": [
+          {
+            "seq": 1,
+            "direction": "client->codex",
+            "tMs": 292.28,
+            "method": "initialize"
+          },
+          {
+            "seq": 2,
+            "direction": "codex->client",
+            "tMs": 411.53
+          },
+          {
+            "seq": 3,
+            "direction": "client->codex",
+            "tMs": 411.95,
+            "method": "initialized"
+          },
+          {
+            "seq": 4,
+            "direction": "client->codex",
+            "tMs": 412.19,
+            "method": "account/read"
+          },
+          {
+            "seq": 5,
+            "direction": "codex->client",
+            "tMs": 438.72
+          },
+          {
+            "seq": 6,
+            "direction": "client->codex",
+            "tMs": 439.41,
+            "method": "thread/start"
+          },
+          {
+            "seq": 7,
+            "direction": "codex->client",
+            "tMs": 466.26
+          },
+          {
+            "seq": 8,
+            "direction": "client->codex",
+            "tMs": 466.63,
+            "method": "turn/start"
+          },
+          {
+            "seq": 9,
+            "direction": "codex->client",
+            "tMs": 497.54
+          },
+          {
+            "seq": 10,
+            "direction": "codex->client",
+            "tMs": 526.6,
+            "method": "item/started"
+          },
+          {
+            "seq": 11,
+            "direction": "codex->client",
+            "tMs": 565.8,
+            "method": "item/agentMessage/delta"
+          },
+          {
+            "seq": 12,
+            "direction": "codex->client",
+            "tMs": 611.91,
+            "method": "item/completed"
+          },
+          {
+            "seq": 13,
+            "direction": "codex->client",
+            "tMs": 637.02,
+            "method": "turn/completed"
+          }
+        ]
+      }
+    },
+    "originalMixedOuterTrace": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": false
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-summary-trace-id-mismatch",
+          "detail": "Wire summary identity (traceId=qa-unrelated, requestId=qa-unrelated) does not match 'qa-a45-real-handler'."
+        },
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-message-trace-id-mismatch",
+          "detail": "Wire recording contains rpc-message entries with foreign traceId(s): qa-unrelated."
+        },
+        {
+          "severity": "error",
+          "segment": "cross-segment",
+          "code": "cross-segment-turn-id-mismatch",
+          "detail": "Sidecar turnId 'qa-local-turn' does not match Codex wire turnId 'qa-unrelated-turn'."
+        },
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-inner-identity-mismatch",
+          "detail": "Inner RPC payload thread/turn identity mismatches expected (qa-local-thread, qa-unrelated-turn): seq=9:turn=qa-local-turn, seq=10:turn=qa-local-turn, seq=11:turn=qa-local-turn, seq=12:turn=qa-local-turn, seq=13:turn=qa-local-turn."
+        },
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-terminal-missing",
+          "detail": "Wire recording lacks a verified turn/completed terminal notification matching (qa-local-thread, qa-unrelated-turn)."
+        },
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-epoch-anchor"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-epoch-anchor"
+          },
+          "codex": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      }
+    },
+    "nestedForeignTurn": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": false
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-inner-identity-mismatch",
+          "detail": "Inner RPC payload thread/turn identity mismatches expected (qa-local-thread, qa-local-turn): seq=7:thread=qa-unrelated-thread, seq=8:thread=qa-unrelated-thread, seq=9:turn=qa-unrelated-turn, seq=10:thread=qa-unrelated-thread, seq=10:turn=qa-unrelated-turn, seq=11:thread=qa-unrelated-thread."
+        },
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-terminal-missing",
+          "detail": "Wire recording lacks a verified turn/completed terminal notification matching (qa-local-thread, qa-local-turn)."
+        },
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-epoch-anchor"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-epoch-anchor"
+          },
+          "codex": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      }
+    },
+    "strippedWireIds": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": false
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-summary-identity-missing",
+          "detail": "Wire summary receipt is missing threadId (missing) or turnId (missing)."
+        },
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-epoch-anchor"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-epoch-anchor"
+          },
+          "codex": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      }
+    },
+    "missingWireTerminal": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": false
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "codex",
+          "code": "wire-terminal-missing",
+          "detail": "Wire recording lacks a verified turn/completed terminal notification matching (qa-local-thread, qa-local-turn)."
+        },
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-epoch-anchor"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-epoch-anchor"
+          },
+          "codex": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      }
+    },
+    "onlyClientRequestStart": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": false,
+        "sidecar": true,
+        "codex": true
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "browser",
+          "code": "browser-marks-incomplete",
+          "detail": "Browser trace marks for 'qa-a45-real-handler' must include both a start mark (submit/client-request-start) and an end mark (client-response-end/finalized)."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": true,
+        "method": "same-host-wall-epoch-anchor",
+        "rootEpochMs": 1796424236781,
+        "uncertaintyMs": 2,
+        "uncertaintyBasis": "iso-ms-quantization(2ms)+observed-causal-slack(0ms)",
+        "crossSegmentTimingAllowed": true,
+        "causalChecks": {
+          "browserStartBeforeSidecarMs": 20,
+          "sidecarBeforeCodexMs": 5,
+          "codexBeforeSidecarEndMs": 639.64,
+          "sidecarEndBeforeBrowserEndMs": null
+        },
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": null,
+            "offsetFromRootMs": 0,
+            "clockSource": "browser-timeOrigin+startTime"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": 20,
+            "clockSource": "sidecar-receivedAtIso"
+          },
+          "codex": {
+            "originEpochMs": 1796424236806,
+            "endEpochMs": 1796424237445.34,
+            "offsetFromRootMs": 25,
+            "clockSource": "wire-header-startedAtIso+tMs"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "codex": {
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn",
+        "startedAtIso": "2026-12-04T22:43:56.806Z",
+        "durationMs": 639.34,
+        "outcome": "ok",
+        "messageCount": 13,
+        "rpcEvents": [
+          {
+            "seq": 1,
+            "direction": "client->codex",
+            "tMs": 292.28,
+            "method": "initialize"
+          },
+          {
+            "seq": 2,
+            "direction": "codex->client",
+            "tMs": 411.53
+          },
+          {
+            "seq": 3,
+            "direction": "client->codex",
+            "tMs": 411.95,
+            "method": "initialized"
+          },
+          {
+            "seq": 4,
+            "direction": "client->codex",
+            "tMs": 412.19,
+            "method": "account/read"
+          },
+          {
+            "seq": 5,
+            "direction": "codex->client",
+            "tMs": 438.72
+          },
+          {
+            "seq": 6,
+            "direction": "client->codex",
+            "tMs": 439.41,
+            "method": "thread/start"
+          },
+          {
+            "seq": 7,
+            "direction": "codex->client",
+            "tMs": 466.26
+          },
+          {
+            "seq": 8,
+            "direction": "client->codex",
+            "tMs": 466.63,
+            "method": "turn/start"
+          },
+          {
+            "seq": 9,
+            "direction": "codex->client",
+            "tMs": 497.54
+          },
+          {
+            "seq": 10,
+            "direction": "codex->client",
+            "tMs": 526.6,
+            "method": "item/started"
+          },
+          {
+            "seq": 11,
+            "direction": "codex->client",
+            "tMs": 565.8,
+            "method": "item/agentMessage/delta"
+          },
+          {
+            "seq": 12,
+            "direction": "codex->client",
+            "tMs": 611.91,
+            "method": "item/completed"
+          },
+          {
+            "seq": 13,
+            "direction": "codex->client",
+            "tMs": 637.02,
+            "method": "turn/completed"
+          }
+        ]
+      }
+    },
+    "missingBrowserAnchor": {
+      "traceId": "qa-a45-real-handler",
+      "complete": true,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": true
+      },
+      "diagnostics": [
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-epoch-anchor"
+          },
+          "codex": {
+            "originEpochMs": 1796424236806,
+            "endEpochMs": 1796424237445.34,
+            "offsetFromRootMs": null,
+            "clockSource": "wire-header-startedAtIso"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "codex": {
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn",
+        "startedAtIso": "2026-12-04T22:43:56.806Z",
+        "durationMs": 639.34,
+        "outcome": "ok",
+        "messageCount": 13,
+        "rpcEvents": [
+          {
+            "seq": 1,
+            "direction": "client->codex",
+            "tMs": 292.28,
+            "method": "initialize"
+          },
+          {
+            "seq": 2,
+            "direction": "codex->client",
+            "tMs": 411.53
+          },
+          {
+            "seq": 3,
+            "direction": "client->codex",
+            "tMs": 411.95,
+            "method": "initialized"
+          },
+          {
+            "seq": 4,
+            "direction": "client->codex",
+            "tMs": 412.19,
+            "method": "account/read"
+          },
+          {
+            "seq": 5,
+            "direction": "codex->client",
+            "tMs": 438.72
+          },
+          {
+            "seq": 6,
+            "direction": "client->codex",
+            "tMs": 439.41,
+            "method": "thread/start"
+          },
+          {
+            "seq": 7,
+            "direction": "codex->client",
+            "tMs": 466.26
+          },
+          {
+            "seq": 8,
+            "direction": "client->codex",
+            "tMs": 466.63,
+            "method": "turn/start"
+          },
+          {
+            "seq": 9,
+            "direction": "codex->client",
+            "tMs": 497.54
+          },
+          {
+            "seq": 10,
+            "direction": "codex->client",
+            "tMs": 526.6,
+            "method": "item/started"
+          },
+          {
+            "seq": 11,
+            "direction": "codex->client",
+            "tMs": 565.8,
+            "method": "item/agentMessage/delta"
+          },
+          {
+            "seq": 12,
+            "direction": "codex->client",
+            "tMs": 611.91,
+            "method": "item/completed"
+          },
+          {
+            "seq": 13,
+            "direction": "codex->client",
+            "tMs": 637.02,
+            "method": "turn/completed"
+          }
+        ]
+      }
+    },
+    "contradictoryWallClocks": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": true,
+        "codex": true
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "clock",
+          "code": "clock-anchor-causal-contradiction",
+          "detail": "Clock anchors violate causal ordering: browser start (1796424266781) is 29980ms after sidecar receive (1796424236801)."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "contradictory-clock-anchors",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "causal-order-contradiction",
+        "causalChecks": {
+          "browserStartBeforeSidecarMs": -29980,
+          "sidecarBeforeCodexMs": 5,
+          "codexBeforeSidecarEndMs": 639.64,
+          "sidecarEndBeforeBrowserEndMs": 29992.09
+        },
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424266781,
+            "endEpochMs": 1796424267437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-timeOrigin+startTime"
+          },
+          "sidecar": {
+            "originEpochMs": 1796424236801,
+            "endEpochMs": 1796424237445.64,
+            "offsetFromRootMs": null,
+            "clockSource": "sidecar-receivedAtIso"
+          },
+          "codex": {
+            "originEpochMs": 1796424236806,
+            "endEpochMs": 1796424237445.34,
+            "offsetFromRootMs": null,
+            "clockSource": "wire-header-startedAtIso+tMs"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "sidecar": {
+        "kind": "sidecar-turn",
+        "traceId": "qa-a45-real-handler",
+        "requestId": "qa-a45-real-handler",
+        "receivedAtIso": "2026-12-04T22:43:56.801Z",
+        "dispatchedOffsetMs": 2.92,
+        "firstStreamOffsetMs": 502.42,
+        "durationMs": 644.64,
+        "status": 200,
+        "ok": true,
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn"
+      },
+      "codex": {
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn",
+        "startedAtIso": "2026-12-04T22:43:56.806Z",
+        "durationMs": 639.34,
+        "outcome": "ok",
+        "messageCount": 13,
+        "rpcEvents": [
+          {
+            "seq": 1,
+            "direction": "client->codex",
+            "tMs": 292.28,
+            "method": "initialize"
+          },
+          {
+            "seq": 2,
+            "direction": "codex->client",
+            "tMs": 411.53
+          },
+          {
+            "seq": 3,
+            "direction": "client->codex",
+            "tMs": 411.95,
+            "method": "initialized"
+          },
+          {
+            "seq": 4,
+            "direction": "client->codex",
+            "tMs": 412.19,
+            "method": "account/read"
+          },
+          {
+            "seq": 5,
+            "direction": "codex->client",
+            "tMs": 438.72
+          },
+          {
+            "seq": 6,
+            "direction": "client->codex",
+            "tMs": 439.41,
+            "method": "thread/start"
+          },
+          {
+            "seq": 7,
+            "direction": "codex->client",
+            "tMs": 466.26
+          },
+          {
+            "seq": 8,
+            "direction": "client->codex",
+            "tMs": 466.63,
+            "method": "turn/start"
+          },
+          {
+            "seq": 9,
+            "direction": "codex->client",
+            "tMs": 497.54
+          },
+          {
+            "seq": 10,
+            "direction": "codex->client",
+            "tMs": 526.6,
+            "method": "item/started"
+          },
+          {
+            "seq": 11,
+            "direction": "codex->client",
+            "tMs": 565.8,
+            "method": "item/agentMessage/delta"
+          },
+          {
+            "seq": 12,
+            "direction": "codex->client",
+            "tMs": 611.91,
+            "method": "item/completed"
+          },
+          {
+            "seq": 13,
+            "direction": "codex->client",
+            "tMs": 637.02,
+            "method": "turn/completed"
+          }
+        ]
+      }
+    },
+    "explicitPersistenceFailure": {
+      "traceId": "qa-a45-real-handler",
+      "complete": false,
+      "linkedSegments": {
+        "browser": true,
+        "sidecar": false,
+        "codex": true
+      },
+      "diagnostics": [
+        {
+          "severity": "error",
+          "segment": "sidecar",
+          "code": "sidecar-trace-write-failed",
+          "detail": "Sidecar record flagged traceWriteFailed for 'qa-a45-real-handler'."
+        },
+        {
+          "severity": "warning",
+          "segment": "clock",
+          "code": "clock-anchor-missing",
+          "detail": "One or more segments lack a wall-clock epoch anchor; cross-segment durations must NOT be computed from overlapping ts values."
+        }
+      ],
+      "clockAlignment": {
+        "synchronized": false,
+        "method": "unaligned-local-clocks",
+        "rootEpochMs": null,
+        "uncertaintyMs": null,
+        "crossSegmentTimingAllowed": false,
+        "reason": "missing-epoch-anchor",
+        "segments": {
+          "browser": {
+            "originEpochMs": 1796424236781,
+            "endEpochMs": 1796424237437.73,
+            "offsetFromRootMs": null,
+            "clockSource": "browser-epoch-anchor"
+          },
+          "sidecar": {
+            "originEpochMs": null,
+            "endEpochMs": null,
+            "offsetFromRootMs": null,
+            "clockSource": "unanchored-local-monotonic"
+          },
+          "codex": {
+            "originEpochMs": 1796424236806,
+            "endEpochMs": 1796424237445.34,
+            "offsetFromRootMs": null,
+            "clockSource": "wire-header-startedAtIso"
+          }
+        }
+      },
+      "browserMarks": [
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-request-start",
+          "entryType": "mark",
+          "startTime": 106.932791,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-total",
+          "entryType": "measure",
+          "startTime": 106.932791,
+          "duration": 656.728292
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 622.596916,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 649.345958,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:stage-drafting",
+          "entryType": "mark",
+          "startTime": 688.338625,
+          "duration": 0
+        },
+        {
+          "name": "ew:turn:qa-a45-real-handler:client-response-end",
+          "entryType": "mark",
+          "startTime": 763.661083,
+          "duration": 0
+        }
+      ],
+      "codex": {
+        "threadId": "qa-local-thread",
+        "turnId": "qa-local-turn",
+        "startedAtIso": "2026-12-04T22:43:56.806Z",
+        "durationMs": 639.34,
+        "outcome": "ok",
+        "messageCount": 13,
+        "rpcEvents": [
+          {
+            "seq": 1,
+            "direction": "client->codex",
+            "tMs": 292.28,
+            "method": "initialize"
+          },
+          {
+            "seq": 2,
+            "direction": "codex->client",
+            "tMs": 411.53
+          },
+          {
+            "seq": 3,
+            "direction": "client->codex",
+            "tMs": 411.95,
+            "method": "initialized"
+          },
+          {
+            "seq": 4,
+            "direction": "client->codex",
+            "tMs": 412.19,
+            "method": "account/read"
+          },
+          {
+            "seq": 5,
+            "direction": "codex->client",
+            "tMs": 438.72
+          },
+          {
+            "seq": 6,
+            "direction": "client->codex",
+            "tMs": 439.41,
+            "method": "thread/start"
+          },
+          {
+            "seq": 7,
+            "direction": "codex->client",
+            "tMs": 466.26
+          },
+          {
+            "seq": 8,
+            "direction": "client->codex",
+            "tMs": 466.63,
+            "method": "turn/start"
+          },
+          {
+            "seq": 9,
+            "direction": "codex->client",
+            "tMs": 497.54
+          },
+          {
+            "seq": 10,
+            "direction": "codex->client",
+            "tMs": 526.6,
+            "method": "item/started"
+          },
+          {
+            "seq": 11,
+            "direction": "codex->client",
+            "tMs": 565.8,
+            "method": "item/agentMessage/delta"
+          },
+          {
+            "seq": 12,
+            "direction": "codex->client",
+            "tMs": 611.91,
+            "method": "item/completed"
+          },
+          {
+            "seq": 13,
+            "direction": "codex->client",
+            "tMs": 637.02,
+            "method": "turn/completed"
+          }
+        ]
+      }
+    }
+  },
+  "stage": {
+    "origin": "http://127.0.0.1:49740",
+    "officialRewritesImportMap": true,
+    "genuineFrontEndHtml": true,
+    "plain": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:30:11 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a5-plain",
+        "x-elsewhere-trace-status": "write-failed"
+      },
+      "body": "{\"ok\":true,\"requestId\":\"qa-a5-plain\",\"route\":{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.2-sol\",\"threadId\":\"qa-local-thread\",\"turnId\":\"qa-local-turn\"},\"result\":{\"kind\":\"command\",\"command\":{\"type\":\"paint-door\",\"color\":\"#315ebf\"}},\"rawOutput\":\"{\\\"action\\\":\\\"paint-door\\\",\\\"color\\\":\\\"#315ebf\\\",\\\"message\\\":null}\"}"
+    },
+    "stream": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/x-ndjson; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:30:11 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-accel-buffering": "no",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a5-stream"
+      },
+      "body": "{\"kind\":\"plan-stage\",\"requestId\":\"qa-a5-stream\",\"event\":{\"stage\":\"turn-started\",\"model\":\"gpt-6.2-sol\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"qa-a5-stream\",\"event\":{\"stage\":\"reasoning\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"qa-a5-stream\",\"event\":{\"stage\":\"drafting\"}}\n{\"kind\":\"trace-diagnostic\",\"requestId\":\"qa-a5-stream\",\"ok\":false,\"code\":\"MODEL_PLAN_TRACE_WRITE_FAILED\",\"message\":\"sidecar trace write failed (EEXIST)\"}\n{\"kind\":\"final\",\"status\":200,\"body\":{\"ok\":true,\"requestId\":\"qa-a5-stream\",\"route\":{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.2-sol\",\"threadId\":\"qa-local-thread\",\"turnId\":\"qa-local-turn\"},\"result\":{\"kind\":\"command\",\"command\":{\"type\":\"paint-door\",\"color\":\"#315ebf\"}},\"rawOutput\":\"{\\\"action\\\":\\\"paint-door\\\",\\\"color\\\":\\\"#315ebf\\\",\\\"message\\\":null}\"}}\n"
+    }
+  },
+  "client": {
+    "intact": {
+      "reply": {
+        "ok": true,
+        "requestId": "qa-a5-client-intact",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-local-thread",
+          "turnId": "qa-local-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      },
+      "marks": [
+        {
+          "name": "ew:turn:qa-a5-client-intact:client-request-start",
+          "entryType": "mark",
+          "startTime": 1158.119125,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "wantsStream": true,
+            "epochMs": 1796427012206.85
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:client-total",
+          "entryType": "measure",
+          "startTime": 1158.119125,
+          "duration": 445.976083,
+          "detail": null
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:stage-turn-started",
+          "entryType": "mark",
+          "startTime": 1455.771083,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "epochMs": 1796427012504.55
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:stage-reasoning",
+          "entryType": "mark",
+          "startTime": 1485.36475,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "epochMs": 1796427012534.15
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:stage-drafting",
+          "entryType": "mark",
+          "startTime": 1525.388958,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "epochMs": 1796427012574.17
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:sidecar-trace-write-failed",
+          "entryType": "mark",
+          "startTime": 1603.437083,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "code": "MODEL_PLAN_TRACE_WRITE_FAILED",
+            "epochMs": 1796427012652.22
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-intact:client-response-end",
+          "entryType": "mark",
+          "startTime": 1604.095208,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-intact",
+            "epochMs": 1796427012652.88
+          }
+        }
+      ]
+    },
+    "wrong": {
+      "reply": {
+        "ok": false,
+        "requestId": "qa-a5-client-wrong",
+        "code": "MODEL_PLAN_TRACE_MISMATCH",
+        "message": "响应追踪标识与当前请求不一致（期望 qa-a5-client-wrong，实际 qa-foreign-response）。"
+      },
+      "marks": [
+        {
+          "name": "ew:turn:qa-a5-client-wrong:client-request-start",
+          "entryType": "mark",
+          "startTime": 1604.486375,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-wrong",
+            "wantsStream": true,
+            "epochMs": 1796427012653.27
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-wrong:client-total",
+          "entryType": "measure",
+          "startTime": 1604.486375,
+          "duration": 287.9447500000001,
+          "detail": null
+        },
+        {
+          "name": "ew:turn:qa-a5-client-wrong:client-trace-header-mismatch",
+          "entryType": "mark",
+          "startTime": 1892.401958,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-wrong",
+            "expectedTraceId": "qa-a5-client-wrong",
+            "actualTraceId": "qa-foreign-response",
+            "epochMs": 1796427012941.18
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-wrong:client-response-end",
+          "entryType": "mark",
+          "startTime": 1892.431125,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-wrong",
+            "epochMs": 1796427012941.22
+          }
+        }
+      ]
+    },
+    "missing": {
+      "reply": {
+        "ok": false,
+        "requestId": "qa-a5-client-missing",
+        "code": "MODEL_PLAN_TRACE_MISMATCH",
+        "message": "响应缺少 X-Elsewhere-Trace-Id 追踪头，已拒绝接受该回执。"
+      },
+      "marks": [
+        {
+          "name": "ew:turn:qa-a5-client-missing:client-request-start",
+          "entryType": "mark",
+          "startTime": 1892.565708,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-missing",
+            "wantsStream": true,
+            "epochMs": 1796427012941.35
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-missing:client-total",
+          "entryType": "measure",
+          "startTime": 1892.565708,
+          "duration": 2.1670419999998103,
+          "detail": null
+        },
+        {
+          "name": "ew:turn:qa-a5-client-missing:client-trace-header-mismatch",
+          "entryType": "mark",
+          "startTime": 1894.720583,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-missing",
+            "expectedTraceId": "qa-a5-client-missing",
+            "actualTraceId": null,
+            "epochMs": 1796427012943.51
+          }
+        },
+        {
+          "name": "ew:turn:qa-a5-client-missing:client-response-end",
+          "entryType": "mark",
+          "startTime": 1894.73275,
+          "duration": 0,
+          "detail": {
+            "traceId": "qa-a5-client-missing",
+            "epochMs": 1796427012943.52
+          }
+        }
+      ]
+    }
+  }
+}

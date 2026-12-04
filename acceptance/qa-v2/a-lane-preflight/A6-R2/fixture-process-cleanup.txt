@@ -1,0 +1,2 @@
+fixture subprocess pid count: 34
+remaining process IDs from fixture logs: none

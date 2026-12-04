@@ -1,0 +1,93 @@
+{
+  "signal": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": null,
+    "signal": "SIGTERM",
+    "outcome": "ERROR",
+    "diagnosticReason": "PROCESS_TERMINATED_BY_SIGNAL_SIGTERM",
+    "injectionVerified": null,
+    "evidenceFile": "synthetic-control"
+  },
+  "missingJsonForRed": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": 2,
+    "signal": null,
+    "outcome": "ERROR",
+    "diagnosticReason": "MISSING_EVIDENCE_JSON",
+    "injectionVerified": null,
+    "evidenceFile": "synthetic-control"
+  },
+  "missingFixture": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": 3,
+    "signal": null,
+    "outcome": "NOT_RUN",
+    "diagnosticReason": "MISSING_EVIDENCE_JSON",
+    "injectionVerified": null,
+    "evidenceFile": "synthetic-control"
+  },
+  "unverifiedInjection": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": 2,
+    "signal": null,
+    "outcome": "ERROR",
+    "diagnosticReason": "EXIT_CODE_MISMATCH_GOT_2_EXPECTED_2",
+    "injectionVerified": false,
+    "evidenceFile": "synthetic-control"
+  },
+  "strictEvidenceAbsent": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": 2,
+    "signal": null,
+    "outcome": "FAIL",
+    "diagnosticReason": null,
+    "injectionVerified": true,
+    "evidenceFile": "synthetic-control"
+  },
+  "unexpectedGreenInjection": {
+    "id": "a8-gate1-reseed",
+    "evidenceKind": "injected-reseed",
+    "expectedOutcome": "FAIL",
+    "exitCode": 0,
+    "signal": null,
+    "outcome": "PASS",
+    "diagnosticReason": null,
+    "injectionVerified": true,
+    "evidenceFile": "synthetic-control"
+  },
+  "unexpectedRedControl": {
+    "id": "a8-gate1-corrected-control",
+    "evidenceKind": "corrected-control",
+    "expectedOutcome": "PASS",
+    "exitCode": 2,
+    "signal": null,
+    "outcome": "FAIL",
+    "diagnosticReason": null,
+    "injectionVerified": true,
+    "evidenceFile": "synthetic-control"
+  },
+  "unexpectedRedA7": {
+    "id": "a7-calibration",
+    "evidenceKind": "pure",
+    "expectedOutcome": "PASS",
+    "exitCode": 2,
+    "signal": null,
+    "outcome": "FAIL",
+    "diagnosticReason": null,
+    "injectionVerified": null,
+    "evidenceFile": "synthetic-control"
+  },
+  "a7TransmittedArgs": [
+    "--a7-samples=7"
+  ]
+}

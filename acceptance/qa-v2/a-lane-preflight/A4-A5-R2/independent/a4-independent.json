@@ -1,0 +1,370 @@
+{
+  "root": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-a5-r2-stack.BMTn9O/retests",
+  "candidate": "V16 d85256827169d3d94e91296aeed10276f79b841f + frozen A2R3 A3R1 A6R2 A4R2 A5R2 stack",
+  "network": "Official fixed stage server bound to ephemeral loopback; absolute local replay executable; no real provider",
+  "fixture": {
+    "sha256": "30e380f76ad5e8a55f8bfd4e0bbff6587f23a68c31a1e023f8ab6c01dd0cae46",
+    "expected": {
+      "threadId": "qa-local-thread",
+      "turnId": "qa-local-turn"
+    },
+    "finalIndex": 6,
+    "doneIndex": 7
+  },
+  "sem": {
+    "valid": [],
+    "commentary": [
+      {
+        "kind": "truncated-missing-final-answer",
+        "index": 7,
+        "detail": "turn/completed arrived before any verified final_answer agentMessage for the active turn."
+      }
+    ],
+    "foreignFinal": [
+      {
+        "kind": "foreign-turn-final-answer",
+        "index": 6,
+        "detail": "item/completed(agentMessage, final_answer) belongs to foreign identity (thread=qa-local-thread, turn=qa-other-turn) instead of (thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-final-answer",
+        "index": 7,
+        "detail": "turn/completed arrived before any verified final_answer agentMessage for the active turn."
+      }
+    ],
+    "missingTurnOnFinal": [
+      {
+        "kind": "missing-identity-on-final-answer",
+        "index": 6,
+        "detail": "item/completed(agentMessage, final_answer) is missing required identity field(s) (thread=qa-local-thread, turn=missing; expected thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-final-answer",
+        "index": 7,
+        "detail": "turn/completed arrived before any verified final_answer agentMessage for the active turn."
+      }
+    ],
+    "missingThreadOnFinal": [
+      {
+        "kind": "missing-identity-on-final-answer",
+        "index": 6,
+        "detail": "item/completed(agentMessage, final_answer) is missing required identity field(s) (thread=missing, turn=qa-local-turn; expected thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-final-answer",
+        "index": 7,
+        "detail": "turn/completed arrived before any verified final_answer agentMessage for the active turn."
+      }
+    ],
+    "terminalFailed": [
+      {
+        "kind": "non-completed-terminal",
+        "index": 7,
+        "detail": "turn/completed reported non-completed status 'failed'."
+      }
+    ],
+    "missingThreadOnTerminal": [
+      {
+        "kind": "missing-identity-on-terminal",
+        "index": 7,
+        "detail": "turn/completed is missing required identity field(s) (thread=missing, turn=qa-local-turn; expected thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-turn-completed",
+        "index": 7,
+        "detail": "Stream ended without a verified turn/completed notification for the active turn."
+      }
+    ],
+    "missingTurnOnTerminal": [
+      {
+        "kind": "missing-identity-on-terminal",
+        "index": 7,
+        "detail": "turn/completed is missing required identity field(s) (thread=qa-local-thread, turn=missing; expected thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-turn-completed",
+        "index": 7,
+        "detail": "Stream ended without a verified turn/completed notification for the active turn."
+      }
+    ],
+    "foreignTerminal": [
+      {
+        "kind": "foreign-turn-terminal",
+        "index": 7,
+        "detail": "turn/completed belongs to foreign identity (thread=qa-local-thread, turn=qa-other-turn) instead of (thread=qa-local-thread, turn=qa-local-turn)."
+      },
+      {
+        "kind": "truncated-missing-turn-completed",
+        "index": 7,
+        "detail": "Stream ended without a verified turn/completed notification for the active turn."
+      }
+    ],
+    "duplicateTerminal": [
+      {
+        "kind": "duplicate-terminal",
+        "index": 8,
+        "detail": "Duplicate turn/completed after index 7."
+      }
+    ],
+    "reorderedTerminal": [
+      {
+        "kind": "truncated-missing-final-answer",
+        "index": 6,
+        "detail": "turn/completed arrived before any verified final_answer agentMessage for the active turn."
+      },
+      {
+        "kind": "out-of-order-completed-before-message",
+        "index": 7,
+        "detail": "item/completed(agentMessage, final_answer) arrived at index 7 after turn/completed at index 6."
+      },
+      {
+        "kind": "late-post-terminal-packet",
+        "index": 7,
+        "detail": "Late packet (item/completed) arrived after turn/completed at index 6."
+      }
+    ]
+  },
+  "scheduler": {
+    "maxima": {
+      "driftMs": 0.7700000000000031,
+      "fastRoundingErrorMs": 0.005000000000009663,
+      "slowRoundingErrorMs": 0
+    },
+    "scheduleDuration": 225.49,
+    "delaysMs": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      67,
+      67,
+      67
+    ],
+    "lateOffsetMs": 61,
+    "lateDiagnostics": [
+      {
+        "kind": "late-post-terminal-packet",
+        "index": 8,
+        "detail": "Late packet (item/agentMessage/delta) arrived after turn/completed at index 7."
+      }
+    ],
+    "truncatedDiagnostics": [
+      {
+        "kind": "truncated-missing-turn-completed",
+        "index": 6,
+        "detail": "Stream ended without a verified turn/completed notification for the active turn."
+      }
+    ],
+    "localStageA": [
+      {
+        "sourceSeq": 2,
+        "expected": 0,
+        "actual": 0
+      },
+      {
+        "sourceSeq": 5,
+        "expected": 27.19,
+        "actual": 28.46
+      },
+      {
+        "sourceSeq": 7,
+        "expected": 54.73,
+        "actual": 55.62
+      },
+      {
+        "sourceSeq": 9,
+        "expected": 86.01,
+        "actual": 86.05
+      },
+      {
+        "sourceSeq": 10,
+        "method": "item/started",
+        "expected": 115.07,
+        "actual": 116.24
+      },
+      {
+        "sourceSeq": 11,
+        "method": "item/agentMessage/delta",
+        "expected": 154.27,
+        "actual": 155.42
+      },
+      {
+        "sourceSeq": 12,
+        "method": "item/completed",
+        "expected": 200.38,
+        "actual": 200.59
+      },
+      {
+        "sourceSeq": 13,
+        "method": "turn/completed",
+        "expected": 225.49,
+        "actual": 225.71
+      }
+    ],
+    "localStageB": [
+      {
+        "sourceSeq": 2,
+        "expected": 0,
+        "actual": 0
+      },
+      {
+        "sourceSeq": 5,
+        "expected": 27.19,
+        "actual": 28.1
+      },
+      {
+        "sourceSeq": 7,
+        "expected": 54.73,
+        "actual": 56.39
+      },
+      {
+        "sourceSeq": 9,
+        "expected": 86.01,
+        "actual": 86.62
+      },
+      {
+        "sourceSeq": 10,
+        "method": "item/started",
+        "expected": 115.07,
+        "actual": 115.85
+      },
+      {
+        "sourceSeq": 11,
+        "method": "item/agentMessage/delta",
+        "expected": 154.27,
+        "actual": 155.05
+      },
+      {
+        "sourceSeq": 12,
+        "method": "item/completed",
+        "expected": 200.38,
+        "actual": 200.25
+      },
+      {
+        "sourceSeq": 13,
+        "method": "turn/completed",
+        "expected": 225.49,
+        "actual": 226.35
+      }
+    ]
+  },
+  "cli": {
+    "unsetVersion": {
+      "status": 2,
+      "signal": null,
+      "stdout": "",
+      "stderr": "EW_MIMI_REPLAY_FILE is required for replay-codex-bin.\n"
+    },
+    "version": {
+      "status": 0,
+      "signal": null,
+      "stdout": "codex-cli 0.173.0\n",
+      "stderr": ""
+    },
+    "mistimed": {
+      "status": 0,
+      "signal": null,
+      "stdout": "{\"id\":201,\"result\":{\"userAgent\":\"codex-cli/0.173.0\",\"codexHome\":\"[REDACTED_PATH]\",\"platformFamily\":\"unix\",\"platformOs\":\"macos\"}}\n{\"id\":202,\"error\":{\"code\":-32601,\"message\":\"Replay RPC method mismatch: received 'thread/start', expected 'account/read'.\",\"data\":{\"kind\":\"replay-rpc-method-mismatch\",\"expectedMethod\":\"account/read\",\"receivedMethod\":\"thread/start\"}}}\n{\"id\":203,\"result\":{\"account\":{\"type\":\"chatgpt\"}}}\n",
+      "stderr": "Replay RPC method mismatch: received 'thread/start', expected 'account/read'.\n"
+    },
+    "methodMissing": {
+      "status": 0,
+      "signal": null,
+      "stdout": "{\"id\":201,\"result\":{\"userAgent\":\"codex-cli/0.173.0\",\"codexHome\":\"[REDACTED_PATH]\",\"platformFamily\":\"unix\",\"platformOs\":\"macos\"}}\n{\"id\":204,\"error\":{\"code\":-32600,\"message\":\"Replay RPC request is missing a valid method name.\",\"data\":{\"kind\":\"replay-rpc-missing-method\",\"receivedMethod\":null}}}\n",
+      "stderr": "Replay RPC request is missing a valid method name.\n"
+    },
+    "orphanReply": {
+      "status": 0,
+      "signal": null,
+      "stdout": "{\"id\":201,\"result\":{\"userAgent\":\"codex-cli/0.173.0\",\"codexHome\":\"[REDACTED_PATH]\",\"platformFamily\":\"unix\",\"platformOs\":\"macos\"}}\n{\"id\":202,\"error\":{\"code\":-32603,\"message\":\"Replay recording response at seq 5 has no recorded client->codex request method; refusing to serve 'thread/start'.\",\"data\":{\"kind\":\"replay-rpc-missing-source-method\",\"receivedMethod\":\"thread/start\",\"sourceSeq\":5}}}\n",
+      "stderr": "Replay recording response at seq 5 has no recorded client->codex request method; refusing to serve 'thread/start'.\n"
+    }
+  },
+  "guard": {
+    "validatedReplayVariables": [
+      "file",
+      "optionsJson"
+    ],
+    "actual": "0.173.0"
+  },
+  "configuration": {
+    "wrongShape": {
+      "accepted": false,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "status": 503
+    },
+    "badSpeed": {
+      "accepted": false,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "status": 503
+    },
+    "orphanWire": {
+      "accepted": false,
+      "code": "MODEL_PLAN_BAD_CONFIG",
+      "status": 503
+    }
+  },
+  "guardCalls": [
+    "--version"
+  ],
+  "stage": {
+    "origin": "http://127.0.0.1:49557",
+    "sameStageSourceSha": "c09050c9260fe461f4ac038d571fb1fda90a89f8bcf7f9409f3e88d0fec6620c",
+    "gameStatus": 200,
+    "status": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:29:50 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff"
+      },
+      "body": "{\"configured\":true,\"model\":\"gpt-6.2-sol\",\"provider\":\"openai\"}"
+    },
+    "normal": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/json; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:29:50 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a4-r1-ordinary-plan"
+      },
+      "body": "{\"ok\":true,\"requestId\":\"qa-a4-r1-ordinary-plan\",\"route\":{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.2-sol\",\"threadId\":\"qa-local-thread\",\"turnId\":\"qa-local-turn\"},\"result\":{\"kind\":\"command\",\"command\":{\"type\":\"paint-door\",\"color\":\"#315ebf\"}},\"rawOutput\":\"{\\\"action\\\":\\\"paint-door\\\",\\\"color\\\":\\\"#315ebf\\\",\\\"message\\\":null}\"}"
+    },
+    "streamed": {
+      "status": 200,
+      "headers": {
+        "cache-control": "no-store",
+        "connection": "keep-alive",
+        "content-type": "application/x-ndjson; charset=utf-8",
+        "date": "Fri, 04 Dec 2026 23:29:50 GMT",
+        "keep-alive": "timeout=5",
+        "transfer-encoding": "chunked",
+        "x-accel-buffering": "no",
+        "x-content-type-options": "nosniff",
+        "x-elsewhere-trace-id": "qa-a4-r1-ordinary-stream"
+      },
+      "body": "{\"kind\":\"plan-stage\",\"requestId\":\"qa-a4-r1-ordinary-stream\",\"event\":{\"stage\":\"turn-started\",\"model\":\"gpt-6.2-sol\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"qa-a4-r1-ordinary-stream\",\"event\":{\"stage\":\"reasoning\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"qa-a4-r1-ordinary-stream\",\"event\":{\"stage\":\"drafting\"}}\n{\"kind\":\"final\",\"status\":200,\"body\":{\"ok\":true,\"requestId\":\"qa-a4-r1-ordinary-stream\",\"route\":{\"kind\":\"codex\",\"provider\":\"openai\",\"model\":\"gpt-6.2-sol\",\"threadId\":\"qa-local-thread\",\"turnId\":\"qa-local-turn\"},\"result\":{\"kind\":\"command\",\"command\":{\"type\":\"paint-door\",\"color\":\"#315ebf\"}},\"rawOutput\":\"{\\\"action\\\":\\\"paint-door\\\",\\\"color\\\":\\\"#315ebf\\\",\\\"message\\\":null}\"}}\n"
+    },
+    "wrapperCalls": [
+      "--version",
+      "app-server",
+      "--version",
+      "app-server"
+    ]
+  },
+  "observations": {
+    "initialWrongMethodNowRejected": true,
+    "correctMethodAfterMismatchStillProducesAccount": true,
+    "idWithoutMethodReceivesAccount": false,
+    "orphanResponseServedAsWrongMethod": false
+  }
+}

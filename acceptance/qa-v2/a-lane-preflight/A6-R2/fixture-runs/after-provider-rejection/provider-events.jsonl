@@ -1,0 +1,7 @@
+{"pid":5293,"event":"version-probe"}
+{"pid":5374,"event":"app-server-start"}
+{"pid":5374,"event":"rpc","method":"initialize","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5374,"event":"rpc","method":"initialized","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5374,"event":"rpc","method":"account/read","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"}]}
+{"pid":5374,"event":"rpc","method":"thread/start","requestId":null,"ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"deliberate-denial","entryId":"37116f9f-255a-4b56-b5f6-f74c7c5187a4"}]}
+{"pid":5374,"event":"rpc","method":"turn/start","requestId":"deliberate-denial","ledgerAtRead":[{"kind":"historical-seed"},{"kind":"call-reserved","requestId":"deliberate-denial","entryId":"37116f9f-255a-4b56-b5f6-f74c7c5187a4"},{"kind":"call-turn-dispatched","requestId":"deliberate-denial","entryId":"37116f9f-255a-4b56-b5f6-f74c7c5187a4"}]}

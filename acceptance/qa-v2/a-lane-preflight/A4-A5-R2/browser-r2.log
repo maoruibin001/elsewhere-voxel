@@ -1,0 +1,11 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 30000ms exceeded.
+    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-a5-r2-stack.BMTn9O/r2/tools/metrics/capture-browser-turn-trace.mjs:150:14 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.1

@@ -1,0 +1,104 @@
+{
+  "suite": "K0-Q-R1-A7-A8",
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "output": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run",
+  "genuineModelCalls": 0,
+  "stageAvailable": true,
+  "hasAnyErrorOrNotRun": false,
+  "pureResults": [
+    {
+      "id": "a8-gate1-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "OBSERVE_PURE_V16",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.pure.json"
+    },
+    {
+      "id": "a8-gate2-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "OBSERVE_PURE_V16",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-2-cancel-ghost.pure.json"
+    },
+    {
+      "id": "a8-gate3-pure",
+      "evidenceKind": "pure",
+      "expectedOutcome": "OBSERVE_PURE_V16",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-3-late-second-commit.pure.json"
+    },
+    {
+      "id": "a7-calibration",
+      "evidenceKind": "pure",
+      "expectedOutcome": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "injectionVerified": null,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/a7-calibration-summary.json"
+    }
+  ],
+  "correctedControlResults": [
+    {
+      "id": "a8-gate1-corrected-control",
+      "evidenceKind": "corrected-control",
+      "expectedOutcome": "PASS",
+      "exitCode": 0,
+      "signal": null,
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.corrected-control.json"
+    }
+  ],
+  "injectedReseedResults": [
+    {
+      "id": "a8-gate1-reseed",
+      "evidenceKind": "injected-reseed",
+      "expectedOutcome": "FAIL",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.injected-reseed.json"
+    },
+    {
+      "id": "a8-gate2-reseed",
+      "evidenceKind": "injected-reseed",
+      "expectedOutcome": "FAIL",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-2-cancel-ghost.injected-reseed.json"
+    },
+    {
+      "id": "a8-gate3-reseed",
+      "evidenceKind": "injected-reseed",
+      "expectedOutcome": "FAIL",
+      "exitCode": 2,
+      "signal": null,
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "injectionVerified": true,
+      "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-3-late-second-commit.injected-reseed.json"
+    }
+  ],
+  "allCorrectedControlsPass": true,
+  "allInjectedReseedsGenuineFail": true
+}

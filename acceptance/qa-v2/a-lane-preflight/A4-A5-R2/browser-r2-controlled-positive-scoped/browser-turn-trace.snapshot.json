@@ -1,0 +1,71 @@
+{
+  "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+  "source": "browser-performance",
+  "timeOriginEpochMs": 1796427260723.4,
+  "capturedAtIso": "2026-12-04T23:34:23.566Z",
+  "marks": [
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:submit",
+      "entryType": "mark",
+      "startTime": 2357.199999988079,
+      "duration": 0,
+      "epochMs": 1796427263080.6
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-request-start",
+      "entryType": "mark",
+      "startTime": 2374.199999988079,
+      "duration": 0,
+      "epochMs": 1796427263097.6
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2673.399999976158,
+      "duration": 0,
+      "epochMs": 1796427263396.8
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2703,
+      "duration": 0,
+      "epochMs": 1796427263426.4
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2743.7999999821186,
+      "duration": 0,
+      "epochMs": 1796427263467.2
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-response-end",
+      "entryType": "mark",
+      "startTime": 2823.2999999821186,
+      "duration": 0,
+      "epochMs": 1796427263546.7
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:finalized",
+      "entryType": "mark",
+      "startTime": 2824.5,
+      "duration": 0,
+      "epochMs": 1796427263547.9
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:submit-to-end",
+      "entryType": "measure",
+      "startTime": 2357.199999988079,
+      "duration": 467.30000001192093,
+      "epochMs": 1796427263080.6
+    },
+    {
+      "name": "ew:turn:09b892e8-4760-4610-bbb2-502aca3b4d91:client-total",
+      "entryType": "measure",
+      "startTime": 2374.199999988079,
+      "duration": 449.09999999403954,
+      "epochMs": 1796427263097.6
+    }
+  ]
+}

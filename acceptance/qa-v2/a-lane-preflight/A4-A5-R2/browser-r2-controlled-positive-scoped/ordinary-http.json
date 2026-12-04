@@ -1,0 +1,14 @@
+{
+  "traceId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+  "status": 200,
+  "body": "{\"kind\":\"plan-stage\",\"requestId\":\"09b892e8-4760-4610-bbb2-502aca3b4d91\",\"event\":{\"stage\":\"turn-started\",\"model\":\"gpt-6.2-sol\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"09b892e8-4760-4610-bbb2-502aca3b4d91\",\"event\":{\"stage\":\"reasoning\"}}\n{\"kind\":\"plan-stage\",\"requestId\":\"09b892e8-4760-4610-bbb2-502aca3b4d91\",\"event\":{\"stage\":\"drafting\"}}\n{\"kind\":\"final\",\"status\":502,\"body\":{\"ok\":false,\"requestId\":\"09b892e8-4760-4610-bbb2-502aca3b4d91\",\"code\":\"MODEL_PLAN_INVALID_OUTPUT\",\"message\":\"Codex 返回的规划无法通过游戏校验。\"}}\n",
+  "requestJson": {
+    "requestId": "09b892e8-4760-4610-bbb2-502aca3b4d91",
+    "input": "把门涂成蓝色",
+    "accepts": "structure-v1",
+    "query": "allow",
+    "water": {
+      "sources": []
+    }
+  }
+}

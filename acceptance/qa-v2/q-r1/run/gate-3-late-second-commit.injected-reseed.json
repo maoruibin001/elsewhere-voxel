@@ -1,0 +1,109 @@
+{
+  "gateId": "A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT",
+  "evidenceKind": "injected-reseed",
+  "outcome": "FAIL",
+  "injectionVerified": true,
+  "artifactIdentity": {
+    "artifactMode": "injected-reseed",
+    "isModifiedDelivery": true,
+    "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "deliveredGameMjsSha256": "800ea75942663c0cc604c776d190cfe63ac842725f464d50ff194933793402a6",
+    "appliedTransformations": [
+      {
+        "kind": "http-proxy-entry-patch",
+        "targetPath": "/game.mjs",
+        "faultId": "allow-late-second-commit-same-turn",
+        "matchCount": 1,
+        "beforeSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+        "afterSha256": "800ea75942663c0cc604c776d190cfe63ac842725f464d50ff194933793402a6"
+      }
+    ]
+  },
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "scenario": "injected-duplicate-second-commit",
+      "ready": {
+        "navigationMs": 1981.7000000178814,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "expectedMaxRevision": 1,
+      "observedMaxRevision": 2,
+      "finalSample": {
+        "elapsedMs": 2065,
+        "simTick": 144,
+        "revision": 2,
+        "structuresCount": 2,
+        "housesCount": 0
+      },
+      "uiAfterObserve": {
+        "modelStatus": "已完成，场景已更新",
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。",
+          "在我正前方造一个能推的小木箱",
+          "「小木箱」已经建好。"
+        ],
+        "lateCommitInjectedFlag": true
+      },
+      "reloadObs": {
+        "revision": 2,
+        "structuresCount": 2
+      },
+      "observedFixedStepDelta": 124,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 1,
+          "simTick": 20,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 621,
+          "simTick": 57,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 724,
+          "simTick": 63,
+          "revision": 2,
+          "structuresCount": 2,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2065,
+          "simTick": 144,
+          "revision": 2,
+          "structuresCount": 2,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "injectionVerified": true,
+      "transformation": {
+        "kind": "http-proxy-entry-patch",
+        "targetPath": "/game.mjs",
+        "faultId": "allow-late-second-commit-same-turn",
+        "matchCount": 1,
+        "beforeSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+        "afterSha256": "800ea75942663c0cc604c776d190cfe63ac842725f464d50ff194933793402a6"
+      },
+      "deliveredGameMjsSha256": "800ea75942663c0cc604c776d190cfe63ac842725f464d50ff194933793402a6",
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "errors": []
+    }
+  ]
+}

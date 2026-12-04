@@ -1,0 +1,1238 @@
+{
+  "ordinary-restart-fingerprint": {
+    "first": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "normal-turn",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "immediate": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "normal-turn",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "reopened": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "normal-turn",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "conflict": {
+      "status": 409,
+      "body": {
+        "ok": false,
+        "requestId": "normal-turn",
+        "code": "MODEL_PLAN_REQUEST_CONFLICT",
+        "message": "该请求编号已用于另一条指令。"
+      }
+    },
+    "atTurns": [
+      {
+        "pid": 4722,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "normal-turn",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "normal-turn",
+            "entryId": "7c9a1a18-bbce-4eb1-b870-096fe2c0c6eb"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "normal-turn",
+            "entryId": "7c9a1a18-bbce-4eb1-b870-096fe2c0c6eb"
+          }
+        ]
+      }
+    ],
+    "ledger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:40.733Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "7c9a1a18-bbce-4eb1-b870-096fe2c0c6eb",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:41.063Z",
+        "pid": 4684,
+        "requestId": "normal-turn",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "normal-turn",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "7c9a1a18-bbce-4eb1-b870-096fe2c0c6eb",
+        "requestId": "normal-turn",
+        "timestampIso": "2026-12-04T23:30:41.066Z",
+        "pid": 4684,
+        "threadId": "qa-synthetic-thread"
+      },
+      {
+        "kind": "call-settled",
+        "entryId": "7c9a1a18-bbce-4eb1-b870-096fe2c0c6eb",
+        "timestampIso": "2026-12-04T23:30:41.223Z",
+        "pid": 4684,
+        "outcome": "ok",
+        "verifiedModel": "gpt-6.2-sol",
+        "verifiedThreadServiceTier": "default",
+        "threadId": "qa-synthetic-thread",
+        "turnId": "qa-synthetic-turn",
+        "wireLogFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/fixture-runs/ordinary-restart/wire/normal-turn-2026-12-04T23-30-40-736Z.wire.jsonl",
+        "cachedReceipt": {
+          "route": {
+            "kind": "codex",
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "threadId": "qa-synthetic-thread",
+            "turnId": "qa-synthetic-turn"
+          },
+          "result": {
+            "kind": "command",
+            "command": {
+              "type": "paint-door",
+              "color": "#315ebf"
+            }
+          },
+          "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+        }
+      }
+    ],
+    "summary": {
+      "budgetLimit": 1000,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 981,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "firstPid": 4684,
+    "restartedPid": 4749,
+    "derivedPath": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/fixture-runs/ordinary-restart/.elsewhere-voxel/ledger-71ab309816317d9e.jsonl"
+  },
+  "race-different-ids": {
+    "responses": [
+      {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "requestId": "racing-a",
+          "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+          "message": "持久账本真实调用额度已达上限（19/19，含待对账历史 18 次、挂起预占 0 次）。"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "requestId": "racing-b",
+          "route": {
+            "kind": "codex",
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "threadId": "qa-synthetic-thread",
+            "turnId": "qa-synthetic-turn"
+          },
+          "result": {
+            "kind": "command",
+            "command": {
+              "type": "paint-door",
+              "color": "#315ebf"
+            }
+          },
+          "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+        }
+      }
+    ],
+    "next": {
+      "status": 429,
+      "body": {
+        "ok": false,
+        "requestId": "racing-over-budget",
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "message": "持久账本真实调用额度已达上限（19/19，含待对账历史 18 次、挂起预占 0 次）。"
+      }
+    },
+    "turns": [
+      {
+        "pid": 4775,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "racing-b",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "racing-b",
+            "entryId": "10197e11-bf18-4881-8a43-8c22e7294c69"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "racing-b",
+            "entryId": "10197e11-bf18-4881-8a43-8c22e7294c69"
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    }
+  },
+  "race-same-fingerprint": {
+    "responses": [
+      {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "requestId": "racing-a",
+          "route": {
+            "kind": "codex",
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "threadId": "qa-synthetic-thread",
+            "turnId": "qa-synthetic-turn"
+          },
+          "result": {
+            "kind": "command",
+            "command": {
+              "type": "paint-door",
+              "color": "#315ebf"
+            }
+          },
+          "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+        }
+      },
+      {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "requestId": "racing-a",
+          "route": {
+            "kind": "codex",
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "threadId": "qa-synthetic-thread",
+            "turnId": "qa-synthetic-turn"
+          },
+          "result": {
+            "kind": "command",
+            "command": {
+              "type": "paint-door",
+              "color": "#315ebf"
+            }
+          },
+          "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+        }
+      }
+    ],
+    "next": {
+      "status": 429,
+      "body": {
+        "ok": false,
+        "requestId": "racing-over-budget",
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "message": "持久账本真实调用额度已达上限（19/19，含待对账历史 18 次、挂起预占 0 次）。"
+      }
+    },
+    "turns": [
+      {
+        "pid": 4817,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "racing-a",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "racing-a",
+            "entryId": "106ee2ed-07ee-49e9-a19a-5df2da9ef783"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "racing-a",
+            "entryId": "106ee2ed-07ee-49e9-a19a-5df2da9ef783"
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    }
+  },
+  "kill-before-dispatch": {
+    "ownerPid": 4864,
+    "killed": {
+      "code": null,
+      "signal": "SIGKILL",
+      "stderr": ""
+    },
+    "openingResult": {
+      "networkError": "TypeError: fetch failed"
+    },
+    "event": {
+      "pid": 4907,
+      "event": "rpc",
+      "method": "thread/start",
+      "requestId": null,
+      "ledgerAtRead": [
+        {
+          "kind": "historical-seed"
+        },
+        {
+          "kind": "call-reserved",
+          "requestId": "crash-active",
+          "entryId": "b395bfdf-439b-497a-a702-d653e0316b05"
+        }
+      ]
+    },
+    "whileLive": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 0,
+      "pendingReservations": 1,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 18,
+      "remainingCalls": 0,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "liveLedger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:43.125Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "b395bfdf-439b-497a-a702-d653e0316b05",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:43.451Z",
+        "pid": 4864,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      }
+    ],
+    "beforeRecovery": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:43.125Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "b395bfdf-439b-497a-a702-d653e0316b05",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:43.451Z",
+        "pid": 4864,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      }
+    ],
+    "afterReadback": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 0,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 1,
+      "failedRealCalls": 0,
+      "totalRealCalls": 18,
+      "remainingCalls": 1,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "recoveredLedger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:43.125Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "b395bfdf-439b-497a-a702-d653e0316b05",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:43.451Z",
+        "pid": 4864,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-released",
+        "entryId": "b395bfdf-439b-497a-a702-d653e0316b05",
+        "requestId": "crash-active",
+        "timestampIso": "2026-12-04T23:30:43.463Z",
+        "pid": 4662,
+        "reason": "pre-turn-process-crashed"
+      }
+    ],
+    "restart": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "crash-active",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "next": {
+      "status": 429,
+      "body": {
+        "ok": false,
+        "requestId": "post-crash-new-id",
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "message": "持久账本真实调用额度已达上限（19/19，含待对账历史 18 次、挂起预占 0 次）。"
+      }
+    },
+    "allFixtureTurns": [
+      {
+        "pid": 4972,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "crash-active",
+        "ledgerAtRead": []
+      }
+    ]
+  },
+  "kill-after-provider-turn-read": {
+    "ownerPid": 5003,
+    "killed": {
+      "code": null,
+      "signal": "SIGKILL",
+      "stderr": ""
+    },
+    "openingResult": {
+      "networkError": "TypeError: fetch failed"
+    },
+    "event": {
+      "pid": 5048,
+      "event": "rpc",
+      "method": "turn/start",
+      "requestId": "crash-active",
+      "ledgerAtRead": [
+        {
+          "kind": "historical-seed"
+        },
+        {
+          "kind": "call-reserved",
+          "requestId": "crash-active",
+          "entryId": "4ae39e68-1845-4620-9760-86240f49aaab"
+        },
+        {
+          "kind": "call-turn-dispatched",
+          "requestId": "crash-active",
+          "entryId": "4ae39e68-1845-4620-9760-86240f49aaab"
+        }
+      ]
+    },
+    "whileLive": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 1,
+      "lastSeq": 1
+    },
+    "liveLedger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:44.282Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:44.601Z",
+        "pid": 5003,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "requestId": "crash-active",
+        "timestampIso": "2026-12-04T23:30:44.603Z",
+        "pid": 5003,
+        "threadId": "qa-synthetic-thread"
+      }
+    ],
+    "beforeRecovery": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:44.282Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:44.601Z",
+        "pid": 5003,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "requestId": "crash-active",
+        "timestampIso": "2026-12-04T23:30:44.603Z",
+        "pid": 5003,
+        "threadId": "qa-synthetic-thread"
+      }
+    ],
+    "afterReadback": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 1,
+      "lastSeq": 1
+    },
+    "recoveredLedger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:44.282Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:44.601Z",
+        "pid": 5003,
+        "requestId": "crash-active",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "crash-active",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "4ae39e68-1845-4620-9760-86240f49aaab",
+        "requestId": "crash-active",
+        "timestampIso": "2026-12-04T23:30:44.603Z",
+        "pid": 5003,
+        "threadId": "qa-synthetic-thread"
+      }
+    ],
+    "restart": {
+      "status": 502,
+      "body": {
+        "ok": false,
+        "requestId": "crash-active",
+        "code": "MODEL_PLAN_PROVIDER_FAILED",
+        "message": "该请求在上次运行中未完成结算，已拒绝重复开启真实回合。"
+      }
+    },
+    "next": {
+      "status": 429,
+      "body": {
+        "ok": false,
+        "requestId": "post-crash-new-id",
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "message": "持久账本真实调用额度已达上限（19/19，含待对账历史 18 次、挂起预占 0 次）。"
+      }
+    },
+    "allFixtureTurns": [
+      {
+        "pid": 5048,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "crash-active",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "crash-active",
+            "entryId": "4ae39e68-1845-4620-9760-86240f49aaab"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "crash-active",
+            "entryId": "4ae39e68-1845-4620-9760-86240f49aaab"
+          }
+        ]
+      }
+    ]
+  },
+  "before-provider-rejection": {
+    "response": {
+      "status": 502,
+      "body": {
+        "ok": false,
+        "requestId": "deliberate-denial",
+        "code": "MODEL_PLAN_ROUTE_UNVERIFIED",
+        "message": "Codex 返回的模型路由与配置不一致。"
+      }
+    },
+    "summary": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 0,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 1,
+      "failedRealCalls": 0,
+      "totalRealCalls": 18,
+      "remainingCalls": 1,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "turns": [],
+    "ledger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:45.188Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "6ad2d2a9-7a00-4fd0-b3dd-b3e8b32ab1f3",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:45.593Z",
+        "pid": 5175,
+        "requestId": "deliberate-denial",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "deliberate-denial",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-released",
+        "entryId": "6ad2d2a9-7a00-4fd0-b3dd-b3e8b32ab1f3",
+        "requestId": "deliberate-denial",
+        "timestampIso": "2026-12-04T23:30:45.596Z",
+        "pid": 5175,
+        "reason": "pre-turn-rejected",
+        "errorCode": "MODEL_PLAN_ROUTE_UNVERIFIED",
+        "wireLogFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/fixture-runs/before-provider-rejection/wire/deliberate-denial-2026-12-04T23-30-45-190Z.wire.jsonl"
+      }
+    ]
+  },
+  "after-provider-rejection": {
+    "response": {
+      "status": 502,
+      "body": {
+        "ok": false,
+        "requestId": "deliberate-denial",
+        "code": "MODEL_PLAN_PROVIDER_FAILED",
+        "message": "Codex 未完成本次规划。"
+      }
+    },
+    "summary": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 1,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "turns": [
+      {
+        "pid": 5374,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "deliberate-denial",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "deliberate-denial",
+            "entryId": "37116f9f-255a-4b56-b5f6-f74c7c5187a4"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "deliberate-denial",
+            "entryId": "37116f9f-255a-4b56-b5f6-f74c7c5187a4"
+          }
+        ]
+      }
+    ],
+    "ledger": [
+      {
+        "kind": "historical-seed",
+        "schemaVersion": "k0-ledger-v1",
+        "count": 18,
+        "reconciliationStatus": "pending_reconciliation",
+        "source": "historical-pre-k0",
+        "note": "历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。",
+        "recordedAtIso": "2026-12-04T23:30:45.711Z",
+        "reconciledAtIso": null
+      },
+      {
+        "kind": "call-reserved",
+        "entryId": "37116f9f-255a-4b56-b5f6-f74c7c5187a4",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:46.023Z",
+        "pid": 5271,
+        "requestId": "deliberate-denial",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "deliberate-denial",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "37116f9f-255a-4b56-b5f6-f74c7c5187a4",
+        "requestId": "deliberate-denial",
+        "timestampIso": "2026-12-04T23:30:46.027Z",
+        "pid": 5271,
+        "threadId": "qa-synthetic-thread"
+      },
+      {
+        "kind": "call-settled",
+        "entryId": "37116f9f-255a-4b56-b5f6-f74c7c5187a4",
+        "timestampIso": "2026-12-04T23:30:46.183Z",
+        "pid": 5271,
+        "outcome": "error",
+        "errorCode": "MODEL_PLAN_PROVIDER_FAILED",
+        "errorStatus": 502,
+        "errorMessage": "Codex 未完成本次规划。",
+        "wireLogFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/fixture-runs/after-provider-rejection/wire/deliberate-denial-2026-12-04T23-30-45-712Z.wire.jsonl"
+      }
+    ]
+  },
+  "malformed-json": {
+    "response": {
+      "status": 503,
+      "body": {
+        "ok": false,
+        "requestId": "ledger-cap-or-invalid",
+        "code": "MODEL_PLAN_LEDGER_ERROR",
+        "message": "持久账本第 1 行 JSON 解析失败，已拒绝开启真实回合。"
+      }
+    },
+    "turns": [],
+    "events": []
+  },
+  "unknown-kind": {
+    "response": {
+      "status": 503,
+      "body": {
+        "ok": false,
+        "requestId": "ledger-cap-or-invalid",
+        "code": "MODEL_PLAN_LEDGER_ERROR",
+        "message": "持久账本第 1 行存在未知记录类型：future-record，已拒绝开启真实回合。"
+      }
+    },
+    "turns": [],
+    "events": []
+  },
+  "file-in-place-of-parent": {
+    "response": {
+      "status": 503,
+      "body": {
+        "ok": false,
+        "requestId": "ledger-cap-or-invalid",
+        "code": "MODEL_PLAN_LEDGER_ERROR",
+        "message": "无法创建或访问持久账本目录，已拒绝开启真实回合。"
+      }
+    },
+    "turns": [],
+    "events": []
+  },
+  "hard-cap-1000": {
+    "response": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "ledger-cap-or-invalid",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "turns": [
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "ledger-cap-or-invalid",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "ledger-cap-or-invalid",
+            "entryId": "d720fb8c-b6d6-497e-a30c-9480724f0667"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "ledger-cap-or-invalid",
+            "entryId": "d720fb8c-b6d6-497e-a30c-9480724f0667"
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "pid": 5608,
+        "event": "version-probe"
+      },
+      {
+        "pid": 5688,
+        "event": "app-server-start"
+      },
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "initialize",
+        "requestId": null,
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          }
+        ]
+      },
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "initialized",
+        "requestId": null,
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          }
+        ]
+      },
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "account/read",
+        "requestId": null,
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          }
+        ]
+      },
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "thread/start",
+        "requestId": null,
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "ledger-cap-or-invalid",
+            "entryId": "d720fb8c-b6d6-497e-a30c-9480724f0667"
+          }
+        ]
+      },
+      {
+        "pid": 5688,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "ledger-cap-or-invalid",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "ledger-cap-or-invalid",
+            "entryId": "d720fb8c-b6d6-497e-a30c-9480724f0667"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "ledger-cap-or-invalid",
+            "entryId": "d720fb8c-b6d6-497e-a30c-9480724f0667"
+          }
+        ]
+      }
+    ]
+  },
+  "too-high-1001": {
+    "response": {
+      "status": 503,
+      "body": {
+        "ok": false,
+        "requestId": "ledger-cap-or-invalid",
+        "code": "MODEL_PLAN_BAD_CONFIG",
+        "message": "真实模型配置无效。"
+      }
+    },
+    "turns": [],
+    "events": []
+  },
+  "nonempty-ledger-lost-historical-seed": {
+    "first": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "legit-at-limit",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "before": {
+      "budgetLimit": 19,
+      "historicalCount": 18,
+      "historicalReconciliationStatus": "pending_reconciliation",
+      "recordedRealCalls": 1,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 19,
+      "remainingCalls": 0,
+      "unsettledCalls": 0,
+      "lastSeq": 1
+    },
+    "corruptInput": [
+      {
+        "kind": "call-reserved",
+        "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987",
+        "seq": 1,
+        "timestampIso": "2026-12-04T23:30:47.707Z",
+        "pid": 5825,
+        "requestId": "legit-at-limit",
+        "requestFingerprint": "370c41322249ba4a46b66ce46d562f3976d85cbe4d28389e57c911523454e7cc",
+        "traceId": "legit-at-limit",
+        "model": "gpt-6.2-sol",
+        "requestedServiceTier": "default",
+        "pinnedCodexVersion": "0.173.0"
+      },
+      {
+        "kind": "call-turn-dispatched",
+        "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987",
+        "requestId": "legit-at-limit",
+        "timestampIso": "2026-12-04T23:30:47.711Z",
+        "pid": 5825,
+        "threadId": "qa-synthetic-thread"
+      },
+      {
+        "kind": "call-settled",
+        "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987",
+        "timestampIso": "2026-12-04T23:30:47.868Z",
+        "pid": 5825,
+        "outcome": "ok",
+        "verifiedModel": "gpt-6.2-sol",
+        "verifiedThreadServiceTier": "default",
+        "threadId": "qa-synthetic-thread",
+        "turnId": "qa-synthetic-turn",
+        "wireLogFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/fixture-runs/nonempty-ledger-lost-historical-seed/wire/legit-at-limit-2026-12-04T23-30-47-391Z.wire.jsonl",
+        "cachedReceipt": {
+          "route": {
+            "kind": "codex",
+            "provider": "openai",
+            "model": "gpt-6.2-sol",
+            "threadId": "qa-synthetic-thread",
+            "turnId": "qa-synthetic-turn"
+          },
+          "result": {
+            "kind": "command",
+            "command": {
+              "type": "paint-door",
+              "color": "#315ebf"
+            }
+          },
+          "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+        }
+      }
+    ],
+    "subsequent": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "requestId": "should-not-open-another-turn",
+        "route": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-synthetic-thread",
+          "turnId": "qa-synthetic-turn"
+        },
+        "result": {
+          "kind": "command",
+          "command": {
+            "type": "paint-door",
+            "color": "#315ebf"
+          }
+        },
+        "rawOutput": "{\"action\":\"paint-door\",\"color\":\"#315ebf\",\"message\":null}"
+      }
+    },
+    "post": {
+      "budgetLimit": 19,
+      "historicalCount": 0,
+      "historicalReconciliationStatus": "none",
+      "recordedRealCalls": 2,
+      "pendingReservations": 0,
+      "releasedPreTurnCalls": 0,
+      "failedRealCalls": 0,
+      "totalRealCalls": 2,
+      "remainingCalls": 17,
+      "unsettledCalls": 0,
+      "lastSeq": 2
+    },
+    "turns": [
+      {
+        "pid": 6038,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "legit-at-limit",
+        "ledgerAtRead": [
+          {
+            "kind": "historical-seed"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "legit-at-limit",
+            "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "legit-at-limit",
+            "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987"
+          }
+        ]
+      },
+      {
+        "pid": 6100,
+        "event": "rpc",
+        "method": "turn/start",
+        "requestId": "should-not-open-another-turn",
+        "ledgerAtRead": [
+          {
+            "kind": "call-reserved",
+            "requestId": "legit-at-limit",
+            "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "legit-at-limit",
+            "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987"
+          },
+          {
+            "kind": "call-settled",
+            "entryId": "89f8f9e4-e686-4079-8a31-9d14f56e3987"
+          },
+          {
+            "kind": "call-reserved",
+            "requestId": "should-not-open-another-turn",
+            "entryId": "826cbcf4-e2e6-4093-ba5b-221cc7bb02e7"
+          },
+          {
+            "kind": "call-turn-dispatched",
+            "requestId": "should-not-open-another-turn",
+            "entryId": "826cbcf4-e2e6-4093-ba5b-221cc7bb02e7"
+          }
+        ]
+      }
+    ],
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n200 !== 503\n",
+    "stack": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n200 !== 503\n\n    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/qa-a6-r2.mjs:284:12\n    at async perform (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/qa-a6-r2.mjs:125:7)\n    at async file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R2/qa-a6-r2.mjs:267:3"
+  }
+}

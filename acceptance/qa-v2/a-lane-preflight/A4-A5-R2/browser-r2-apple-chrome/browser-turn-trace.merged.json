@@ -1,0 +1,211 @@
+{
+  "traceId": "9d9e76d2-472b-48ec-807a-5e1c4db0e5aa",
+  "complete": true,
+  "linkedSegments": {
+    "browser": true,
+    "sidecar": true,
+    "codex": true
+  },
+  "diagnostics": [],
+  "clockAlignment": {
+    "synchronized": true,
+    "method": "same-host-wall-epoch-anchor",
+    "rootEpochMs": 1796427033572.9,
+    "uncertaintyMs": 1,
+    "uncertaintyBasis": "iso-ms-quantization(1ms)+observed-causal-slack(0ms)",
+    "crossSegmentTimingAllowed": true,
+    "causalChecks": {
+      "browserStartBeforeSidecarMs": 47.98,
+      "sidecarBeforeCodexMs": 5.12,
+      "codexBeforeSidecarEndMs": 391.95,
+      "sidecarEndBeforeBrowserEndMs": 1.85
+    },
+    "segments": {
+      "browser": {
+        "originEpochMs": 1796427033572.9,
+        "endEpochMs": 1796427034019.8,
+        "offsetFromRootMs": 0,
+        "clockSource": "browser-mark-epochMs"
+      },
+      "sidecar": {
+        "originEpochMs": 1796427033620.88,
+        "endEpochMs": 1796427034017.95,
+        "offsetFromRootMs": 47.98,
+        "clockSource": "sidecar-timeOrigin+mono"
+      },
+      "codex": {
+        "originEpochMs": 1796427033626,
+        "endEpochMs": 1796427034015.57,
+        "offsetFromRootMs": 53.1,
+        "clockSource": "wire-header-startedAtIso+tMs"
+      }
+    }
+  },
+  "browserMarks": [
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:submit",
+      "entryType": "mark",
+      "startTime": 1745.5,
+      "duration": 0,
+      "epochMs": 1796427033572.9
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:submit-to-end",
+      "entryType": "measure",
+      "startTime": 1745.5,
+      "duration": 446.90000000596046,
+      "epochMs": 1796427033572.9
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:client-request-start",
+      "entryType": "mark",
+      "startTime": 1791.2999999821186,
+      "duration": 0,
+      "epochMs": 1796427033618.7
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:client-total",
+      "entryType": "measure",
+      "startTime": 1791.2999999821186,
+      "duration": 400.30000001192093,
+      "epochMs": 1796427033618.7
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:stage-turn-started",
+      "entryType": "mark",
+      "startTime": 2103.7999999821186,
+      "duration": 0,
+      "epochMs": 1796427033931.2
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:stage-reasoning",
+      "entryType": "mark",
+      "startTime": 2123.7999999821186,
+      "duration": 0,
+      "epochMs": 1796427033951.2
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:stage-drafting",
+      "entryType": "mark",
+      "startTime": 2150.5999999940395,
+      "duration": 0,
+      "epochMs": 1796427033978
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:client-response-end",
+      "entryType": "mark",
+      "startTime": 2191.5999999940395,
+      "duration": 0,
+      "epochMs": 1796427034019
+    },
+    {
+      "name": "ew:turn:9d9e76d2-472b-48ec-807a-5e1c4db0e5aa:finalized",
+      "entryType": "mark",
+      "startTime": 2192.4000000059605,
+      "duration": 0,
+      "epochMs": 1796427034019.8
+    }
+  ],
+  "sidecar": {
+    "kind": "sidecar-turn",
+    "traceId": "9d9e76d2-472b-48ec-807a-5e1c4db0e5aa",
+    "requestId": "9d9e76d2-472b-48ec-807a-5e1c4db0e5aa",
+    "receivedAtIso": "2026-12-04T23:30:33.620Z",
+    "receivedEpochMs": 1796427033620.88,
+    "settledAtIso": "2026-12-04T23:30:34.017Z",
+    "settledEpochMs": 1796427034017.95,
+    "timeOriginEpochMs": 1796427030643.72,
+    "receivedMonoMs": 2977.17,
+    "clockDomain": "node-wall-anchored-monotonic",
+    "dispatchedOffsetMs": 1.82,
+    "firstStreamOffsetMs": 309.33,
+    "durationMs": 397.07,
+    "status": 502,
+    "ok": false,
+    "errorCode": "MODEL_PLAN_INVALID_OUTPUT"
+  },
+  "codex": {
+    "threadId": "browser-qa-thread",
+    "turnId": "browser-qa-turn",
+    "startedAtIso": "2026-12-04T23:30:33.626Z",
+    "durationMs": 389.57,
+    "outcome": "error",
+    "messageCount": 13,
+    "rpcEvents": [
+      {
+        "seq": 1,
+        "direction": "client->codex",
+        "tMs": 192.44,
+        "method": "initialize"
+      },
+      {
+        "seq": 2,
+        "direction": "codex->client",
+        "tMs": 251.54
+      },
+      {
+        "seq": 3,
+        "direction": "client->codex",
+        "tMs": 252.38,
+        "method": "initialized"
+      },
+      {
+        "seq": 4,
+        "direction": "client->codex",
+        "tMs": 252.84,
+        "method": "account/read"
+      },
+      {
+        "seq": 5,
+        "direction": "codex->client",
+        "tMs": 265.82
+      },
+      {
+        "seq": 6,
+        "direction": "client->codex",
+        "tMs": 269.05,
+        "method": "thread/start"
+      },
+      {
+        "seq": 7,
+        "direction": "codex->client",
+        "tMs": 282.21
+      },
+      {
+        "seq": 8,
+        "direction": "client->codex",
+        "tMs": 286.24,
+        "method": "turn/start"
+      },
+      {
+        "seq": 9,
+        "direction": "codex->client",
+        "tMs": 302.82
+      },
+      {
+        "seq": 10,
+        "direction": "codex->client",
+        "tMs": 323.99,
+        "method": "item/started"
+      },
+      {
+        "seq": 11,
+        "direction": "codex->client",
+        "tMs": 350.02,
+        "method": "item/agentMessage/delta"
+      },
+      {
+        "seq": 12,
+        "direction": "codex->client",
+        "tMs": 371.21,
+        "method": "item/completed"
+      },
+      {
+        "seq": 13,
+        "direction": "codex->client",
+        "tMs": 387.32,
+        "method": "turn/completed"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1444 @@
+diff --git a/server/mimi-sidecar/codex.ts b/server/mimi-sidecar/codex.ts
+index 6e8543a..b0c80a6 100644
+--- a/server/mimi-sidecar/codex.ts
++++ b/server/mimi-sidecar/codex.ts
+@@ -1,4 +1,5 @@
+ import { spawn } from 'node:child_process';
++import { createHash } from 'node:crypto';
+ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+ import { tmpdir } from 'node:os';
+ import { join } from 'node:path';
+@@ -21,6 +22,16 @@ import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts
+ import { planCancelled, PlanningError } from './errors.ts';
+ import { codexPlanningFormat } from './output-format.ts';
+ import type { ReferenceImage } from './reference-images.ts';
++import {
++  assertValidBudgetLimit,
++  assertValidLedgerPath,
++  awaitLedgerSlot,
++  markLedgerTurnDispatched,
++  releaseLedgerCall,
++  settleLedgerCall,
++  waitForExistingLedgerRequest,
++  type LedgerReservation,
++} from './ledger.ts';
+ import { assertCodexCliVersion, assertInitializeUserAgentVersion } from './version-guard.ts';
+ import { extractThreadTokenUsageEvent, openWireRecorder, type WireRecorder } from './wire-recorder.ts';
+ 
+@@ -94,7 +105,44 @@ export async function runCodexPlan(
+   selectedReasoningEffort?: ModelReasoningEffort, clarification?: VerifiedClarification,
+   onPlanStage?: (event: ModelPlanStageEvent) => void,
+   onModuleReady?: (module: LggModule) => void,
++  imageDigests?: readonly (readonly [string, string])[],
+ ): Promise<CodexPlanReceipt> {
++  assertValidLedgerPath(config.ledgerPath);
++  assertValidBudgetLimit(config.ledgerBudgetLimit);
++  const requestFingerprint = createHash('sha256')
++    .update(JSON.stringify({
++      input,
++      model,
++      format,
++      imageMode: imageMode ?? null,
++      imageDigests: imageDigests ?? null,
++      query: query ?? null,
++      water: water ?? null,
++      teleport: teleport ?? null,
++      surface: surface ?? null,
++      fireWeather: fireWeather ?? null,
++      serviceTier,
++      reasoningEffort: reasoningEffort ?? null,
++      clarification: clarification ?? null,
++    }))
++    .digest('hex');
++  const existingLedger = await waitForExistingLedgerRequest(
++    config.ledgerPath,
++    config.ledgerBudgetLimit,
++    requestId,
++    requestFingerprint,
++    signal,
++  );
++  if (existingLedger.kind === 'replay') {
++    return existingLedger.cachedReceipt;
++  }
++  if (existingLedger.kind === 'failed-terminal') {
++    throw new PlanningError(
++      existingLedger.errorCode ?? (existingLedger.outcome === 'cancelled' ? 'MODEL_PLAN_CANCELLED' : 'MODEL_PLAN_PROVIDER_FAILED'),
++      existingLedger.errorStatus ?? (existingLedger.outcome === 'cancelled' ? 409 : 502),
++      existingLedger.errorMessage ?? '该请求在持久账本中已终结失败，已拒绝重复开启真实回合。',
++    );
++  }
+   const fireWeatherScope = readModelFireWeatherContext(fireWeather, input);
+   if ((fireWeather && !fireWeatherScope) || (fireWeatherScope && (image || query === 'only' || water || teleport || surface ||
+       (typeof format === 'object' && format.editContext)))) {
+@@ -137,8 +185,9 @@ export async function runCodexPlan(
+       }
+     }
+     if (signal.aborted) throw aborted();
++    const imageDigests = image ? image.references.map(ref => [ref.mime, ref.digest] as const) : undefined;
+     const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
+-      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope, onCoarsePlan, serviceTier, reasoningEffort, clarification, onPlanStage, onModuleReady);
++      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope, onCoarsePlan, serviceTier, reasoningEffort, clarification, onPlanStage, onModuleReady, imageDigests);
+     if (signal.aborted) throw aborted();
+     return receipt;
+   } catch (error) {
+@@ -347,6 +396,11 @@ async function runPrivateTurn(
+         requested: { model, serviceTier, ...(reasoningEffort ? { reasoningEffort } : {}) },
+       })
+     : undefined;
++  let ledgerReservation: LedgerReservation | undefined;
++  let turnDispatched = false;
++  let lastTotalTokens: number | undefined;
++  let ledgerVerifiedThreadTier: string | undefined;
++  let ledgerVerifiedTurnTier: string | undefined;
+ 
+   try {
+     const receipt = await withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
+@@ -369,6 +423,31 @@ async function runPrivateTurn(
+       }
+     }
+ 
++    const acquired = await awaitLedgerSlot(
++      config.ledgerPath,
++      config.ledgerBudgetLimit,
++      {
++        requestId,
++        requestFingerprint,
++        model,
++        requestedServiceTier: serviceTier,
++        ...(reasoningEffort ? { requestedReasoningEffort: reasoningEffort } : {}),
++        pinnedCodexVersion: config.pinnedCodexVersion,
++      },
++      signal,
++    );
++    if (acquired.kind === 'replay') {
++      return acquired.cachedReceipt;
++    }
++    if (acquired.kind === 'failed-terminal') {
++      throw new PlanningError(
++        acquired.errorCode ?? (acquired.outcome === 'cancelled' ? 'MODEL_PLAN_CANCELLED' : 'MODEL_PLAN_PROVIDER_FAILED'),
++        acquired.errorStatus ?? (acquired.outcome === 'cancelled' ? 409 : 502),
++        acquired.errorMessage ?? '该请求在持久账本中已终结失败，已拒绝重复开启真实回合。',
++      );
++    }
++    ledgerReservation = acquired.reservation;
++
+     const started = await rpc('thread/start', {
+       cwd, model, modelProvider: 'openai', allowProviderModelFallback: false, sandbox: 'read-only',
+       approvalPolicy: 'never', ephemeral: true, serviceTier,
+@@ -377,6 +456,7 @@ async function runPrivateTurn(
+     });
+     if (started.model !== model || started.modelProvider !== 'openai') throw unverifiedRoute();
+     const verifiedThreadTier = verifyThreadServiceTier(started, serviceTier);
++    ledgerVerifiedThreadTier = verifiedThreadTier;
+     const sandbox = started.sandbox;
+     if (!isRecord(sandbox) || sandbox.type !== 'readOnly' || sandbox.networkAccess !== false ||
+         started.approvalPolicy !== 'never' || started.cwd !== cwd || !isRecord(started.thread) ||
+@@ -392,12 +472,15 @@ async function runPrivateTurn(
+       threadId,
+     });
+     const turnEvents = captureEvents();
++    turnDispatched = true;
++    markLedgerTurnDispatched(config.ledgerPath, ledgerReservation.entryId, requestId, threadId);
+     const { turn } = await rpc('turn/start', {
+       threadId, clientUserMessageId: requestId, model, serviceTierForTurn: serviceTier,
+       effort, outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
+     });
+     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
+     let verifiedTurnTier = verifyTurnRoute(turn, model, serviceTier);
++    if (verifiedTurnTier) ledgerVerifiedTurnTier = verifiedTurnTier;
+     let verifiedTurnEffort = extractTurnReasoningEffort(turn);
+     const turnId = turn.id;
+     wireRecorder?.updateReceipt({
+@@ -437,7 +520,12 @@ async function runPrivateTurn(
+       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
+       if (method === 'thread/tokenUsage/updated' && params.turnId === turnId) {
+         const usageEvent = extractThreadTokenUsageEvent(packet);
+-        if (usageEvent) wireRecorder?.updateTokenUsage(usageEvent.usage, usageEvent.eventSeq);
++        if (usageEvent) {
++          const accepted = wireRecorder ? wireRecorder.updateTokenUsage(usageEvent.usage, usageEvent.eventSeq) : true;
++          if (accepted) {
++            lastTotalTokens = Math.max(lastTotalTokens ?? 0, usageEvent.usage.total.totalTokens);
++          }
++        }
+       }
+       if (method === 'item/agentMessage/delta' && params.turnId === turnId && typeof params.delta === 'string') {
+         if (!draftingEmitted && params.delta.length > 0) {
+@@ -468,6 +556,7 @@ async function runPrivateTurn(
+         if (completedTurnTier) {
+           if (verifiedTurnTier && verifiedTurnTier !== completedTurnTier) throw unverifiedRoute();
+           verifiedTurnTier = completedTurnTier;
++          ledgerVerifiedTurnTier = completedTurnTier;
+           wireRecorder?.updateReceipt({ turnServiceTier: completedTurnTier });
+         }
+         const completedTurnEffort = extractTurnReasoningEffort(params.turn);
+@@ -494,11 +583,40 @@ async function runPrivateTurn(
+     }
+   }, wireRecorder);
+     wireRecorder?.finalize('ok');
++    if (ledgerReservation) {
++      settleLedgerCall(config.ledgerPath, ledgerReservation.entryId, {
++        outcome: 'ok',
++        verifiedModel: receipt.route.model,
++        ...(ledgerVerifiedThreadTier ? { verifiedThreadServiceTier: ledgerVerifiedThreadTier } : {}),
++        ...(ledgerVerifiedTurnTier ? { verifiedTurnServiceTier: ledgerVerifiedTurnTier } : {}),
++        threadId: receipt.route.threadId,
++        turnId: receipt.route.turnId,
++        ...(lastTotalTokens !== undefined ? { totalTokens: lastTotalTokens } : {}),
++        ...(wireRecorder ? { wireLogFile: wireRecorder.filePath } : {}),
++        cachedReceipt: receipt,
++      });
++    }
+     return receipt;
+   } catch (error) {
+     const outcome = signal.aborted ? 'cancelled' : 'error';
+     const code = error instanceof PlanningError ? error.code : undefined;
+     wireRecorder?.finalize(outcome, code);
++    if (ledgerReservation) {
++      if (!turnDispatched) {
++        releaseLedgerCall(config.ledgerPath, ledgerReservation.entryId, requestId, {
++          reason: signal.aborted ? 'pre-turn-cancelled' : 'pre-turn-rejected',
++          ...(code ? { errorCode: code } : {}),
++          ...(wireRecorder ? { wireLogFile: wireRecorder.filePath } : {}),
++        });
++      } else {
++        settleLedgerCall(config.ledgerPath, ledgerReservation.entryId, {
++          outcome,
++          ...(code ? { errorCode: code } : {}),
++          ...(error instanceof PlanningError ? { errorStatus: error.status, errorMessage: error.message } : {}),
++          ...(wireRecorder ? { wireLogFile: wireRecorder.filePath } : {}),
++        });
++      }
++    }
+     throw error;
+   }
+ }
+diff --git a/server/mimi-sidecar/config.ts b/server/mimi-sidecar/config.ts
+index f9d7e94..0ed91d7 100644
+--- a/server/mimi-sidecar/config.ts
++++ b/server/mimi-sidecar/config.ts
+@@ -3,6 +3,7 @@ import { delimiter, dirname, isAbsolute, join } from 'node:path';
+ import type { ModelReasoningEffort } from '../../src/contracts/services/planner.ts';
+ import { isModelId, isModelReasoningEffort } from '../../src/command/planner/protocol.ts';
+ import { PlanningError } from './errors.ts';
++import { DEFAULT_VOXEL_BUDGET_LIMIT, MAX_APPROVED_VOXEL_BUDGET_LIMIT, resolveDefaultLedgerPath } from './ledger.ts';
+ import {
+   isSemver,
+   PINNED_CODEX_CLI_VERSION,
+@@ -24,6 +25,8 @@ export interface CodexConfig {
+   pinnedCodexVersion: string;
+   pinnedSchemaSha256: string;
+   wireLogDir?: string;
++  ledgerPath: string;
++  ledgerBudgetLimit: number;
+ }
+ 
+ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+@@ -43,6 +46,11 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+   const schemaArchiveEnv = hasSchemaArchiveEnv ? env.EW_MIMI_CODEX_SCHEMA_ARCHIVE!.trim() : undefined;
+   const hasWireLogEnv = env.EW_MIMI_WIRE_LOG_DIR !== undefined;
+   const wireLogDir = hasWireLogEnv ? env.EW_MIMI_WIRE_LOG_DIR!.trim() : undefined;
++  const hasLedgerPathEnv = env.EW_MIMI_LEDGER_PATH !== undefined;
++  const ledgerPathEnv = hasLedgerPathEnv ? env.EW_MIMI_LEDGER_PATH!.trim() : undefined;
++  const hasLedgerBudgetEnv = env.EW_MIMI_LEDGER_BUDGET !== undefined;
++  const ledgerBudgetRaw = hasLedgerBudgetEnv ? env.EW_MIMI_LEDGER_BUDGET!.trim() : undefined;
++  const ledgerBudgetLimit = ledgerBudgetRaw === undefined ? DEFAULT_VOXEL_BUDGET_LIMIT : Number(ledgerBudgetRaw);
+   if (!identity || !model) {
+     throw new PlanningError('MODEL_PLAN_NOT_CONFIGURED', 503, '真实模型尚未配置。');
+   }
+@@ -52,6 +60,8 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+       (hasManifestEnv && (!manifestPath || !isAbsolute(manifestPath))) ||
+       (hasSchemaArchiveEnv && (!schemaArchiveEnv || !isAbsolute(schemaArchiveEnv))) ||
+       (hasWireLogEnv && (!wireLogDir || !isAbsolute(wireLogDir))) ||
++      (hasLedgerPathEnv && (!ledgerPathEnv || !isAbsolute(ledgerPathEnv))) ||
++      (hasLedgerBudgetEnv && (!ledgerBudgetRaw || !/^\d{1,4}$/.test(ledgerBudgetRaw) || ledgerBudgetLimit < 1 || ledgerBudgetLimit > MAX_APPROVED_VOXEL_BUDGET_LIMIT)) ||
+       (hasPinnedEnv && !isSemver(pinnedEnv)) ||
+       !isModelId(model) || selected.length > 16 ||
+       !approvedModels.has(model) || !selected.every(isModelId) || approvedModels.size !== selected.length ||
+@@ -109,7 +119,9 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+           approvedModels, verifyCatalog: approved !== undefined, useSubscriptionCatalog,
+           defaultReasoningEffort, defaultServiceTier: serviceTier === 'priority' ? serviceTier : undefined,
+           pinnedCodexVersion, pinnedSchemaSha256,
+-          ...(wireLogDir ? { wireLogDir } : {}) };
++          ...(wireLogDir ? { wireLogDir } : {}),
++          ledgerPath: ledgerPathEnv ?? resolveDefaultLedgerPath(directory, env),
++          ledgerBudgetLimit };
+       }
+     } catch {}
+   }
+diff --git a/server/mimi-sidecar/ledger.test.ts b/server/mimi-sidecar/ledger.test.ts
+new file mode 100644
+index 0000000..9d9cc70
+--- /dev/null
++++ b/server/mimi-sidecar/ledger.test.ts
+@@ -0,0 +1,439 @@
++import assert from 'node:assert/strict';
++import { spawn } from 'node:child_process';
++import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
++import { createServer } from 'node:http';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import test, { type TestContext } from 'node:test';
++import { runCodexPlan } from './codex.ts';
++import { readCodexConfig } from './config.ts';
++import { createModelPlanHandler } from './handler.ts';
++import {
++  DEFAULT_VOXEL_BUDGET_LIMIT,
++  HISTORICAL_PRE_K0_CALLS,
++  HISTORICAL_RECONCILIATION_PENDING,
++  MAX_APPROVED_VOXEL_BUDGET_LIMIT,
++  readLedgerSummary,
++  resolveDefaultLedgerPath,
++  type LedgerRecord,
++} from './ledger.ts';
++
++interface LedgerFixtureOptions {
++  readonly cliVersion?: string;
++  readonly badThreadRoute?: boolean;
++  readonly failTurnStart?: boolean;
++  readonly failAfterTurnStart?: boolean;
++  readonly turnDelayMs?: number;
++}
++
++async function makeLedgerFixture(t: TestContext, opts: LedgerFixtureOptions = {}) {
++  const dir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a6-r1-test-')));
++  const homeDir = join(dir, 'home');
++  const codexHome = join(dir, 'codex-home');
++  await mkdir(homeDir, { recursive: true });
++  await mkdir(codexHome, { recursive: true });
++  t.after(() => rm(dir, { recursive: true, force: true }));
++  const cliVersion = opts.cliVersion ?? '0.173.0';
++  const turnLog = join(dir, 'turns.jsonl');
++  const bin = join(dir, 'codex-ledger-fixture.mjs');
++  await writeFile(
++    bin,
++    '#!' + process.execPath + '\n' + `
++      import { appendFileSync, existsSync, readFileSync } from 'node:fs';
++      import { createInterface } from 'node:readline';
++      import { setTimeout as sleep } from 'node:timers/promises';
++      const opts = ${JSON.stringify(opts)};
++      const cliVersion = ${JSON.stringify(cliVersion)};
++      const turnLog = ${JSON.stringify(turnLog)};
++      if (process.argv.includes('--version')) {
++        process.stdout.write('codex-cli ' + cliVersion + '\\n');
++        process.exit(0);
++      }
++      const send = (value) => process.stdout.write(JSON.stringify(value) + '\\n');
++      for await (const line of createInterface({ input: process.stdin })) {
++        const { id, method, params } = JSON.parse(line);
++        if (method === 'initialize') {
++          send({ id, result: { userAgent: 'codex-cli/' + cliVersion + ' (macos)', codexHome: '/tmp', platformFamily: 'unix', platformOs: 'macos' } });
++        } else if (method === 'account/read') {
++          send({ id, result: { account: { type: 'chatgpt' } } });
++        } else if (method === 'thread/start') {
++          send({
++            id,
++            result: {
++              model: opts.badThreadRoute ? 'unexpected-model' : params.model,
++              modelProvider: 'openai',
++              cwd: params.cwd,
++              serviceTier: params.serviceTier,
++              approvalPolicy: 'never',
++              sandbox: { type: 'readOnly', networkAccess: false },
++              thread: { id: 'ledger-thread', ephemeral: true },
++            },
++          });
++        } else if (method === 'turn/start') {
++          appendFileSync(turnLog, JSON.stringify({ requestId: params.clientUserMessageId, at: Date.now() }) + '\\n');
++          if (opts.turnDelayMs) await sleep(opts.turnDelayMs);
++          if (opts.failTurnStart) {
++            send({ id, error: { code: -32000, message: 'turn start failed' } });
++            continue;
++          }
++          send({ id, result: { turn: { id: 'ledger-turn-' + params.clientUserMessageId } } });
++          if (opts.failAfterTurnStart) {
++            send({ method: 'turn/completed', params: { threadId: params.threadId, turn: { id: 'ledger-turn-' + params.clientUserMessageId, status: 'failed', model: params.model } } });
++            continue;
++          }
++          const text = JSON.stringify({ action: 'paint-door', color: '#cb9129', message: null });
++          send({ method: 'item/completed', params: { threadId: params.threadId, turnId: 'ledger-turn-' + params.clientUserMessageId, item: { type: 'agentMessage', phase: 'final_answer', text } } });
++          send({ method: 'turn/completed', params: { threadId: params.threadId, turn: { id: 'ledger-turn-' + params.clientUserMessageId, status: 'completed', model: params.model } } });
++        }
++      }
++    `,
++    'utf8',
++  );
++  await chmod(bin, 0o700);
++
++  async function countTurns(): Promise<number> {
++    try {
++      const raw = await readFile(turnLog, 'utf8');
++      return raw.trim().split('\n').filter(Boolean).length;
++    } catch {
++      return 0;
++    }
++  }
++
++  return {
++    dir,
++    homeDir,
++    codexHome,
++    bin,
++    ledgerPath: join(dir, 'voxel-ledger.jsonl'),
++    countTurns,
++  };
++}
++
++async function startLoopbackHandler(t: TestContext, env: NodeJS.ProcessEnv) {
++  const handler = createModelPlanHandler(env);
++  const server = createServer(async (req, res) => {
++    if (!(await handler(req, res))) res.writeHead(404).end();
++  });
++  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
++  t.after(() => new Promise<void>((resolve, reject) => server.close(err => (err ? reject(err) : resolve()))));
++  const addr = server.address();
++  assert.ok(addr && typeof addr !== 'string');
++  const origin = `http://127.0.0.1:${addr.port}`;
++  return {
++    post: (requestId: string, input = '把门涂成黄色') =>
++      fetch(`${origin}/api/model-plan`, {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ requestId, input }),
++      }),
++  };
++}
++
++function runHandlerWorker(env: NodeJS.ProcessEnv, requestId: string, input = '把门涂成黄色'): Promise<{ status: number; body: Record<string, unknown> }> {
++  const handlerUrl = new URL('./handler.ts', import.meta.url).href;
++  const script = `
++    import { createServer } from 'node:http';
++    import { createModelPlanHandler } from ${JSON.stringify(handlerUrl)};
++    const handler = createModelPlanHandler(process.env);
++    const server = createServer(async (req, res) => {
++      if (!(await handler(req, res))) res.writeHead(404).end();
++    });
++    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
++    const addr = server.address();
++    try {
++      const res = await fetch('http://127.0.0.1:' + addr.port + '/api/model-plan', {
++        method: 'POST',
++        headers: { 'Content-Type': 'application/json' },
++        body: JSON.stringify({ requestId: ${JSON.stringify(requestId)}, input: ${JSON.stringify(input)} }),
++      });
++      const body = await res.json();
++      process.stdout.write(JSON.stringify({ status: res.status, body }) + '\\n');
++    } finally {
++      await new Promise(resolve => server.close(() => resolve()));
++    }
++  `;
++  return new Promise((resolve, reject) => {
++    const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
++      env,
++      stdio: ['ignore', 'pipe', 'pipe'],
++    });
++    let out = '';
++    let err = '';
++    child.stdout.on('data', chunk => { out += chunk.toString('utf8'); });
++    child.stderr.on('data', chunk => { err += chunk.toString('utf8'); });
++    child.once('error', reject);
++    child.once('close', code => {
++      if (code !== 0) reject(new Error(`worker exited ${code}: ${err}`));
++      else resolve(JSON.parse(out.trim()));
++    });
++  });
++}
++
++test('A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history', async t => {
++  const fx = await makeLedgerFixture(t);
++  const summary = readLedgerSummary(fx.ledgerPath);
++  assert.equal(summary.budgetLimit, DEFAULT_VOXEL_BUDGET_LIMIT);
++  assert.equal(summary.historicalCount, HISTORICAL_PRE_K0_CALLS);
++  assert.equal(summary.historicalReconciliationStatus, HISTORICAL_RECONCILIATION_PENDING);
++  assert.equal(summary.recordedRealCalls, 0);
++  assert.equal(summary.totalRealCalls, 18);
++  assert.equal(summary.remainingCalls, 982);
++
++  const lines = (await readFile(fx.ledgerPath, 'utf8')).trim().split('\n').map(l => JSON.parse(l) as LedgerRecord);
++  assert.equal(lines.length, 1);
++  assert.equal(lines[0]!.kind, 'historical-seed');
++});
++
++test('A6-01a & A6-01c: ordinary factory startup without ledger env vars persists counts across restarts and concurrent processes', async t => {
++  const fx = await makeLedgerFixture(t, { turnDelayMs: 50 });
++  const ordinaryEnv: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++  };
++  const expectedDefaultLedger = resolveDefaultLedgerPath(fx.codexHome, ordinaryEnv);
++  assert.equal(readCodexConfig(ordinaryEnv).ledgerPath, expectedDefaultLedger);
++
++  // Two independent processes running concurrently without ledger env vars share the default persistent ledger.
++  const [p1, p2] = await Promise.all([
++    runHandlerWorker(ordinaryEnv, 'a6-01c-proc1'),
++    runHandlerWorker(ordinaryEnv, 'a6-01c-proc2'),
++  ]);
++  assert.equal(p1.status, 200);
++  assert.equal(p2.status, 200);
++  assert.equal(await fx.countTurns(), 2);
++
++  const summary = readLedgerSummary(expectedDefaultLedger);
++  assert.equal(summary.historicalCount, 18);
++  assert.equal(summary.recordedRealCalls, 2);
++  assert.equal(summary.totalRealCalls, 20);
++  assert.equal(summary.remainingCalls, 980);
++});
++
++test('A6-01b: explicit budget 19 (18 historical + 1 slot) enforces cross-process race and restart 429', async t => {
++  const fx = await makeLedgerFixture(t, { turnDelayMs: 50 });
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const [r1, r2] = await Promise.all([
++    runHandlerWorker(env, 'a6-01b-race-1'),
++    runHandlerWorker(env, 'a6-01b-race-2'),
++  ]);
++  const statuses = [r1.status, r2.status].sort((a, b) => a - b);
++  assert.deepEqual(statuses, [200, 429]);
++  assert.equal(await fx.countTurns(), 1);
++
++  // Restarted process still gets 429 for a new request.
++  const r3 = await runHandlerWorker(env, 'a6-01b-after-restart');
++  assert.equal(r3.status, 429);
++  assert.equal(r3.body.code, 'MODEL_PLAN_BUDGET_EXHAUSTED');
++
++  const summary = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(summary.recordedRealCalls, 1);
++  assert.equal(summary.totalRealCalls, 19);
++  assert.equal(summary.remainingCalls, 0);
++  assert.equal(summary.unsettledCalls, 0);
++});
++
++test('A6-02a: definite rejection before turn/start releases slot and does NOT charge recordedRealCalls', async t => {
++  const fx = await makeLedgerFixture(t, { badThreadRoute: true });
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const site = await startLoopbackHandler(t, env);
++  const res = await site.post('a6-02a-preturn-reject');
++  assert.equal(res.status, 502);
++  const body = await res.json();
++  assert.equal(body.code, 'MODEL_PLAN_ROUTE_UNVERIFIED');
++  assert.equal(await fx.countTurns(), 0);
++
++  const summary = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(summary.recordedRealCalls, 0);
++  assert.equal(summary.releasedPreTurnCalls, 1);
++  assert.equal(summary.remainingCalls, 1);
++  assert.equal(summary.unsettledCalls, 0);
++});
++
++test('A6-02b: real turn/start dispatch failure and post-start failure both charge budget and settle cleanly', async t => {
++  for (const [label, opts] of [
++    ['turn-start-rpc-error', { failTurnStart: true }],
++    ['post-turn-failed', { failAfterTurnStart: true }],
++  ] as const) {
++    const fx = await makeLedgerFixture(t, opts);
++    const env: NodeJS.ProcessEnv = {
++      PATH: process.env.PATH,
++      HOME: fx.homeDir,
++      EW_MIMI_CODEX_HOME: fx.codexHome,
++      EW_MIMI_CODEX_BIN: fx.bin,
++      EW_MIMI_MODEL: 'gpt-6.2-sol',
++      EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++      EW_MIMI_LEDGER_BUDGET: '19',
++    };
++    const r1 = await runHandlerWorker(env, `a6-02b-${label}-1`);
++    assert.equal(r1.status, 502);
++    assert.equal(r1.body.code, 'MODEL_PLAN_PROVIDER_FAILED');
++    assert.equal(await fx.countTurns(), 1);
++
++    const summary = readLedgerSummary(fx.ledgerPath, 19);
++    assert.equal(summary.recordedRealCalls, 1);
++    assert.equal(summary.failedRealCalls, 1);
++    assert.equal(summary.remainingCalls, 0);
++    assert.equal(summary.unsettledCalls, 0);
++
++    const r2 = await runHandlerWorker(env, `a6-02b-${label}-2`);
++    assert.equal(r2.status, 429);
++    assert.equal(r2.body.code, 'MODEL_PLAN_BUDGET_EXHAUSTED');
++  }
++});
++
++test('A6-02c & A6-02d: unwritable ledger, unknown ledger record kind, and missing ledgerPath all fail closed with 0 turns', async t => {
++  const fx = await makeLedgerFixture(t);
++
++  // A6-02c: ledger parent path blocked by a regular file.
++  const blockerFile = join(fx.dir, 'not-a-dir');
++  await writeFile(blockerFile, 'blocker', 'utf8');
++  const unwritableEnv: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: join(blockerFile, 'ledger.jsonl'),
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const siteBlocked = await startLoopbackHandler(t, unwritableEnv);
++  const blockedRes = await siteBlocked.post('a6-02c-unwritable');
++  assert.equal(blockedRes.status, 503);
++  assert.equal((await blockedRes.json()).code, 'MODEL_PLAN_LEDGER_ERROR');
++  assert.equal(await fx.countTurns(), 0);
++
++  // A6-02d: valid JSON with unknown record kind must refuse real turn.
++  const corruptLedger = join(fx.dir, 'corrupt-kind.jsonl');
++  await writeFile(corruptLedger, JSON.stringify({ kind: 'unknown-future-event', count: 99 }) + '\n', 'utf8');
++  const corruptEnv: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: corruptLedger,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++  const siteCorrupt = await startLoopbackHandler(t, corruptEnv);
++  const corruptRes = await siteCorrupt.post('a6-02d-unknown-kind');
++  assert.equal(corruptRes.status, 503);
++  assert.equal((await corruptRes.json()).code, 'MODEL_PLAN_LEDGER_ERROR');
++  assert.equal(await fx.countTurns(), 0);
++
++  // Direct runCodexPlan with missing ledgerPath must fail closed before spawning Codex.
++  const baseCfg = readCodexConfig({
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++  });
++  await assert.rejects(
++    runCodexPlan({ ...baseCfg, ledgerPath: '' }, 'a6-missing-ledger', '把门涂成黄色', process.env),
++    { code: 'MODEL_PLAN_LEDGER_ERROR', status: 503 },
++  );
++  assert.equal(await fx.countTurns(), 0);
++});
++
++test('A6-03a: cross-process concurrent same requestId and restart replay stay idempotent with 1 turn and 1 charge', async t => {
++  const fx = await makeLedgerFixture(t, { turnDelayMs: 80 });
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '19',
++  };
++
++  // Two independent processes concurrently submit the exact same requestId.
++  const [c1, c2] = await Promise.all([
++    runHandlerWorker(env, 'a6-03a-same-id', '把门涂成黄色'),
++    runHandlerWorker(env, 'a6-03a-same-id', '把门涂成黄色'),
++  ]);
++  assert.equal(c1.status, 200);
++  assert.equal(c2.status, 200);
++  assert.deepEqual(c2.body, c1.body);
++  assert.equal(await fx.countTurns(), 1);
++
++  // Restarted third process submits the same requestId even though remainingCalls is now 0 -> replays HTTP 200, 0 new turns.
++  const r3 = await runHandlerWorker(env, 'a6-03a-same-id', '把门涂成黄色');
++  assert.equal(r3.status, 200);
++  assert.deepEqual(r3.body, c1.body);
++  assert.equal(await fx.countTurns(), 1);
++
++  // Same requestId with different input across restart -> 409 conflict, 0 new turns.
++  const conflict = await runHandlerWorker(env, 'a6-03a-same-id', '把门涂成蓝色');
++  assert.equal(conflict.status, 409);
++  assert.equal(conflict.body.code, 'MODEL_PLAN_REQUEST_CONFLICT');
++  assert.equal(await fx.countTurns(), 1);
++
++  const summary = readLedgerSummary(fx.ledgerPath, 19);
++  assert.equal(summary.recordedRealCalls, 1);
++  assert.equal(summary.totalRealCalls, 19);
++  assert.equal(summary.remainingCalls, 0);
++});
++
++test('A6-04a: EW_MIMI_LEDGER_BUDGET=1001 fails closed at config time and never clamps or exceeds 1000', async t => {
++  const fx = await makeLedgerFixture(t);
++  assert.equal(MAX_APPROVED_VOXEL_BUDGET_LIMIT, 1000);
++  for (const badBudget of ['1001', '10000', '0', '-1', '', 'abc']) {
++    assert.throws(
++      () =>
++        readCodexConfig({
++          EW_MIMI_CODEX_HOME: fx.codexHome,
++          EW_MIMI_CODEX_BIN: fx.bin,
++          EW_MIMI_MODEL: 'gpt-6.2-sol',
++          EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++          EW_MIMI_LEDGER_BUDGET: badBudget,
++        }),
++      { code: 'MODEL_PLAN_BAD_CONFIG', status: 503 },
++    );
++  }
++  const ok1000 = readCodexConfig({
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '1000',
++  });
++  assert.equal(ok1000.ledgerBudgetLimit, 1000);
++});
++
++test('A6 charges zero calls when A2 rejects CLI version mismatch', async t => {
++  const fx = await makeLedgerFixture(t, { cliVersion: '0.174.0' });
++  const env: NodeJS.ProcessEnv = {
++    PATH: process.env.PATH,
++    HOME: fx.homeDir,
++    EW_MIMI_CODEX_HOME: fx.codexHome,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_LEDGER_PATH: fx.ledgerPath,
++    EW_MIMI_LEDGER_BUDGET: '20',
++  };
++  await assert.rejects(
++    runCodexPlan(readCodexConfig(env), 'a6-version-denied', '把门涂成黄色', env),
++    { code: 'MODEL_PLAN_CLI_VERSION_MISMATCH', status: 503 },
++  );
++  assert.equal(await fx.countTurns(), 0);
++  assert.equal(readLedgerSummary(fx.ledgerPath, 20).recordedRealCalls, 0);
++});
+diff --git a/server/mimi-sidecar/ledger.ts b/server/mimi-sidecar/ledger.ts
+new file mode 100644
+index 0000000..19b39ea
+--- /dev/null
++++ b/server/mimi-sidecar/ledger.ts
+@@ -0,0 +1,726 @@
++import { createHash, randomUUID } from 'node:crypto';
++import {
++  appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync, writeSync,
++} from 'node:fs';
++import { tmpdir } from 'node:os';
++import { dirname, isAbsolute, join } from 'node:path';
++import type { ModelReasoningEffort, ModelResult, ModelRoute } from '../../src/contracts/services/planner.ts';
++import { isRecord } from '../../src/command/planner/protocol.ts';
++import { PlanningError } from './errors.ts';
++
++export const LEDGER_SCHEMA_VERSION = 'k0-ledger-v1';
++export const DEFAULT_VOXEL_BUDGET_LIMIT = 1000;
++export const MAX_APPROVED_VOXEL_BUDGET_LIMIT = 1000;
++export const HISTORICAL_PRE_K0_CALLS = 18;
++export const HISTORICAL_RECONCILIATION_PENDING = 'pending_reconciliation' as const;
++
++export interface LedgerCachedReceipt {
++  readonly route: ModelRoute;
++  readonly result: ModelResult;
++  readonly rawOutput: string;
++}
++
++export interface LedgerHistoricalSeedRecord {
++  readonly kind: 'historical-seed';
++  readonly schemaVersion: typeof LEDGER_SCHEMA_VERSION;
++  readonly count: number;
++  readonly reconciliationStatus: typeof HISTORICAL_RECONCILIATION_PENDING | 'reconciled';
++  readonly source: 'historical-pre-k0';
++  readonly note: string;
++  readonly recordedAtIso: string;
++  readonly reconciledAtIso: string | null;
++}
++
++export interface LedgerCallReservedRecord {
++  readonly kind: 'call-reserved';
++  readonly entryId: string;
++  readonly seq: number;
++  readonly timestampIso: string;
++  readonly pid: number;
++  readonly requestId: string;
++  readonly requestFingerprint: string;
++  readonly traceId: string;
++  readonly model: string;
++  readonly requestedServiceTier: 'default' | 'priority';
++  readonly requestedReasoningEffort?: ModelReasoningEffort;
++  readonly pinnedCodexVersion: string | null;
++}
++
++export interface LedgerCallTurnDispatchedRecord {
++  readonly kind: 'call-turn-dispatched';
++  readonly entryId: string;
++  readonly requestId: string;
++  readonly timestampIso: string;
++  readonly pid: number;
++  readonly threadId?: string;
++}
++
++export interface LedgerCallReleasedRecord {
++  readonly kind: 'call-released';
++  readonly entryId: string;
++  readonly requestId: string;
++  readonly timestampIso: string;
++  readonly pid: number;
++  readonly reason: string;
++  readonly errorCode?: string;
++  readonly wireLogFile?: string;
++}
++
++export interface LedgerCallSettledRecord {
++  readonly kind: 'call-settled';
++  readonly entryId: string;
++  readonly timestampIso: string;
++  readonly pid: number;
++  readonly outcome: 'ok' | 'error' | 'cancelled';
++  readonly errorCode?: string;
++  readonly errorStatus?: number;
++  readonly errorMessage?: string;
++  readonly verifiedModel?: string;
++  readonly verifiedThreadServiceTier?: string;
++  readonly verifiedTurnServiceTier?: string;
++  readonly threadId?: string;
++  readonly turnId?: string;
++  readonly totalTokens?: number;
++  readonly wireLogFile?: string;
++  readonly cachedReceipt?: LedgerCachedReceipt;
++}
++
++export type LedgerRecord =
++  | LedgerHistoricalSeedRecord
++  | LedgerCallReservedRecord
++  | LedgerCallTurnDispatchedRecord
++  | LedgerCallReleasedRecord
++  | LedgerCallSettledRecord;
++
++export interface LedgerSummary {
++  readonly budgetLimit: number;
++  readonly historicalCount: number;
++  readonly historicalReconciliationStatus: typeof HISTORICAL_RECONCILIATION_PENDING | 'reconciled' | 'none';
++  readonly recordedRealCalls: number;
++  readonly releasedPreTurnCalls: number;
++  readonly failedRealCalls: number;
++  readonly totalRealCalls: number;
++  readonly remainingCalls: number;
++  readonly unsettledCalls: number;
++  readonly lastSeq: number;
++}
++
++const SLEEP_ARRAY = new Int32Array(new SharedArrayBuffer(4));
++
++function sleepMs(ms: number): void {
++  Atomics.wait(SLEEP_ARRAY, 0, 0, ms);
++}
++
++function ledgerError(message: string): PlanningError {
++  return new PlanningError('MODEL_PLAN_LEDGER_ERROR', 503, message);
++}
++
++export function assertValidLedgerPath(ledgerPath: unknown): asserts ledgerPath is string {
++  if (typeof ledgerPath !== 'string' || !ledgerPath.trim() || !isAbsolute(ledgerPath)) {
++    throw ledgerError('缺少有效的持久账本绝对路径，已拒绝开启真实回合。');
++  }
++}
++
++export function assertValidBudgetLimit(budgetLimit: unknown): asserts budgetLimit is number {
++  if (typeof budgetLimit !== 'number' || !Number.isInteger(budgetLimit) ||
++      budgetLimit < 1 || budgetLimit > MAX_APPROVED_VOXEL_BUDGET_LIMIT) {
++    throw new PlanningError(
++      'MODEL_PLAN_BAD_CONFIG',
++      503,
++      `持久账本额度配置无效或超过 ${MAX_APPROVED_VOXEL_BUDGET_LIMIT} 硬上限。`,
++    );
++  }
++}
++
++export function resolveDefaultLedgerPath(identityDirectory: string, env: NodeJS.ProcessEnv): string {
++  const identityHash = createHash('sha256').update(identityDirectory).digest('hex').slice(0, 16);
++  const home = env.HOME?.trim();
++  if (home && isAbsolute(home)) {
++    return join(home, '.elsewhere-voxel', `ledger-${identityHash}.jsonl`);
++  }
++  const envTmp = env.TMPDIR?.trim();
++  const baseTmp = envTmp && isAbsolute(envTmp) ? envTmp : tmpdir();
++  return join(baseTmp, 'elsewhere-voxel-ledger', `ledger-${identityHash}.jsonl`);
++}
++
++function isProcessAlive(pid: number): boolean {
++  if (!Number.isInteger(pid) || pid <= 0) return false;
++  try {
++    process.kill(pid, 0);
++    return true;
++  } catch (error) {
++    return (error as NodeJS.ErrnoException).code === 'EPERM';
++  }
++}
++
++function withFileLock<T>(ledgerPath: string, action: () => T): T {
++  assertValidLedgerPath(ledgerPath);
++  try {
++    mkdirSync(dirname(ledgerPath), { recursive: true, mode: 0o700 });
++  } catch {
++    throw ledgerError('无法创建或访问持久账本目录，已拒绝开启真实回合。');
++  }
++  const lockPath = `${ledgerPath}.lock`;
++  const deadline = Date.now() + 5_000;
++  let fd: number | undefined;
++  while (fd === undefined) {
++    try {
++      fd = openSync(lockPath, 'wx', 0o600);
++      writeSync(fd, JSON.stringify({ pid: process.pid, atIso: new Date().toISOString() }) + '\n');
++      closeSync(fd);
++    } catch (error) {
++      const code = (error as NodeJS.ErrnoException).code;
++      if (code !== 'EEXIST') {
++        throw ledgerError('无法获取持久账本锁，已拒绝开启真实回合。');
++      }
++      try {
++        const info = statSync(lockPath);
++        if (Date.now() - info.mtimeMs > 15_000) {
++          let holderAlive = false;
++          try {
++            const parsed: unknown = JSON.parse(readFileSync(lockPath, 'utf8'));
++            if (isRecord(parsed) && typeof parsed.pid === 'number') {
++              holderAlive = isProcessAlive(parsed.pid);
++            }
++          } catch {}
++          if (!holderAlive) {
++            try { unlinkSync(lockPath); } catch {}
++            continue;
++          }
++        }
++      } catch {}
++      if (Date.now() >= deadline) {
++        throw ledgerError('等待持久账本锁超时，已拒绝开启真实回合。');
++      }
++      sleepMs(10);
++    }
++  }
++  try {
++    return action();
++  } catch (error) {
++    if (error instanceof PlanningError) throw error;
++    throw ledgerError('持久账本读写异常，已拒绝开启真实回合。');
++  } finally {
++    try { unlinkSync(lockPath); } catch {}
++  }
++}
++
++function validateRecord(parsed: unknown, lineNumber: number): LedgerRecord {
++  if (!isRecord(parsed) || typeof parsed.kind !== 'string') {
++    throw ledgerError(`持久账本第 ${lineNumber} 行格式损坏。`);
++  }
++  switch (parsed.kind) {
++    case 'historical-seed': {
++      if (parsed.schemaVersion !== LEDGER_SCHEMA_VERSION ||
++          typeof parsed.count !== 'number' || !Number.isInteger(parsed.count) || parsed.count < 0 ||
++          (parsed.reconciliationStatus !== HISTORICAL_RECONCILIATION_PENDING && parsed.reconciliationStatus !== 'reconciled') ||
++          typeof parsed.source !== 'string' || !parsed.source) {
++        throw ledgerError(`持久账本第 ${lineNumber} 行 historical-seed 字段无效。`);
++      }
++      return parsed as unknown as LedgerHistoricalSeedRecord;
++    }
++    case 'call-reserved': {
++      if (typeof parsed.entryId !== 'string' || !parsed.entryId ||
++          typeof parsed.seq !== 'number' || !Number.isInteger(parsed.seq) || parsed.seq < 1 ||
++          typeof parsed.requestId !== 'string' || !parsed.requestId ||
++          typeof parsed.model !== 'string' || !parsed.model ||
++          (parsed.requestedServiceTier !== 'default' && parsed.requestedServiceTier !== 'priority')) {
++        throw ledgerError(`持久账本第 ${lineNumber} 行 call-reserved 字段无效。`);
++      }
++      return {
++        ...(parsed as unknown as LedgerCallReservedRecord),
++        requestFingerprint: typeof parsed.requestFingerprint === 'string' && parsed.requestFingerprint
++          ? parsed.requestFingerprint
++          : parsed.requestId,
++      };
++    }
++    case 'call-turn-dispatched': {
++      if (typeof parsed.entryId !== 'string' || !parsed.entryId ||
++          typeof parsed.requestId !== 'string' || !parsed.requestId) {
++        throw ledgerError(`持久账本第 ${lineNumber} 行 call-turn-dispatched 字段无效。`);
++      }
++      return parsed as unknown as LedgerCallTurnDispatchedRecord;
++    }
++    case 'call-released': {
++      if (typeof parsed.entryId !== 'string' || !parsed.entryId ||
++          typeof parsed.requestId !== 'string' || !parsed.requestId ||
++          typeof parsed.reason !== 'string' || !parsed.reason) {
++        throw ledgerError(`持久账本第 ${lineNumber} 行 call-released 字段无效。`);
++      }
++      return parsed as unknown as LedgerCallReleasedRecord;
++    }
++    case 'call-settled': {
++      if (typeof parsed.entryId !== 'string' || !parsed.entryId ||
++          (parsed.outcome !== 'ok' && parsed.outcome !== 'error' && parsed.outcome !== 'cancelled')) {
++        throw ledgerError(`持久账本第 ${lineNumber} 行 call-settled 字段无效。`);
++      }
++      return parsed as unknown as LedgerCallSettledRecord;
++    }
++    default:
++      throw ledgerError(`持久账本第 ${lineNumber} 行存在未知记录类型：${parsed.kind}，已拒绝开启真实回合。`);
++  }
++}
++
++function parseLedgerFile(ledgerPath: string): LedgerRecord[] {
++  if (!existsSync(ledgerPath)) return [];
++  let raw: string;
++  try {
++    raw = readFileSync(ledgerPath, 'utf8');
++  } catch {
++    throw ledgerError('无法读取持久账本文件，已拒绝开启真实回合。');
++  }
++  const trimmedAll = raw.trim();
++  if (!trimmedAll) return [];
++  const records: LedgerRecord[] = [];
++  const seenReserved = new Set<string>();
++  const dispatchedIds = new Set<string>();
++  const lines = trimmedAll.split('\n');
++  for (let i = 0; i < lines.length; i++) {
++    const trimmed = lines[i]!.trim();
++    if (!trimmed) continue;
++    let parsed: unknown;
++    try {
++      parsed = JSON.parse(trimmed);
++    } catch {
++      throw ledgerError(`持久账本第 ${i + 1} 行 JSON 解析失败，已拒绝开启真实回合。`);
++    }
++    const record = validateRecord(parsed, i + 1);
++    if (record.kind === 'call-reserved') {
++      if (seenReserved.has(record.entryId)) {
++        throw ledgerError(`持久账本存在重复预留编号 ${record.entryId}。`);
++      }
++      seenReserved.add(record.entryId);
++    } else if (record.kind === 'call-turn-dispatched') {
++      if (!seenReserved.has(record.entryId)) {
++        throw ledgerError(`持久账本 call-turn-dispatched 引用了未知预留编号 ${record.entryId}。`);
++      }
++      dispatchedIds.add(record.entryId);
++    } else if (record.kind === 'call-released') {
++      if (!seenReserved.has(record.entryId)) {
++        throw ledgerError(`持久账本 call-released 引用了未知预留编号 ${record.entryId}。`);
++      }
++      if (dispatchedIds.has(record.entryId)) {
++        throw ledgerError(`持久账本非法状态：已开轮记录 ${record.entryId} 不可释放。`);
++      }
++    } else if (record.kind === 'call-settled') {
++      if (!seenReserved.has(record.entryId)) {
++        throw ledgerError(`持久账本 call-settled 引用了未知预留编号 ${record.entryId}。`);
++      }
++    }
++    records.push(record);
++  }
++  return records;
++}
++
++interface IndexedEntry {
++  readonly reserved: LedgerCallReservedRecord;
++  dispatched: boolean;
++  released: boolean;
++  settled?: LedgerCallSettledRecord;
++}
++
++function indexEntries(records: readonly LedgerRecord[]): {
++  historicalCount: number;
++  historicalReconciliationStatus: LedgerSummary['historicalReconciliationStatus'];
++  entries: Map<string, IndexedEntry>;
++  entriesByRequestId: Map<string, IndexedEntry[]>;
++  lastSeq: number;
++} {
++  let historicalCount = 0;
++  let historicalReconciliationStatus: LedgerSummary['historicalReconciliationStatus'] = 'none';
++  const entries = new Map<string, IndexedEntry>();
++  const entriesByRequestId = new Map<string, IndexedEntry[]>();
++  let lastSeq = 0;
++
++  for (const record of records) {
++    if (record.kind === 'historical-seed') {
++      historicalCount += record.count;
++      historicalReconciliationStatus = record.reconciliationStatus;
++    } else if (record.kind === 'call-reserved') {
++      const entry: IndexedEntry = { reserved: record, dispatched: false, released: false };
++      entries.set(record.entryId, entry);
++      const list = entriesByRequestId.get(record.requestId) ?? [];
++      list.push(entry);
++      entriesByRequestId.set(record.requestId, list);
++      if (record.seq > lastSeq) lastSeq = record.seq;
++    } else if (record.kind === 'call-turn-dispatched') {
++      const entry = entries.get(record.entryId);
++      if (entry) entry.dispatched = true;
++    } else if (record.kind === 'call-released') {
++      const entry = entries.get(record.entryId);
++      if (entry && !entry.dispatched) entry.released = true;
++    } else if (record.kind === 'call-settled') {
++      const entry = entries.get(record.entryId);
++      if (entry) entry.settled = record;
++    }
++  }
++  return { historicalCount, historicalReconciliationStatus, entries, entriesByRequestId, lastSeq };
++}
++
++function summarizeRecords(records: readonly LedgerRecord[], budgetLimit: number): LedgerSummary {
++  const { historicalCount, historicalReconciliationStatus, entries, lastSeq } = indexEntries(records);
++  let recordedRealCalls = 0;
++  let releasedPreTurnCalls = 0;
++  let failedRealCalls = 0;
++  let unsettledCalls = 0;
++
++  for (const entry of entries.values()) {
++    if (entry.released && !entry.dispatched) {
++      releasedPreTurnCalls += 1;
++      continue;
++    }
++    recordedRealCalls += 1;
++    if (!entry.settled) {
++      unsettledCalls += 1;
++    } else if (entry.settled.outcome !== 'ok') {
++      failedRealCalls += 1;
++    }
++  }
++  const totalRealCalls = historicalCount + recordedRealCalls;
++  return {
++    budgetLimit,
++    historicalCount,
++    historicalReconciliationStatus,
++    recordedRealCalls,
++    releasedPreTurnCalls,
++    failedRealCalls,
++    totalRealCalls,
++    remainingCalls: Math.max(0, budgetLimit - totalRealCalls),
++    unsettledCalls,
++    lastSeq,
++  };
++}
++
++function appendRecordUnlocked(ledgerPath: string, record: LedgerRecord): void {
++  try {
++    appendFileSync(ledgerPath, JSON.stringify(record) + '\n', { encoding: 'utf8', mode: 0o600 });
++  } catch {
++    throw ledgerError('无法写入持久账本记录，已拒绝开启真实回合。');
++  }
++}
++
++function ensureInitializedUnlocked(ledgerPath: string, seedHistorical18: boolean): LedgerRecord[] {
++  const existing = parseLedgerFile(ledgerPath);
++  if (existing.length > 0 || !seedHistorical18) return existing;
++  const seed: LedgerHistoricalSeedRecord = {
++    kind: 'historical-seed',
++    schemaVersion: LEDGER_SCHEMA_VERSION,
++    count: HISTORICAL_PRE_K0_CALLS,
++    reconciliationStatus: HISTORICAL_RECONCILIATION_PENDING,
++    source: 'historical-pre-k0',
++    note: '历史已发生 18 次真实调用，仅带待对账标签，待与账号用量页核对，不伪造单次明细。',
++    recordedAtIso: new Date().toISOString(),
++    reconciledAtIso: null,
++  };
++  appendRecordUnlocked(ledgerPath, seed);
++  return [seed];
++}
++
++export function readLedgerSummary(
++  ledgerPath: string,
++  budgetLimit = DEFAULT_VOXEL_BUDGET_LIMIT,
++  seedHistorical18 = true,
++): LedgerSummary {
++  assertValidBudgetLimit(budgetLimit);
++  return withFileLock(ledgerPath, () => {
++    const records = ensureInitializedUnlocked(ledgerPath, seedHistorical18);
++    return summarizeRecords(records, budgetLimit);
++  });
++}
++
++export interface ReserveLedgerInput {
++  readonly requestId: string;
++  readonly requestFingerprint?: string;
++  readonly traceId?: string;
++  readonly model: string;
++  readonly requestedServiceTier: 'default' | 'priority';
++  readonly requestedReasoningEffort?: ModelReasoningEffort;
++  readonly pinnedCodexVersion?: string;
++  readonly seedHistorical18?: boolean;
++}
++
++export interface LedgerReservation {
++  readonly entryId: string;
++  readonly seq: number;
++  readonly totalRealCallsAfterReserve: number;
++}
++
++export type LedgerLookupResult =
++  | { readonly kind: 'none' }
++  | { readonly kind: 'replay'; readonly entryId: string; readonly seq: number; readonly cachedReceipt: LedgerCachedReceipt }
++  | { readonly kind: 'in-flight'; readonly entryId: string; readonly pid: number }
++  | {
++      readonly kind: 'failed-terminal';
++      readonly entryId: string;
++      readonly outcome: 'error' | 'cancelled';
++      readonly errorCode?: string;
++      readonly errorStatus?: number;
++      readonly errorMessage?: string;
++    };
++
++export type LedgerAcquireResult =
++  | { readonly kind: 'reserved'; readonly reservation: LedgerReservation }
++  | Exclude<LedgerLookupResult, { readonly kind: 'none' }>;
++
++function inspectExistingRequest(
++  records: readonly LedgerRecord[],
++  requestId: string,
++  requestFingerprint: string,
++): LedgerLookupResult {
++  const { entriesByRequestId } = indexEntries(records);
++  const candidates = entriesByRequestId.get(requestId);
++  if (!candidates || candidates.length === 0) return { kind: 'none' };
++
++  // Find the latest non-released entry for this requestId.
++  for (let i = candidates.length - 1; i >= 0; i--) {
++    const entry = candidates[i]!;
++    if (entry.released && !entry.dispatched) continue;
++    if (entry.reserved.requestFingerprint !== requestFingerprint) {
++      throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已用于另一条指令。');
++    }
++    if (entry.settled) {
++      if (entry.settled.outcome === 'ok' && entry.settled.cachedReceipt) {
++        return {
++          kind: 'replay',
++          entryId: entry.reserved.entryId,
++          seq: entry.reserved.seq,
++          cachedReceipt: entry.settled.cachedReceipt,
++        };
++      }
++      return {
++        kind: 'failed-terminal',
++        entryId: entry.reserved.entryId,
++        outcome: entry.settled.outcome === 'cancelled' ? 'cancelled' : 'error',
++        errorCode: entry.settled.errorCode,
++        errorStatus: entry.settled.errorStatus,
++        errorMessage: entry.settled.errorMessage,
++      };
++    }
++    if (isProcessAlive(entry.reserved.pid)) {
++      return { kind: 'in-flight', entryId: entry.reserved.entryId, pid: entry.reserved.pid };
++    }
++    return {
++      kind: 'failed-terminal',
++      entryId: entry.reserved.entryId,
++      outcome: 'error',
++      errorCode: 'MODEL_PLAN_PROVIDER_FAILED',
++      errorStatus: 502,
++      errorMessage: '该请求在上次运行中未完成结算，已拒绝重复开启真实回合。',
++    };
++  }
++  return { kind: 'none' };
++}
++
++export function lookupLedgerRequest(
++  ledgerPath: string,
++  budgetLimit: number,
++  requestId: string,
++  requestFingerprint: string,
++  seedHistorical18 = true,
++): LedgerLookupResult {
++  assertValidBudgetLimit(budgetLimit);
++  return withFileLock(ledgerPath, () => {
++    const records = ensureInitializedUnlocked(ledgerPath, seedHistorical18);
++    return inspectExistingRequest(records, requestId, requestFingerprint);
++  });
++}
++
++export function acquireLedgerSlot(
++  ledgerPath: string,
++  budgetLimit: number,
++  input: ReserveLedgerInput,
++): LedgerAcquireResult {
++  assertValidBudgetLimit(budgetLimit);
++  const fingerprint = input.requestFingerprint ?? input.requestId;
++  return withFileLock(ledgerPath, () => {
++    const records = ensureInitializedUnlocked(ledgerPath, input.seedHistorical18 ?? true);
++    const existing = inspectExistingRequest(records, input.requestId, fingerprint);
++    if (existing.kind !== 'none') return existing;
++
++    const summary = summarizeRecords(records, budgetLimit);
++    if (summary.totalRealCalls >= budgetLimit) {
++      throw new PlanningError(
++        'MODEL_PLAN_BUDGET_EXHAUSTED',
++        429,
++        `持久账本真实调用额度已达上限（${summary.totalRealCalls}/${budgetLimit}，含待对账历史 ${summary.historicalCount} 次）。`,
++      );
++    }
++    const entryId = randomUUID();
++    const seq = summary.lastSeq + 1;
++    const record: LedgerCallReservedRecord = {
++      kind: 'call-reserved',
++      entryId,
++      seq,
++      timestampIso: new Date().toISOString(),
++      pid: process.pid,
++      requestId: input.requestId,
++      requestFingerprint: fingerprint,
++      traceId: input.traceId ?? input.requestId,
++      model: input.model,
++      requestedServiceTier: input.requestedServiceTier,
++      ...(input.requestedReasoningEffort ? { requestedReasoningEffort: input.requestedReasoningEffort } : {}),
++      pinnedCodexVersion: input.pinnedCodexVersion ?? null,
++    };
++    appendRecordUnlocked(ledgerPath, record);
++    return {
++      kind: 'reserved',
++      reservation: {
++        entryId,
++        seq,
++        totalRealCallsAfterReserve: summary.totalRealCalls + 1,
++      },
++    };
++  });
++}
++
++function asyncDelay(ms: number, signal?: AbortSignal): Promise<void> {
++  return new Promise((resolve, reject) => {
++    if (signal?.aborted) {
++      reject(signal.reason ?? new Error('aborted'));
++      return;
++    }
++    const timer = setTimeout(() => {
++      signal?.removeEventListener('abort', onAbort);
++      resolve();
++    }, ms);
++    const onAbort = () => {
++      clearTimeout(timer);
++      reject(signal?.reason ?? new Error('aborted'));
++    };
++    signal?.addEventListener('abort', onAbort, { once: true });
++  });
++}
++
++export async function waitForExistingLedgerRequest(
++  ledgerPath: string,
++  budgetLimit: number,
++  requestId: string,
++  requestFingerprint: string,
++  signal?: AbortSignal,
++  seedHistorical18 = true,
++): Promise<Exclude<LedgerLookupResult, { readonly kind: 'in-flight' }>> {
++  const deadline = Date.now() + 25_000;
++  for (;;) {
++    const state = lookupLedgerRequest(ledgerPath, budgetLimit, requestId, requestFingerprint, seedHistorical18);
++    if (state.kind !== 'in-flight') return state;
++    if (Date.now() >= deadline) {
++      throw new PlanningError('MODEL_PLAN_BUSY', 503, '另一进程正在处理同一请求编号，等待结果超时。');
++    }
++    await asyncDelay(25, signal);
++  }
++}
++
++export async function awaitLedgerSlot(
++  ledgerPath: string,
++  budgetLimit: number,
++  input: ReserveLedgerInput,
++  signal?: AbortSignal,
++): Promise<Exclude<LedgerAcquireResult, { readonly kind: 'in-flight' }>> {
++  const deadline = Date.now() + 25_000;
++  for (;;) {
++    const acquired = acquireLedgerSlot(ledgerPath, budgetLimit, input);
++    if (acquired.kind !== 'in-flight') return acquired;
++    if (Date.now() >= deadline) {
++      throw new PlanningError('MODEL_PLAN_BUSY', 503, '另一进程正在处理同一请求编号，等待结果超时。');
++    }
++    await asyncDelay(25, signal);
++  }
++}
++
++export function reserveLedgerCall(
++  ledgerPath: string,
++  budgetLimit: number,
++  input: ReserveLedgerInput,
++): LedgerReservation {
++  const acquired = acquireLedgerSlot(ledgerPath, budgetLimit, input);
++  if (acquired.kind === 'reserved') return acquired.reservation;
++  if (acquired.kind === 'in-flight') {
++    throw new PlanningError('MODEL_PLAN_BUSY', 503, '该请求编号正在其他进程中执行。');
++  }
++  throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已存在持久账本记录。');
++}
++
++export function markLedgerTurnDispatched(
++  ledgerPath: string,
++  entryId: string,
++  requestId: string,
++  threadId?: string,
++): void {
++  withFileLock(ledgerPath, () => {
++    const record: LedgerCallTurnDispatchedRecord = {
++      kind: 'call-turn-dispatched',
++      entryId,
++      requestId,
++      timestampIso: new Date().toISOString(),
++      pid: process.pid,
++      ...(threadId ? { threadId } : {}),
++    };
++    appendRecordUnlocked(ledgerPath, record);
++  });
++}
++
++export function releaseLedgerCall(
++  ledgerPath: string,
++  entryId: string,
++  requestId: string,
++  details: {
++    readonly reason: string;
++    readonly errorCode?: string;
++    readonly wireLogFile?: string;
++  },
++): void {
++  withFileLock(ledgerPath, () => {
++    const record: LedgerCallReleasedRecord = {
++      kind: 'call-released',
++      entryId,
++      requestId,
++      timestampIso: new Date().toISOString(),
++      pid: process.pid,
++      reason: details.reason,
++      ...(details.errorCode ? { errorCode: details.errorCode } : {}),
++      ...(details.wireLogFile ? { wireLogFile: details.wireLogFile } : {}),
++    };
++    appendRecordUnlocked(ledgerPath, record);
++  });
++}
++
++export function settleLedgerCall(
++  ledgerPath: string,
++  entryId: string,
++  settlement: {
++    readonly outcome: 'ok' | 'error' | 'cancelled';
++    readonly errorCode?: string;
++    readonly errorStatus?: number;
++    readonly errorMessage?: string;
++    readonly verifiedModel?: string;
++    readonly verifiedThreadServiceTier?: string;
++    readonly verifiedTurnServiceTier?: string;
++    readonly threadId?: string;
++    readonly turnId?: string;
++    readonly totalTokens?: number;
++    readonly wireLogFile?: string;
++    readonly cachedReceipt?: LedgerCachedReceipt;
++  },
++): void {
++  withFileLock(ledgerPath, () => {
++    const record: LedgerCallSettledRecord = {
++      kind: 'call-settled',
++      entryId,
++      timestampIso: new Date().toISOString(),
++      pid: process.pid,
++      outcome: settlement.outcome,
++      ...(settlement.errorCode ? { errorCode: settlement.errorCode } : {}),
++      ...(typeof settlement.errorStatus === 'number' ? { errorStatus: settlement.errorStatus } : {}),
++      ...(settlement.errorMessage ? { errorMessage: settlement.errorMessage } : {}),
++      ...(settlement.verifiedModel ? { verifiedModel: settlement.verifiedModel } : {}),
++      ...(settlement.verifiedThreadServiceTier ? { verifiedThreadServiceTier: settlement.verifiedThreadServiceTier } : {}),
++      ...(settlement.verifiedTurnServiceTier ? { verifiedTurnServiceTier: settlement.verifiedTurnServiceTier } : {}),
++      ...(settlement.threadId ? { threadId: settlement.threadId } : {}),
++      ...(settlement.turnId ? { turnId: settlement.turnId } : {}),
++      ...(typeof settlement.totalTokens === 'number' ? { totalTokens: settlement.totalTokens } : {}),
++      ...(settlement.wireLogFile ? { wireLogFile: settlement.wireLogFile } : {}),
++      ...(settlement.cachedReceipt ? { cachedReceipt: settlement.cachedReceipt } : {}),
++    };
++    appendRecordUnlocked(ledgerPath, record);
++  });
++}

@@ -1,0 +1,70 @@
+{
+  "gateId": "A8-GATE-1-DUAL-TAB-LOCK-RELEASE",
+  "evidenceKind": "corrected-control",
+  "outcome": "PASS",
+  "diagnosticReason": null,
+  "injectionVerified": true,
+  "artifactIdentity": {
+    "artifactMode": "corrected-control",
+    "isModifiedDelivery": true,
+    "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "appliedTransformations": [
+      {
+        "kind": "weblock-init-script-wrapper",
+        "targetPath": "navigator.locks.request(elsewhere-voxel-world:*)",
+        "faultId": "enable-weblock-queue-auto-enter",
+        "note": "Sets ifAvailable: false on real browser Web Lock request so Tab B queues and auto-enters upon Tab A release."
+      }
+    ]
+  },
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "observedModelPostsBlocked": 0,
+  "tabAReady": {
+    "navigationMs": 1766,
+    "frameId": 2,
+    "z": 6.5,
+    "revision": 0,
+    "inputTick": 0,
+    "simTick": null
+  },
+  "heldNoticeMs": 1548,
+  "tabBWhileHeld": {
+    "saveStatus": "正在打开存档",
+    "modelStatus": "正在进入草原，请稍候…",
+    "sendDisabled": true,
+    "messages": [],
+    "hasObservation": false,
+    "wrapperHits": 1
+  },
+  "waitedAfterReleaseMs": 1517,
+  "autoEntered": true,
+  "autoEnterMs": 1164,
+  "tabBReady": {
+    "frameId": 2,
+    "revision": 0,
+    "inputTick": 1,
+    "simTick": 10
+  },
+  "tabBPostEnterSimTickDelta": 22,
+  "tabBAfterRelease": {
+    "saveStatus": "本地新档",
+    "modelStatus": "",
+    "sendDisabled": false,
+    "messages": [
+      "你可以说“创造一个小屋”，再沿小路走进去。"
+    ],
+    "hasObservation": true,
+    "wrapperHits": 1
+  },
+  "defectReproduced": false,
+  "errors": {
+    "tabA": [],
+    "tabB": []
+  }
+}

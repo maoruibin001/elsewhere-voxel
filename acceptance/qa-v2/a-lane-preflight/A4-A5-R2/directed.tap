@@ -1,0 +1,232 @@
+TAP version 13
+# Subtest: A4 R2 E2E: replay-codex-bin drives runCodexPlan end-to-end with zero real model calls
+ok 1 - A4 R2 E2E: replay-codex-bin drives runCodexPlan end-to-end with zero real model calls
+  ---
+  duration_ms: 968.752167
+  type: 'test'
+  ...
+# Subtest: A4 R2 replays the same synthetic recording twice with drift <= 16.67 ms (A6-independent)
+ok 2 - A4 R2 replays the same synthetic recording twice with drift <= 16.67 ms (A6-independent)
+  ---
+  duration_ms: 269.740917
+  type: 'test'
+  ...
+# Subtest: A4 R2 catches missing thread/turn identity, commentary-only, foreign turn, and failed terminal
+ok 3 - A4 R2 catches missing thread/turn identity, commentary-only, foreign turn, and failed terminal
+  ---
+  duration_ms: 2.961292
+  type: 'test'
+  ...
+# Subtest: A4 R2 config & version guard pass validated replay config and reject invalid nested options and orphan wire files
+ok 4 - A4 R2 config & version guard pass validated replay config and reject invalid nested options and orphan wire files
+  ---
+  duration_ms: 389.258166
+  type: 'test'
+  ...
+# Subtest: A4 R2 replay-codex-bin rejects missing method, orphan responses, and mismatched methods without serving account
+ok 5 - A4 R2 replay-codex-bin rejects missing method, orphan responses, and mismatched methods without serving account
+  ---
+  duration_ms: 302.178667
+  type: 'test'
+  ...
+# Subtest: model catalog preserves an unavailable default separately from actually selectable models
+ok 6 - model catalog preserves an unavailable default separately from actually selectable models
+  ---
+  duration_ms: 13.721833
+  type: 'test'
+  ...
+# Subtest: explicit model selection cannot accept a different actual route or a model ID with extra URL syntax
+ok 7 - explicit model selection cannot accept a different actual route or a model ID with extra URL syntax
+  ---
+  duration_ms: 2.576375
+  type: 'test'
+  ...
+# Subtest: edit client verifies the returned references and the exact same-turn edit against its caller snapshot
+ok 8 - edit client verifies the returned references and the exact same-turn edit against its caller snapshot
+  ---
+  duration_ms: 1.296208
+  type: 'test'
+  ...
+# Subtest: edit negotiation remains a strict superset of construction and legacy results
+ok 9 - edit negotiation remains a strict superset of construction and legacy results
+  ---
+  duration_ms: 0.9895
+  type: 'test'
+  ...
+# Subtest: client query negotiation requires the same request ID and matching read-only raw answer
+ok 10 - client query negotiation requires the same request ID and matching read-only raw answer
+  ---
+  duration_ms: 3.108417
+  type: 'test'
+  ...
+# Subtest: BL-10 browser requires the exact same ordered proposal in the verified assistant text
+ok 11 - BL-10 browser requires the exact same ordered proposal in the verified assistant text
+  ---
+  duration_ms: 3.437083
+  type: 'test'
+  ...
+# Subtest: BL-10 ordinary material text without host bindings sends only an empty shortlist
+ok 12 - BL-10 ordinary material text without host bindings sends only an empty shortlist
+  ---
+  duration_ms: 0.213708
+  type: 'test'
+  ...
+# Subtest: an already cancelled planner call returns its original ID without sending an HTTP request
+ok 13 - an already cancelled planner call returns its original ID without sending an HTTP request
+  ---
+  duration_ms: 0.081833
+  type: 'test'
+  ...
+# Subtest: caller cancellation aborts HTTP and a late response cannot supply an executable proposal
+ok 14 - caller cancellation aborts HTTP and a late response cannot supply an executable proposal
+  ---
+  duration_ms: 0.290875
+  type: 'test'
+  ...
+# Subtest: fixture wire retains raw output without normalizing whitespace and still accepts legacy responses
+ok 15 - fixture wire retains raw output without normalizing whitespace and still accepts legacy responses
+  ---
+  duration_ms: 0.271625
+  type: 'test'
+  ...
+# Subtest: fixture wire keeps Unicode and preserves different display and raw clarification whitespace
+ok 16 - fixture wire keeps Unicode and preserves different display and raw clarification whitespace
+  ---
+  duration_ms: 0.161208
+  type: 'test'
+  ...
+# Subtest: fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling
+ok 17 - fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling
+  ---
+  duration_ms: 3.660084
+  type: 'test'
+  ...
+# Subtest: fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes
+ok 18 - fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes
+  ---
+  duration_ms: 0.295875
+  type: 'test'
+  ...
+# Subtest: structure is accepted only when the game opts in, with the unchanged same-turn text
+ok 19 - structure is accepted only when the game opts in, with the unchanged same-turn text
+  ---
+  duration_ms: 0.306166
+  type: 'test'
+  ...
+# Subtest: structure requires matching raw output, legal bounds, and the configured material
+ok 20 - structure requires matching raw output, legal bounds, and the configured material
+  ---
+  duration_ms: 1.332833
+  type: 'test'
+  ...
+# Subtest: opted-in client retains the existing command and clarification when structure is null
+ok 21 - opted-in client retains the existing command and clarification when structure is null
+  ---
+  duration_ms: 0.265791
+  type: 'test'
+  ...
+# Subtest: client aborts an oversized HTTP reply before parsing it
+ok 22 - client aborts an oversized HTTP reply before parsing it
+  ---
+  duration_ms: 0.85025
+  type: 'test'
+  ...
+# Subtest: planner service registers before any HTTP request and validates the eventual route
+ok 23 - planner service registers before any HTTP request and validates the eventual route
+  ---
+  duration_ms: 19.766125
+  type: 'test'
+  ...
+# Subtest: planner service passes its public optional cancellation signal to a legacy-result request
+ok 24 - planner service passes its public optional cancellation signal to a legacy-result request
+  ---
+  duration_ms: 1.700917
+  type: 'test'
+  ...
+# Subtest: direct first-person orders name one destination and do not infer an airborne permission
+ok 25 - direct first-person orders name one destination and do not infer an airborne permission
+  ---
+  duration_ms: 5.422083
+  type: 'test'
+  ...
+# Subtest: questions, conditionals, negations, quotations, combination and unresolved directions never authorize movement
+ok 26 - questions, conditionals, negations, quotations, combination and unresolved directions never authorize movement
+  ---
+  duration_ms: 0.435958
+  type: 'test'
+  ...
+# Subtest: context rejects durable target identity, coordinates, duplicated references and invented airborne access
+ok 27 - context rejects durable target identity, coordinates, duplicated references and invented airborne access
+  ---
+  duration_ms: 0.2495
+  type: 'test'
+  ...
+# Subtest: exact target and same raw turn protect the write and coexist with legacy query, structure and water
+ok 28 - exact target and same raw turn protect the write and coexist with legacy query, structure and water
+  ---
+  duration_ms: 0.535167
+  type: 'test'
+  ...
+# Subtest: the browser independently blocks unsupported requests before HTTP and verifies the exact raw receipt
+ok 29 - the browser independently blocks unsupported requests before HTTP and verifies the exact raw receipt
+  ---
+  duration_ms: 22.720042
+  type: 'test'
+  ...
+# Subtest: temporary water context admits only bounded display labels and unique whitelisted aliases
+ok 30 - temporary water context admits only bounded display labels and unique whitelisted aliases
+  ---
+  duration_ms: 1.276417
+  type: 'test'
+  ...
+# Subtest: native water proposals preserve defaults and only resolve edits against the current caller context
+ok 31 - native water proposals preserve defaults and only resolve edits against the current caller context
+  ---
+  duration_ms: 0.494625
+  type: 'test'
+  ...
+# Subtest: wrong scope, injected simulator state and impossible water values fail closed
+ok 32 - wrong scope, injected simulator state and impossible water values fail closed
+  ---
+  duration_ms: 2.254833
+  type: 'test'
+  ...
+# Subtest: open query, clarity and legacy commands keep mutually exclusive payloads
+ok 33 - open query, clarity and legacy commands keep mutually exclusive payloads
+  ---
+  duration_ms: 1.921792
+  type: 'test'
+  ...
+# Subtest: browser verifies both the request-bound raw water proposal and selected reference
+ok 34 - browser verifies both the request-bound raw water proposal and selected reference
+  ---
+  duration_ms: 28.181959
+  type: 'test'
+  ...
+# Subtest: A5 R2 E2E: links client marks, real sidecar trace, and Codex wire under one traceId
+ok 35 - A5 R2 E2E: links client marks, real sidecar trace, and Codex wire under one traceId
+  ---
+  duration_ms: 437.612625
+  type: 'test'
+  ...
+# Subtest: A5 R2 mergeTurnTrace accepts valid 3-segment trace and rejects nested foreign turn, stripped IDs, missing terminal, incomplete browser marks, and contradictory clock anchors
+ok 36 - A5 R2 mergeTurnTrace accepts valid 3-segment trace and rejects nested foreign turn, stripped IDs, missing terminal, incomplete browser marks, and contradictory clock anchors
+  ---
+  duration_ms: 7.019167
+  type: 'test'
+  ...
+# Subtest: A5 R2 client verifies X-Elsewhere-Trace-Id and records sidecar write-failed diagnostics over loopback HTTP (A6-independent)
+ok 37 - A5 R2 client verifies X-Elsewhere-Trace-Id and records sidecar write-failed diagnostics over loopback HTTP (A6-independent)
+  ---
+  duration_ms: 26.979166
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1214.122125

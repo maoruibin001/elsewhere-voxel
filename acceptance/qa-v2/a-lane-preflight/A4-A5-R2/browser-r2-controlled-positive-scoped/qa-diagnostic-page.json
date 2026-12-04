@@ -1,0 +1,19 @@
+{
+  "version": "158.0.8127.108",
+  "obs": {
+    "body": "草原\n已保存 · 版本 1\n场景设置\n在草原\nMIMI\n\n你可以说“创造一个小屋”，再沿小路走进去。\n\n创造一个小屋\n\n小屋 1已经建好，沿小路穿过门洞就能进去。\n\n把门涂成蓝色\n\nCodex 返回的规划无法通过游戏校验。\n\n+\n世界指令\n发送\n模型\n操作未完成",
+    "gpu": true,
+    "renderer": {},
+    "visibleInputEnabled": true
+  },
+  "logs": [
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "type": "error",
+      "message": "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+    }
+  ]
+}

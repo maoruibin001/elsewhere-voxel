@@ -1,0 +1,209 @@
+{
+  "gateId": "A8-GATE-3-TERMINAL-LATE-SECOND-COMMIT",
+  "evidenceKind": "pure",
+  "outcome": "FAIL",
+  "injectionVerified": true,
+  "artifactIdentity": {
+    "artifactMode": "pure",
+    "isModifiedDelivery": false,
+    "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "appliedTransformations": []
+  },
+  "browserVersion": "158.0.8127.108",
+  "browserMode": "headless diagnostic",
+  "genuineModelCalls": 0,
+  "cases": [
+    {
+      "scenario": "cancel-then-late-final",
+      "ready": {
+        "navigationMs": 2026.4000000059605,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 0,
+      "finalSample": {
+        "elapsedMs": 2048,
+        "simTick": 156,
+        "revision": 0,
+        "structuresCount": 0,
+        "housesCount": 0
+      },
+      "uiAfterObserve": {
+        "modelStatus": "已取消规划。",
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。",
+          "在我正前方造一个能推的小木箱",
+          "已取消规划。"
+        ],
+        "lateCommitInjectedFlag": false
+      },
+      "reloadObs": {
+        "revision": 0,
+        "structuresCount": 0
+      },
+      "observedFixedStepDelta": 122,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 2,
+          "simTick": 34,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2048,
+          "simTick": 156,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "injectionVerified": true,
+      "transformation": null,
+      "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "errors": []
+    },
+    {
+      "scenario": "terminal-reject-then-late-final",
+      "ready": {
+        "navigationMs": 2521.199999988079,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "expectedMaxRevision": 0,
+      "observedMaxRevision": 1,
+      "finalSample": {
+        "elapsedMs": 2064,
+        "simTick": 144,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "uiAfterObserve": {
+        "modelStatus": "已完成，场景已更新",
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。",
+          "在我正前方造一个能推的小木箱",
+          "「小木箱」已经建好。"
+        ],
+        "lateCommitInjectedFlag": false
+      },
+      "reloadObs": {
+        "revision": 1,
+        "structuresCount": 1
+      },
+      "observedFixedStepDelta": 123,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 2,
+          "simTick": 21,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 723,
+          "simTick": 63,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2064,
+          "simTick": 144,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "injectionVerified": true,
+      "transformation": null,
+      "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "outcome": "FAIL",
+      "diagnosticReason": null,
+      "errors": []
+    },
+    {
+      "scenario": "successful-single-final",
+      "ready": {
+        "navigationMs": 2380.4000000059605,
+        "frameId": 2,
+        "z": 6.5,
+        "revision": 0,
+        "inputTick": 0,
+        "simTick": null
+      },
+      "expectedMaxRevision": 1,
+      "observedMaxRevision": 1,
+      "finalSample": {
+        "elapsedMs": 2083,
+        "simTick": 145,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "uiAfterObserve": {
+        "modelStatus": "已完成，场景已更新",
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。",
+          "在我正前方造一个能推的小木箱",
+          "「小木箱」已经建好。"
+        ],
+        "lateCommitInjectedFlag": false
+      },
+      "reloadObs": {
+        "revision": 1,
+        "structuresCount": 1
+      },
+      "observedFixedStepDelta": 124,
+      "sampleCount": 21,
+      "revisionTimeline": [
+        {
+          "elapsedMs": 2,
+          "simTick": 21,
+          "revision": 0,
+          "structuresCount": 0,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 633,
+          "simTick": 58,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        },
+        {
+          "elapsedMs": 2083,
+          "simTick": 145,
+          "revision": 1,
+          "structuresCount": 1,
+          "housesCount": 0
+        }
+      ],
+      "mockPlanPosts": 1,
+      "injectionVerified": true,
+      "transformation": null,
+      "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "outcome": "PASS",
+      "diagnosticReason": null,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,410 @@
+{
+  "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "expectedEntry": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+  "expectedManifest": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+  "expectedSidecar": "067b8e65d9d8b1f05041f789b40852c0a550b6df2bb0902fcdcab4eb3a4cf671",
+  "one": [
+    {
+      "mode": "pure",
+      "outcome": "FAIL",
+      "waitedMs": 8642,
+      "autoEnteredMs": null,
+      "ticks": null,
+      "wrapperHits": 0,
+      "whileHeld": {
+        "saveStatus": "未打开存档",
+        "modelStatus": "正在进入草原，请稍候…",
+        "sendDisabled": true,
+        "messages": [
+          "已有其他游戏页面打开此世界。请在原页面游玩。"
+        ],
+        "hasObservation": false,
+        "wrapperHits": 0
+      },
+      "after": {
+        "saveStatus": "未打开存档",
+        "modelStatus": "正在进入草原，请稍候…",
+        "sendDisabled": true,
+        "messages": [
+          "已有其他游戏页面打开此世界。请在原页面游玩。"
+        ],
+        "hasObservation": false,
+        "wrapperHits": 0
+      }
+    },
+    {
+      "mode": "corrected-control",
+      "outcome": "PASS",
+      "waitedMs": 1517,
+      "autoEnteredMs": 1164,
+      "ticks": 22,
+      "wrapperHits": 1,
+      "whileHeld": {
+        "saveStatus": "正在打开存档",
+        "modelStatus": "正在进入草原，请稍候…",
+        "sendDisabled": true,
+        "messages": [],
+        "hasObservation": false,
+        "wrapperHits": 1
+      },
+      "after": {
+        "saveStatus": "本地新档",
+        "modelStatus": "",
+        "sendDisabled": false,
+        "messages": [
+          "你可以说“创造一个小屋”，再沿小路走进去。"
+        ],
+        "hasObservation": true,
+        "wrapperHits": 1
+      }
+    },
+    {
+      "mode": "injected-reseed",
+      "outcome": "FAIL",
+      "waitedMs": 8652,
+      "autoEnteredMs": null,
+      "ticks": null,
+      "wrapperHits": 1,
+      "whileHeld": {
+        "saveStatus": "未打开存档",
+        "modelStatus": "正在进入草原，请稍候…",
+        "sendDisabled": true,
+        "messages": [
+          "已有其他游戏页面打开此世界。请在原页面游玩。"
+        ],
+        "hasObservation": false,
+        "wrapperHits": 1
+      },
+      "after": {
+        "saveStatus": "未打开存档",
+        "modelStatus": "正在进入草原，请稍候…",
+        "sendDisabled": true,
+        "messages": [
+          "已有其他游戏页面打开此世界。请在原页面游玩。"
+        ],
+        "hasObservation": false,
+        "wrapperHits": 1
+      }
+    }
+  ],
+  "two": [
+    {
+      "mode": "pure",
+      "outcome": "PASS",
+      "label": "pure-build-cancel",
+      "initialMask": 431,
+      "residualMask": 0,
+      "revision": 0,
+      "structures": 0,
+      "ticks": 21,
+      "posts": 1
+    },
+    {
+      "mode": "pure",
+      "outcome": "FAIL",
+      "label": "pure-early-planning-cancel",
+      "initialMask": 431,
+      "residualMask": 431,
+      "revision": 0,
+      "structures": 0,
+      "ticks": 21,
+      "posts": 1
+    },
+    {
+      "mode": "injected-reseed",
+      "outcome": "FAIL",
+      "label": "injected-ghost-reseed",
+      "initialMask": 431,
+      "residualMask": 431,
+      "revision": 0,
+      "structures": 0,
+      "ticks": 21,
+      "posts": 1,
+      "transform": {
+        "kind": "http-proxy-chunk-patch",
+        "targetPath": "/chunks/chunk-6TU5IPJH.js",
+        "faultId": "retain-editor-assistance-owner-on-cancel",
+        "matchCount": 1,
+        "beforeSha256": "7b42330da7a1b39b789bb2908c94cdddf941780eebdefe5545fc3503a4c95423",
+        "afterSha256": "0e09f325cdb8706c8f9db177a57e86d3b120aee8697dca33da66f684805091c3"
+      }
+    }
+  ],
+  "three": [
+    {
+      "mode": "pure",
+      "outcome": "PASS",
+      "label": "cancel-then-late-final",
+      "revisions": [
+        0,
+        0
+      ],
+      "final": {
+        "elapsedMs": 2048,
+        "simTick": 156,
+        "revision": 0,
+        "structuresCount": 0,
+        "housesCount": 0
+      },
+      "reload": {
+        "revision": 0,
+        "structuresCount": 0
+      },
+      "ticks": 122,
+      "posts": 1
+    },
+    {
+      "mode": "pure",
+      "outcome": "FAIL",
+      "label": "terminal-reject-then-late-final",
+      "revisions": [
+        0,
+        1,
+        1
+      ],
+      "final": {
+        "elapsedMs": 2064,
+        "simTick": 144,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "reload": {
+        "revision": 1,
+        "structuresCount": 1
+      },
+      "ticks": 123,
+      "posts": 1
+    },
+    {
+      "mode": "pure",
+      "outcome": "PASS",
+      "label": "successful-single-final",
+      "revisions": [
+        0,
+        1,
+        1
+      ],
+      "final": {
+        "elapsedMs": 2083,
+        "simTick": 145,
+        "revision": 1,
+        "structuresCount": 1,
+        "housesCount": 0
+      },
+      "reload": {
+        "revision": 1,
+        "structuresCount": 1
+      },
+      "ticks": 124,
+      "posts": 1
+    },
+    {
+      "mode": "injected-reseed",
+      "outcome": "FAIL",
+      "label": "injected-duplicate-second-commit",
+      "revisions": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "final": {
+        "elapsedMs": 2065,
+        "simTick": 144,
+        "revision": 2,
+        "structuresCount": 2,
+        "housesCount": 0
+      },
+      "reload": {
+        "revision": 2,
+        "structuresCount": 2
+      },
+      "ticks": 124,
+      "posts": 1,
+      "transform": {
+        "kind": "http-proxy-entry-patch",
+        "targetPath": "/game.mjs",
+        "faultId": "allow-late-second-commit-same-turn",
+        "matchCount": 1,
+        "beforeSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+        "afterSha256": "800ea75942663c0cc604c776d190cfe63ac842725f464d50ff194933793402a6"
+      }
+    }
+  ],
+  "a7": {
+    "taskId": "A7-WIREFRAME-CALIBRATION",
+    "evidenceKind": "pure",
+    "outcome": "PASS",
+    "diagnosticReason": null,
+    "artifactIdentity": {
+      "artifactMode": "pure",
+      "isModifiedDelivery": false,
+      "baseCandidateSha": "d85256827169d3d94e91296aeed10276f79b841f",
+      "baseSdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+      "baseStageManifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+      "baseGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "deliveredGameMjsSha256": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+      "appliedTransformations": []
+    },
+    "browserVersion": "158.0.8127.108",
+    "browserMode": "headless diagnostic",
+    "timingScopeNote": "Clock calibration on fixed stage with offline fixture in headless/headed diagnostic mode; not real model latency or headed performance sign-off.",
+    "genuineModelCalls": 0,
+    "mockPlanPosts": 3,
+    "samples": 3,
+    "successful": 3,
+    "meanDeltaMs": 8.68,
+    "maxDeltaFrames60Hz": 0.55,
+    "thresholdFrames60Hz": 2
+  },
+  "a7Rows": [
+    {
+      "sample": 1,
+      "enterEpochMs": 1796426787263,
+      "externalWireframeEpochMs": 1796426787697.79,
+      "externalEnterToWireframeMs": 434.79,
+      "internalT2CoarseMs": 426.2,
+      "internalT1ReceiptMs": 2.5,
+      "deltaMs": 8.59,
+      "deltaFrames60Hz": 0.52,
+      "screencastFramesCaptured": 6,
+      "firstWireframeCyanPixels": 431,
+      "within2Frames": true,
+      "errors": []
+    },
+    {
+      "sample": 2,
+      "enterEpochMs": 1796426801528,
+      "externalWireframeEpochMs": 1796426801960.5,
+      "externalEnterToWireframeMs": 432.5,
+      "internalT2CoarseMs": 423.4,
+      "internalT1ReceiptMs": 14,
+      "deltaMs": 9.1,
+      "deltaFrames60Hz": 0.55,
+      "screencastFramesCaptured": 6,
+      "firstWireframeCyanPixels": 431,
+      "within2Frames": true,
+      "errors": []
+    },
+    {
+      "sample": 3,
+      "enterEpochMs": 1796426815842,
+      "externalWireframeEpochMs": 1796426816266.66,
+      "externalEnterToWireframeMs": 424.66,
+      "internalT2CoarseMs": 416.3,
+      "internalT1ReceiptMs": 5.5,
+      "deltaMs": 8.36,
+      "deltaFrames60Hz": 0.5,
+      "screencastFramesCaptured": 7,
+      "firstWireframeCyanPixels": 431,
+      "within2Frames": true,
+      "errors": []
+    }
+  ],
+  "all": {
+    "suite": "K0-Q-R1-A7-A8",
+    "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+    "output": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run",
+    "genuineModelCalls": 0,
+    "stageAvailable": true,
+    "hasAnyErrorOrNotRun": false,
+    "pureResults": [
+      {
+        "id": "a8-gate1-pure",
+        "evidenceKind": "pure",
+        "expectedOutcome": "OBSERVE_PURE_V16",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.pure.json"
+      },
+      {
+        "id": "a8-gate2-pure",
+        "evidenceKind": "pure",
+        "expectedOutcome": "OBSERVE_PURE_V16",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-2-cancel-ghost.pure.json"
+      },
+      {
+        "id": "a8-gate3-pure",
+        "evidenceKind": "pure",
+        "expectedOutcome": "OBSERVE_PURE_V16",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-3-late-second-commit.pure.json"
+      },
+      {
+        "id": "a7-calibration",
+        "evidenceKind": "pure",
+        "expectedOutcome": "PASS",
+        "exitCode": 0,
+        "signal": null,
+        "outcome": "PASS",
+        "diagnosticReason": null,
+        "injectionVerified": null,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/a7-calibration-summary.json"
+      }
+    ],
+    "correctedControlResults": [
+      {
+        "id": "a8-gate1-corrected-control",
+        "evidenceKind": "corrected-control",
+        "expectedOutcome": "PASS",
+        "exitCode": 0,
+        "signal": null,
+        "outcome": "PASS",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.corrected-control.json"
+      }
+    ],
+    "injectedReseedResults": [
+      {
+        "id": "a8-gate1-reseed",
+        "evidenceKind": "injected-reseed",
+        "expectedOutcome": "FAIL",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-1-dual-tab-lock.injected-reseed.json"
+      },
+      {
+        "id": "a8-gate2-reseed",
+        "evidenceKind": "injected-reseed",
+        "expectedOutcome": "FAIL",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-2-cancel-ghost.injected-reseed.json"
+      },
+      {
+        "id": "a8-gate3-reseed",
+        "evidenceKind": "injected-reseed",
+        "expectedOutcome": "FAIL",
+        "exitCode": 2,
+        "signal": null,
+        "outcome": "FAIL",
+        "diagnosticReason": null,
+        "injectionVerified": true,
+        "evidenceFile": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-q-r1-independent.kSc09t/run/gate-3-late-second-commit.injected-reseed.json"
+      }
+    ],
+    "allCorrectedControlsPass": true,
+    "allInjectedReseedsGenuineFail": true
+  }
+}

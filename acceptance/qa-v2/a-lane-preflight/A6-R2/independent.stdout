@@ -1,0 +1,54 @@
+{
+  "ordinary-restart-fingerprint": {
+    "pass": true,
+    "error": null
+  },
+  "race-different-ids": {
+    "pass": true,
+    "error": null
+  },
+  "race-same-fingerprint": {
+    "pass": true,
+    "error": null
+  },
+  "kill-before-dispatch": {
+    "pass": true,
+    "error": null
+  },
+  "kill-after-provider-turn-read": {
+    "pass": true,
+    "error": null
+  },
+  "before-provider-rejection": {
+    "pass": true,
+    "error": null
+  },
+  "after-provider-rejection": {
+    "pass": true,
+    "error": null
+  },
+  "malformed-json": {
+    "pass": true,
+    "error": null
+  },
+  "unknown-kind": {
+    "pass": true,
+    "error": null
+  },
+  "file-in-place-of-parent": {
+    "pass": true,
+    "error": null
+  },
+  "hard-cap-1000": {
+    "pass": true,
+    "error": null
+  },
+  "too-high-1001": {
+    "pass": true,
+    "error": null
+  },
+  "nonempty-ledger-lost-historical-seed": {
+    "pass": false,
+    "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n200 !== 503\n"
+  }
+}

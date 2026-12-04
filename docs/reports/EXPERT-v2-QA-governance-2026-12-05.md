@@ -22,11 +22,11 @@ PASS 只对该门禁指定范围有效。FAIL 表示有实证不满足门禁、�
 | A1 | PASS（身份及处置范围） | 固定分支、标签、候选身份相同。20 项均重验摘要，2 项相同免移植、18 项放弃整文件移植，原内容保留。 [逐文件证据](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a1-porting-review/README.md) |
 | A2 | PASS（显式清单） | R3 独立 16/16、相关 74/74、构建/安装。三个严格反例全被拒。真实已装 0.173.0 的 484 个协议文件一致。普通 stage 用合成回合通过，正式真实启动须绑定归档。 [报告](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A2-R3/QA-A2-R3.md) |
 | A3 | PASS（夹具范围） | A2 R1+A3 R1 独立 8/8、作者 9/9、兼容 69/69。真实路径记录目录和真实档位证据留给 E6；集成重测依赖最终 A2/A6。 [回执与脱敏原始](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A3-R1/independent-readback-r1.json) |
-| A4 | FAIL | R1 精确栈普通入口在 A6 初始报错 502。A4 独立重复排程 1.24ms，通过阈值；缺来源 RPC、缺终态 ID 和错误注入参数仍被接收。R2 已落启动。 [实测](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A4-A5-R1/QA-A4-A5-R1.md) |
-| A5 | FAIL | R1 内层串轮、缺末态、仅 start mark 和冲突时钟仍误认完整；抓轨工具未走标准 stage，且错匹配输入。R2 已落启动。 [实测](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A4-A5-R1/QA-A4-A5-R1.md) |
-| A6 | FAIL | R1 生产栈 tsc 12 错，普通入口 502。已证开轮前强杀被计费。修完冷启动、跨进程幂等和老 18 回合/用量对账再放行。 [types](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R1/typecheck-clean.log) · [账本读回](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/a-lane-preflight/A6-R1/ledger-only-readback.json) |
-| A7 | UNRUN 正式／无头通过 | 隔离普通输入、合成规划 3/3，max 0.83 帧。保留有头外部帧与确切输入锚。 [原始帧时刻](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/run/a7-calibration-samples.jsonl) |
-| A8 | PASS（独立回种敏感性） | 锁、残影、二次提交三种真实回种皆使红。原交件缺证据自动判红，须只继承独立修正版；此项绿证明门禁能见故障。 [红/绿及复现](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/q-lane-initial/README.md) |
+| A4 | FAIL | R2 剩余 12 条 TS，类型退出 2。精确候选 replay 普通 JSON、NDJSON 200，定向 37/37，旧严格反例转红。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
+| A5 | FAIL | R2 原命令不出草原可用输入。适配 Chrome 和协商 schema 后真实合成 HTTP200、门框蓝、rev2，三段关联；原默认 502 仍被脚本视作 0、时钟精度未证。R3 已派。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A4-A5-R2/QA.md) |
+| A6 | FAIL | R2 普通入口、TS、并发及派发前后 SIGKILL 已过，独立 12/13。仅丢掉历史种子即假恢复 18 次配额并多派一次。R3 已落启动。 [R2 实测](../../acceptance/qa-v2/a-lane-preflight/A6-R2/QA.md) |
+| A7 | UNRUN 正式／无头通过 | Gemini 原样无头 A7 0.52/0.55/0.50 帧差，三次均过；正式有头仍需外部逐帧。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
+| A8 | PASS（诊断回种） | Gemini 原样 R1 的三类真实回种均红，三类正反对照可区分。编排产物身份、样本数与退出码仍需 Q R2。纯 V16 产品三项仍红。 [R1](../../acceptance/qa-v2/q-r1/QA-Q-R1.md) |
 | B1 | PASS | 固定只读 UE 537c21ccd68c38a714bd0c253504612e204e5a9d，PR69 1750eb9f367fd1536390d43899c444d0eb1bb671 为工程参考；排除本地 LCMovement.cpp。 [对象/源码](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B-source-spec-inventory.md) |
 | B2 | PASS（K0 初版） | 27 与 73 的并集确有 90，显式保留至少 7 项源码/资产不足。逐条判据未决项不得进产品 PASS。 [90 项规格和边界](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-B2-source-spec-next.md) |
 | B3 | FAIL | R1 Bun 38 通过、15 失败、7 跳过，退出1，270 文件；Node 报 0/0/0，映射和校验缺陷，21 项纯规格。正式对等为0。R2 已派。 [独立验收](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/b3-r1/QA.md) |
@@ -35,7 +35,7 @@ PASS 只对该门禁指定范围有效。FAIL 表示有实证不满足门禁、�
 | C2 | BLOCKED | 等 C1/B3 与 K0。M1 九步普通本地头less诊断可复用，不能放行全部旅程。 |
 | C3 | UNRUN | 没有本轮产品代码改动。等待 K0 封存，之后按相关功能小步验证边界和宿主行数。 |
 | C4 | UNRUN 正式／同机子测通过 | 编辑 4/4，哈希真实改变；篡改 tick 3 真实分岔。待同一正常入口造物+推动+重开，用双机逐 tick 对账。 [两次哈希](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/c1-audit/2026-12-05-d852568-continuation/continuation-checks/tick-hashes.json) |
-| C5 | UNRUN 正式 | 从固定 U/R/V16 预登记 F/SL/SR/J 测法及容差。固定源码已发现胶囊尺寸差异，完整原版加速和摩擦未知。V16 短测保持诊断。 [预登记](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/C5-preregistration.md) |
+| C5 | FAIL（跳顶筛查） | 12 次普通按键诊断。W 4.999667m/s，左右 Shift 同为 1.199884m/s；两次完整跳顶 1.234167m，低于独立登记的 1.245m。完整原版轨迹仍不足。 [实测](../../acceptance/qa-v2/c5-movement-v16/QA-C5.md) |
 | C6 | BLOCKED | 离线可重放生产和普通入口十分钟在线的需求/工单口径未统一，短样本已有较早候选，仅该路径通过。实际有界真八通道还缺正式接收器、数据约定和清理；D-29 内部试用。 |
 | D1 | FAIL | 五项历史失败现象及可疑分母已分级，缺逐回合线路不能核实就是历史 18 的五项。可先冻结已证成因和未知字段。 [历史证据索引](/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-v2-D1-historical-failures.md) |
 | D2 | BLOCKED | 0/120。A2、A3、A6、E1 和真实路由预检先闭合。K0 独立 A 30 与 K1 四组严格交错的排程冲突须冻结。 |

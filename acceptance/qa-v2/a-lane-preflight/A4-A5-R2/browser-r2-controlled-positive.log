@@ -1,0 +1,16 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Error: strict mode violation: getByText(/小屋 1已经建好/) resolved to 2 elements:
+    1) <p data-kind="mimi">小屋 1已经建好，沿小路穿过门洞就能进去。</p> aka getByRole('log', { name: '游戏对话' }).getByText('小屋 1已经建好，沿小路穿过门洞就能进去。')
+    2) <p class="receipt-banner-detail">小屋 1已经建好，沿小路穿过门洞就能进去。</p> aka getByLabel('场景设置').getByText('小屋 1已经建好，沿小路穿过门洞就能进去。')
+
+Call log:
+  - waiting for getByText(/小屋 1已经建好/) to be visible
+
+    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-a4-a5-r2-stack.BMTn9O/r2/tools/metrics/qa-capture-diagnostic-positive.mjs:170:36 {
+  log: [ '  - waiting for getByText(/小屋 1已经建好/) to be visible' ]
+}
+
+Node.js v24.14.1
