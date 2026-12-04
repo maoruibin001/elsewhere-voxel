@@ -1,0 +1,32 @@
+{
+  "baseSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "stackOrder": [
+    {
+      "file": "A2-codex-version-guard-R1.patch",
+      "sha256": "2f0ea29ef7508e12271664ac324b39c6534069e599296d3cc05a2578e284578d",
+      "signedAtStart": false
+    },
+    {
+      "file": "A3-rpc-wire-recorder-R1.patch",
+      "sha256": "b7c77587b91f2e15b05e8554c6d7819bf48badfe6d58c1d375a270721453ca06",
+      "signedAtStart": false
+    },
+    {
+      "file": "A6-persistent-ledger-R1.patch",
+      "sha256": "4d3448e587c6e61961f007a5c7fe77a12e9580680f4148ca67002aa730ac745c",
+      "signedAtStart": false
+    }
+  ],
+  "startedAt": "2026-12-04T22:58:57.528406+00:00",
+  "observedAt": "2026-12-04T22:58:58.312568+00:00",
+  "sourceLaneTouched": false,
+  "realCalls": 0,
+  "testArgv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/ledger.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP",
+  "testExitCode": 1
+}

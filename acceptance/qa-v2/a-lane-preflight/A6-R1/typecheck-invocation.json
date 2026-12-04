@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "node_modules/typescript/bin/tsc",
+    "--noEmit"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP",
+  "startedAt": "2026-12-04T22:59:46.565144+00:00",
+  "exitCode": 2
+}

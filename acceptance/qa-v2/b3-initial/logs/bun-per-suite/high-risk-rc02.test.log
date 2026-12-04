@@ -1,0 +1,48 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-rc02.test.ts:
+(pass) RC-02-BASE: 8,192 占格合法接受，16,385 占格超界拒绝，重叠/断连/重名拒绝 [43.77ms]
+113 |   if (!disconnected.ok) assert.equal(disconnected.code, 'DISCONNECTED');
+114 | });
+115 | 
+116 | test('RC-02-8193-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许 8,193 占格，当前 V16 8,192 上限错误拒绝', () => {
+117 |   const a8193 = validateAssembly(buildConnectedAssembly(8_193), U_CELL_SIZE_METERS);
+118 |   assert.equal(
+               ^
+AssertionError: V16 差异：assembly.ts 拒绝 8,193 占格（返回 {"ok":false,"code":"CELL_LIMIT"}），原版 U 规格上限为 16,384
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-rc02.test.ts:118:10
+      at fn (node:test:210:18)
+(fail) RC-02-8193-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许 8,193 占格，当前 V16 8,192 上限错误拒绝 [1.30ms]
+122 |   );
+123 | });
+124 | 
+125 | test('RC-02-16384-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许满额 16,384 占格（assembly.ts 与 robocraft-runtime.ts 均须接受）', () => {
+126 |   const a16384 = validateAssembly(buildConnectedAssembly(16_384), U_CELL_SIZE_METERS);
+127 |   assert.equal(
+               ^
+AssertionError: V16 差异：assembly.ts 拒绝满额 16,384 占格（返回 {"ok":false,"code":"CELL_LIMIT"}）
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-rc02.test.ts:127:10
+      at fn (node:test:210:18)
+(fail) RC-02-16384-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许满额 16,384 占格（assembly.ts 与 robocraft-runtime.ts 均须接受） [0.37ms]
+
+ 1 pass
+ 2 fail
+Ran 3 tests across 1 file. [66.00ms]

@@ -1,0 +1,93 @@
+TAP version 13
+# QA_READBACK {"name":"occupied relative path with digest mismatch","pin":"0.173.0","configuredArchive":"present-mismatch","observedArchive":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: occupied relative path with digest mismatch
+ok 1 - independent A2 R2 policy: occupied relative path with digest mismatch
+  ---
+  duration_ms: 29.3925
+  type: 'test'
+  ...
+# QA_READBACK {"name":"matching parent decoy cannot satisfy missing manifest-relative path","pin":"0.173.0","configuredArchive":"matching-parent-decoy","observedArchive":null,"declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":503,"code":"MODEL_PLAN_BAD_CONFIG","expectedStatus":503,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":0}
+# Subtest: independent A2 R2 policy: matching parent decoy cannot satisfy missing manifest-relative path
+ok 2 - independent A2 R2 policy: matching parent decoy cannot satisfy missing manifest-relative path
+  ---
+  duration_ms: 16.915542
+  type: 'test'
+  ...
+# QA_READBACK {"name":"explicit different Codex version and coincident matching handshake","pin":"0.174.0","configuredArchive":"none","observedArchive":null,"declaredSHA":null,"httpStatus":200,"code":null,"expectedStatus":503,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 R2 policy: explicit different Codex version and coincident matching handshake
+not ok 3 - independent A2 R2 policy: explicit different Codex version and coincident matching handshake
+  ---
+  duration_ms: 367.488167
+  type: 'test'
+  location: '/private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:304:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:360:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"name":"alternate schema bytes and manifest supplies their own digest","pin":"0.173.0","configuredArchive":"alternate-matching-digest","observedArchive":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","declaredSHA":"99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2","httpStatus":200,"code":null,"expectedStatus":503,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 R2 policy: alternate schema bytes and manifest supplies their own digest
+not ok 4 - independent A2 R2 policy: alternate schema bytes and manifest supplies their own digest
+  ---
+  duration_ms: 337.06975
+  type: 'test'
+  location: '/private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:304:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:360:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"name":"version-only manifest without archived protocol","pin":"0.173.0","configuredArchive":"manifest-without-archive","observedArchive":null,"declaredSHA":"0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675","httpStatus":200,"code":null,"expectedStatus":503,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 R2 policy: version-only manifest without archived protocol
+not ok 5 - independent A2 R2 policy: version-only manifest without archived protocol
+  ---
+  duration_ms: 327.194708
+  type: 'test'
+  location: '/private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:304:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/elsewhere-a2-r2.Pj6YIm/cumulative/server/mimi-sidecar/version-guard.qa-r2-policy.test.ts:360:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1228.322292

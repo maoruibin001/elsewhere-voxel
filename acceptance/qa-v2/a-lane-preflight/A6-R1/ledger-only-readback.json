@@ -1,0 +1,114 @@
+{
+  "evidenceClass": "direct-ledger-module-fixture",
+  "observations": [
+    {
+      "id": "pre-dispatch-loss",
+      "exitCode": null,
+      "signal": "SIGKILL",
+      "recordKinds": [
+        "historical-seed",
+        "call-reserved"
+      ],
+      "summary": {
+        "budgetLimit": 19,
+        "historicalCount": 18,
+        "historicalReconciliationStatus": "pending_reconciliation",
+        "recordedRealCalls": 1,
+        "releasedPreTurnCalls": 0,
+        "failedRealCalls": 0,
+        "totalRealCalls": 19,
+        "remainingCalls": 0,
+        "unsettledCalls": 1,
+        "lastSeq": 1
+      },
+      "retry": {
+        "kind": "failed-terminal",
+        "entryId": "674da9fe-bbf1-4871-8792-a18791b90bce",
+        "outcome": "error",
+        "errorCode": "MODEL_PLAN_PROVIDER_FAILED",
+        "errorStatus": 502,
+        "errorMessage": "该请求在上次运行中未完成结算，已拒绝重复开启真实回合。"
+      },
+      "newId": {
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "status": 429
+      }
+    },
+    {
+      "id": "post-dispatch-loss",
+      "exitCode": null,
+      "signal": "SIGKILL",
+      "recordKinds": [
+        "historical-seed",
+        "call-reserved",
+        "call-turn-dispatched"
+      ],
+      "summary": {
+        "budgetLimit": 19,
+        "historicalCount": 18,
+        "historicalReconciliationStatus": "pending_reconciliation",
+        "recordedRealCalls": 1,
+        "releasedPreTurnCalls": 0,
+        "failedRealCalls": 0,
+        "totalRealCalls": 19,
+        "remainingCalls": 0,
+        "unsettledCalls": 1,
+        "lastSeq": 1
+      },
+      "retry": {
+        "kind": "failed-terminal",
+        "entryId": "f296fd35-cd73-45f1-b249-c8ce51620b41",
+        "outcome": "error",
+        "errorCode": "MODEL_PLAN_PROVIDER_FAILED",
+        "errorStatus": 502,
+        "errorMessage": "该请求在上次运行中未完成结算，已拒绝重复开启真实回合。"
+      },
+      "newId": {
+        "code": "MODEL_PLAN_BUDGET_EXHAUSTED",
+        "status": 429
+      }
+    },
+    {
+      "id": "controlled-release",
+      "summary": {
+        "budgetLimit": 19,
+        "historicalCount": 18,
+        "historicalReconciliationStatus": "pending_reconciliation",
+        "recordedRealCalls": 0,
+        "releasedPreTurnCalls": 1,
+        "failedRealCalls": 0,
+        "totalRealCalls": 18,
+        "remainingCalls": 1,
+        "unsettledCalls": 0,
+        "lastSeq": 1
+      }
+    },
+    {
+      "id": "historical-and-fail-closed",
+      "historical": {
+        "budgetLimit": 19,
+        "historicalCount": 18,
+        "historicalReconciliationStatus": "pending_reconciliation",
+        "recordedRealCalls": 0,
+        "releasedPreTurnCalls": 0,
+        "failedRealCalls": 0,
+        "totalRealCalls": 18,
+        "remainingCalls": 1,
+        "unsettledCalls": 0,
+        "lastSeq": 0
+      },
+      "unknownKind": {
+        "code": "MODEL_PLAN_LEDGER_ERROR",
+        "status": 503
+      },
+      "hardCap": {
+        "code": "MODEL_PLAN_BAD_CONFIG",
+        "status": 503
+      },
+      "cannotUseLedger": {
+        "code": "MODEL_PLAN_LEDGER_ERROR",
+        "status": 503
+      }
+    }
+  ]
+}

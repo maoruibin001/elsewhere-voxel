@@ -1,0 +1,62 @@
+[
+  {
+    "name": "occupied relative path with digest mismatch",
+    "pin": "0.173.0",
+    "configuredArchive": "present-mismatch",
+    "observedArchive": "99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2",
+    "declaredSHA": "0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675",
+    "httpStatus": 503,
+    "code": "MODEL_PLAN_BAD_CONFIG",
+    "expectedStatus": 503,
+    "actualTurnsOnFakeCli": 0,
+    "versionProbesOnFakeCli": 0
+  },
+  {
+    "name": "matching parent decoy cannot satisfy missing manifest-relative path",
+    "pin": "0.173.0",
+    "configuredArchive": "matching-parent-decoy",
+    "observedArchive": null,
+    "declaredSHA": "0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675",
+    "httpStatus": 503,
+    "code": "MODEL_PLAN_BAD_CONFIG",
+    "expectedStatus": 503,
+    "actualTurnsOnFakeCli": 0,
+    "versionProbesOnFakeCli": 0
+  },
+  {
+    "name": "explicit different Codex version and coincident matching handshake",
+    "pin": "0.174.0",
+    "configuredArchive": "none",
+    "observedArchive": null,
+    "declaredSHA": null,
+    "httpStatus": 200,
+    "code": null,
+    "expectedStatus": 503,
+    "actualTurnsOnFakeCli": 1,
+    "versionProbesOnFakeCli": 1
+  },
+  {
+    "name": "alternate schema bytes and manifest supplies their own digest",
+    "pin": "0.173.0",
+    "configuredArchive": "alternate-matching-digest",
+    "observedArchive": "99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2",
+    "declaredSHA": "99857353d4dfa49b4451e6f1401c2d2be52c284ef32aa06c8df935c97e6986b2",
+    "httpStatus": 200,
+    "code": null,
+    "expectedStatus": 503,
+    "actualTurnsOnFakeCli": 1,
+    "versionProbesOnFakeCli": 1
+  },
+  {
+    "name": "version-only manifest without archived protocol",
+    "pin": "0.173.0",
+    "configuredArchive": "manifest-without-archive",
+    "observedArchive": null,
+    "declaredSHA": "0c5e174a9d858e3dedbe2de3ae337e148ee213038e4de3c209d4544c2d592675",
+    "httpStatus": 200,
+    "code": null,
+    "expectedStatus": 503,
+    "actualTurnsOnFakeCli": 1,
+    "versionProbesOnFakeCli": 1
+  }
+]

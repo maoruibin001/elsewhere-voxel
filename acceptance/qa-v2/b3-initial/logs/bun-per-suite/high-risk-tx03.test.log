@@ -1,0 +1,55 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-tx03.test.ts:
+(pass) TX-03-LIFECYCLE: 合法名称保存检查点不增修订、重名拒绝、改造→恢复→撤销恢复完整闭环、玩家占位时拒绝恢复 [4.14ms]
+147 |       const wronglyAccepted: string[] = [];
+148 |       for (const name of forbiddenByU) {
+149 |         const res = await store.saveCheckpoint(name);
+150 |         if (res.ok) wronglyAccepted.push(name);
+151 |       }
+152 |       assert.deepEqual(
+                   ^
+AssertionError: V16 差异：world-store.ts 错误接受了不符合原版 U LCValidId 的检查点名称 [测试 档, bad--name, trailing-, UpperStart]
++ actual - expected
+
++ [
++   '测试 档',
++   'bad--name',
++   'trailing-',
++   'UpperStart'
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [ "测试 档", "bad--name", "trailing-", "UpperStart" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-tx03.test.ts:152:14
+      at processTicksAndRejections (native:7:39)
+(fail) TX-03-REJECT-NON-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 拒绝含空格/非小写/双连字符/尾连字符的名称（「测试 档」等） [1.85ms]
+172 |       seed: 3,
+173 |     });
+174 |     try {
+175 |       const name41 = 'a'.repeat(41);
+176 |       const res41 = await store.saveCheckpoint(name41);
+177 |       assert.equal(
+                   ^
+AssertionError: V16 差异：world-store.ts 拒绝 41 字符合法 LCValidId（返回 {"ok":false,"reason":"INVALID_CHECKPOINT_NAME","message":"请输入 1 到 40 个字符的检查点名称。"}），原版 U 上限为 128
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-tx03.test.ts:177:14
+      at processTicksAndRejections (native:7:39)
+(fail) TX-03-ACCEPT-41-TO-128-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 允许 41 字符与 128 字符小写 LCValidId，V16 限 40 字符错误拒绝 [0.49ms]
+
+ 1 pass
+ 2 fail
+Ran 3 tests across 1 file. [33.00ms]

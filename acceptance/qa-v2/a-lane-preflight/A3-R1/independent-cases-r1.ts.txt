@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { chmod, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test, { type TestContext } from 'node:test';
+import { runCodexPlan } from './codex.ts';
+import { readCodexConfig } from './config.ts';
+import type { WireRecord } from './wire-recorder.ts';
+
+const synthetic = {
+  inlineImage: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mNk+A8AAQUBAPNfPZsAAAAASUVORK5CYII=',
+  accountId: 'QA_SYNTHETIC_CAMEL_ACCOUNT',
+  account_id: 'QA_SYNTHETIC_SNAKE_ACCOUNT',
+  accessToken: 'QA_SYNTHETIC_CAMEL_ACCESS',
+  access_token: 'QA_SYNTHETIC_SNAKE_ACCESS',
+  refreshToken: 'QA_SYNTHETIC_CAMEL_REFRESH',
+  refresh_token: 'QA_SYNTHETIC_SNAKE_REFRESH',
+  session_bearer: 'QA_SYNTHETIC_BEARER',
+  error_access: 'QA_SYNTHETIC_ERROR_ACCESS',
+  email: 'fake-owner@example.invalid',
+};
+
+type Variant = 'standard' | 'error-text' | 'unknown-receipt' | 'contradiction-at-completion' | 'contradictory-fields' | 'explicit-effort' | 'late-duplicate-usage';
+
+async function fakeCase(t: TestContext, variant: Variant) {
+  const dir = await realpath(await mkdtemp(join(tmpdir(), 'a3-independent-')));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const bin = join(dir, 'fake-provider.mjs');
+  const wireDir = join(dir, 'wire');
+  const fake = `
+    import { createInterface } from 'node:readline';
+    const sentinels = ${JSON.stringify(synthetic)};
+    const variant = ${JSON.stringify(variant)};
+    if (process.argv.includes('--version')) { console.log('codex-cli 0.173.0'); process.exit(0); }
+    const send = value => process.stdout.write(JSON.stringify(value) + '\\n');
+    const row = totalTokens => ({totalTokens,inputTokens:totalTokens-1,cachedInputTokens:1,outputTokens:1,reasoningOutputTokens:0});
+    const usage = (threadId,turnId,last,total) => send({method:'thread/tokenUsage/updated',params:{threadId,turnId,tokenUsage:{last:row(last),total:row(total),modelContextWindow:200000}}});
+    for await (const line of createInterface({ input: process.stdin })) {
+      const { id, method, params } = JSON.parse(line);
+      if (method === 'initialize') {
+        send({id,result:{userAgent:'codex-cli/0.173.0',platformFamily:'unix',platformOs:'macos'}});
+      } else if (method === 'account/read') {
+        const { accountId, account_id, accessToken, access_token, refreshToken, refresh_token, email } = sentinels;
+        send({id,result:{account:{type:'chatgpt',accountId,account_id,accessToken,access_token,refreshToken,refresh_token,email}}});
+      } else if (method === 'model/list') {
+        send({id,result:{data:[{model:'gpt-6.2-sol',displayName:'GPT-6.2-Sol',inputModalities:['text'],supportedReasoningEfforts:[{reasoningEffort:'medium'}],additionalSpeedTiers:['fast']}]}});
+      } else if (method === 'thread/start') {
+        send({id,result:{model:params.model,modelProvider:'openai',cwd:params.cwd,serviceTier:params.serviceTier,approvalPolicy:'never',sandbox:{type:'readOnly',networkAccess:false},thread:{id:'synthetic-thread',ephemeral:true}}});
+      } else if (method === 'turn/start') {
+        const threadId = params.threadId, turnId = 'synthetic-turn';
+        const startTier = variant === 'unknown-receipt' ? {} : variant === 'contradictory-fields' ? {serviceTierForTurn:'priority',serviceTier:'default'} : {serviceTier:'priority'};
+        send({id,result:{turn:{id:turnId,...startTier,...(variant==='explicit-effort'?{reasoningEffort:'medium'}:{})}}});
+        send({method:'item/started',params:{threadId,turnId,item:{type:'userMessage',content:[{type:'image',url:sentinels.inlineImage}]}}});
+        usage(threadId, turnId, 30, 230);
+        usage(threadId, turnId, 70, 270);
+        usage(threadId, turnId, 70, 270);
+        usage('synthetic-other-thread', turnId, 91, 999);
+        usage(threadId, 'synthetic-other-turn', 92, 998);
+        if (variant === 'late-duplicate-usage') usage(threadId, turnId, 30, 230);
+        if (variant === 'error-text') {
+          send({method:'turn/completed',params:{threadId,turn:{id:turnId,status:'failed',error:{message:'Bearer '+sentinels.session_bearer+'; access_token='+sentinels.error_access}}}});
+          continue;
+        }
+        const text = JSON.stringify({action:'paint-door',color:'#315ebf',message:null});
+        send({method:'item/completed',params:{threadId,turnId,item:{type:'agentMessage',phase:'final_answer',text}}});
+        const doneTier = variant === 'unknown-receipt' ? {} : {serviceTier:variant === 'contradiction-at-completion' ? 'default' : 'priority'};
+        send({method:'turn/completed',params:{threadId,turn:{id:turnId,status:'completed',...doneTier,...(variant==='explicit-effort'?{reasoningEffort:'medium'}:{})}}});
+      }
+    }
+  `;
+  await writeFile(bin, '#!' + process.execPath + '\n' + fake);
+  await chmod(bin, 0o700);
+  const env: NodeJS.ProcessEnv = {
+    EW_MIMI_CODEX_HOME: dir, EW_MIMI_CODEX_BIN: bin, EW_MIMI_MODEL: 'gpt-6.2-sol',
+    EW_MIMI_REASONING_EFFORT: 'medium', EW_MIMI_SERVICE_TIER: 'priority', EW_MIMI_WIRE_LOG_DIR: wireDir,
+  };
+  let code: unknown;
+  const response = await runCodexPlan(readCodexConfig(env), 'synthetic-a3', '把门涂成蓝色', env).catch(error => {
+    code = error.code;
+    return null;
+  });
+  const files = await readdir(wireDir);
+  assert.equal(files.length, 1);
+  const raw = await readFile(join(wireDir, files[0]!), 'utf8');
+  const records = raw.trim().split('\n').map(line => JSON.parse(line) as WireRecord);
+  const summary = records.at(-1);
+  assert.ok(summary?.kind === 'turn-summary');
+  return { response, code, raw, records, summary };
+}
+
+function report(caseId: string, observations: Record<string, unknown>) {
+  console.log('QA_READBACK ' + JSON.stringify({ caseId, ...observations }));
+}
+
+test('independent A3 disk redacts inline images and snake/camel account payload', async t => {
+  const { raw, summary } = await fakeCase(t, 'standard');
+  const names = ['inlineImage', 'accountId', 'account_id', 'accessToken', 'access_token', 'refreshToken', 'refresh_token', 'email'] as const;
+  const unredactedKeys = names.filter(key => raw.includes(synthetic[key]));
+  report('A3-04a', { unredactedKeys, outcome: summary.outcome });
+  assert.equal(summary.outcome, 'ok');
+  assert.deepEqual(unredactedKeys, []);
+});
+
+test('independent A3 disk redacts embedded credentials in provider failure text', async t => {
+  const { raw, summary, code } = await fakeCase(t, 'error-text');
+  const unredactedKeys = (['session_bearer', 'error_access'] as const).filter(key => raw.includes(synthetic[key]));
+  report('A3-04b', { unredactedKeys, outcome: summary.outcome, code });
+  assert.equal(summary.outcome, 'error');
+  assert.deepEqual(unredactedKeys, []);
+});
+
+test('independent A3 thread preference never passes as actual turn tier when provider stays silent', async t => {
+  const { response, summary } = await fakeCase(t, 'unknown-receipt');
+  report('A3-02a', { requestedTier: summary.requested.serviceTier, threadTier: summary.receipt.threadServiceTier, recordedTurnTier: summary.receipt.turnServiceTier ?? null, publicRouteTier: response?.route.serviceTier ?? null });
+  assert.equal(summary.receipt.turnServiceTier, undefined);
+  assert.equal(response?.route.serviceTier, undefined);
+});
+
+test('independent A3 explicitly confirmed effort stays in a distinct receipt field', async t => {
+  const { summary } = await fakeCase(t, 'explicit-effort');
+  const actual = (summary.receipt as Record<string, unknown>).reasoningEffort;
+  report('A3-02b', { requestedEffort: summary.requested.reasoningEffort, recordedEffort: actual ?? null });
+  assert.equal(actual, 'medium');
+});
+
+test('independent A3 rejects a tier contradiction received only at completion', async t => {
+  const { response, code, summary } = await fakeCase(t, 'contradiction-at-completion');
+  report('A3-02c', { hasResult: Boolean(response), code, outcome: summary.outcome });
+  assert.equal(response, null);
+  assert.equal(code, 'MODEL_PLAN_ROUTE_UNVERIFIED');
+  assert.equal(summary.outcome, 'error');
+});
+
+test('independent A3 rejects contradictory explicit tier fields in one turn packet', async t => {
+  const { response, code, summary } = await fakeCase(t, 'contradictory-fields');
+  report('A3-02d', { hasResult: Boolean(response), code, outcome: summary.outcome });
+  assert.equal(response, null);
+  assert.equal(code, 'MODEL_PLAN_ROUTE_UNVERIFIED');
+});
+
+test('independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary', async t => {
+  const { records, summary } = await fakeCase(t, 'standard');
+  const rpc = records.filter(row => row.kind === 'rpc-message');
+  const usageEvents = rpc.filter(row => row.method === 'thread/tokenUsage/updated').length;
+  const sequenceOrdered = rpc.every((row, i) => row.seq === i + 1 && (i === 0 || row.tMs >= rpc[i - 1]!.tMs));
+  const timeOrdered = summary.durationMs >= (rpc.at(-1)?.tMs ?? 0);
+  report('A3-03a', { usageEvents, last: summary.tokenUsage?.last.totalTokens, total: summary.tokenUsage?.total.totalTokens, sequenceOrdered, timeOrdered });
+  assert.equal(usageEvents, 5);
+  assert.equal(summary.tokenUsage?.last.totalTokens, 70);
+  assert.equal(summary.tokenUsage?.total.totalTokens, 270);
+  assert.equal(sequenceOrdered && timeOrdered, true);
+});
+
+test('independent A3 late duplicate cannot roll back known cumulative usage', async t => {
+  const { summary } = await fakeCase(t, 'late-duplicate-usage');
+  report('A3-03b', { last: summary.tokenUsage?.last.totalTokens, total: summary.tokenUsage?.total.totalTokens });
+  assert.equal(summary.tokenUsage?.total.totalTokens, 270);
+});

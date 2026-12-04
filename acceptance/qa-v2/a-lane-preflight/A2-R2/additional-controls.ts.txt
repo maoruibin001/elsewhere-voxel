@@ -1,0 +1,97 @@
+
+const newReadbacks = [
+  {
+    label: 'occupied relative path with digest mismatch',
+    archive: 'present-mismatch',
+    expectedStatus: 503,
+    expectedFakeTurns: 0,
+  },
+  {
+    label: 'matching parent decoy cannot satisfy missing manifest-relative path',
+    archive: 'matching-parent-decoy',
+    expectedStatus: 503,
+    expectedFakeTurns: 0,
+  },
+  {
+    label: 'explicit different Codex version and coincident matching handshake',
+    version: '0.174.0',
+    archive: 'none',
+    explicitVersion: true,
+    expectedStatus: 503,
+    expectedFakeTurns: 0,
+  },
+  {
+    label: 'alternate schema bytes and manifest supplies their own digest',
+    archive: 'alternate-matching-digest',
+    expectedStatus: 503,
+    expectedFakeTurns: 0,
+  },
+  {
+    label: 'version-only manifest without archived protocol',
+    archive: 'manifest-without-archive',
+    expectedStatus: 503,
+    expectedFakeTurns: 0,
+  },
+] as const;
+
+for (const scenario of newReadbacks) {
+  test(`independent A2 R2 policy: ${scenario.label}`, async t => {
+    const {createHash} = await import('node:crypto');
+    const {mkdir} = await import('node:fs/promises');
+    const expectedVersion = 'version' in scenario ? scenario.version : PINNED_CODEX_CLI_VERSION;
+    const fixture = await makeVersionedCodexFixture(t, {cliVersion:expectedVersion,userAgent:'codex-cli/'+expectedVersion});
+    const manifestDir = join(fixture.dir,'manifest-root');
+    await mkdir(manifestDir);
+    const manifest = join(manifestDir,'manifest.json');
+    const relative = 'schema.tar.gz';
+    const local = join(manifestDir,relative);
+    const fakeBytes = 'QA only, synthetic bytes are not a protocol archive\n';
+    const digest = value => createHash('sha256').update(value).digest('hex');
+    const settings = {};
+    let observedArchive = null;
+    let declaredSHA = null;
+    if (scenario.archive === 'matching-parent-decoy') {
+      const other = join(fixture.dir,relative);
+      await copyFile(fixedArchive,other);
+      await chmod(other,0o400);
+    }
+    if (scenario.archive === 'present-mismatch' || scenario.archive === 'alternate-matching-digest') {
+      await writeFile(local,fakeBytes);
+      await chmod(local,0o400);
+      observedArchive = digest(fakeBytes);
+    }
+    if (scenario.archive !== 'none') {
+      declaredSHA = scenario.archive === 'alternate-matching-digest' ? observedArchive : PINNED_CODEX_SCHEMA_SHA256;
+      const content = {codexCliVersion:expectedVersion};
+      if (scenario.archive !== 'manifest-without-archive') Object.assign(content,{codexSchemaArchive:relative,codexSchemaSha256:declaredSHA});
+      await writeFile(manifest,JSON.stringify(content));
+      await chmod(manifest,0o400);
+      settings.EW_MIMI_ENV_MANIFEST=manifest;
+    }
+    if ('explicitVersion' in scenario) settings.EW_MIMI_CODEX_PINNED_VERSION=expectedVersion;
+    const handler = createModelPlanHandler({EW_MIMI_CODEX_HOME:fixture.dir,EW_MIMI_CODEX_BIN:fixture.bin,EW_MIMI_MODEL:'gpt-6.2-sol',...settings});
+    const server = createServer(async(req,res) => { if(!await handler(req,res)) res.writeHead(404).end(); });
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    t.after(()=>new Promise(resolve=>server.close(resolve)));
+    const address=server.address();
+    assert.ok(address && typeof address!=='string');
+    const response = await fetch(`http://127.0.0.1:${address.port}/api/model-plan`,{
+      method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(7000),
+      body:JSON.stringify({requestId:'a2-r2-isolated',input:'把门涂成黄色'}),
+    });
+    const body = await response.json();
+    const lines = (await readFile(fixture.logPath,'utf8').catch(error => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    })).split('\n').filter(Boolean).map(line=>JSON.parse(line));
+    const observed = {
+      name:scenario.label,pin:expectedVersion,configuredArchive:scenario.archive,observedArchive,declaredSHA,
+      httpStatus:response.status,code:body.code??null,expectedStatus:scenario.expectedStatus,
+      actualTurnsOnFakeCli:lines.filter(line=>line.method==='turn/start').length,
+      versionProbesOnFakeCli:lines.filter(line=>line.argv?.[0]==='--version').length,
+    };
+    console.log('QA_READBACK '+JSON.stringify(observed));
+    assert.equal(observed.actualTurnsOnFakeCli,scenario.expectedFakeTurns);
+    assert.equal(observed.httpStatus,scenario.expectedStatus);
+  });
+}

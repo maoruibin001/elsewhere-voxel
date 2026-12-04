@@ -1,0 +1,32 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-wb08-and-blocked.test.ts:
+(pass) WB-08-SANDBOX-RECORDING-BASE: 录制隐藏 HUD、产出合法 WebM EBML 头与含 player/world 来源的 JSONL 行动日志 [1.56ms]
+38 |   const recSectionIdx = gameSrc.indexOf('captureStream');
+39 |   assert.ok(recSectionIdx > 0, 'game.mjs 应包含 captureStream 录制逻辑');
+40 |   const snippet = gameSrc.slice(Math.max(0, recSectionIdx - 300), recSectionIdx + 1200);
+41 | 
+42 |   const requests20Fps = /captureStream\(\s*20\s*\)/.test(snippet);
+43 |   assert.equal(
+              ^
+AssertionError: V16 差异：game.mjs 未使用原版 U 的 captureStream(20)（实际为 30 fps 且优先 VP9，含合成回退分支）
+
+false !== true
+
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-wb08-and-blocked.test.ts:43:10
+      at fn (node:test:210:18)
+(fail) WB-08-U-20FPS-VP8-PRIORITY [EXPECTED_FAIL_ON_V16]: 原版 U 申请 20 fps / VP8 优先 / 8 Mbps，V16 为 30 fps 且 VP9 优先 [1.20ms]
+(skip) BL-07-FIXED-ASSET-FOUNTAIN [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体未检出，无法从真实库检索/放置喷泉并核对网格、贴图与稳定部件 key
+(skip) WB-07-LIBRARY-DISASSEMBLE-REMOUNT [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体缺失，拆件 token 与 SDK 独立实例校验无法在真实库资产上完成
+(skip) WB-09-LEGACY-INJECTION-BOUNDARY [BLOCKED_DEPLOY_BOUNDARY] 原版 /api/say 默认送 MIMI inbox；0.08x 慢动作与 flood-town 排除快道仅在显式注入 legacy handler 时存在，需按部署口径分别验默认断连/排队与注入时钟边界
+
+ 1 pass
+ 3 skip
+ 1 fail
+Ran 5 tests across 1 file. [24.00ms]

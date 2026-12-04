@@ -1,0 +1,18 @@
+server/mimi-sidecar/codex.ts(115,7): error TS2448: Block-scoped variable 'model' used before its declaration.
+server/mimi-sidecar/codex.ts(115,7): error TS2454: Variable 'model' is used before being assigned.
+server/mimi-sidecar/codex.ts(117,18): error TS2304: Cannot find name 'imageMode'.
+server/mimi-sidecar/codex.ts(124,7): error TS2448: Block-scoped variable 'serviceTier' used before its declaration.
+server/mimi-sidecar/codex.ts(124,7): error TS2454: Variable 'serviceTier' is used before being assigned.
+server/mimi-sidecar/codex.ts(125,24): error TS2448: Block-scoped variable 'reasoningEffort' used before its declaration.
+server/mimi-sidecar/codex.ts(134,5): error TS2448: Block-scoped variable 'signal' used before its declaration.
+server/mimi-sidecar/codex.ts(134,5): error TS2454: Variable 'signal' is used before being assigned.
+server/mimi-sidecar/codex.ts(190,165): error TS2554: Expected 18-22 arguments, but got 23.
+server/mimi-sidecar/codex.ts(431,9): error TS18004: No value exists in scope for the shorthand property 'requestFingerprint'. Either declare one or provide an initializer.
+server/mimi-sidecar/codex.ts(596,9): error TS2322: Type 'LedgerCachedReceipt | { route: { requestedReasoningEffort?: ModelReasoningEffort | undefined; serviceTier?: "priority" | undefined; ... 4 more ...; turnId: string; }; result: ModelResult; rawOutput: string; }' is not assignable to type 'LedgerCachedReceipt | undefined'.
+  Type '{ route: { requestedReasoningEffort?: ModelReasoningEffort | undefined; serviceTier?: "priority" | undefined; kind: string; provider: string; model: string; threadId: string; turnId: string; }; result: ModelResult; rawOutput: string; }' is not assignable to type 'LedgerCachedReceipt'.
+    The types of 'route.kind' are incompatible between these types.
+      Type 'string' is not assignable to type '"codex"'.
+server/mimi-sidecar/codex.ts(599,5): error TS2322: Type 'LedgerCachedReceipt | { route: { requestedReasoningEffort?: ModelReasoningEffort | undefined; serviceTier?: "priority" | undefined; ... 4 more ...; turnId: string; }; result: ModelResult; rawOutput: string; }' is not assignable to type 'CodexPlanReceipt'.
+  Type '{ route: { requestedReasoningEffort?: ModelReasoningEffort | undefined; serviceTier?: "priority" | undefined; kind: string; provider: string; model: string; threadId: string; turnId: string; }; result: ModelResult; rawOutput: string; }' is not assignable to type 'CodexPlanReceipt'.
+    The types of 'route.kind' are incompatible between these types.
+      Type 'string' is not assignable to type '"codex"'.

@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/handler.test.ts",
+    "server/mimi-sidecar/version-guard.test.ts",
+    "server/mimi-sidecar/claude-stream-json.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz",
+  "startedAt": "2026-12-04T22:55:28.779491+00:00",
+  "exitCode": 0
+}

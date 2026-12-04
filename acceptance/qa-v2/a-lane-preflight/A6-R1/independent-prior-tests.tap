@@ -1,0 +1,145 @@
+TAP version 13
+# QA_READBACK {"caseId":"A6-01a","first":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"reopened":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"turns":0,"reservationsSeenAtTurns":[],"implicitLedgerPath":"/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/.qa-home/a6-independent-kqyzSd/.elsewhere-voxel/ledger-de231326835b64de.jsonl"}
+# Subtest: independent A6 ordinary service without ledger env preserves at least promotion or rejects safely on restart
+ok 1 - independent A6 ordinary service without ledger env preserves at least promotion or rejects safely on restart
+  ---
+  duration_ms: 281.914625
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-01b","racyStatuses":[502,502],"reopened":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"turns":0,"summary":{"budgetLimit":19,"historicalCount":18,"historicalReconciliationStatus":"pending_reconciliation","recordedRealCalls":0,"releasedPreTurnCalls":0,"failedRealCalls":0,"totalRealCalls":18,"remainingCalls":1,"unsettledCalls":0,"lastSeq":0}}
+# Subtest: independent A6 two services race for one remaining slot and restart cannot exceed it
+not ok 2 - independent A6 two services race for one remaining slot and restart cannot exceed it
+  ---
+  duration_ms: 266.386125
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   502,
+    +   502
+    -   200,
+    -   429
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 200
+    1: 429
+  actual:
+    0: 502
+    1: 502
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:112:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A6-02a","response":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"turns":0,"charged":0,"remaining":1}
+# Subtest: independent A6 no charged turn after a definite denial before any turn/start
+ok 3 - independent A6 no charged turn after a definite denial before any turn/start
+  ---
+  duration_ms: 132.104042
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-02b","response":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"reopened":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"turns":0,"charged":0,"unsettled":0}
+# Subtest: independent A6 a failure after admitted turn remains one charged unsuccessful turn
+not ok 4 - independent A6 a failure after admitted turn remains one charged unsuccessful turn
+  ---
+  duration_ms: 253.347958
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:131:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 429
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 429
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:139:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A6-02c","response":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"turns":0}
+# Subtest: independent A6 ledger write failure prevents provider turn
+ok 5 - independent A6 ledger write failure prevents provider turn
+  ---
+  duration_ms: 188.847959
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-03a","first":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false},{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"within":0,"reopened":[{"status":502,"code":"MODEL_PLAN_PROVIDER_FAILED","ok":false}],"after":0,"charged":0}
+# Subtest: independent A6 same request is not recharged inside process or after restart
+not ok 6 - independent A6 same request is not recharged inside process or after restart
+  ---
+  duration_ms: 334.67675
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:162:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A6-04a","code":"MODEL_PLAN_BAD_CONFIG"}
+# Subtest: independent A6 project 1000 cap cannot be raised by runtime override
+ok 7 - independent A6 project 1000 cap cannot be raised by runtime override
+  ---
+  duration_ms: 27.409709
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A6-01c","statuses":[502,502],"turns":0,"reservationsSeenAtTurns":[]}
+# Subtest: independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+ok 8 - independent A6 ordinary factory starter also fails closed for two concurrent workers without ledger configuration
+  ---
+  duration_ms: 164.475917
+  type: 'test'
+  ...
+# Subtest: independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+not ok 9 - independent A6 unknown ledger event cannot suppress historical seed and reopen budget
+  ---
+  duration_ms: 142.765334
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:184:1'
+  failureType: 'testCodeFailure'
+  error: '持久账本第 1 行存在未知记录类型：unrecognized-ledger-event，已拒绝开启真实回合。'
+  code: 'MODEL_PLAN_LEDGER_ERROR'
+  stack: |-
+    ledgerError (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:115:10)
+    validateRecord (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:260:13)
+    parseLedgerFile (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:287:20)
+    ensureInitializedUnlocked (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:403:20)
+    file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:426:21
+    withFileLock (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:199:12)
+    readLedgerSummary (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.ts:425:10)
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.qa-only.test.ts:189:17)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 5
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1916.328333

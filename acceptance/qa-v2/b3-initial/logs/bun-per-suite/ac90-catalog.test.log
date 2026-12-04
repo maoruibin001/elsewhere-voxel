@@ -1,0 +1,10 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/ac90-catalog.test.ts:
+(pass) AC90-COMPLETENESS: 90 项规格无重无漏、排除 AI-02 且 13 组计数严格对齐 B2 [2.22ms]
+(pass) AC90-FIELDS-AND-PATHS: 每项均有独立正常入口、预期/实际输出路径、U 源码锚点与负例 [0.34ms]
+(pass) AC90-EXECUTABLE-FILES-EXIST: 已标记可执行的用例文件在磁盘上真实存在，缺资产/部署边界保持独立状态 [0.43ms]
+
+ 3 pass
+ 0 fail
+Ran 3 tests across 1 file. [31.00ms]

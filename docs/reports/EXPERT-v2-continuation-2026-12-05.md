@@ -32,3 +32,18 @@
 | Q · A7/A8 | Gemini 已落盘候选测试脚本。生产者原套件有缺证据即红、天空误判线框及空闲观察 tick 失真的问题。独立改正测试后，A8 三个真实回种均按实际行为产生红灯。纯 V16 复现档位释放后未恢复、规划期取消留线框，以及先拒绝后迟到成功仍写入。A7 独立合成视频 3/3，最大 0.83 帧，仅无头夹具。 | [精确候选和原始复验](../../acceptance/qa-v2/q-lane-initial/README.md)。 |
 
 D2 现状 30 次模型调用仍未执行。源码规格清单齐备仅指每项有核心可查源码，不产生自动对等判定。K0、K1、K2、K3、K4 仍未完整签收。基线检查与新交件的原始候选、退出码和证据分别登记。正式合流保持 `integration` 及 `main` 原位置。
+
+## 第二批候选复验与再派工
+
+| 工作单 | 实际结果 | 结论及恢复条件 |
+| --- | --- | --- |
+| A2 R2 | R1 加增量与累计补丁的 651 文件结算树同摘要。11/11 既有独立断言、72/72 相关测试通过，固定 SDK、类型、构建、边界和安装校验通过。相对归档缺失、摘要错误、上级同名归档三个反例拒绝。 | 新增三个严格门槛反例仍放行。显式替代版本、替代归档及只有版本没有归档。Gemini R3 本地启动文件已核对，收到候选后跑所有旧例和新增反例。 [独立验收](../../acceptance/qa-v2/a-lane-preflight/A2-R2/QA.md) · [R3 启动回执](../../acceptance/qa-v2/a-lane-preflight/gemini-current-dispatch/A2-R3-STARTED.md) |
+| A3 R1 | 独立合成线路 8/8，Gemini 提交的夹具 9/9，既有相关 69/69。验证合成敏感值去除、档位未知、强度和用量对账，要求显式打开记录器。 | 夹具范围通过。真实服务回执和付费门禁仍待真实试探与账本。 [独立验收](../../acceptance/qa-v2/a-lane-preflight/A3-R1/QA.md) |
+| A6 R1 | 开发夹具 2/9，精确栈 TypeScript 12 条错误。普通入口在子进程开轮之前返回 502，多项表面负例因此失去证明。账本隔离复验在预占后、派发前杀进程，仍把该笔计作真实调用。 | 退回。R2 本地启动已核对。先验证正常启动，再复验派发前后两类崩溃、持久去重和硬上限。 [独立验收](../../acceptance/qa-v2/a-lane-preflight/A6-R1/QA.md) · [R2 启动回执](../../acceptance/qa-v2/a-lane-preflight/gemini-current-dispatch/A6-R2-STARTED.md) |
+| A4/A5 R1 | Gemini 启动文件已归档，A4 第一份候选已经落盘并进入独立检查。 | A4/A5 签收等待匹配前置栈和普通路径复验。 [R1 启动回执](../../acceptance/qa-v2/a-lane-preflight/gemini-current-dispatch/A4-A5-R1-STARTED.txt) |
+| B3 初版 | 90 个条目都有注册记录。运行器 31 条结果里 14 通过、11 失败、6 跳过但总进程退出 0。独立复验确认部分真实入口，77 项仍停在规格，逐 AC 自动产出不完整。 | 退回。Gemini 原 Neon Task 已收到复修，要求失败传播、原始证据与逐项判定。 [独立审计](../../acceptance/qa-v2/b3-initial/README.md) · [复修要求](../../acceptance/qa-v2/b3-initial/QA-B3-R1-REQUEST.md) |
+| Q R1 | 原 Neon Task 已收到保留同机位像素、真实第二标签、拒绝后迟到和重复提交三类失败信号的复修。 | 候选套件待复验。现有独立三回种红灯与 A7 校准按原诊断口径保留。 [复修要求](../../acceptance/qa-v2/q-lane-initial/QA-Q-R1-REQUEST.md) |
+
+新建 Gemini Task 在目录控件阶段出现 CUA 超时和 `noWindowsAvailable`。随后显式按 Gemini app ID 重新连接，在各自此前已验证过落盘、仍绑定 Elsewhere 的 Task 会话确认模型和目录后退回 B3、Q。继续使用 Gemini Neon Task。通用终止报错的服务端原因仍未证实。
+
+至这一检查点，原样 V16 和 integration 均未混入候审补丁，新增真实模型调用 0。有头冷启与性能门禁、完整普通入口 C1、真实生成基线仍未签。当前结论按原 v2 硬线执行。

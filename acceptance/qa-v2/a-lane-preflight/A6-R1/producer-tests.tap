@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history
+ok 1 - A6 seeds historical 18 calls tagged pending_reconciliation without fabricating per-call history
+  ---
+  duration_ms: 7.046667
+  type: 'test'
+  ...
+# Subtest: A6-01a & A6-01c: ordinary factory startup without ledger env vars persists counts across restarts and concurrent processes
+not ok 2 - A6-01a & A6-01c: ordinary factory startup without ledger env vars persists counts across restarts and concurrent processes
+  ---
+  duration_ms: 148.76425
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:188:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:205:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-01b: explicit budget 19 (18 historical + 1 slot) enforces cross-process race and restart 429
+not ok 3 - A6-01b: explicit budget 19 (18 historical + 1 slot) enforces cross-process race and restart 429
+  ---
+  duration_ms: 147.14675
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:216:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   502,
+    +   502
+    -   200,
+    -   429
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 200
+    1: 429
+  actual:
+    0: 502
+    1: 502
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:232:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-02a: definite rejection before turn/start releases slot and does NOT charge recordedRealCalls
+not ok 4 - A6-02a: definite rejection before turn/start releases slot and does NOT charge recordedRealCalls
+  ---
+  duration_ms: 22.553459
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'MODEL_PLAN_PROVIDER_FAILED'
+    - 'MODEL_PLAN_ROUTE_UNVERIFIED'
+                  ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'MODEL_PLAN_ROUTE_UNVERIFIED'
+  actual: 'MODEL_PLAN_PROVIDER_FAILED'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:262:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-02b: real turn/start dispatch failure and post-start failure both charge budget and settle cleanly
+not ok 5 - A6-02b: real turn/start dispatch failure and post-start failure both charge budget and settle cleanly
+  ---
+  duration_ms: 129.92525
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:272:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:290:12)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-02c & A6-02d: unwritable ledger, unknown ledger record kind, and missing ledgerPath all fail closed with 0 turns
+not ok 6 - A6-02c & A6-02d: unwritable ledger, unknown ledger record kind, and missing ledgerPath all fail closed with 0 turns
+  ---
+  duration_ms: 7.637792
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:304:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 503
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 503
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:321:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-03a: cross-process concurrent same requestId and restart replay stay idempotent with 1 turn and 1 charge
+not ok 7 - A6-03a: cross-process concurrent same requestId and restart replay stay idempotent with 1 turn and 1 charge
+  ---
+  duration_ms: 138.095541
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:356:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    502 !== 200
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:373:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A6-04a: EW_MIMI_LEDGER_BUDGET=1001 fails closed at config time and never clamps or exceeds 1000
+ok 8 - A6-04a: EW_MIMI_LEDGER_BUDGET=1001 fails closed at config time and never clamps or exceeds 1000
+  ---
+  duration_ms: 2.538375
+  type: 'test'
+  ...
+# Subtest: A6 charges zero calls when A2 rejects CLI version mismatch
+not ok 9 - A6 charges zero calls when A2 rejects CLI version mismatch
+  ---
+  duration_ms: 2.406917
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:422:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + Comparison {}
+    - Comparison {
+    -   code: 'MODEL_PLAN_CLI_VERSION_MISMATCH',
+    -   status: 503
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    code: 'MODEL_PLAN_CLI_VERSION_MISMATCH'
+    status: 503
+  actual:
+  error: "Cannot access 'model' before initialization"
+  name: 'ReferenceError'
+  stack: |-
+    runCodexPlan (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/codex.ts:115:7)
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:434:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/server/mimi-sidecar/ledger.test.ts:433:3)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 2
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 741.936416

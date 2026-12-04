@@ -1,0 +1,29 @@
+{
+  "baseSha": "d85256827169d3d94e91296aeed10276f79b841f",
+  "stackOrder": [
+    {
+      "file": "A2-codex-version-guard-R1.patch",
+      "sha256": "2f0ea29ef7508e12271664ac324b39c6534069e599296d3cc05a2578e284578d",
+      "signed": false
+    },
+    {
+      "file": "A3-rpc-wire-recorder-R1.patch",
+      "sha256": "b7c77587b91f2e15b05e8554c6d7819bf48badfe6d58c1d375a270721453ca06",
+      "signed": false
+    }
+  ],
+  "startedAt": "2026-12-04T22:53:22.993055+00:00",
+  "observedAt": "2026-12-04T22:53:26.839411+00:00",
+  "sourceLaneTouched": false,
+  "realCalls": 0,
+  "independentHarnessSha256": "f58a8858dac628ecb877cb14bf65a7b60af885bf5fe1ab947b8198b12b26dc44",
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/wire-recorder.test.ts",
+    "server/mimi-sidecar/wire-recorder.qa-only.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz",
+  "testExitCode": 1
+}

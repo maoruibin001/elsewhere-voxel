@@ -1,0 +1,30 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-be05.test.ts:
+(pass) BE-05-FAULT-ISOLATION: 同场一好一坏规则隔离——坏规则标 fault 且速度归零，好规则继续驱动，替换后恢复 [2.88ms]
+68 |     entityId: 'js-actor',
+69 |     source: 'function step(ctx) { return { offset: [Math.sin(ctx.t), 0, 0] }; }',
+70 |   });
+71 |   rt.step(1);
+72 |   const state = rt.service.listBehaviors().find(b => b.id === 'rule-js');
+73 |   assert.equal(
+              ^
+AssertionError: V16 差异：声明式 script-rule 拒绝原版 U JS 脚本契约（status=faulted, error=UNKNOWN_INSTRUCTION:function）
++ actual - expected
+
++ 'faulted'
+- 'running'
+
+ generatedMessage: false,
+     actual: "faulted",
+   expected: "running",
+   operator: "strictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-be05.test.ts:73:10
+      at fn (node:test:210:18)
+(fail) BE-05-QUICKJS-CONTRACT [EXPECTED_FAIL_ON_V16]: 原版 U 支持 JS/QuickJS 脚本契约，V16 声明式解释器拒绝标准 JS [0.98ms]
+
+ 1 pass
+ 1 fail
+Ran 2 tests across 1 file. [27.00ms]

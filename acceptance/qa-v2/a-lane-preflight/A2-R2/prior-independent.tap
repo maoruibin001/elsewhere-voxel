@@ -1,0 +1,87 @@
+TAP version 13
+# QA_READBACK {"name":"four-segment CLI","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment CLI
+ok 1 - independent A2 HTTP: four-segment CLI
+  ---
+  duration_ms: 342.945167
+  type: 'test'
+  ...
+# QA_READBACK {"name":"four-segment user agent","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: four-segment user agent
+ok 2 - independent A2 HTTP: four-segment user agent
+  ---
+  duration_ms: 342.110958
+  type: 'test'
+  ...
+# QA_READBACK {"name":"ordinary config without pin variables","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: ordinary config without pin variables
+ok 3 - independent A2 HTTP: ordinary config without pin variables
+  ---
+  duration_ms: 319.911833
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI nonzero even with matching version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI nonzero even with matching version
+ok 4 - independent A2 HTTP: CLI nonzero even with matching version
+  ---
+  duration_ms: 296.920583
+  type: 'test'
+  ...
+# QA_READBACK {"name":"CLI missing version","status":503,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","ok":false,"actualTurnsOnFakeCli":0,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: CLI missing version
+ok 5 - independent A2 HTTP: CLI missing version
+  ---
+  duration_ms: 287.365708
+  type: 'test'
+  ...
+# QA_READBACK {"name":"exact positive control","status":200,"code":null,"ok":true,"actualTurnsOnFakeCli":1,"versionProbesOnFakeCli":1}
+# Subtest: independent A2 HTTP: exact positive control
+ok 6 - independent A2 HTTP: exact positive control
+  ---
+  duration_ms: 320.185958
+  type: 'test'
+  ...
+# QA_READBACK {"name":"valid readonly manifest plus real readonly schema archive","status":200,"code":null,"actualTurns":1,"readonlyManifest":true,"readonlyArchive":true}
+# Subtest: independent A2 extra: valid readonly manifest plus real readonly schema archive
+ok 7 - independent A2 extra: valid readonly manifest plus real readonly schema archive
+  ---
+  duration_ms: 332.200291
+  type: 'test'
+  ...
+# QA_READBACK {"name":"configured manifest is missing","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":false,"readonlyArchive":false}
+# Subtest: independent A2 extra: configured manifest is missing
+ok 8 - independent A2 extra: configured manifest is missing
+  ---
+  duration_ms: 6.849833
+  type: 'test'
+  ...
+# QA_READBACK {"name":"readonly manifest declares missing absolute archive","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":true,"readonlyArchive":false}
+# Subtest: independent A2 extra: readonly manifest declares missing absolute archive
+ok 9 - independent A2 extra: readonly manifest declares missing absolute archive
+  ---
+  duration_ms: 5.130375
+  type: 'test'
+  ...
+# QA_READBACK {"name":"readonly manifest declares missing relative archive","status":503,"code":"MODEL_PLAN_BAD_CONFIG","actualTurns":0,"readonlyManifest":true,"readonlyArchive":false}
+# Subtest: independent A2 extra: readonly manifest declares missing relative archive
+ok 10 - independent A2 extra: readonly manifest declares missing relative archive
+  ---
+  duration_ms: 5.045541
+  type: 'test'
+  ...
+# QA_READBACK {"name":"abort cleanup","closed":true}
+# Subtest: independent A2 extra: cancelling pending version probe exits the synthetic process
+ok 11 - independent A2 extra: cancelling pending version probe exits the synthetic process
+  ---
+  duration_ms: 288.281458
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2670.5105

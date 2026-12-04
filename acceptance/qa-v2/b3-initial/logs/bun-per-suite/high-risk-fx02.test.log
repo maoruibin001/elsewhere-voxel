@@ -1,0 +1,43 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx02.test.ts:
+(pass) FX-02-SIM-BARRIER-AND-FLOW: 水场低地漫入、高障碍保干、打通低路径后湿润、移除/抽干生效 [2.06ms]
+(pass) FX-02-REJECT-INVALID-INTENTS: 错 kind、未知 sourceRef、深度 < 0.05 m 或 > 15 m 均拒绝 [0.24ms]
+55 |   assert.deepEqual(ok, { kind: 'place-here', depthMeters: 1.5, inletMetersPerSecond: 1.2 });
+56 | });
+57 | 
+58 | test('FX-02-DEPTH-3M-AND-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持水深 0.05–15 m（3 m 与 15 m 须接受），V16 仅限 2 m', () => {
+59 |   const depth3m = readModelWaterIntent({ kind: 'place-here', depthMeters: 3.0 }, emptyWaterCtx);
+60 |   assert.notEqual(
+              ^
+AssertionError: V16 差异：readModelWaterIntent 拒绝 3.0 m 水深（当前上限硬编码为 2 m，原版 U 规格允许 0.05–15 m）
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: "notStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx02.test.ts:60:10
+      at fn (node:test:210:18)
+(fail) FX-02-DEPTH-3M-AND-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持水深 0.05–15 m（3 m 与 15 m 须接受），V16 仅限 2 m [0.31ms]
+74 | test('FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1–100 m，V16 白名单缺失 radiusMeters', () => {
+75 |   const withRadius = readModelWaterIntent(
+76 |     { kind: 'place-here', depthMeters: 1.0, radiusMeters: 25 } as unknown,
+77 |     emptyWaterCtx,
+78 |   );
+79 |   assert.notEqual(
+              ^
+AssertionError: V16 差异：readModelWaterIntent 拒绝显式 radiusMeters=25（原版 U 规格支持 1–100 m 半径）
+ generatedMessage: false,
+     actual: undefined,
+   expected: undefined,
+   operator: "notStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx02.test.ts:79:10
+      at fn (node:test:210:18)
+(fail) FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1–100 m，V16 白名单缺失 radiusMeters [0.07ms]
+
+ 2 pass
+ 2 fail
+Ran 4 tests across 1 file. [26.00ms]

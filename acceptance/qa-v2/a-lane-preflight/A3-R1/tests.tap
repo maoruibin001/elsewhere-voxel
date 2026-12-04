@@ -1,0 +1,222 @@
+TAP version 13
+# QA_READBACK {"caseId":"A3-04a","unredactedKeys":[],"outcome":"error"}
+# Subtest: independent A3 disk redacts inline images and snake/camel account payload
+not ok 1 - independent A3 disk redacts inline images and snake/camel account payload
+  ---
+  duration_ms: 488.756333
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'error' !== 'ok'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ok'
+  actual: 'error'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:99:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# QA_READBACK {"caseId":"A3-04b","unredactedKeys":[],"outcome":"error","code":"MODEL_PLAN_CLI_VERSION_MISMATCH"}
+# Subtest: independent A3 disk redacts embedded credentials in provider failure text
+ok 2 - independent A3 disk redacts embedded credentials in provider failure text
+  ---
+  duration_ms: 292.112417
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02a","requestedTier":"priority","recordedTurnTier":null,"publicRouteTier":null}
+# Subtest: independent A3 thread preference never passes as actual turn tier when provider stays silent
+ok 3 - independent A3 thread preference never passes as actual turn tier when provider stays silent
+  ---
+  duration_ms: 311.102125
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02b","requestedEffort":"medium","recordedEffort":null}
+# Subtest: independent A3 explicitly confirmed effort stays in a distinct receipt field
+not ok 4 - independent A3 explicitly confirmed effort stays in a distinct receipt field
+  ---
+  duration_ms: 298.920833
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:118:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'medium'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'medium'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:122:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-02c","hasResult":false,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","outcome":"error"}
+# Subtest: independent A3 rejects a tier contradiction received only at completion
+not ok 5 - independent A3 rejects a tier contradiction received only at completion
+  ---
+  duration_ms: 341.653958
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:125:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'MODEL_PLAN_CLI_VERSION_MISMATCH'
+    - 'MODEL_PLAN_ROUTE_UNVERIFIED'
+                  ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'MODEL_PLAN_ROUTE_UNVERIFIED'
+  actual: 'MODEL_PLAN_CLI_VERSION_MISMATCH'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:129:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-02d","hasResult":false,"code":"MODEL_PLAN_CLI_VERSION_MISMATCH","outcome":"error"}
+# Subtest: independent A3 rejects contradictory explicit tier fields in one turn packet
+not ok 6 - independent A3 rejects contradictory explicit tier fields in one turn packet
+  ---
+  duration_ms: 286.044542
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:133:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'MODEL_PLAN_CLI_VERSION_MISMATCH'
+    - 'MODEL_PLAN_ROUTE_UNVERIFIED'
+                  ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'MODEL_PLAN_ROUTE_UNVERIFIED'
+  actual: 'MODEL_PLAN_CLI_VERSION_MISMATCH'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:137:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-03a","usageEvents":0,"sequenceOrdered":true,"timeOrdered":true}
+# Subtest: independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+not ok 7 - independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+  ---
+  duration_ms: 76.504958
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:147:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# QA_READBACK {"caseId":"A3-03b"}
+# Subtest: independent A3 late duplicate cannot roll back known cumulative usage
+not ok 8 - independent A3 late duplicate cannot roll back known cumulative usage
+  ---
+  duration_ms: 278.627125
+  type: 'test'
+  location: '/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    undefined !== 270
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 270
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz/server/mimi-sidecar/wire-recorder.qa-only.test.ts:156:10)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:787:7)
+  ...
+# Subtest: A3-04a: redacts inline image data URLs, snake_case and camelCase tokens, account IDs, aliases, emails, and paths on disk
+ok 9 - A3-04a: redacts inline image data URLs, snake_case and camelCase tokens, account IDs, aliases, emails, and paths on disk
+  ---
+  duration_ms: 529.638875
+  type: 'test'
+  ...
+# Subtest: A3-04b: fail-closed error payload redaction strips Bearer and tagged secrets from provider error text while recording error summary
+ok 10 - A3-04b: fail-closed error payload redaction strips Bearer and tagged secrets from provider error text while recording error summary
+  ---
+  duration_ms: 317.259125
+  type: 'test'
+  ...
+# Subtest: A3-02a: missing turn tier stays unknown in wire summary AND public route never masquerades as priority/Fast
+ok 11 - A3-02a: missing turn tier stays unknown in wire summary AND public route never masquerades as priority/Fast
+  ---
+  duration_ms: 330.660208
+  type: 'test'
+  ...
+# Subtest: A3-02b: records explicit echoed turn reasoningEffort truthfully and keeps it undefined when omitted
+ok 12 - A3-02b: records explicit echoed turn reasoningEffort truthfully and keeps it undefined when omitted
+  ---
+  duration_ms: 745.431833
+  type: 'test'
+  ...
+# Subtest: A3-02c: rejects explicit completion turn-tier mismatch with MODEL_PLAN_ROUTE_UNVERIFIED
+ok 13 - A3-02c: rejects explicit completion turn-tier mismatch with MODEL_PLAN_ROUTE_UNVERIFIED
+  ---
+  duration_ms: 526.206708
+  type: 'test'
+  ...
+# Subtest: A3-02d: rejects contradicting serviceTierForTurn=priority and serviceTier=default on the same turn packet
+ok 14 - A3-02d: rejects contradicting serviceTierForTurn=priority and serviceTier=default on the same turn packet
+  ---
+  duration_ms: 331.034917
+  type: 'test'
+  ...
+# Subtest: A3-03a: separates last/total for active thread+turn, ignores foreign turns/threads, and keeps seq/tMs monotonic
+ok 15 - A3-03a: separates last/total for active thread+turn, ignores foreign turns/threads, and keeps seq/tMs monotonic
+  ---
+  duration_ms: 341.397875
+  type: 'test'
+  ...
+# Subtest: A3-03b: late/replayed older token usage cannot roll back last/total and logs rejection record while preserving raw order
+ok 16 - A3-03b: late/replayed older token usage cannot roll back last/total and logs rejection record while preserving raw order
+  ---
+  duration_ms: 569.810083
+  type: 'test'
+  ...
+# Subtest: A3 redactRpcPayload unit check covers camelCase, snake_case, nested data URLs, and structured/text errors
+ok 17 - A3 redactRpcPayload unit check covers camelCase, snake_case, nested data URLs, and structured/text errors
+  ---
+  duration_ms: 0.142417
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 11
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3807.179042

@@ -1,0 +1,220 @@
+{
+  "identity": {
+    "head": "d85256827169d3d94e91296aeed10276f79b841f",
+    "stage": "/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/.runtime-cache/sdk-stage-PmyYDA",
+    "manifestSha256": "fbba8e431b138213beabb0696f127f6cb6a3587270ba9ee8c17b3bbc1c9438ac",
+    "gameDigest": "4a9cea4a1127b29f14abbcd75ab4ec1c3fb03e5507a626224bfdce3a732bae17",
+    "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b"
+  },
+  "blueprintLimits": [
+    {
+      "n": 8192,
+      "valid": true,
+      "occupiedCells": 8192,
+      "totalMassKg": 85999,
+      "centerOfMassCells": [
+        2044.406,
+        0.501,
+        1
+      ],
+      "disconnectedPartIds": [],
+      "overlappingPartIds": [],
+      "missingCoreRoles": []
+    },
+    {
+      "n": 8193,
+      "valid": false,
+      "occupiedCells": 8193,
+      "totalMassKg": 86011,
+      "centerOfMassCells": [
+        2044.692,
+        0.501,
+        1
+      ],
+      "disconnectedPartIds": [],
+      "overlappingPartIds": [],
+      "missingCoreRoles": []
+    },
+    {
+      "n": 16384,
+      "valid": false,
+      "occupiedCells": 16384,
+      "totalMassKg": 172015,
+      "centerOfMassCells": [
+        4092.406,
+        0.5,
+        1
+      ],
+      "disconnectedPartIds": [],
+      "overlappingPartIds": [],
+      "missingCoreRoles": []
+    },
+    {
+      "n": 16385,
+      "valid": false,
+      "occupiedCells": 16385,
+      "totalMassKg": 172027,
+      "centerOfMassCells": [
+        4092.691,
+        0.5,
+        1
+      ],
+      "disconnectedPartIds": [],
+      "overlappingPartIds": [],
+      "missingCoreRoles": []
+    }
+  ],
+  "duplicateIds": {
+    "valid": true,
+    "occupiedCells": 14,
+    "totalMassKg": 133,
+    "centerOfMassCells": [
+      1.09,
+      0.91,
+      0.91
+    ],
+    "disconnectedPartIds": [],
+    "overlappingPartIds": [],
+    "missingCoreRoles": []
+  },
+  "water": {
+    "depth": [
+      {
+        "depthMeters": 0.049,
+        "accepted": false
+      },
+      {
+        "depthMeters": 0.05,
+        "accepted": true
+      },
+      {
+        "depthMeters": 2,
+        "accepted": true
+      },
+      {
+        "depthMeters": 2.001,
+        "accepted": false
+      },
+      {
+        "depthMeters": 3,
+        "accepted": false
+      },
+      {
+        "depthMeters": 15,
+        "accepted": false
+      },
+      {
+        "depthMeters": 15.1,
+        "accepted": false
+      }
+    ],
+    "radius": [
+      {
+        "radiusMeters": 1,
+        "accepted": false
+      },
+      {
+        "radiusMeters": 25,
+        "accepted": false
+      },
+      {
+        "radiusMeters": 100,
+        "accepted": false
+      }
+    ]
+  },
+  "behavior": {
+    "source": "return { offset: [1, 2, 3], rotation: [0, 45, 0] };",
+    "rule": {
+      "id": "source-js",
+      "kind": "script-rule",
+      "entityId": "source-js-actor",
+      "status": "faulted",
+      "elapsedTicks": 1,
+      "lastError": "UNKNOWN_INSTRUCTION:return"
+    },
+    "pose": {
+      "positionMeters": [
+        0,
+        0,
+        0
+      ],
+      "velocityMetersPerSecond": [
+        0,
+        0,
+        0
+      ],
+      "headingRadians": 0
+    }
+  },
+  "names": [
+    {
+      "name": "测试 档",
+      "length": 4,
+      "ok": true,
+      "reason": null
+    },
+    {
+      "name": "bad--name",
+      "length": 9,
+      "ok": true,
+      "reason": null
+    },
+    {
+      "name": "trailing-",
+      "length": 9,
+      "ok": true,
+      "reason": null
+    },
+    {
+      "name": "UpperStart",
+      "length": 10,
+      "ok": true,
+      "reason": null
+    },
+    {
+      "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "length": 40,
+      "ok": true,
+      "reason": null
+    },
+    {
+      "name": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "length": 41,
+      "ok": false,
+      "reason": "INVALID_CHECKPOINT_NAME"
+    },
+    {
+      "name": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "length": 128,
+      "ok": false,
+      "reason": "INVALID_CHECKPOINT_NAME"
+    }
+  ],
+  "referenceImage": {
+    "fixtureRequests": 2,
+    "analyzeGood": {
+      "ok": true,
+      "requestId": "b3-readback-ai03",
+      "route": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "mock-offline-model",
+        "threadId": "b3",
+        "turnId": "fixture"
+      },
+      "result": {
+        "kind": "image-analysis",
+        "message": "参考图是红墙。"
+      },
+      "rawOutput": "{\"action\":\"image-analysis\",\"message\":\"参考图是红墙。\"}"
+    },
+    "analyzeWrite": {
+      "ok": false,
+      "requestId": "b3-readback-ai03",
+      "code": "MODEL_PLAN_UNAVAILABLE",
+      "message": "未能取得真实模型规划。"
+    }
+  },
+  "genuineModelCalls": 0
+}

@@ -1,0 +1,143 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/ledger.qa-only.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP",
+  "startedAt": "2026-12-04T22:59:35.205437+00:00",
+  "exitCode": 1,
+  "unchangedHarnessSha256": "f33eb1eb043b09521a4430820717e89c861840e2e63438f13c1cec8262c9bdaf",
+  "observations": [
+    {
+      "caseId": "A6-01a",
+      "first": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "reopened": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "turns": 0,
+      "reservationsSeenAtTurns": [],
+      "implicitLedgerPath": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a6-r1.zdzScP/.qa-home/a6-independent-kqyzSd/.elsewhere-voxel/ledger-de231326835b64de.jsonl"
+    },
+    {
+      "caseId": "A6-01b",
+      "racyStatuses": [
+        502,
+        502
+      ],
+      "reopened": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "turns": 0,
+      "summary": {
+        "budgetLimit": 19,
+        "historicalCount": 18,
+        "historicalReconciliationStatus": "pending_reconciliation",
+        "recordedRealCalls": 0,
+        "releasedPreTurnCalls": 0,
+        "failedRealCalls": 0,
+        "totalRealCalls": 18,
+        "remainingCalls": 1,
+        "unsettledCalls": 0,
+        "lastSeq": 0
+      }
+    },
+    {
+      "caseId": "A6-02a",
+      "response": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "turns": 0,
+      "charged": 0,
+      "remaining": 1
+    },
+    {
+      "caseId": "A6-02b",
+      "response": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "reopened": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "turns": 0,
+      "charged": 0,
+      "unsettled": 0
+    },
+    {
+      "caseId": "A6-02c",
+      "response": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "turns": 0
+    },
+    {
+      "caseId": "A6-03a",
+      "first": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        },
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "within": 0,
+      "reopened": [
+        {
+          "status": 502,
+          "code": "MODEL_PLAN_PROVIDER_FAILED",
+          "ok": false
+        }
+      ],
+      "after": 0,
+      "charged": 0
+    },
+    {
+      "caseId": "A6-04a",
+      "code": "MODEL_PLAN_BAD_CONFIG"
+    },
+    {
+      "caseId": "A6-01c",
+      "statuses": [
+        502,
+        502
+      ],
+      "turns": 0,
+      "reservationsSeenAtTurns": []
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "caseId": "A3-04a",
+    "unredactedKeys": [],
+    "outcome": "error"
+  },
+  {
+    "caseId": "A3-04b",
+    "unredactedKeys": [],
+    "outcome": "error",
+    "code": "MODEL_PLAN_CLI_VERSION_MISMATCH"
+  },
+  {
+    "caseId": "A3-02a",
+    "requestedTier": "priority",
+    "recordedTurnTier": null,
+    "publicRouteTier": null
+  },
+  {
+    "caseId": "A3-02b",
+    "requestedEffort": "medium",
+    "recordedEffort": null
+  },
+  {
+    "caseId": "A3-02c",
+    "hasResult": false,
+    "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+    "outcome": "error"
+  },
+  {
+    "caseId": "A3-02d",
+    "hasResult": false,
+    "code": "MODEL_PLAN_CLI_VERSION_MISMATCH",
+    "outcome": "error"
+  },
+  {
+    "caseId": "A3-03a",
+    "usageEvents": 0,
+    "sequenceOrdered": true,
+    "timeOrdered": true
+  },
+  {
+    "caseId": "A3-03b"
+  }
+]

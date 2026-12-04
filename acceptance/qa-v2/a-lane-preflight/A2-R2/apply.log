@@ -1,0 +1,6 @@
+42:  const schemaArchiveEnv = hasSchemaArchiveEnv ? env.EW_MIMI_CODEX_SCHEMA_ARCHIVE!.trim() : undefined;
+50:      (hasSchemaArchiveEnv && (!schemaArchiveEnv || !isAbsolute(schemaArchiveEnv))) ||
+74:  if (schemaArchiveEnv) {
+75:    verifySchemaArchiveSha256(schemaArchiveEnv, pinnedSchemaSha256);
+cumulative apply ok
+R1 and R2 delta apply ok

@@ -1,0 +1,14 @@
+/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/src/store/internal/database.ts:13
+  return Object.assign(new Error(message, { cause }), { code: reason });
+                       ^
+
+Error
+    at storageError (/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/src/store/internal/database.ts:13:24)
+    at validateState (/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/src/store/internal/records.ts:62:27)
+    at openWorld (/Users/maoruibin/.codex/worktrees/expert-v2-v16/H/src/store/internal/world-store.ts:479:33)
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/b3-initial/independent-rule-readback.mjs:62:21 {
+  code: undefined,
+  [cause]: undefined
+}
+
+Node.js v24.14.1

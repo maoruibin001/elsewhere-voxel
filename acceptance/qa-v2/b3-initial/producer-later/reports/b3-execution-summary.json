@@ -1,0 +1,245 @@
+{
+  "generatedAt": "2026-12-04T22:56:27.549Z",
+  "pinned": {
+    "v16": "d85256827169d3d94e91296aeed10276f79b841f",
+    "u": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "r": "1750eb9f367fd1536390d43899c444d0eb1bb671"
+  },
+  "constraints": {
+    "onlyWriteDir": ".runtime-cache/expert-v2-gemini-b3/",
+    "productCodeModified": false,
+    "realModelCalls": 0,
+    "touchedPort29354": false,
+    "openedHoldoutOrCredentials": false,
+    "ranOriginalUE": false
+  },
+  "executableTotals": {
+    "passed": 14,
+    "failed": 11,
+    "skipped": 6
+  },
+  "suites": [
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/m1-journey.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 2,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "M1-LOCAL-REUSE: 已跑通的本地键鼠路线 normal-m1.mjs 与基线产物完整可复用（J1/J2-local/J3/J4/J5/J6/J7/J9/J10）"
+        },
+        {
+          "status": "FAIL",
+          "name": "M1-J10-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「把门框改成蓝色」在 V16 本地快道当前被拒（仅认「把门刷成蓝色」）"
+        },
+        {
+          "status": "FAIL",
+          "name": "M1-J8-LOCAL-GAP [EXPECTED_FAIL_ON_V16]: 计划原句「放个可推的箱子」在 V16 本地快道当前无法识别"
+        },
+        {
+          "status": "SKIP",
+          "name": "M1-REAL-MODEL-BRANCH [BLOCKED_NO_REAL_MODEL] 保留 M1 真实模型分支（默认路线 J2/J8/J10 实模规划与未配置显式反馈；B3 禁止调用真实模型，待 K1/C2 实模预算另跑）"
+        },
+        {
+          "status": "SKIP",
+          "name": "M1-UNFINISHED-J11-J12 [BLOCKED_NEEDS_BROWSER_E2E] 保留 M1 未完成项（J11 F6 全景朝向/40m/s 平移/24–108° FOV/全输入捕获边界；J12 整段世界编辑导出与跨机逐 tick 重放）"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-rc02.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "RC-02-BASE: 8,192 占格合法接受，16,385 占格超界拒绝，重叠/断连/重名拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "RC-02-8193-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许 8,193 占格，当前 V16 8,192 上限错误拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "RC-02-16384-ACCEPT [EXPECTED_FAIL_ON_V16]: 原版规格允许满额 16,384 占格（assembly.ts 与 robocraft-runtime.ts 均须接受）"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx05.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "FX-05-TX-CONTRACT: 预览不改 committed、取消零写、提交匹配 previewRevision、非法预设与参数拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-05-SIX-PRESETS [EXPECTED_FAIL_ON_V16]: 原版 U 六档预设（morning/noon/golden-hour/dusk/night/overcast）须全部存在且可预览"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx02.test.ts",
+      "exitCode": 1,
+      "passed": 2,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "FX-02-SIM-BARRIER-AND-FLOW: 水场低地漫入、高障碍保干、打通低路径后湿润、移除/抽干生效"
+        },
+        {
+          "status": "PASS",
+          "name": "FX-02-REJECT-INVALID-INTENTS: 错 kind、未知 sourceRef、深度 < 0.05 m 或 > 15 m 均拒绝"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-02-DEPTH-3M-AND-15M [EXPECTED_FAIL_ON_V16]: 原版 U 支持水深 0.05–15 m（3 m 与 15 m 须接受），V16 仅限 2 m"
+        },
+        {
+          "status": "FAIL",
+          "name": "FX-02-RADIUS-1-TO-100M [EXPECTED_FAIL_ON_V16]: 原版 U 支持显式水场半径 1–100 m，V16 白名单缺失 radiusMeters"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-tx03.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "TX-03-LIFECYCLE: 合法名称保存检查点不增修订、重名拒绝、改造→恢复→撤销恢复完整闭环、玩家占位时拒绝恢复"
+        },
+        {
+          "status": "FAIL",
+          "name": "TX-03-REJECT-NON-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 拒绝含空格/非小写/双连字符/尾连字符的名称（「测试 档」等）"
+        },
+        {
+          "status": "FAIL",
+          "name": "TX-03-ACCEPT-41-TO-128-LCVALIDID [EXPECTED_FAIL_ON_V16]: 原版 U 允许 41 字符与 128 字符小写 LCValidId，V16 限 40 字符错误拒绝"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-ai03.test.ts",
+      "exitCode": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 1,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AI-03-SOURCE-LIMITS: 常量上限一致（4 张 / 20 MiB / 40M 像素 / 2048 边 / 1 MiB）且拒绝动画与坏图"
+        },
+        {
+          "status": "PASS",
+          "name": "AI-03-ANALYZE-ZERO-WRITE-PROTOCOL: 分析模式仅允许只读 image-analysis / clarification，任何世界写入结果必须拒绝"
+        },
+        {
+          "status": "PASS",
+          "name": "AI-03-CLIENT-ZERO-WRITE-MOCKED: 客户端在 analyze 模式拦截越权写入回执，且拒绝超 4 张图（零真实模型调用）"
+        },
+        {
+          "status": "SKIP",
+          "name": "AI-03-REAL-MODEL-END-TO-END [BLOCKED_NO_REAL_MODEL] 带内嵌指令文字图片在真实模型下「只分析零写→再明确授权建造」（B3 禁止使用真实模型，待 K1/C2 实模预算另跑并比对世界哈希）"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-be05.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "BE-05-FAULT-ISOLATION: 同场一好一坏规则隔离——坏规则标 fault 且速度归零，好规则继续驱动，替换后恢复"
+        },
+        {
+          "status": "FAIL",
+          "name": "BE-05-QUICKJS-CONTRACT [EXPECTED_FAIL_ON_V16]: 原版 U 支持 JS/QuickJS 脚本契约，V16 声明式解释器拒绝标准 JS"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/high-risk-wb08-and-blocked.test.ts",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 3,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "WB-08-SANDBOX-RECORDING-BASE: 录制隐藏 HUD、产出合法 WebM EBML 头与含 player/world 来源的 JSONL 行动日志"
+        },
+        {
+          "status": "FAIL",
+          "name": "WB-08-U-20FPS-VP8-PRIORITY [EXPECTED_FAIL_ON_V16]: 原版 U 申请 20 fps / VP8 优先 / 8 Mbps，V16 为 30 fps 且 VP9 优先"
+        },
+        {
+          "status": "SKIP",
+          "name": "BL-07-FIXED-ASSET-FOUNTAIN [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体未检出，无法从真实库检索/放置喷泉并核对网格、贴图与稳定部件 key"
+        },
+        {
+          "status": "SKIP",
+          "name": "WB-07-LIBRARY-DISASSEMBLE-REMOUNT [BLOCKED_MISSING_ASSET] 固定私有资产库 gitlink 1ca9e3b0d73597cbd375237a03bd193a404c3a35 本体缺失，拆件 token 与 SDK 独立实例校验无法在真实库资产上完成"
+        },
+        {
+          "status": "SKIP",
+          "name": "WB-09-LEGACY-INJECTION-BOUNDARY [BLOCKED_DEPLOY_BOUNDARY] 原版 /api/say 默认送 MIMI inbox；0.08x 慢动作与 flood-town 排除快道仅在显式注入 legacy handler 时存在，需按部署口径分别验默认断连/排队与注入时钟边界"
+        }
+      ]
+    },
+    {
+      "file": ".runtime-cache/expert-v2-gemini-b3/cases/ac90-catalog.test.ts",
+      "exitCode": 0,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "cases": [
+        {
+          "status": "PASS",
+          "name": "AC90-COMPLETENESS: 90 项规格无重无漏、排除 AI-02 且 13 组计数严格对齐 B2"
+        },
+        {
+          "status": "PASS",
+          "name": "AC90-FIELDS-AND-PATHS: 每项均有独立正常入口、预期/实际输出路径、U 源码锚点与负例"
+        },
+        {
+          "status": "PASS",
+          "name": "AC90-EXECUTABLE-FILES-EXIST: 已标记可执行的用例文件在磁盘上真实存在，缺资产/部署边界保持独立状态"
+        }
+      ]
+    }
+  ],
+  "ac90Summary": {
+    "total": 90,
+    "readinessCounts": {
+      "SPEC_PROPOSAL": 77,
+      "EXECUTABLE_TS": 10,
+      "EXECUTABLE_BROWSER_REUSE": 3
+    },
+    "statusCounts": {
+      "BLOCKED_NEEDS_BROWSER_E2E": 21,
+      "BLOCKED_NO_REAL_MODEL": 5,
+      "PASS": 4,
+      "SPEC_PROPOSAL": 49,
+      "BLOCKED_MISSING_ASSET": 2,
+      "FAIL": 6,
+      "BLOCKED_DEPLOY_BOUNDARY": 3
+    }
+  }
+}

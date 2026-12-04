@@ -1,0 +1,66 @@
+TAP version 13
+# QA_READBACK {"caseId":"A3-04a","unredactedKeys":[],"outcome":"ok"}
+# Subtest: independent A3 disk redacts inline images and snake/camel account payload
+ok 1 - independent A3 disk redacts inline images and snake/camel account payload
+  ---
+  duration_ms: 375.379625
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-04b","unredactedKeys":[],"outcome":"error","code":"MODEL_PLAN_PROVIDER_FAILED"}
+# Subtest: independent A3 disk redacts embedded credentials in provider failure text
+ok 2 - independent A3 disk redacts embedded credentials in provider failure text
+  ---
+  duration_ms: 321.603833
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02a","requestedTier":"priority","threadTier":"priority","recordedTurnTier":null,"publicRouteTier":null}
+# Subtest: independent A3 thread preference never passes as actual turn tier when provider stays silent
+ok 3 - independent A3 thread preference never passes as actual turn tier when provider stays silent
+  ---
+  duration_ms: 328.337042
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02b","requestedEffort":"medium","recordedEffort":"medium"}
+# Subtest: independent A3 explicitly confirmed effort stays in a distinct receipt field
+ok 4 - independent A3 explicitly confirmed effort stays in a distinct receipt field
+  ---
+  duration_ms: 347.845458
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02c","hasResult":false,"code":"MODEL_PLAN_ROUTE_UNVERIFIED","outcome":"error"}
+# Subtest: independent A3 rejects a tier contradiction received only at completion
+ok 5 - independent A3 rejects a tier contradiction received only at completion
+  ---
+  duration_ms: 320.390208
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-02d","hasResult":false,"code":"MODEL_PLAN_ROUTE_UNVERIFIED","outcome":"error"}
+# Subtest: independent A3 rejects contradictory explicit tier fields in one turn packet
+ok 6 - independent A3 rejects contradictory explicit tier fields in one turn packet
+  ---
+  duration_ms: 312.17225
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-03a","usageEvents":5,"last":70,"total":270,"sequenceOrdered":true,"timeOrdered":true}
+# Subtest: independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+ok 7 - independent A3 keeps matching turn last and cumulative total distinct and rejects foreign usage from summary
+  ---
+  duration_ms: 104.09025
+  type: 'test'
+  ...
+# QA_READBACK {"caseId":"A3-03b","last":70,"total":270}
+# Subtest: independent A3 late duplicate cannot roll back known cumulative usage
+ok 8 - independent A3 late duplicate cannot roll back known cumulative usage
+  ---
+  duration_ms: 328.487125
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2548.907916

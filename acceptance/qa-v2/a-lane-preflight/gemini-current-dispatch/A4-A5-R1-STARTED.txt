@@ -1,0 +1,4 @@
+STARTED
+timestamp: 2026-12-04T14:58:03-08:00
+task: Elsewhere v2 K0-A4/A5 R1 (重放与跨段 trace 复修)
+base_commit: d85256827169d3d94e91296aeed10276f79b841f

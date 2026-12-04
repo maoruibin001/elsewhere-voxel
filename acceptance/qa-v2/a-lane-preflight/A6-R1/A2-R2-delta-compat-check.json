@@ -1,0 +1,7 @@
+{
+  "sha256": "114c1505657217c3f285ce1cf36c002adbee5a7481c2d1e97f853c54b5c4ab97",
+  "path": "A2-codex-version-guard-R2-over-R1.patch",
+  "actualA2R2Applied": false,
+  "checkAfterStackExitCode": 0,
+  "stderr": ""
+}

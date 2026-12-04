@@ -1,0 +1,285 @@
+diff --git a/server/mimi-sidecar/config.ts b/server/mimi-sidecar/config.ts
+index 35d9bf3..0519924 100644
+--- a/server/mimi-sidecar/config.ts
++++ b/server/mimi-sidecar/config.ts
+@@ -1,5 +1,5 @@
+-import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs';
+-import { delimiter, dirname, isAbsolute, join } from 'node:path';
++import { accessSync, constants, realpathSync, statSync } from 'node:fs';
++import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+ import type { ModelReasoningEffort } from '../../src/contracts/services/planner.ts';
+ import { isModelId, isModelReasoningEffort } from '../../src/command/planner/protocol.ts';
+ import { PlanningError } from './errors.ts';
+@@ -74,19 +74,10 @@ export function readCodexConfig(env: NodeJS.ProcessEnv): CodexConfig {
+   if (schemaArchiveEnv) {
+     verifySchemaArchiveSha256(schemaArchiveEnv, pinnedSchemaSha256);
+   } else if (manifestPath && manifestSchemaArchive) {
+-    if (isAbsolute(manifestSchemaArchive)) {
+-      verifySchemaArchiveSha256(manifestSchemaArchive, pinnedSchemaSha256);
+-    } else {
+-      const manifestDir = dirname(manifestPath);
+-      const candidates = [
+-        join(manifestDir, manifestSchemaArchive),
+-        join(manifestDir, '..', manifestSchemaArchive),
+-      ];
+-      const existing = candidates.find(candidate => existsSync(candidate));
+-      if (existing) {
+-        verifySchemaArchiveSha256(existing, pinnedSchemaSha256);
+-      }
+-    }
++    const resolvedSchemaArchive = isAbsolute(manifestSchemaArchive)
++      ? manifestSchemaArchive
++      : resolve(dirname(manifestPath), manifestSchemaArchive);
++    verifySchemaArchiveSha256(resolvedSchemaArchive, pinnedSchemaSha256);
+   }
+ 
+   let directory: string;
+diff --git a/server/mimi-sidecar/version-guard.test.ts b/server/mimi-sidecar/version-guard.test.ts
+index c155799..7c19bbc 100644
+--- a/server/mimi-sidecar/version-guard.test.ts
++++ b/server/mimi-sidecar/version-guard.test.ts
+@@ -447,3 +447,244 @@ test('A2-R1 direct runCodexPlan refuses manually constructed config missing pinn
+   assert.equal(stats.versionProbes, 0);
+   assert.equal(stats.actualTurns, 0);
+ });
++
++test('A2-R2 relative manifest schema archive resolves from manifest directory and fails closed on missing or hash mismatch', async t => {
++  const { createHash } = await import('node:crypto');
++  const { mkdir, stat } = await import('node:fs/promises');
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++
++  const payload = 'r2-synthetic-readonly-schema-archive';
++  const expectedSha = createHash('sha256').update(payload).digest('hex');
++
++  // 1. Positive control: read-only manifest (0400) + read-only relative archive (0400) in manifest directory.
++  const validDir = join(fx.root, 'manifest-valid');
++  await mkdir(validDir, { recursive: true });
++  const validArchive = join(validDir, 'qa-frozen-schema.tar.gz');
++  const validManifest = join(validDir, 'manifest.json');
++  await writeFile(validArchive, payload, 'utf8');
++  await chmod(validArchive, 0o400);
++  await writeFile(
++    validManifest,
++    JSON.stringify({
++      codexCliVersion: PINNED_CODEX_CLI_VERSION,
++      codexSchemaArchive: 'qa-frozen-schema.tar.gz',
++      codexSchemaSha256: expectedSha,
++    }),
++    'utf8',
++  );
++  await chmod(validManifest, 0o400);
++  assert.equal((await stat(validManifest)).mode % 512, 0o400);
++  assert.equal((await stat(validArchive)).mode % 512, 0o400);
++
++  const validSite = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fx.homeDir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: validManifest,
++  });
++  const validRes = await validSite.postPlan('r2-relative-valid');
++  assert.equal(validRes.status, 200);
++  const validBody = await validRes.json();
++  assert.equal(validBody.ok, true);
++  assert.equal((await fx.readStats()).actualTurns, 1);
++
++  // 2. R2 counterexample: read-only manifest declares missing relative archive (even if decoy exists in parent dir).
++  const decoyInParent = join(fx.root, 'missing-relative-schema.tar.gz');
++  await writeFile(decoyInParent, payload, 'utf8');
++  const missingRelDir = join(fx.root, 'manifest-missing-rel');
++  await mkdir(missingRelDir, { recursive: true });
++  const missingRelManifest = join(missingRelDir, 'manifest.json');
++  await writeFile(
++    missingRelManifest,
++    JSON.stringify({
++      codexCliVersion: PINNED_CODEX_CLI_VERSION,
++      codexSchemaArchive: 'missing-relative-schema.tar.gz',
++      codexSchemaSha256: expectedSha,
++    }),
++    'utf8',
++  );
++  await chmod(missingRelManifest, 0o400);
++
++  const fxMissingRel = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const missingRelSite = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fxMissingRel.homeDir,
++    EW_MIMI_CODEX_BIN: fxMissingRel.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: missingRelManifest,
++  });
++  const missingRelRes = await missingRelSite.postPlan('r2-relative-missing');
++  assert.equal(missingRelRes.status, 503);
++  const missingRelBody = await missingRelRes.json();
++  assert.equal(missingRelBody.ok, false);
++  assert.equal(missingRelBody.code, 'MODEL_PLAN_BAD_CONFIG');
++  const missingRelStats = await fxMissingRel.readStats();
++  assert.equal(missingRelStats.versionProbes, 0);
++  assert.equal(missingRelStats.actualTurns, 0);
++
++  // 3. R2 hash mismatch: read-only manifest declares existing relative archive with wrong SHA-256.
++  const mismatchDir = join(fx.root, 'manifest-mismatch-rel');
++  await mkdir(mismatchDir, { recursive: true });
++  const tamperedRelArchive = join(mismatchDir, 'tampered-relative-schema.tar.gz');
++  const mismatchManifest = join(mismatchDir, 'manifest.json');
++  await writeFile(tamperedRelArchive, 'tampered-bytes', 'utf8');
++  await chmod(tamperedRelArchive, 0o400);
++  await writeFile(
++    mismatchManifest,
++    JSON.stringify({
++      codexCliVersion: PINNED_CODEX_CLI_VERSION,
++      codexSchemaArchive: './tampered-relative-schema.tar.gz',
++      codexSchemaSha256: expectedSha,
++    }),
++    'utf8',
++  );
++  await chmod(mismatchManifest, 0o400);
++
++  const fxMismatch = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const mismatchSite = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fxMismatch.homeDir,
++    EW_MIMI_CODEX_BIN: fxMismatch.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: mismatchManifest,
++  });
++  const mismatchRes = await mismatchSite.postPlan('r2-relative-hash-mismatch');
++  assert.equal(mismatchRes.status, 503);
++  const mismatchBody = await mismatchRes.json();
++  assert.equal(mismatchBody.ok, false);
++  assert.equal(mismatchBody.code, 'MODEL_PLAN_BAD_CONFIG');
++  const mismatchStats = await fxMismatch.readStats();
++  assert.equal(mismatchStats.versionProbes, 0);
++  assert.equal(mismatchStats.actualTurns, 0);
++
++  // 4. Preserved controls: missing manifest and missing absolute archive still return 503 with 0 turns.
++  const fxMissingManifest = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const missingManifestSite = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fxMissingManifest.homeDir,
++    EW_MIMI_CODEX_BIN: fxMissingManifest.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: join(fx.root, 'does-not-exist-manifest.json'),
++  });
++  const missingManifestRes = await missingManifestSite.postPlan('r2-missing-manifest');
++  assert.equal(missingManifestRes.status, 503);
++  assert.equal((await missingManifestRes.json()).code, 'MODEL_PLAN_BAD_CONFIG');
++  assert.equal((await fxMissingManifest.readStats()).actualTurns, 0);
++
++  const missingAbsDir = join(fx.root, 'manifest-missing-abs');
++  await mkdir(missingAbsDir, { recursive: true });
++  const missingAbsManifest = join(missingAbsDir, 'manifest.json');
++  await writeFile(
++    missingAbsManifest,
++    JSON.stringify({
++      codexCliVersion: PINNED_CODEX_CLI_VERSION,
++      codexSchemaArchive: join(missingAbsDir, 'does-not-exist-abs.tar.gz'),
++      codexSchemaSha256: expectedSha,
++    }),
++    'utf8',
++  );
++  await chmod(missingAbsManifest, 0o400);
++
++  const fxMissingAbs = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const missingAbsSite = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fxMissingAbs.homeDir,
++    EW_MIMI_CODEX_BIN: fxMissingAbs.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: missingAbsManifest,
++  });
++  const missingAbsRes = await missingAbsSite.postPlan('r2-missing-abs');
++  assert.equal(missingAbsRes.status, 503);
++  assert.equal((await missingAbsRes.json()).code, 'MODEL_PLAN_BAD_CONFIG');
++  assert.equal((await fxMissingAbs.readStats()).actualTurns, 0);
++});
++
++test('A2-R2 readonly manifest declaring pure missing relative archive fails closed with 503 and 0 turns', async t => {
++  const { chmod: chmodFs, mkdir } = await import('node:fs/promises');
++  const fx = await makeVersionedCodexFixture(t, {
++    cliVersion: PINNED_CODEX_CLI_VERSION,
++    userAgent: `codex-cli/${PINNED_CODEX_CLI_VERSION} (macos)`,
++  });
++  const manifestDir = join(fx.root, 'manifest-pure-missing');
++  await mkdir(manifestDir, { recursive: true });
++  const manifestPath = join(manifestDir, 'manifest.json');
++  await writeFile(
++    manifestPath,
++    JSON.stringify({
++      codexCliVersion: PINNED_CODEX_CLI_VERSION,
++      codexSchemaArchive: 'nonexistent-schema.tar.gz',
++      codexSchemaSha256: PINNED_CODEX_SCHEMA_SHA256,
++    }),
++    'utf8',
++  );
++  await chmodFs(manifestPath, 0o400);
++
++  const site = await startInProcessHandler({
++    EW_MIMI_CODEX_HOME: fx.homeDir,
++    EW_MIMI_CODEX_BIN: fx.bin,
++    EW_MIMI_MODEL: 'gpt-6.2-sol',
++    EW_MIMI_ENV_MANIFEST: manifestPath,
++  });
++  const res = await site.postPlan('r2-pure-missing-relative');
++  assert.equal(res.status, 503);
++  const body = await res.json();
++  assert.equal(body.ok, false);
++  assert.equal(body.code, 'MODEL_PLAN_BAD_CONFIG');
++
++  const stats = await fx.readStats();
++  assert.equal(stats.versionProbes, 0);
++  assert.equal(stats.actualTurns, 0);
++});
++
++test('A2-R2 preserved control: cancelling pending version probe exits synthetic child process', async t => {
++  const { setTimeout: delay } = await import('node:timers/promises');
++  const { probeCodexCliVersion } = await import('./version-guard.ts');
++  const dir = await realpath(await mkdtemp(join(tmpdir(), 'elsewhere-a2-r2-abort-')));
++  t.after(() => rm(dir, { recursive: true, force: true }));
++  const pidPath = join(dir, 'child-pid');
++  const binary = join(dir, 'wait-probe.mjs');
++  await writeFile(
++    binary,
++    `#!${process.execPath}\nimport { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(pidPath)}, String(process.pid)); setInterval(() => {}, 100);\n`,
++    'utf8',
++  );
++  await chmod(binary, 0o700);
++  const controller = new AbortController();
++  const guarded = assert.rejects(
++    probeCodexCliVersion(binary, { PATH: '/usr/bin:/bin', HOME: dir, TMPDIR: dir }, controller.signal),
++    { code: 'MODEL_PLAN_CLI_VERSION_MISMATCH', status: 503 },
++  );
++  let pid: number | undefined;
++  for (let poll = 0; poll < 100 && !pid; poll++) {
++    pid = await readFile(pidPath, 'utf8').then(Number, error => {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
++      throw error;
++    });
++    if (!pid) await delay(10);
++  }
++  controller.abort();
++  await guarded;
++  assert.ok(pid);
++  let closed = false;
++  for (let poll = 0; poll < 100 && !closed; poll++) {
++    try {
++      process.kill(pid, 0);
++    } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ESRCH') closed = true;
++      else throw error;
++    }
++    if (!closed) await delay(10);
++  }
++  assert.equal(closed, true);
++});

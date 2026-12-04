@@ -1,0 +1,63 @@
+{
+  "argv": [
+    "/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node",
+    "--test",
+    "--test-reporter=tap",
+    "server/mimi-sidecar/wire-recorder.qa-r1.test.ts"
+  ],
+  "cwd": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-gemini-a3-r1.LRZKjz",
+  "startedAt": "2026-12-04T22:54:54.424623+00:00",
+  "exitCode": 0,
+  "oneFixtureChange": "synthetic executable answers --version as 0.173.0; unchanged assertions and input packets",
+  "harnessSha256": "7efc647f43fd7efa484525084dbe872045baa74c6ab04491ac25eae320d949a1",
+  "observations": [
+    {
+      "caseId": "A3-04a",
+      "unredactedKeys": [],
+      "outcome": "ok"
+    },
+    {
+      "caseId": "A3-04b",
+      "unredactedKeys": [],
+      "outcome": "error",
+      "code": "MODEL_PLAN_PROVIDER_FAILED"
+    },
+    {
+      "caseId": "A3-02a",
+      "requestedTier": "priority",
+      "threadTier": "priority",
+      "recordedTurnTier": null,
+      "publicRouteTier": null
+    },
+    {
+      "caseId": "A3-02b",
+      "requestedEffort": "medium",
+      "recordedEffort": "medium"
+    },
+    {
+      "caseId": "A3-02c",
+      "hasResult": false,
+      "code": "MODEL_PLAN_ROUTE_UNVERIFIED",
+      "outcome": "error"
+    },
+    {
+      "caseId": "A3-02d",
+      "hasResult": false,
+      "code": "MODEL_PLAN_ROUTE_UNVERIFIED",
+      "outcome": "error"
+    },
+    {
+      "caseId": "A3-03a",
+      "usageEvents": 5,
+      "last": 70,
+      "total": 270,
+      "sequenceOrdered": true,
+      "timeOrdered": true
+    },
+    {
+      "caseId": "A3-03b",
+      "last": 70,
+      "total": 270
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+bun test v1.3.10 (30e609e0)
+
+.runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx05.test.ts:
+(pass) FX-05-TX-CONTRACT: 预览不改 committed、取消零写、提交匹配 previewRevision、非法预设与参数拒绝 [26.16ms]
+103 |   const app = await createEnvFixture();
+104 |   try {
+105 |     const actualIds = app.service.presets().map(p => p.id);
+106 |     const missing = U_REQUIRED_SIX_PRESETS.filter(id => !actualIds.includes(id));
+107 | 
+108 |     assert.deepEqual(
+                 ^
+AssertionError: V16 差异：缺少原版 U 环境预设 [morning, noon, dusk, overcast]，当前实际列表为 [daylight, golden-hour, night, dense-fog, capture-neutral]
++ actual - expected
+
++ [
++   'morning',
++   'noon',
++   'dusk',
++   'overcast'
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [ "morning", "noon", "dusk", "overcast" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       code: "ERR_ASSERTION"
+
+      at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-b3-independent.yaODGA/.runtime-cache/expert-v2-gemini-b3/cases/high-risk-fx05.test.ts:108:12
+      at processTicksAndRejections (native:7:39)
+(fail) FX-05-SIX-PRESETS [EXPECTED_FAIL_ON_V16]: 原版 U 六档预设（morning/noon/golden-hour/dusk/night/overcast）须全部存在且可预览 [5.58ms]
+
+ 1 pass
+ 1 fail
+Ran 2 tests across 1 file. [297.00ms]

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: installed ForgeaX SDK matches pinned engine version, WASM, and Rapier SIMD digests
+ok 1 - installed ForgeaX SDK matches pinned engine version, WASM, and Rapier SIMD digests
+  ---
+  duration_ms: 16.286708
+  type: 'test'
+  ...
+# Subtest: repository module boundaries pass with zero architectural or determinism issues
+ok 2 - repository module boundaries pass with zero architectural or determinism issues
+  ---
+  duration_ms: 715.585084
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 944.196292
