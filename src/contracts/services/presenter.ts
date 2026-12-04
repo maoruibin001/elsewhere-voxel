@@ -52,3 +52,27 @@ export interface PresenterService {
 }
 
 export const PresenterService = defineService<PresenterService>('presenter@1');
+
+export interface ReceiptBannerMeta {
+  readonly routeLabel?: string;
+  readonly latencyMs?: number;
+  readonly worldRevision?: number;
+  readonly detailText?: string;
+}
+
+export interface ReceiptBannerProjection {
+  readonly theme: 'dark';
+  readonly requestId: string;
+  readonly stageLabel: string;
+  readonly stagesCompleted: readonly ('received' | 'bounds' | 'growing' | 'committed' | 'observed')[];
+  readonly showEscSkipHint: boolean;
+  readonly clarificationQuestion: string | null;
+}
+
+export interface ReceiptBannerService {
+  show(receipt: import('../command.ts').CommandReceipt, meta?: ReceiptBannerMeta): ReceiptBannerProjection;
+  clear(): void;
+  readLast(): (ReceiptBannerProjection & { readonly meta?: ReceiptBannerMeta }) | null;
+}
+
+export const ReceiptBannerService = defineService<ReceiptBannerService>('receipt-banner@1');

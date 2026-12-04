@@ -1,5 +1,10 @@
 # 契约变更记录
 
+## v1.78 · 2026-12-04
+
+- `presenter@1` 补充 `ReceiptBannerService`（`receipt-banner@1`），支持普通玩家入口展示暗色回执阶段、模型路由、世界版本与时延。
+- `capture@1` 补充 `LiveEightChannelCaptureService`（`live-eight-channel-capture@1`），把 720p30 八通道实时采集、逐帧哈希索引与 `internal-evaluation-only / pending-D29` WebDataset 导出接入普通玩家录制入口。
+
 ## v1.77 · 2026-12-03
 
 - 合入 `E2-11`（`planner@1` 火源与罗盘风向/降雨提议授权及 `claude-stream-json` 路由类型）与 `I-04`（`fire-weather-episode.ts` 稀疏火雨回放伴随、检查点/撤销边界源龄快照与原生表面绑定名册）。
