@@ -1,11 +1,17 @@
 import type { ModuleDef } from '../contracts/kernel.ts';
-import { CaptureChannels, CaptureService, SceneCaptureEncoder } from '../contracts/services/capture.ts';
+import {
+  CaptureChannels,
+  CaptureService,
+  LiveEightChannelCaptureService,
+  SceneCaptureEncoder,
+} from '../contracts/services/capture.ts';
 import { frameMismatch } from './internal/frame-identity.ts';
+import { openLiveEightChannelSession } from './internal/live-eight-channel-session.ts';
 import { createSceneEncoder } from './internal/scene-frames.ts';
 
 export const module: ModuleDef = {
   id: 'capture',
-  provides: [CaptureService, SceneCaptureEncoder],
+  provides: [CaptureService, SceneCaptureEncoder, LiveEightChannelCaptureService],
   deterministic: true,
 
   install(ctx) {
@@ -15,6 +21,12 @@ export const module: ModuleDef = {
       pair(source) {
         const script = new URL('/src/capture/internal/scene-png-worker.js', location.href);
         return createSceneEncoder(ctx.workers, script).pair(source);
+      },
+    });
+
+    ctx.provide(LiveEightChannelCaptureService, {
+      openSession(options) {
+        return openLiveEightChannelSession(options);
       },
     });
 
