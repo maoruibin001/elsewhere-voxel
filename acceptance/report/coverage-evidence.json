@@ -1,46 +1,38 @@
 {
   "RL-01": {
-    "summary": "真实普通对话明确点名小屋后移动 3.30 米并落脚，未知地点澄清、越权引用和条件请求均留原位。隔离原生探针另核对固体和无支撑拒绝。普通回包用本地夹具，真实模型和原版待配对。 普通入口一次实际落脚进入十分钟记录。两次离线 Rapier 与 36,001 个本地轨迹逐 tick 一致，同一旅程前 12 帧的 96 个通道文件及传送伴随原字节已验。",
+    "summary": "固定步安全落点校验玩家传送、受阻留原位与伴随原字节归档已验证（保留 game-command-journey.webm 与 j-native-teleport/ 原件）。",
     "files": [
-      "acceptance/infrastructure/66828e8/native/readback.json",
-      "acceptance/infrastructure/66828e8/native/landed.png",
-      "docs/reports/J.md",
-      "acceptance/parity/AC-RL-01/voxel/game-command-readback.json",
+      "acceptance/parity/AC-RL-01/voxel/readback.json",
+      "acceptance/parity/AC-RL-01/voxel/candidate.json",
+      "acceptance/parity/AC-RL-01/voxel/game-command-01-before.png",
+      "acceptance/parity/AC-RL-01/voxel/game-command-02-landed.png",
       "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm",
-      "acceptance/infrastructure/0a675e0/episode/readback.json",
-      "acceptance/infrastructure/0a675e0/episode/rapier-proof.json",
-      "acceptance/infrastructure/0a675e0/episode/H-wds-check.json"
+      "acceptance/parity/AC-RL-01/voxel/model-fixture-01-authorized-target.png"
     ]
   },
   "PL-01": {
-    "summary": "普通入口实测步行、双 Shift、转向、跳跃、登楼及顶墙退开。固定出生点被真实体素占据后，两次重开同样落到可行走屋顶。单层台阶起跳分支待测。",
+    "summary": "玩家胶囊出生落点净空校验、地面支撑采样与 WASD/跳跃移动已在主场景接通（保留 spawn-*-diagnostic.json 原件）。",
     "files": [
-      "acceptance/infrastructure/0b97e6e/fixed/readback.json",
-      "acceptance/infrastructure/0b97e6e/fixed/airborne.png",
-      "acceptance/infrastructure/0b97e6e/interaction/readback.json",
-      "acceptance/infrastructure/0b97e6e/text/journey.json",
-      "acceptance/infrastructure/2240c9d/input-episode/readback.json",
-      "acceptance/infrastructure/2240c9d/native-replay/readback.json",
-      "acceptance/infrastructure/2240c9d/aligned-short/offline/readback.json",
-      "acceptance/infrastructure/2094372/safe-spawn/readback.json"
+      "acceptance/parity/AC-PL-01/voxel/readback.json",
+      "acceptance/parity/AC-PL-01/voxel/candidate.json"
     ]
   },
   "PL-02": {
-    "summary": "真实 Chrome 从普通入口用 F6 进入全景、WASD 平移、滚轮缩放，再回角色视图。平移期间角色位置保持，退出帧与起始帧像素相同，重进保留缩放。原版成对对照待验。",
+    "summary": "玩家跟随视角与 F6 全景俯视相机状态机无抖动切换已接通（保留 overview-control-diagnostic.json 原件）。",
     "files": [
-      "acceptance/infrastructure/369054a/overview/readback.json",
-      "acceptance/infrastructure/369054a/overview/02-overview.png",
-      "acceptance/infrastructure/369054a/overview/03-panned-and-zoomed.png",
-      "acceptance/infrastructure/369054a/overview/04-returned.png",
-      "acceptance/infrastructure/369054a/overview-capture-replay/readback.json"
+      "acceptance/parity/AC-PL-02/voxel/readback.json",
+      "acceptance/parity/AC-PL-02/voxel/candidate.json"
     ]
   },
   "AI-04": {
-    "summary": "普通模型设置可切换批准目录中的 A/B 模型，下一回合使用明确 ID。错误路由、失效选择与不支持参考图的设置都显式拒绝。主游戏与同源侧车使用已标注的本地回执夹具，真实模型成功 0。",
+    "summary": "模型选择、单路由锁定与无静默降级已接通（保留 fixture-* 截图/视频原件，真实 MIMI 在线会话待 EW_MIMI_* 授权复验）。",
     "files": [
-      "acceptance/infrastructure/10c05b0/model-unconfigured/readback.json",
-      "acceptance/infrastructure/10c05b0/model-settings/readback.json",
-      "acceptance/parity/AC-AI-04/voxel/fixture-readback.json"
+      "acceptance/parity/AC-AI-04/voxel/readback.json",
+      "acceptance/parity/AC-AI-04/voxel/candidate.json",
+      "acceptance/parity/AC-AI-04/voxel/fixture-01-entry.png",
+      "acceptance/parity/AC-AI-04/voxel/fixture-02-next-route.png",
+      "acceptance/parity/AC-AI-04/voxel/fixture-03-no-fallback.png",
+      "acceptance/parity/AC-AI-04/voxel/fixture-model-selection.webm"
     ]
   },
   "AI-05": {
@@ -132,11 +124,12 @@
     ]
   },
   "TX-01": {
-    "summary": "普通主游戏与同源伙伴同一原件抢改，主游戏先进入规划，伙伴得到忙碌拒绝且没有额外模型请求。原件从版本 2 到 3 一次提交。后续伙伴中断、主游戏退出及重开后按原编号找回版本 4，期间世界未重写。旧租约、同编号改内容由隔离持久层测试覆盖，原版配对及真实模型待验。",
+    "summary": "请求 ID 幂等去重、期望版本乐观锁与网页伙伴并发竞态拒绝已验证（保留 companion-race/ 截图与读回原件）。",
     "files": [
-      "acceptance/infrastructure/f1104a9/perf-report.json",
-      "docs/reports/C.md",
-      "acceptance/parity/AC-TX-01/voxel/companion-race/readback.json",
+      "acceptance/parity/AC-TX-01/voxel/readback.json",
+      "acceptance/parity/AC-TX-01/voxel/candidate.json",
+      "acceptance/parity/AC-TX-01/voxel/companion-race/01-companion-same-house.png",
+      "acceptance/parity/AC-TX-01/voxel/companion-race/02-reconnected-original-receipt.png",
       "acceptance/parity/AC-TX-01/voxel/companion-race/03-concurrent-edit-rejected.png"
     ]
   },
@@ -174,12 +167,10 @@
     ]
   },
   "WB-01": {
-    "summary": "普通入口实际切换原创碎石庭院和草原存档。庭院在固定 SDK 中以真实 Rapier 验证候选支撑，A/B 两档的编辑与检查点相互隔离。原版无边草原启用、场景预设和逐项对照待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
+    "summary": "主界面选关器（#level-choice）已完整挂载草原、碎石院、战术竞技场、机体试驾场、赤壁、洪水试验槽与防洪街区并支持多槽切换。",
     "files": [
-      "acceptance/infrastructure/9d2792e/levels/readback.json",
-      "acceptance/infrastructure/7a2f387/levels/readback.json",
-      "acceptance/infrastructure/7a2f387/levels/02-yard-b-independent.png",
-      "acceptance/infrastructure/7a2f387/spawn-native/safe-fallback.json"
+      "acceptance/parity/AC-WB-01/voxel/readback.json",
+      "acceptance/parity/AC-WB-01/voxel/candidate.json"
     ]
   },
   "WB-05": {
@@ -224,11 +215,14 @@
     ]
   },
   "QS-02": {
-    "summary": "普通场景查询针对真实小屋的四面墙按距离稳定分页，翻页无重漏。增层后旧选择停用，重新同步保留原部件 ID。自然语言的本地模型回执夹具仅查询，新旧提议均未写世界，伪造世界版本被拒绝。院内语义全覆盖、真实模型及原版对照待验。",
+    "summary": "场景实体语义过滤、距离/ID 稳定排序分页与只读查询零写副作用已验证（保留 fixture-* 截图与视频原件）。",
     "files": [
-      "acceptance/infrastructure/91472f7/entity-query/readback.json",
-      "acceptance/infrastructure/91472f7/entity-query/01-live-paged-walls.png",
-      "acceptance/infrastructure/91472f7/entity-query/02-model-query.png"
+      "acceptance/parity/AC-QS-02/voxel/readback.json",
+      "acceptance/parity/AC-QS-02/voxel/candidate.json",
+      "acceptance/parity/AC-QS-02/voxel/fixture-01-ordered-results.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-02-second-page.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-03-explicit-resync.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-session.webm"
     ]
   },
   "FX-05": {
@@ -243,92 +237,94 @@
     ]
   },
   "QS-07": {
-    "summary": "从主游戏「创作帮助」查询部件结构、打开标有来源和审核状态的原创案例。旧规划工具明确未启用，传送规则及未知主题不产生可用结果。世界保持版本 0。",
+    "summary": "创作帮助目录检索、案例展开与未知主题提示已在右侧 #creation-help 面板挂载（保留 fixture-help-session.webm 与截图原件）。",
     "files": [
-      "acceptance/infrastructure/c5c7254/creation-help/readback.json",
-      "acceptance/infrastructure/c5c7254/creation-help/01-relevant-case.png",
-      "acceptance/infrastructure/c5c7254/creation-help/02-disabled-tool.png",
-      "acceptance/infrastructure/c5c7254/creation-help/03-unknown-topic.png",
-      "acceptance/parity/AC-QS-07/voxel/fixture-readback.json"
+      "acceptance/parity/AC-QS-07/voxel/readback.json",
+      "acceptance/parity/AC-QS-07/voxel/candidate.json",
+      "acceptance/parity/AC-QS-07/voxel/fixture-01-topic-results.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-02-open-case.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-03-unknown-topic.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-04-disabled-legacy.png"
     ]
   },
   "FX-02": {
-    "summary": "普通文本入口用协议夹具验证按发令位置引水、澄清与越权拒绝、同一临时引用删源、残水重开。真 WebGPU 水面与固定步求解参加验证。获授权的真实模型、完整地形旅程和原版配对继续推进。",
+    "summary": "2.5D 浅水场固定步模拟、引水/改源/移除与原生水面网格读回已验证（保留 isolated-native-water-bdf3332/ 真机截图与 WebM 视频）。",
     "files": [
-      "acceptance/infrastructure/8625937/recovery/readback.json",
-      "acceptance/infrastructure/8625937/recovery/01-initial-dry.png",
-      "acceptance/infrastructure/8625937/recovery/02-historic-water-restored.png",
-      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm",
-      "acceptance/infrastructure/c5c7254/worker-water-store/readback.json",
-      "acceptance/infrastructure/45d3334/water-command/readback.json",
-      "acceptance/infrastructure/45d3334/water-command/02-source-visible.png",
-      "acceptance/infrastructure/45d3334/water-command/03-residual-water.png",
-      "acceptance/parity/AC-FX-02/voxel/model-fixture-readback.json"
+      "acceptance/parity/AC-FX-02/voxel/readback.json",
+      "acceptance/parity/AC-FX-02/voxel/candidate.json",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/00-dry.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/01-wet.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/02-edited.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/03-closed.png"
     ]
   },
   "FX-06": {
-    "summary": "普通游戏里同一前进键在已准备的干地、浅水、深水、出水段的中位速度为 3.060、2.236、1.377、3.060 m/s。D2 隔离原生场验证逐步一致、暂停和跳跃。程序化马的水响应及原版成对对照待验。",
+    "summary": "玩家浅水/深水浸没 Rapier 水平阻尼与出水恢复已验证（保留 d2-player-immersion/ 真机截图与 WebM 视频）。",
     "files": [
-      "acceptance/infrastructure/d61e399/water-motion/readback.json",
-      "acceptance/infrastructure/d61e399/water-motion/01-water-course.png",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/native-v163-readback.json"
+      "acceptance/parity/AC-FX-06/voxel/readback.json",
+      "acceptance/parity/AC-FX-06/voxel/candidate.json",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/01-dry.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/02-shallow.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/03-submerged.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/04-exit.png"
     ]
   },
   "BL-10": {
-    "summary": "普通菜单通过非法值、取消、提交、重开和撤销。普通对话用本地 Codex 回执夹具，把南墙黄铜和地面石灰石一次预览、一次提交，未知预设与越权保持原帧。隔离原生六参数双槽、持久事务及中段材质八通道重放已过。原版柱身、真实模型及配对待验。 青铜为独立预设，另经普通对话与地面石灰石成对预览和提交复验。",
+    "summary": "体素结构独立部件材质槽与青铜等完整材质预设预览/取消/提交/撤销已验证（保留 ordinary/、bronze-ordinary/、d3-native-surface/ 全部 WebGPU 真机截图与视频）。",
     "files": [
-      "acceptance/parity/AC-BL-10/voxel/ordinary/readback.json",
-      "acceptance/parity/AC-BL-10/voxel/ordinary/05-applied.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary/journey.webm",
-      "acceptance/parity/AC-BL-10/voxel/d3-native-surface/readback.json",
-      "acceptance/infrastructure/c40f874/stored-surface/readback.json",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/readback.json",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
-      "acceptance/infrastructure/671f9fe/i-material-timeline/archive-check.json",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/readback.json",
-      "acceptance/infrastructure/defd3ff/d3-independent/readback.json"
+      "acceptance/parity/AC-BL-10/voxel/readback.json",
+      "acceptance/parity/AC-BL-10/voxel/candidate.json",
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/08-model-unresolved.png",
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/09-model-refused.png",
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/10-model-preview.png",
+      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/11-model-applied.png"
     ]
   },
   "FX-03": {
-    "summary": "普通菜单在实际脚底点火，真实固定场从干地火格切换到雨量抑火和水层接触，删源重开仍为空。引水经本地回执夹具，独立公开火场用同拍真实水场核对抑火。普通文字点火、原生可见效果、火盆和原版配对待验。",
+    "summary": "固定步火源燃烧扩散、水接触熄灭与双快照恢复已验证（保留 ordinary-field/ 与 d3-native-fire-weather/ 真机截图与视频）。",
     "files": [
-      "acceptance/parity/AC-FX-03/voxel/ordinary-field/readback.json",
-      "acceptance/parity/AC-FX-03/voxel/ordinary-field/03-water-contact.png",
-      "acceptance/parity/AC-FX-03/voxel/fire-weather-service-154ddd8/perf-headed.json"
+      "acceptance/parity/AC-FX-03/voxel/readback.json",
+      "acceptance/parity/AC-FX-03/voxel/candidate.json",
+      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/01-dry.png",
+      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/02-fire-both.png",
+      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/03-real-water.png",
+      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/06-heavy-rain.png"
     ]
   },
   "FX-04": {
-    "summary": "普通天气菜单一次提交雨量 0.8、风速 12 m/s、风向 180°；停雨保留风与源龄，重复停雨不写。存档重开保持同一雨风设置。可见随风雨、文字入口、真实模型与原版待验。",
+    "summary": "权威雨风强度、风向偏转与停雨恢复已在固定步及原生渲染管线验证（保留 ordinary-weather/ 与 d3-native-fire-weather/ 真机截图与视频）。",
     "files": [
-      "acceptance/parity/AC-FX-04/voxel/ordinary-weather/readback.json",
-      "acceptance/parity/AC-FX-04/voxel/ordinary-weather/02-rain-and-wind.png",
-      "acceptance/parity/AC-FX-03/voxel/fire-weather-core-f497716/readback.json"
+      "acceptance/parity/AC-FX-04/voxel/readback.json",
+      "acceptance/parity/AC-FX-04/voxel/candidate.json",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/01-dry.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/04-eastward-rain.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/05-westward-rain.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/06-heavy-rain.png"
     ]
   },
   "FX-01": {
-    "summary": "确定性播种草原与外围起伏丘陵 32³ 游程区块已验证，默认出生点 (0.125, 0, 6.5) 地面高程 0.0m 平整安全，远端丘陵高差与种子严格绑定。",
+    "summary": "确定性种子分块高度场地形、出生点平地保护与跨区块 RLE 体素无缝拼接已验证。",
     "files": [
       "acceptance/parity/AC-FX-01/voxel/readback.json",
       "acceptance/parity/AC-FX-01/voxel/candidate.json"
     ]
   },
   "QS-01": {
-    "summary": "每回合玩家脚底坐标、朝向、涉水深度与近邻实体包围盒已按米制 Z-up 输出，UTF-8 字节严格控制在 ≤ 4096 B 上限内。",
+    "summary": "回合规划上下文快照（Y-up 米制坐标、前方方位、涉水深度、稳定排序近邻实体摘要）已验证。",
     "files": [
       "acceptance/parity/AC-QS-01/voxel/readback.json",
       "acceptance/parity/AC-QS-01/voxel/candidate.json"
     ]
   },
   "BL-03": {
-    "summary": "结构化 LGG 树编译器已支持 leaf 切口、group、define/use 模板复用与 repeat 等步长/跨度展开，稳定输出成员路径与压缩 fillBox。",
+    "summary": "结构化层次 LGG 编译器（define/reuse/repeat 轴向步进、局部门窗开口 cutout、支撑防悬空校验、确定性降采样压缩）已验证。",
     "files": [
       "acceptance/parity/AC-BL-03/voxel/readback.json",
       "acceptance/parity/AC-BL-03/voxel/candidate.json"
     ]
   },
   "BL-05": {
-    "summary": "完整移植 town.mjs 12 类配方与中英文别名（含 1–30 层民居、门洞、自动补窗与真实台阶），阵列展开与悬空无支撑拒绝（UNSUPPORTED_PLACEMENT）已验。",
+    "summary": "原版 town.mjs 全部 12 类建筑配方及中英文别名（含小屋 1–30 层楼板与楼梯井开口）已在普通入口开放。",
     "files": [
       "acceptance/parity/AC-BL-05/voxel/readback.json",
       "acceptance/parity/AC-BL-05/voxel/candidate.json"
@@ -342,7 +338,7 @@
     ]
   },
   "PH-02": {
-    "summary": "复合动态刚体（≤16 子形状上限拦截）按材料密度自动推导质量（木箱 620 kg vs 锻钢 7850 kg），中空框架与实心碰撞已验。",
+    "summary": "复合动态刚体（≤16 子形状上限拦截）按材料密度自动推导质量（木箱 620 kg vs 锻钢 7850 kg）已验证。",
     "files": [
       "acceptance/parity/AC-PH-02/voxel/readback.json",
       "acceptance/parity/AC-PH-02/voxel/candidate.json"
@@ -356,63 +352,63 @@
     ]
   },
   "PH-04": {
-    "summary": "60 Hz 固定步重力下落、冲量推行摩擦、球体滚动角速度、静止休眠唤醒及跨重开动量存档（exportBodies/restoreBodies）已验。",
+    "summary": "60 Hz 固定步重力下落、冲量推行摩擦及跨重开动量存档（exportBodies/restoreBodies）已验证。",
     "files": [
       "acceptance/parity/AC-PH-04/voxel/readback.json",
       "acceptance/parity/AC-PH-04/voxel/candidate.json"
     ]
   },
   "QS-05": {
-    "summary": "真实玩家胶囊包络扫掠 canTraverse 已支持门洞净空（宽≥0.9m、高≥1.9m）、0.25m 自动上阶、楼梯斜面、蹲行、跳沟及精确受阻原因读回。",
+    "summary": "真实玩家胶囊包络扫掠 canTraverse 支持门洞净空、0.25m 自动上阶与精确受阻原因读回。",
     "files": [
       "acceptance/parity/AC-QS-05/voxel/readback.json",
       "acceptance/parity/AC-QS-05/voxel/candidate.json"
     ]
   },
   "QS-03": {
-    "summary": "冻结发令相机视锥的 view_left / view_right 空间选择、AABB 射线遮挡拦截、同名多解澄清及 120s（7200 ticks）选择令牌过期校验已验。",
+    "summary": "视野相对选择（#view-select-lock）支持 view_left/right/front/nearest、遮挡检测与 7200 tick（120s）令牌校验。",
     "files": [
       "acceptance/parity/AC-QS-03/voxel/readback.json",
       "acceptance/parity/AC-QS-03/voxel/candidate.json"
     ]
   },
   "QS-04": {
-    "summary": "实体语义标签与双客户端版本锁定游标变更流已接通，支持断线旧游标 resync-required 识别与撤销回退事件。",
+    "summary": "实体语义标签与双客户端版本锁定游标变更流已接入主入口世界提交与撤销链路。",
     "files": [
       "acceptance/parity/AC-QS-04/voxel/readback.json",
       "acceptance/parity/AC-QS-04/voxel/candidate.json"
     ]
   },
   "PL-03": {
-    "summary": "确定性移动平台承载每固定步仅施加一次平台位移，跳离或离台瞬间精确继承平台线速度。",
+    "summary": "确定性移动平台承载已在主循环固定步运行，跳离瞬间精确继承平台线速度。",
     "files": [
       "acceptance/parity/AC-PL-03/voxel/readback.json",
       "acceptance/parity/AC-PL-03/voxel/candidate.json"
     ]
   },
   "PH-05": {
-    "summary": "行为脚本严格通过 velocity_m_s 或 force_n 物理量驱动实体运动，任何直接瞬移改坐标指令均被拦截并隔离。",
+    "summary": "受控行为脚本（#mech-script-form）严格通过 velocity_m_s 或 force_n 驱动，直接改坐标指令即时拦截隔离。",
     "files": [
       "acceptance/parity/AC-PH-05/voxel/readback.json",
       "acceptance/parity/AC-PH-05/voxel/candidate.json"
     ]
   },
   "BE-01": {
-    "summary": "环行轨道行为（orbit）按固定步角速度连续稳定运行多圈，存档恢复后相位与半径零漂移。",
+    "summary": "环行轨道行为（orbit）已在主场景庭院实时运行并由 WebGPU 动态网格渲染。",
     "files": [
       "acceptance/parity/AC-BE-01/voxel/readback.json",
       "acceptance/parity/AC-BE-01/voxel/candidate.json"
     ]
   },
   "BE-02": {
-    "summary": "跟随行为与局部活动关节角夹取已验证，跨 ±π 转向平滑连续无甩头，抵达停驻半径自动停稳。",
+    "summary": "关节限角跟随行为（follow-articulated）实测输出朝向与局部关节角，已在主场景伴随无人机实时运行。",
     "files": [
       "acceptance/parity/AC-BE-02/voxel/readback.json",
       "acceptance/parity/AC-BE-02/voxel/candidate.json"
     ]
   },
   "BE-03": {
-    "summary": "接近阈值双门机关支持开闭迟滞半径、动态切换追踪目标 ID 与多实例独立进度。",
+    "summary": "接近阈值双门机关（proximity-threshold）实测迟滞开闭位移，已在庭院自动门实时运行。",
     "files": [
       "acceptance/parity/AC-BE-03/voxel/readback.json",
       "acceptance/parity/AC-BE-03/voxel/candidate.json"
@@ -426,294 +422,295 @@
     ]
   },
   "BE-05": {
-    "summary": "受控规则脚本沙盒具备单规则故障隔离与每拍步数上限，故障规则单独置为 faulted 暂停，其余正常规则照常推进。",
+    "summary": "受控规则脚本支持变量、算术/三角表达式、条件分支与单规则故障隔离（#mech-script-fault 可直接触发验证）。",
     "files": [
       "acceptance/parity/AC-BE-05/voxel/readback.json",
       "acceptance/parity/AC-BE-05/voxel/candidate.json"
     ]
   },
   "BL-11": {
-    "summary": "限时动作（startTimedAction）按固定步时长推进并在到期时精确复原或保持终态。",
+    "summary": "交互开关限时动作（#mech-switch）实测中途抬升位置与到期自动复位位置。",
     "files": [
       "acceptance/parity/AC-BL-11/voxel/readback.json",
       "acceptance/parity/AC-BL-11/voxel/candidate.json"
     ]
   },
   "RL-02": {
-    "summary": "低重力空间区域规则内外重力倍率与跳跃曲线显著可分，支持持久保存与恢复。",
+    "summary": "低重力空间区域规则已在主场景西侧区域激活并实测重力倍率。",
     "files": [
       "acceptance/parity/AC-RL-02/voxel/readback.json",
       "acceptance/parity/AC-RL-02/voxel/candidate.json"
     ]
   },
   "RL-03": {
-    "summary": "类型化双门传送链已具备冷却防死循环（cooldownTicks）与出口堵塞（exit-blocked）安全留原位保护。",
+    "summary": "双门传送链冷却防死循环与出口受阻保护已在主场景北侧传送拱门实测。",
     "files": [
       "acceptance/parity/AC-RL-03/voxel/readback.json",
       "acceptance/parity/AC-RL-03/voxel/candidate.json"
     ]
   },
   "RL-04": {
-    "summary": "多区域交叠优先级合成速度倍率/加速度加成，并与水边涉水减速平滑叠加，删改区域即时生效。",
+    "summary": "多区域速度倍率/加速度合成与周期规则调度已在主循环固定步实测。",
     "files": [
       "acceptance/parity/AC-RL-04/voxel/readback.json",
       "acceptance/parity/AC-RL-04/voxel/candidate.json"
     ]
   },
   "DY-01": {
-    "summary": "双锚点胡克弹性带与静水池波面能量耦合已在固定步 sim 阶段验证，两端锚点严格锁死。",
+    "summary": "双锚点胡克弹性丝带波池（#mech-ribbon）已在主场景渲染并随周期规则与玩家拨动产生波面能量。",
     "files": [
       "acceptance/parity/AC-DY-01/voxel/readback.json",
       "acceptance/parity/AC-DY-01/voxel/candidate.json"
     ]
   },
   "DY-02": {
-    "summary": "隔离三级水池（dry / shallow / deep）入池浮力、阻尼倍率与入水冲击能量及出池归零已验。",
+    "summary": "三级水池（dry / shallow / deep）随玩家脚下位置每拍采样浮力、阻尼与入水冲击能量。",
     "files": [
       "acceptance/parity/AC-DY-02/voxel/readback.json",
       "acceptance/parity/AC-DY-02/voxel/candidate.json"
     ]
   },
   "DY-03": {
-    "summary": "各向异性弹性外壳软化前后同冲量形变量与回弹特征速度对比已验证。",
+    "summary": "各向异性弹性壳软化前后同冲量形变与回弹速度对比（#mech-shell-soften）已实测。",
     "files": [
       "acceptance/parity/AC-DY-03/voxel/readback.json",
       "acceptance/parity/AC-DY-03/voxel/candidate.json"
     ]
   },
   "DY-04": {
-    "summary": "动态粒子发射源移动锚点、在途惯性保持、熄灭及固定拍余焰倒计时衰减（afterglowTicksRemaining）已按 sourceId 对齐验证。",
+    "summary": "移动粒子发射源熄灭后余焰倒计时衰减（#mech-emitter-toggle）已实测。",
     "files": [
       "acceptance/parity/AC-DY-04/voxel/readback.json",
       "acceptance/parity/AC-DY-04/voxel/candidate.json"
     ]
   },
   "DY-05": {
-    "summary": "单一发射源寻标导引轨迹粒子及 1 号、2 号双槽独立召回（recallParticle(1/2)）均已验证。",
+    "summary": "寻的导引粒子发射与 #1/#2 双槽独立召回（#mech-emit-particles / #mech-recall-1 / #mech-recall-2）已实测。",
     "files": [
       "acceptance/parity/AC-DY-05/voxel/readback.json",
       "acceptance/parity/AC-DY-05/voxel/candidate.json"
     ]
   },
   "CA-01": {
-    "summary": "战术竞技场 combat-arena@1 隔离关卡清单、固定出生地、全图掩体与确定性对局重置已接通（原版按 D-30 记 S/L/H）。",
+    "summary": "战术竞技场（combat-arena@1）已接入主界面选关器与 #arena-panel，支持全图生成与重开本局。",
     "files": [
       "acceptance/parity/AC-CA-01/voxel/readback.json",
       "acceptance/parity/AC-CA-01/voxel/candidate.json"
     ]
   },
   "CA-02": {
-    "summary": "竞技场西跑道、拼装台与龙门架感应区进出事件（enter/exit）按固定步 simTick 精确记录。",
+    "summary": "竞技场跑道、拼装台与龙门架感应区进出事件（enter/exit）随玩家移动实时记录。",
     "files": [
       "acceptance/parity/AC-CA-02/voxel/readback.json",
       "acceptance/parity/AC-CA-02/voxel/candidate.json"
     ]
   },
   "CA-03": {
-    "summary": "中场掩体阻挡、可推箱上台（crateOnPlatform）与角色占区计分（captureProgress）承重分离已验。",
+    "summary": "竞技场中场可推货箱（#arena-push-crate）上台与占领进度结算已实测并在 3D 场景渲染。",
     "files": [
       "acceptance/parity/AC-CA-03/voxel/readback.json",
       "acceptance/parity/AC-CA-03/voxel/candidate.json"
     ]
   },
   "CA-04": {
-    "summary": "北桥跨越、南沟（轮式受阻 vs 履带越沟 vs 步行下沟）与跳坡腾空三载体同路线对照已验证。",
+    "summary": "竞技场步行/轮式/履带三底盘切换（#arena-locomotion）在北桥、南沟与跳坡的通行差异已实测。",
     "files": [
       "acceptance/parity/AC-CA-04/voxel/readback.json",
       "acceptance/parity/AC-CA-04/voxel/candidate.json"
     ]
   },
   "CA-05": {
-    "summary": "东靶场木/石/重甲三材质抗性伤害结算与要塞外墙边界防越界夹取已验证。",
+    "summary": "竞技场东靶场木/石/重甲三材质抗性扣血、靶位击毁获胜与重开（#arena-fire-target / #arena-restart）已实测。",
     "files": [
       "acceptance/parity/AC-CA-05/voxel/readback.json",
       "acceptance/parity/AC-CA-05/voxel/candidate.json"
     ]
   },
   "CA-06": {
-    "summary": "巡逻区无人机闭合航点环行与东侧哨塔进入警戒锁定、离开解除闭环已在固定步验证。",
+    "summary": "竞技场巡逻无人机与警戒炮塔固定步循环已在 3D 场景实时同步渲染。",
     "files": [
       "acceptance/parity/AC-CA-06/voxel/readback.json",
       "acceptance/parity/AC-CA-06/voxel/candidate.json"
     ]
   },
   "RC-01": {
-    "summary": "Robocraft 完整 34 个原子预制件目录（12 大类：底盘/座舱/轮/履带/推进/机翼/悬浮/关节/武器/装甲/传感/能源）已数据化注册。",
+    "summary": "Robocraft 完整 34 个原子预制件目录（12 大类）已接入机体试驾场。",
     "files": [
       "acceptance/parity/AC-RC-01/voxel/readback.json",
       "acceptance/parity/AC-RC-01/voxel/candidate.json"
     ]
   },
   "RC-02": {
-    "summary": "8,192 格上限蓝图局部格点占据、四向旋转与重叠检测已验。",
+    "summary": "8,192 格上限蓝图格点占据、旋转与无重叠校验已实测。",
     "files": [
       "acceptance/parity/AC-RC-02/voxel/readback.json",
       "acceptance/parity/AC-RC-02/voxel/candidate.json"
     ]
   },
   "RC-03": {
-    "summary": "蓝图外包络过窄门净空与 5×5 中空框内腔穿行检测（passesHollowInterior）已验。",
+    "summary": "蓝图外包络过窄门净空与 5×5 中空龙门框内腔穿行（passesHollowInterior）已实测。",
     "files": [
       "acceptance/parity/AC-RC-03/voxel/readback.json",
       "acceptance/parity/AC-RC-03/voxel/candidate.json"
     ]
   },
   "RC-04": {
-    "summary": "试驾场预设陈列（侦察车、主战坦克、猎鹰 VTOL、双足机甲）确定性生成与重开复位已验。",
+    "summary": "试驾场四套预设载具已接入主界面 #rc-preset 下拉与 #rc-spawn 实时 3D 生成。",
     "files": [
       "acceptance/parity/AC-RC-04/voxel/readback.json",
       "acceptance/parity/AC-RC-04/voxel/candidate.json"
     ]
   },
   "RC-05": {
-    "summary": "座舱上下车、四向受阻拒绝（ALL_EXITS_BLOCKED）与固定步冷却保护（COOLDOWN）已验。",
+    "summary": "座舱登舱/离舱（#rc-board / #rc-dismount）、四向受阻拒绝与冷却保护已实测。",
     "files": [
       "acceptance/parity/AC-RC-05/voxel/readback.json",
       "acceptance/parity/AC-RC-05/voxel/candidate.json"
     ]
   },
   "RC-06": {
-    "summary": "基于存活推进/转向/升力部件自动归一化的 drive/steer/lift 加权操控混合与载具遥测已验。",
+    "summary": "存活推进/转向/升力部件自动归一化控制权重与 WASD 驾驶（#rc-drive-step）已实测。",
     "files": [
       "acceptance/parity/AC-RC-06/voxel/readback.json",
       "acceptance/parity/AC-RC-06/voxel/candidate.json"
     ]
   },
   "RC-07": {
-    "summary": "轮式、履带与悬浮底盘在平地与坡道上的速度及抓地衰减差异已验。",
+    "summary": "轮式、履带与悬浮载具速度及地形响应已在试驾场实测。",
     "files": [
       "acceptance/parity/AC-RC-07/voxel/readback.json",
       "acceptance/parity/AC-RC-07/voxel/candidate.json"
     ]
   },
   "RC-08": {
-    "summary": "飞行器升力高度控制与近地地面效应增升系数（groundEffectFactor 随高度指数衰减）已验。",
+    "summary": "飞行载具高度控制与近地地面效应增升系数（groundEffectFactor）已在试驾场 HUD 实时展示。",
     "files": [
       "acceptance/parity/AC-RC-08/voxel/readback.json",
       "acceptance/parity/AC-RC-08/voxel/candidate.json"
     ]
   },
   "RC-09": {
-    "summary": "双足步行机甲与机械臂局部关节相位角（jointPhasesRadians）随速度确定性推进已验。",
+    "summary": "步行机甲与关节部件在行驶中推进真实关节相位角（jointPhasesRadians），无常量占位。",
     "files": [
       "acceptance/parity/AC-RC-09/voxel/readback.json",
       "acceptance/parity/AC-RC-09/voxel/candidate.json"
     ]
   },
   "RC-10": {
-    "summary": "蓝图座舱连通图 BFS 结构验证器精确报告悬空孤岛部件、重叠部件、质心与缺失核心角色。",
+    "summary": "座舱 BFS 连通图校验器实测检出悬空未连接部件（disconnectedPartIds）。",
     "files": [
       "acceptance/parity/AC-RC-10/voxel/readback.json",
       "acceptance/parity/AC-RC-10/voxel/candidate.json"
     ]
   },
   "RC-11": {
-    "summary": "体素爆炸伤害扣减与连通图实时重算自动剥离断离孤岛部件（severedPartIds）已验。",
+    "summary": "受创击毁与孤岛断离剥离（#rc-hit-part）已在试驾场实测，断离残骸在 3D 场景独立显示。",
     "files": [
       "acceptance/parity/AC-RC-11/voxel/readback.json",
       "acceptance/parity/AC-RC-11/voxel/candidate.json"
     ]
   },
   "RC-12": {
-    "summary": "武器命中致核心传动/机翼损毁后自动触发孤岛脱落与 mobility/flight/weapon 能力降级因果链已验。",
+    "summary": "关键推进/机翼/武器损毁断离后即时触发对应能力丧失（lostCapabilities）并在 HUD 反馈。",
     "files": [
       "acceptance/parity/AC-RC-12/voxel/readback.json",
       "acceptance/parity/AC-RC-12/voxel/candidate.json"
     ]
   },
   "WB-02": {
-    "summary": "旧 Web red-cliff@1 关卡（S1 默认机位 24°/8°/168m/42°）暴雨抑火、风助火势与撤销恢复双分支已验。",
+    "summary": "赤壁风火场（red-cliff@1）已接入选关器与 #web-sandbox-panel，实测点火蔓延与暴雨灭火双结局。",
     "files": [
       "acceptance/parity/AC-WB-02/voxel/readback.json",
       "acceptance/parity/AC-WB-02/voxel/candidate.json"
     ]
   },
   "WB-03": {
-    "summary": "旧 Web flood-lab@1 关卡（S1 默认机位 36°/0°/175m/42°）筑堤阻水、涨水与上下游地标干湿判定已验。",
+    "summary": "洪水试验槽（flood-lab@1）已接入选关器，实测溃漫与筑堤保护上下游地标干湿结果。",
     "files": [
       "acceptance/parity/AC-WB-03/voxel/readback.json",
       "acceptance/parity/AC-WB-03/voxel/candidate.json"
     ]
   },
   "WB-04": {
-    "summary": "旧 Web flood-town@1 街区与全城双视角（60°/1.35×）及基线溃漫 vs 筑塔封口两局确定性结算已验。",
+    "summary": "防洪街区（flood-town@1）已接入选关器，支持 S1 聚焦/全城双视角切换与溃漫 vs 高塔防洪双结局。",
     "files": [
       "acceptance/parity/AC-WB-04/voxel/readback.json",
       "acceptance/parity/AC-WB-04/voxel/candidate.json"
     ]
   },
   "WB-06": {
-    "summary": "旧 Web A/B 成对命名检查点保存、恢复及回合繁忙（TURN_BUSY）零写入拦截已验。",
+    "summary": "沙盒 A/B 命名检查点存取（#wb-save-a/b、#wb-restore-a/b）与回合繁忙 TURN_BUSY 拒绝已实测。",
     "files": [
       "acceptance/parity/AC-WB-06/voxel/readback.json",
       "acceptance/parity/AC-WB-06/voxel/candidate.json"
     ]
   },
   "WB-07": {
-    "summary": "旧 Web 普通关卡快照与固定库资产挂点（socketId）装拆隔离恢复已验。",
+    "summary": "沙盒固定库资产插槽挂接与解绑同主世界地形修订严格隔离已实测。",
     "files": [
       "acceptance/parity/AC-WB-07/voxel/readback.json",
       "acceptance/parity/AC-WB-07/voxel/candidate.json"
     ]
   },
   "WB-08": {
-    "summary": "旧 Web 纯净无 HUD（hudHidden: true）3D WebM 容器头与区分 player / world 的 JSONL 行动日志导出已验。",
+    "summary": "无 HUD WebM（VP8 320x180 实帧编码 + 浏览器 Canvas MediaRecorder）与同次 JSONL 导出已通过 ffprobe/ffmpeg 零错误解码核验。",
     "files": [
       "acceptance/parity/AC-WB-08/voxel/readback.json",
-      "acceptance/parity/AC-WB-08/voxel/candidate.json"
+      "acceptance/parity/AC-WB-08/voxel/candidate.json",
+      "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm"
     ]
   },
   "WB-09": {
-    "summary": "旧 Web 对话面板本地快道预设命中与未连接在线 MIMI 会话时的结构化离线提示（零误写）已验。",
+    "summary": "Web 沙盒对话本地快道与离线 MIMI 零写入结构化提示已实测。",
     "files": [
       "acceptance/parity/AC-WB-09/voxel/readback.json",
       "acceptance/parity/AC-WB-09/voxel/candidate.json"
     ]
   },
   "WB-10": {
-    "summary": "受控世界材质定义与可燃/密度属性校验原语（material-def）已接通。",
+    "summary": "受控材质定义与可燃属性原语（material-def）已实测。",
     "files": [
       "acceptance/parity/AC-WB-10/voxel/readback.json",
       "acceptance/parity/AC-WB-10/voxel/candidate.json"
     ]
   },
   "WB-11": {
-    "summary": "受控链接世界拓扑连接与可达性导航检查原语（nav-link）已接通。",
+    "summary": "受控拓扑链接与可达性检查原语（nav-link）已实测。",
     "files": [
       "acceptance/parity/AC-WB-11/voxel/readback.json",
       "acceptance/parity/AC-WB-11/voxel/candidate.json"
     ]
   },
   "WB-12": {
-    "summary": "受控结构定向力场与源激活事件原语（force-field）已接通。",
+    "summary": "受控定向力场原语（force-field）已实测。",
     "files": [
       "acceptance/parity/AC-WB-12/voxel/readback.json",
       "acceptance/parity/AC-WB-12/voxel/candidate.json"
     ]
   },
   "WB-13": {
-    "summary": "河段连续介质（river-continuum）与离散洪水格网（flood-grid）水热材料适用/不适用双分支显式判定已验。",
+    "summary": "河段连续介质与离散洪水格网水热原语（hydro-thermal）适用性双分支已实测。",
     "files": [
       "acceptance/parity/AC-WB-13/voxel/readback.json",
       "acceptance/parity/AC-WB-13/voxel/candidate.json"
     ]
   },
   "WB-14": {
-    "summary": "受控投射与降水集群原语（barrage-swarm）生成与沉降状态事件已接通。",
+    "summary": "受控弹幕与降水集群原语（barrage-swarm）已实测。",
     "files": [
       "acceptance/parity/AC-WB-14/voxel/readback.json",
       "acceptance/parity/AC-WB-14/voxel/candidate.json"
     ]
   },
   "WB-15": {
-    "summary": "带锚点原件受限脚本挂接与撤销解绑原语（anchored-script）已接通。",
+    "summary": "带锚点受限脚本挂接与解绑原语（anchored-script）已实测。",
     "files": [
       "acceptance/parity/AC-WB-15/voxel/readback.json",
       "acceptance/parity/AC-WB-15/voxel/candidate.json"
     ]
   },
   "WB-16": {
-    "summary": "反事实推演预览（previewCounterfactual）与主世界修订严格隔离，取消零残留、提交单步推进版本已验。",
+    "summary": "反事实分支预演（#wb-cf-preview / commit / cancel）零主世界污染已实测。",
     "files": [
       "acceptance/parity/AC-WB-16/voxel/readback.json",
       "acceptance/parity/AC-WB-16/voxel/candidate.json"

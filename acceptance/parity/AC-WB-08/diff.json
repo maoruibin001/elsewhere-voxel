@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-WB-08",
+  "ownerOrder": "W",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "legacy-web-s1"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "ordinary-webgpu-media+readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm"
+    ],
+    "missing13HistoricalNote": null
+  },
+  "formalParityReady": false,
+  "remainingGap": "体素侧已具备可解码媒体与主入口实装；需独立复采旧 Web 同步骤画面并由独立 QA 复验签收"
+}

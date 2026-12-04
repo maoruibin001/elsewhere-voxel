@@ -1,6 +1,18 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RL-02",
-  "verifiedAtSimTick": 180,
-  "effectiveGravityScale": 0.4
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "lowGravityZoneSample": {
+    "effectiveGravityScale": 0.35,
+    "effectiveSpeedMultiplier": 1,
+    "accelerationBonus": [
+      0,
+      0,
+      0
+    ],
+    "portalTeleportTo": null,
+    "portalStatus": "none"
+  }
 }

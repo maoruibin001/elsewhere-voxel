@@ -1,0 +1,9 @@
+{"simTick":66,"actor":"world","action":"recordingStarted","worldRevision":0,"details":{"scenarioId":"flood-town","slotId":"A"}}
+{"simTick":66,"actor":"player","action":"saveCheckpoint","worldRevision":0,"details":{"label":"A"}}
+{"simTick":156,"actor":"player","action":"applyPreset","worldRevision":1,"details":{"presetId":"storm"}}
+{"simTick":156,"actor":"world","action":"endingEvaluated","worldRevision":1,"details":{"outcome":"breached","peakDepth":2.75}}
+{"simTick":156,"actor":"player","action":"saveCheckpoint","worldRevision":1,"details":{"label":"B"}}
+{"simTick":246,"actor":"player","action":"restoreCheckpoint","worldRevision":2,"details":{"label":"A","worldRevision":2}}
+{"simTick":246,"actor":"player","action":"applyPreset","worldRevision":3,"details":{"presetId":"build-levee"}}
+{"simTick":246,"actor":"world","action":"endingEvaluated","worldRevision":3,"details":{"outcome":"protected-by-levee","peakDepth":0.6}}
+{"simTick":366,"actor":"world","action":"recordingStopped","worldRevision":3,"details":{"scenarioId":"flood-town","slotId":"A"}}

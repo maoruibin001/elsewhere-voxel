@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AI-04",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "首页右侧对话面板（#command-route 选「真实模型」+ #model-settings + #command-form）",
+  "historicalLayoutAudit": "历史夹具证据使用前缀命名（voxel/fixture-readback.json、fixture-candidate.json、fixture-*.png/.webm），未放顶层标准名；现保留原夹具并补齐当前候选标准读回索引。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-AI-04/voxel/fixture-01-entry.png",
+    "acceptance/parity/AC-AI-04/voxel/fixture-02-next-route.png",
+    "acceptance/parity/AC-AI-04/voxel/fixture-03-no-fallback.png",
+    "acceptance/parity/AC-AI-04/voxel/fixture-candidate.json",
+    "acceptance/parity/AC-AI-04/voxel/fixture-model-selection.webm",
+    "acceptance/parity/AC-AI-04/voxel/fixture-readback.json"
+  ],
+  "plannerStatus": {
+    "configured": false,
+    "code": "MODEL_PLAN_UNAVAILABLE"
+  },
+  "localFallbackDisabledWhenCodexSelected": true
+}

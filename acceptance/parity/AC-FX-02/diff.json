@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-FX-02",
+  "ownerOrder": "F",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "ordinary-webgpu-media+readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/00-dry.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/01-wet.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/02-edited.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/03-closed.png",
+      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/04-native-water.webm",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-01-place-here.png",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-02-remove-authorized.png",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-03-clarification.png",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-04-invalid-scope.png",
+      "acceptance/parity/AC-FX-02/voxel/model-fixture-session.webm"
+    ],
+    "missing13HistoricalNote": "原生水场 WebGPU 证据存放于子目录（voxel/isolated-native-water-bdf3332/）及 model-fixture-* 前缀文件；现保留原件并补齐顶层当前候选读回。"
+  },
+  "formalParityReady": false,
+  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+}

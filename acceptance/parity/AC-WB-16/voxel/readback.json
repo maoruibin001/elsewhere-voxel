@@ -1,9 +1,11 @@
 {
   "schemaVersion": 1,
   "capabilityId": "WB-16",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
   "branchId": "cf-flood-town-1",
-  "baseRevision": 2,
+  "baseRevision": 4,
   "previewOutcome": {
     "scenarioId": "flood-town",
     "outcome": "protected-by-levee",
@@ -14,7 +16,7 @@
       "bell-tower"
     ],
     "peakWaterDepthMeters": 0.6,
-    "worldRevision": 2
+    "worldRevision": 4
   },
   "committedToMainWorld": false
 }

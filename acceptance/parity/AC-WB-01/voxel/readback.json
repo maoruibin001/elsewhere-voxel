@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "WB-01",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "historicalLayoutAudit": "历史仅存 level-session-node-diagnostic.json；现补齐当前候选 6 关卡选关目录与会话切换实测读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-WB-01/voxel/level-session-node-diagnostic.json"
+  ],
+  "registeredLevels": [
+    "combat-arena@1",
+    "flood-lab@1",
+    "flood-town@1",
+    "gravel-court@1",
+    "prairie@1",
+    "red-cliff@1",
+    "robocraft-proving-ground@1"
+  ]
+}

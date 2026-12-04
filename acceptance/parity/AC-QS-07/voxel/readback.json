@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-07",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "创作帮助面板（#creation-help 主题检索与案例展开）",
+  "historicalLayoutAudit": "历史使用 fixture-* 前缀保存创作帮助检索截图与视频（fixture-help-session.webm）；现保留原件并补齐当前候选 HelpService 实测读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-QS-07/voxel/fixture-01-topic-results.png",
+    "acceptance/parity/AC-QS-07/voxel/fixture-02-open-case.png",
+    "acceptance/parity/AC-QS-07/voxel/fixture-03-unknown-topic.png",
+    "acceptance/parity/AC-QS-07/voxel/fixture-04-disabled-legacy.png",
+    "acceptance/parity/AC-QS-07/voxel/fixture-candidate.json",
+    "acceptance/parity/AC-QS-07/voxel/fixture-help-session.webm",
+    "acceptance/parity/AC-QS-07/voxel/fixture-readback.json"
+  ],
+  "helpSearchMatchesForCabin": {
+    "query": "小屋",
+    "indexRevision": "help-v1:entity-query:grid-structure:part-dependencies:rule-periodic-trigger",
+    "topics": [],
+    "cases": [],
+    "status": "unknown-topic",
+    "message": "当前已启用的帮助与案例里没有找到这个主题。"
+  }
+}

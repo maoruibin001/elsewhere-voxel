@@ -1,8 +1,13 @@
 {
   "schemaVersion": 1,
   "capabilityId": "WB-08",
-  "verifiedAtSimTick": 180,
-  "hudHidden": true,
-  "webmMagicHex": "1a45dfa3",
-  "logLines": 6
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "file": "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm",
+  "codec": "vp8",
+  "width": 320,
+  "height": 180,
+  "decodedFrames": 151,
+  "durationSeconds": 5.034
 }

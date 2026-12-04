@@ -1,11 +1,29 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RC-04",
-  "verifiedAtSimTick": 180,
-  "presetIds": [
-    "scout-buggy",
-    "siege-tank",
-    "falcon-vtol",
-    "strider-mech"
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换「机体拼装与试驾场」（#level-choice -> robocraft-proving-ground@1）与 #robocraft-panel",
+  "presets": [
+    {
+      "presetId": "scout-buggy",
+      "title": "轻型四轮侦察车",
+      "parts": 6
+    },
+    {
+      "presetId": "siege-tank",
+      "title": "重装双履带主战坦克",
+      "parts": 6
+    },
+    {
+      "presetId": "falcon-vtol",
+      "title": "猎鹰固定翼垂直起降机",
+      "parts": 5
+    },
+    {
+      "presetId": "strider-mech",
+      "title": "双足步行关节机甲",
+      "parts": 5
+    }
   ]
 }

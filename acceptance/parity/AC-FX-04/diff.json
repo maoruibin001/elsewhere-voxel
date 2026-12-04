@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-FX-04",
+  "ownerOrder": "F",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "ordinary-webgpu-media+readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/01-dry.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/04-eastward-rain.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/05-westward-rain.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/06-heavy-rain.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/07-stopped.png",
+      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/session.webm",
+      "acceptance/parity/AC-FX-04/voxel/ordinary-weather/02-rain-and-wind.png"
+    ],
+    "missing13HistoricalNote": "原生雨风方向 WebGPU 证据存放于子目录（voxel/ordinary-weather/、d3-native-fire-weather/）；现保留全部真机截图/视频并补齐顶层读回。"
+  },
+  "formalParityReady": false,
+  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+}

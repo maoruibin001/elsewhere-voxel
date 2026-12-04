@@ -1,7 +1,33 @@
 {
   "schemaVersion": 1,
   "capabilityId": "BE-02",
-  "verifiedAtSimTick": 180,
-  "supportedKind": "follow-articulated",
-  "smoothShortestAngle": true
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "followerPose": {
+    "positionMeters": [
+      3.787,
+      0,
+      1.246
+    ],
+    "velocityMetersPerSecond": [
+      3.399,
+      0,
+      1.159
+    ],
+    "headingRadians": 0.329
+  },
+  "actuation": {
+    "entityId": "follower-bot",
+    "mode": "velocity_m_s",
+    "vector": [
+      3.399247449486086,
+      0,
+      1.1587335409139825
+    ],
+    "headingRadians": 0.329,
+    "jointAnglesRadians": [
+      0
+    ]
+  }
 }

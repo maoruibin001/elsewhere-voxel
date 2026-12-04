@@ -1,11 +1,22 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RL-03",
-  "verifiedAtSimTick": 180,
-  "portalStatus": "teleported",
-  "portalTeleportTo": [
-    15,
-    0,
-    0
-  ]
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "portalZoneSample": {
+    "effectiveGravityScale": 1,
+    "effectiveSpeedMultiplier": 1,
+    "accelerationBonus": [
+      0,
+      0,
+      0
+    ],
+    "portalTeleportTo": [
+      0.125,
+      1.2,
+      6.5
+    ],
+    "portalStatus": "teleported"
+  }
 }

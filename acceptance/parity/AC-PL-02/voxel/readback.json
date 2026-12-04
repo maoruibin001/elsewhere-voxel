@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "PL-02",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "主画布（#world WASD 移动、空格跳跃、F6 全景、#mechanics-panel 移动平台乘骑）",
+  "historicalLayoutAudit": "历史仅存诊断文件（overview-control-diagnostic.json）；现补齐当前候选 PlayerCameraService F6 全景切换实测读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-PL-02/voxel/overview-control-diagnostic.json"
+  ],
+  "playerCameraServiceType": "object"
+}

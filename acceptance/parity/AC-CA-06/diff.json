@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-CA-06",
+  "ownerOrder": "G1",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "选关切换「战术竞技场」（#level-choice -> combat-arena@1）与 #arena-panel 控制台",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "player-host-runtime-readback",
+    "mediaFiles": [],
+    "missing13HistoricalNote": null
+  },
+  "formalParityReady": false,
+  "remainingGap": "主入口已接通并通过宿主实测；需有头 Chrome 采集操作前/中/后截图与视频，并配对 UE 537c21c 原版画面后交独立 QA 签收"
+}

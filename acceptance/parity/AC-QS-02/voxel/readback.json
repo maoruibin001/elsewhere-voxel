@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "QS-02",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "查找场景对象面板（#entity-query）与 window.elsewhereChangeStreamPoll 双端游标流",
+  "historicalLayoutAudit": "历史使用 fixture-* 与 model-fixture-* 前缀保存分页与只读查询截图/视频；现保留原夹具并补齐当前候选实测读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-QS-02/voxel/fixture-01-ordered-results.png",
+    "acceptance/parity/AC-QS-02/voxel/fixture-02-second-page.png",
+    "acceptance/parity/AC-QS-02/voxel/fixture-03-explicit-resync.png",
+    "acceptance/parity/AC-QS-02/voxel/fixture-candidate.json",
+    "acceptance/parity/AC-QS-02/voxel/fixture-readback.json",
+    "acceptance/parity/AC-QS-02/voxel/fixture-session.webm",
+    "acceptance/parity/AC-QS-02/voxel/model-fixture-01-read-only-proposal.png",
+    "acceptance/parity/AC-QS-02/voxel/model-fixture-candidate.json",
+    "acceptance/parity/AC-QS-02/voxel/model-fixture-readback.json"
+  ],
+  "turnContextSnapshot": {
+    "schemaVersion": 1,
+    "coordinateFrame": "meters-z-up",
+    "worldId": "prairie",
+    "worldRevision": 3,
+    "simTick": 120,
+    "playerFeetZUpMeters": [
+      0.125,
+      6.5,
+      0
+    ],
+    "headingDegrees": {
+      "yaw": 0,
+      "pitch": 0
+    },
+    "waterDepthMeters": 0.25,
+    "environmentPreset": "prairie-day",
+    "nearbyEntities": [
+      {
+        "ref": {
+          "worldId": "prairie",
+          "entityId": "house-1"
+        },
+        "name": "民居小屋",
+        "role": "building",
+        "distanceMeters": 7.268,
+        "boundsZUpMeters": {
+          "min": [
+            -4.5,
+            -4,
+            0
+          ],
+          "max": [
+            4.5,
+            4,
+            6.5
+          ]
+        }
+      }
+    ],
+    "truncatedCount": 0,
+    "utf8ByteLength": 442,
+    "json": "{\"schemaVersion\":1,\"coordinateFrame\":\"meters-z-up\",\"worldId\":\"prairie\",\"worldRevision\":3,\"simTick\":120,\"playerFeetZUpMeters\":[0.125,6.5,0],\"headingDegrees\":{\"yaw\":0,\"pitch\":0},\"waterDepthMeters\":0.25,\"environmentPreset\":\"prairie-day\",\"nearbyEntities\":[{\"ref\":{\"worldId\":\"prairie\",\"entityId\":\"house-1\"},\"name\":\"民居小屋\",\"role\":\"building\",\"distanceMeters\":7.268,\"boundsZUpMeters\":{\"min\":[-4.5,-4,0],\"max\":[4.5,4,6.5]}}],\"truncatedCount\":0}"
+  }
+}

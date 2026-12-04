@@ -1,10 +1,12 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RC-07",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换「机体拼装与试驾场」（#level-choice -> robocraft-proving-ground@1）与 #robocraft-panel",
   "velocityMetersPerSecond": [
-    0.054,
-    7.778,
+    0.108,
+    7.608,
     -13.5
   ]
 }

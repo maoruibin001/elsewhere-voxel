@@ -1,15 +1,17 @@
 {
   "schemaVersion": 1,
   "capabilityId": "PL-03",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "主画布（#world WASD 移动、空格跳跃、F6 全景、#mechanics-panel 移动平台乘骑）",
   "riderPositionMeters": [
-    0,
     1,
+    1.08,
     0
   ],
   "riderVelocityMetersPerSecond": [
     0,
-    0,
+    4.8,
     0
   ],
   "ridingPlatformId": null,

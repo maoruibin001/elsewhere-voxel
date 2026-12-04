@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-QS-07",
+  "ownerOrder": "E2",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "创作帮助面板（#creation-help 主题检索与案例展开）",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "fixture-webgpu-media+host-readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-QS-07/voxel/fixture-01-topic-results.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-02-open-case.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-03-unknown-topic.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-04-disabled-legacy.png",
+      "acceptance/parity/AC-QS-07/voxel/fixture-help-session.webm"
+    ],
+    "missing13HistoricalNote": "历史使用 fixture-* 前缀保存创作帮助检索截图与视频（fixture-help-session.webm）；现保留原件并补齐当前候选 HelpService 实测读回。"
+  },
+  "formalParityReady": false,
+  "remainingGap": "需配置授权 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL 执行真模型在线会话取证，并配对原版媒体后由独立 QA 签收"
+}

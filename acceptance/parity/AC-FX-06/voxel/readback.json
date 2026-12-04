@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "FX-06",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令",
+  "historicalLayoutAudit": "Rapier 浅深水浸没速度实测视频与读回存放于子目录（voxel/d2-player-immersion/）；现保留原件并补齐顶层读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/01-dry.png",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/02-shallow.png",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/03-submerged.png",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/04-exit.png",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/candidate.json",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/native-v163-readback.json",
+    "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/readback.json"
+  ],
+  "threeTierFluidSample": {
+    "tier": "shallow",
+    "waterDepthMeters": 0.45,
+    "buoyancyForceNewtons": 81,
+    "dragMultiplier": 0.72,
+    "splashEnergy": 11.25
+  }
+}

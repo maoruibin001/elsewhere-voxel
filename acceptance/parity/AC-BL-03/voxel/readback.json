@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
   "capabilityId": "BL-03",
-  "verifiedAtSimTick": 180,
-  "ok": true,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "对话面板（#command-form「创造一个小屋/加层/改色/撤销」）、#structure-objects、#recipe-panel、#surface-panel 与 #receipt-banner",
+  "compiledOk": true,
   "memberCount": 3,
-  "firstMember": "arcade/pillars[0]/col"
+  "opCount": 9
 }

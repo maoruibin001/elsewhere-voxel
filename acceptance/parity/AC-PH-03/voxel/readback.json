@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "capabilityId": "PH-03",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "主画布 Rapier3D 物理世界与机关面板（#mechanics-panel 受控力/速度驱动及门洞通行）",
   "triggerEvents": [
     {
       "kind": "enter",

@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "capabilityId": "CA-06",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换「战术竞技场」（#level-choice -> combat-arena@1）与 #arena-panel 控制台",
   "patrolUnits": [
     {
       "unitId": "drone-alpha",
@@ -13,7 +15,7 @@
       ],
       "headingRadians": 0,
       "waypointIndex": 1,
-      "alertTargetId": "p1"
+      "alertTargetId": null
     },
     {
       "unitId": "tower-east",
@@ -23,9 +25,9 @@
         8,
         -28
       ],
-      "headingRadians": 2.159,
+      "headingRadians": 0.03,
       "waypointIndex": 0,
-      "alertTargetId": "p1"
+      "alertTargetId": null
     }
   ]
 }

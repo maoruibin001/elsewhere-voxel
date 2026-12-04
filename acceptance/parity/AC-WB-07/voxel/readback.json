@@ -1,6 +1,12 @@
 {
   "schemaVersion": 1,
   "capabilityId": "WB-07",
-  "verifiedAtSimTick": 180,
-  "isolatedAssetSockets": true
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "mounted": {
+    "ok": true,
+    "mountedCount": 1
+  },
+  "detached": true
 }

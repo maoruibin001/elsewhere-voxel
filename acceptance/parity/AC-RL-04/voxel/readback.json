@@ -1,11 +1,34 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RL-04",
-  "verifiedAtSimTick": 180,
-  "effectiveSpeedMultiplier": 1.08,
-  "accelerationBonus": [
-    1,
-    0,
-    0
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "boostZoneSample": {
+    "effectiveGravityScale": 1,
+    "effectiveSpeedMultiplier": 1.8,
+    "accelerationBonus": [
+      0,
+      0,
+      -4
+    ],
+    "portalTeleportTo": null,
+    "portalStatus": "none"
+  },
+  "scheduledRules": [
+    {
+      "ruleId": "arena-supply-rule",
+      "firstTick": 60,
+      "periodTicks": 120,
+      "cooldownTicks": 120,
+      "nextDueTick": 180
+    },
+    {
+      "ruleId": "beacon-pulse-rule",
+      "firstTick": 30,
+      "periodTicks": 60,
+      "cooldownTicks": 60,
+      "nextDueTick": 90
+    }
   ]
 }

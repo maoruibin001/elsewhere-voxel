@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "RL-01",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "historicalLayoutAudit": "真实传送证据使用 game-command-* 前缀及 j-native-teleport/ 子目录；现保留原视频/截图并补齐顶层标准读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-RL-01/voxel/game-command-01-before.png",
+    "acceptance/parity/AC-RL-01/voxel/game-command-02-landed.png",
+    "acceptance/parity/AC-RL-01/voxel/game-command-candidate.json",
+    "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm",
+    "acceptance/parity/AC-RL-01/voxel/game-command-readback.json",
+    "acceptance/parity/AC-RL-01/voxel/j-native-teleport/candidate.json",
+    "acceptance/parity/AC-RL-01/voxel/j-native-teleport/readback.json",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-01-authorized-target.png",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-02-ambiguous.png",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-03-no-authorization.png",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-04-explicit-airborne.png",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-05-invalid-result.png",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-candidate.json",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-readback.json",
+    "acceptance/parity/AC-RL-01/voxel/model-fixture-session.webm"
+  ],
+  "periodicRulesConfigured": [
+    "arena-supply-rule",
+    "beacon-pulse-rule"
+  ]
+}

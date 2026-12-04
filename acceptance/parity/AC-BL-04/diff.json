@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-BL-04",
+  "ownerOrder": "E1",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "对话面板（#command-form「创造一个小屋/加层/改色/撤销」）、#structure-objects、#recipe-panel、#surface-panel 与 #receipt-banner",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "player-host-runtime-readback",
+    "mediaFiles": [],
+    "missing13HistoricalNote": null
+  },
+  "formalParityReady": false,
+  "remainingGap": "主入口已接通并通过宿主实测；需有头 Chrome 采集操作前/中/后截图与视频，并配对 UE 537c21c 原版画面后交独立 QA 签收"
+}

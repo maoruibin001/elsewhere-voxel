@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
   "capabilityId": "RC-10",
-  "verifiedAtSimTick": 180,
-  "validatorReady": true,
-  "maxCells": 8192
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换「机体拼装与试驾场」（#level-choice -> robocraft-proving-ground@1）与 #robocraft-panel",
+  "valid": false,
+  "occupiedCells": 40,
+  "totalMassKg": 420,
+  "centerOfMassCells": [
+    3.423,
+    4.831,
+    3.786
+  ],
+  "disconnectedPartIds": [
+    "floating-island-gun"
+  ],
+  "overlappingPartIds": [],
+  "missingCoreRoles": []
 }

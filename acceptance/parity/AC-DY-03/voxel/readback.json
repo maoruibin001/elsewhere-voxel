@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "capabilityId": "DY-03",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关与动态场面板（#mechanics-panel 丝带波池、软化壳体、余辉与双槽粒子召回）",
   "beforeSoftening": {
     "id": "sh",
     "softened": false,

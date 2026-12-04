@@ -1,7 +1,20 @@
 {
   "schemaVersion": 1,
   "capabilityId": "BE-03",
-  "verifiedAtSimTick": 180,
-  "supportedKind": "proximity-threshold",
-  "hysteresisSupported": true
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "visitorNearDoorPose": {
+    "positionMeters": [
+      0,
+      2.4,
+      0
+    ],
+    "velocityMetersPerSecond": [
+      0,
+      0,
+      0
+    ],
+    "headingRadians": 0
+  }
 }

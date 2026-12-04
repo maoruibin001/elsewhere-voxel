@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "capabilityId": "QS-03",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "结构对象面板（#structure-objects -> #view-select-relation + #view-select-lock 120s 令牌）",
   "status": "selected",
   "target": {
     "worldId": "prairie",
@@ -10,6 +12,6 @@
   "selectionToken": "sel:2:60:1:pillar-left",
   "issuedAtTick": 60,
   "expiresAtTick": 7260,
-  "screenX": -0.359,
+  "screenX": -0.325,
   "distanceMeters": 10.126
 }

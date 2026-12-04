@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "FX-04",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令",
+  "historicalLayoutAudit": "原生雨风方向 WebGPU 证据存放于子目录（voxel/ordinary-weather/、d3-native-fire-weather/）；现保留全部真机截图/视频并补齐顶层读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/01-dry.png",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/04-eastward-rain.png",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/05-westward-rain.png",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/06-heavy-rain.png",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/07-stopped.png",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/benchmark.ts",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/candidate.json",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/cpu-readback.json",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/readback.json",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/run.ts",
+    "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/session.webm",
+    "acceptance/parity/AC-FX-04/voxel/ordinary-weather/02-rain-and-wind.png",
+    "acceptance/parity/AC-FX-04/voxel/ordinary-weather/candidate.json",
+    "acceptance/parity/AC-FX-04/voxel/ordinary-weather/readback.json"
+  ],
+  "fireWeatherServiceReady": true,
+  "compassProposalWiredInGameMjs": true
+}

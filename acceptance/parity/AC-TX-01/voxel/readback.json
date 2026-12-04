@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "TX-01",
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "顶部存档状态栏（#save-status）、#checkpoint-panel 检查点保存/恢复与跨重开 IndexedDB 持久化",
+  "historicalLayoutAudit": "多端幂等与并发竞态截图位于子目录（voxel/companion-race/）；现保留原件并补齐顶层标准读回。",
+  "preservedArtifacts": [
+    "acceptance/parity/AC-TX-01/voxel/companion-race/01-companion-same-house.png",
+    "acceptance/parity/AC-TX-01/voxel/companion-race/02-reconnected-original-receipt.png",
+    "acceptance/parity/AC-TX-01/voxel/companion-race/03-concurrent-edit-rejected.png",
+    "acceptance/parity/AC-TX-01/voxel/companion-race/candidate.json",
+    "acceptance/parity/AC-TX-01/voxel/companion-race/readback.json"
+  ],
+  "optimisticLockingEnabled": true,
+  "localRouterBuildSample": {
+    "type": "build"
+  }
+}

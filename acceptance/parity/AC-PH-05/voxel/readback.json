@@ -1,11 +1,20 @@
 {
   "schemaVersion": 1,
   "capabilityId": "PH-05",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "主画布 Rapier3D 物理世界与机关面板（#mechanics-panel 受控力/速度驱动及门洞通行）",
   "healthyBoxPos": [
-    1.333,
+    2,
     0,
     0
   ],
-  "teleportAttemptFaulted": true
+  "badScriptState": {
+    "id": "bad-script",
+    "kind": "script-rule",
+    "entityId": "bad",
+    "status": "faulted",
+    "elapsedTicks": 1,
+    "lastError": "DIRECT_TELEPORT_FORBIDDEN_BY_PH05"
+  }
 }

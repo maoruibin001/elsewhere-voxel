@@ -1,7 +1,24 @@
 {
   "schemaVersion": 1,
   "capabilityId": "QS-04",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "查找场景对象面板（#entity-query）与 window.elsewhereChangeStreamPoll 双端游标流",
   "pollStatus": "ok",
-  "eventCount": 1
+  "events": [
+    {
+      "sequence": 1,
+      "worldRevision": 1,
+      "simTick": 60,
+      "kind": "tag-added",
+      "ref": {
+        "worldId": "prairie-probe",
+        "entityId": "wall-1"
+      },
+      "tags": [
+        "院墙"
+      ],
+      "summary": "Added tags [院墙]"
+    }
+  ]
 }

@@ -1,7 +1,9 @@
 {
   "schemaVersion": 1,
   "capabilityId": "BE-05",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
   "behaviors": [
     {
       "id": "bad-script",
@@ -10,6 +12,77 @@
       "status": "faulted",
       "elapsedTicks": 1,
       "lastError": "DIRECT_TELEPORT_FORBIDDEN_BY_PH05"
+    },
+    {
+      "id": "be02-follow",
+      "kind": "follow-articulated",
+      "entityId": "follower-bot",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "follower-bot",
+        "mode": "velocity_m_s",
+        "vector": [
+          3.399247449486086,
+          0,
+          1.1587335409139825
+        ],
+        "headingRadians": 0.329,
+        "jointAnglesRadians": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "be03-door",
+      "kind": "proximity-threshold",
+      "entityId": "door-leaf",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "door-leaf",
+        "mode": "velocity_m_s",
+        "vector": [
+          0,
+          0,
+          0
+        ],
+        "headingRadians": 0
+      }
+    },
+    {
+      "id": "beacon-oscillator-script",
+      "kind": "script-rule",
+      "entityId": "script-beacon",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "script-beacon",
+        "mode": "velocity_m_s",
+        "vector": [
+          0,
+          -0.9404564036679569,
+          0
+        ],
+        "headingRadians": 0
+      }
+    },
+    {
+      "id": "courtyard-auto-gate",
+      "kind": "proximity-threshold",
+      "entityId": "courtyard-gate",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "courtyard-gate",
+        "mode": "velocity_m_s",
+        "vector": [
+          0,
+          0,
+          0
+        ],
+        "headingRadians": 0
+      }
     },
     {
       "id": "good-script",
@@ -43,6 +116,43 @@
           -12.561
         ],
         "headingRadians": 4.712
+      }
+    },
+    {
+      "id": "prairie-companion-follow",
+      "kind": "follow-articulated",
+      "entityId": "companion-drone",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "companion-drone",
+        "mode": "velocity_m_s",
+        "vector": [
+          0.0614932203071813,
+          0,
+          0.05270825810936692
+        ],
+        "headingRadians": 0.709,
+        "jointAnglesRadians": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "prairie-sentinel-orbit",
+      "kind": "orbit",
+      "entityId": "sentinel-orb",
+      "status": "running",
+      "elapsedTicks": 60,
+      "lastActuation": {
+        "entityId": "sentinel-orb",
+        "mode": "velocity_m_s",
+        "vector": [
+          -3.899,
+          0,
+          1.561
+        ],
+        "headingRadians": 2.771
       }
     }
   ]

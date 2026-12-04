@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-QS-02",
+  "ownerOrder": "E3",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "查找场景对象面板（#entity-query）与 window.elsewhereChangeStreamPoll 双端游标流",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "fixture-webgpu-media+host-readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-QS-02/voxel/fixture-01-ordered-results.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-02-second-page.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-03-explicit-resync.png",
+      "acceptance/parity/AC-QS-02/voxel/fixture-session.webm",
+      "acceptance/parity/AC-QS-02/voxel/model-fixture-01-read-only-proposal.png"
+    ],
+    "missing13HistoricalNote": "历史使用 fixture-* 与 model-fixture-* 前缀保存分页与只读查询截图/视频；现保留原夹具并补齐当前候选实测读回。"
+  },
+  "formalParityReady": false,
+  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+}

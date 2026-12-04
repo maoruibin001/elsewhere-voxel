@@ -1,7 +1,32 @@
 {
   "schemaVersion": 1,
   "capabilityId": "WB-03",
-  "verifiedAtSimTick": 180,
-  "scenarioId": "flood-lab",
-  "leveeOutcome": "protected-by-levee"
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "breachEnding": {
+    "scenarioId": "flood-lab",
+    "outcome": "breached",
+    "floodedLandmarks": [
+      "upper-reservoir",
+      "main-levee-gate",
+      "lowland-instrument"
+    ],
+    "dryLandmarks": [],
+    "peakWaterDepthMeters": 3.4,
+    "worldRevision": 1
+  },
+  "leveeProtectedEnding": {
+    "scenarioId": "flood-lab",
+    "outcome": "protected-by-levee",
+    "floodedLandmarks": [
+      "upper-reservoir"
+    ],
+    "dryLandmarks": [
+      "main-levee-gate",
+      "lowland-instrument"
+    ],
+    "peakWaterDepthMeters": 1.8,
+    "worldRevision": 2
+  }
 }

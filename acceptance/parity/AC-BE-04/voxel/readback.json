@@ -1,6 +1,18 @@
 {
   "schemaVersion": 1,
   "capabilityId": "BE-04",
-  "verifiedAtSimTick": 180,
-  "activeBehaviors": 3
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "activeBehaviorIds": [
+    "bad-script:faulted",
+    "be02-follow:running",
+    "be03-door:running",
+    "beacon-oscillator-script:running",
+    "courtyard-auto-gate:running",
+    "good-script:running",
+    "orb-1:running",
+    "prairie-companion-follow:running",
+    "prairie-sentinel-orbit:running"
+  ]
 }

@@ -1,12 +1,48 @@
 {
   "schemaVersion": 1,
   "capabilityId": "QS-01",
-  "verifiedAtSimTick": 180,
+  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "verifiedAtSimTick": 60,
+  "ordinaryPlayerEntry": "主游戏入口（index.html / game.mjs）",
   "coordinateFrame": "meters-z-up",
+  "worldId": "prairie",
+  "worldRevision": 3,
+  "simTick": 120,
   "playerFeetZUpMeters": [
     0.125,
     6.5,
     0
   ],
-  "utf8ByteLength": 442
+  "headingDegrees": {
+    "yaw": 0,
+    "pitch": 0
+  },
+  "waterDepthMeters": 0.25,
+  "environmentPreset": "prairie-day",
+  "nearbyEntities": [
+    {
+      "ref": {
+        "worldId": "prairie",
+        "entityId": "house-1"
+      },
+      "name": "民居小屋",
+      "role": "building",
+      "distanceMeters": 7.268,
+      "boundsZUpMeters": {
+        "min": [
+          -4.5,
+          -4,
+          0
+        ],
+        "max": [
+          4.5,
+          4,
+          6.5
+        ]
+      }
+    }
+  ],
+  "truncatedCount": 0,
+  "utf8ByteLength": 442,
+  "json": "{\"schemaVersion\":1,\"coordinateFrame\":\"meters-z-up\",\"worldId\":\"prairie\",\"worldRevision\":3,\"simTick\":120,\"playerFeetZUpMeters\":[0.125,6.5,0],\"headingDegrees\":{\"yaw\":0,\"pitch\":0},\"waterDepthMeters\":0.25,\"environmentPreset\":\"prairie-day\",\"nearbyEntities\":[{\"ref\":{\"worldId\":\"prairie\",\"entityId\":\"house-1\"},\"name\":\"民居小屋\",\"role\":\"building\",\"distanceMeters\":7.268,\"boundsZUpMeters\":{\"min\":[-4.5,-4,0],\"max\":[4.5,4,6.5]}}],\"truncatedCount\":0}"
 }

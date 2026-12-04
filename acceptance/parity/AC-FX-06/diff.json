@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "capabilityId": "AC-FX-06",
+  "ownerOrder": "F",
+  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+  "ordinaryPlayerEntry": "环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令",
+  "originalSide": {
+    "sourceIndexPresent": true,
+    "mediaFiles": [],
+    "baselineRef": "ue-537c21c"
+  },
+  "voxelSide": {
+    "standardReadbackPresent": true,
+    "standardCandidatePresent": true,
+    "evidenceTier": "ordinary-webgpu-media+readback",
+    "mediaFiles": [
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/01-dry.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/02-shallow.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/03-submerged.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/04-exit.png",
+      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/05-real-rapier-immersion.webm"
+    ],
+    "missing13HistoricalNote": "Rapier 浅深水浸没速度实测视频与读回存放于子目录（voxel/d2-player-immersion/）；现保留原件并补齐顶层读回。"
+  },
+  "formalParityReady": false,
+  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+}
