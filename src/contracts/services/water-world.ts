@@ -40,12 +40,19 @@ export interface WaterPreparedChange { readonly worldRevision: number }
 export type WaterWorldFailure = { readonly ok: false; readonly reason: 'invalid' | 'stale' | 'busy' | 'missing-source' | 'closed' };
 export type WaterWorldResult = { readonly ok: true } | WaterWorldFailure;
 
+export const waterDownhillPlusX = 1;
+export const waterDownhillMinusX = 2;
+export const waterDownhillPlusZ = 4;
+export const waterDownhillMinusZ = 8;
+
 export interface WaterColumnSample extends WaterSample {
   blocked: boolean;
   floorMeters: number;
   surfaceMeters: number;
   /** Local simulation tick when this column first became wet. A previously dry column returns -1. */
   firstWetTick: number;
+  /** Bitmask of cardinal edges that carried real downhill water transfer on the last completed sim tick. */
+  downhillFlowMask?: number;
 }
 
 export interface WaterImmersionSample extends WaterColumnSample {

@@ -9,6 +9,7 @@ import { createWaterSurfaceGrid } from './water-surface-geometry.ts';
 
 const columnsPerRefresh = 2048;
 const tilesPerRefresh = 4;
+const flowRefreshStrideTicks = 4;
 const activeWorlds = new WeakSet<World>();
 
 interface Visual {
@@ -25,7 +26,7 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
     const grid = createWaterSurfaceGrid(region);
     const columns = new Uint32Array(Math.min(columnsPerRefresh, grid.cells));
     const sample: WaterColumnSample = { simTick: 0, worldRevision: 0, wet: false, blocked: false, depthUnits: 0,
-      depthMeters: 0, floorMeters: 0, surfaceMeters: 0, firstWetTick: -1 };
+      depthMeters: 0, floorMeters: 0, surfaceMeters: 0, firstWetTick: -1, downhillFlowMask: 0 };
     const pendingTiles = new Set<number>();
     const live = new Map<number, ReadyVisual>();
     const accepted = new Map<number, ReadyVisual>();
@@ -38,13 +39,33 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
     let last: WaterSurfaceUpdate = Object.freeze({ status: 'idle', activeTiles: 0, pendingTiles: 0 });
     let settled = Promise.resolve(last);
     let revision = 0;
+    let lastFlowTick = -1;
     let closed = false;
     let failed = false;
     activeWorlds.add(world);
 
+    function countPendingTiles(): number {
+      let count = accepted.size;
+      for (const tile of pendingTiles) {
+        if (!accepted.has(tile)) count++;
+      }
+      return count;
+    }
+
+    function isTileReady(tile: number): boolean {
+      return !accepted.has(tile) || !grid.hasSurface(tile);
+    }
+
+    function hasReadyPendingTile(): boolean {
+      for (const tile of pendingTiles) {
+        if (isTileReady(tile)) return true;
+      }
+      return false;
+    }
+
     function result(status: WaterSurfaceUpdate['status'], message?: string) {
       const activeTiles = live.size;
-      const count = pendingTiles.size + accepted.size;
+      const count = countPendingTiles();
       if (last.status !== status || last.activeTiles !== activeTiles || last.pendingTiles !== count || last.message !== message) {
         last = Object.freeze({ status, activeTiles, pendingTiles: count, ...(message === undefined ? {} : { message }) });
         settled = Promise.resolve(last);
@@ -83,16 +104,60 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
       }
     }
 
+    function updateCell(cell: number) {
+      const x = cell % region.width;
+      const z = Math.floor(cell / region.width);
+      sample.downhillFlowMask = 0;
+      if (cell >= grid.cells || !field.sampleColumn(region.originCellX + x, region.originCellZ + z, sample)) {
+        throw new Error('Water column is unavailable');
+      }
+      const tile = grid.setColumn(
+        cell,
+        sample.wet && !sample.blocked,
+        sample.surfaceMeters,
+        sample.blocked ? NaN : sample.floorMeters,
+        sample.blocked ? 0 : (sample.downhillFlowMask ?? 0),
+      );
+      if (tile >= 0) pendingTiles.add(tile);
+      return tile;
+    }
+
+    function touchNeighbor(neighborCell: number, sourceTile: number) {
+      updateCell(neighborCell);
+      const neighborTile = grid.tileOf(neighborCell);
+      // Even when a high-side column's own height/floor did not change, its waterfall curtain bottom depends on the lower neighbor across the tile edge.
+      if (neighborTile !== sourceTile && (grid.isWet(neighborCell) || grid.hasDownhillFlow(neighborCell) || live.has(neighborTile) || accepted.has(neighborTile))) {
+        pendingTiles.add(neighborTile);
+      }
+    }
+
     function collect() {
       const count = field.takeChangedColumns(columns);
       if (!Number.isInteger(count) || count < 0 || count > columns.length) throw new Error('Invalid field dirty column count');
       for (let index = 0; index < count; index++) {
         const cell = columns[index]!;
-        if (cell >= grid.cells || !field.sampleColumn(region.originCellX + cell % region.width,
-          region.originCellZ + Math.floor(cell / region.width), sample)) throw new Error('Water column is unavailable');
-        const tile = grid.setColumn(cell, sample.wet && !sample.blocked, sample.surfaceMeters);
-        if (tile >= 0) pendingTiles.add(tile);
+        const changed = updateCell(cell);
+        if (changed < 0) continue;
+        const x = cell % region.width;
+        const z = Math.floor(cell / region.width);
+        // Refresh cardinal neighbors so waterfall curtains stay aligned with lower pool floors and cross tile edges.
+        if (x > 0) touchNeighbor(cell - 1, changed);
+        if (x + 1 < region.width) touchNeighbor(cell + 1, changed);
+        if (z > 0) touchNeighbor(cell - region.width, changed);
+        if (z + 1 < region.height) touchNeighbor(cell + region.width, changed);
       }
+    }
+
+    function queueActiveFlowTiles(tick: number) {
+      if (tick <= 0 || (lastFlowTick >= 0 && tick - lastFlowTick < flowRefreshStrideTicks)) return;
+      let queued = false;
+      for (const tile of live.keys()) {
+        if (!accepted.has(tile) && grid.hasWaterfallFlow(tile)) {
+          pendingTiles.add(tile);
+          queued = true;
+        }
+      }
+      if (queued) lastFlowTick = tick;
     }
 
     function createVisual(tile: number, mesh: AssetHandle<'mesh'>): Visual {
@@ -140,18 +205,27 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
       const removals: number[] = [];
       const prepared: ReadyVisual[] = [];
       try {
+        const tick = world.getResource(FixedTime).tick;
+        const flowPhase = tick > 0 ? tick * 0.22 : 0;
+        let touchedFlow = false;
         for (const tile of pendingTiles) {
+          // Keep an accepted non-empty candidate intact until the renderer consumes and publishes it; coalesce pending updates per tile.
+          if (!isTileReady(tile)) continue;
           pendingTiles.delete(tile);
-          discardUnconsumed(tile);
-          const mesh = grid.mesh(tile);
-          if (!mesh) removals.push(tile);
-          else {
+          const hasFlow = grid.hasWaterfallFlow(tile);
+          if (hasFlow) touchedFlow = true;
+          const mesh = grid.mesh(tile, hasFlow ? flowPhase : 0);
+          if (!mesh) {
+            discardUnconsumed(tile);
+            removals.push(tile);
+          } else {
             const handle = assets.create(mesh).unwrap();
             ownedMeshes.add(handle);
             batch.push({ tile, visual: createVisual(tile, handle) });
           }
           if (batch.length + removals.length >= tilesPerRefresh) break;
         }
+        if (touchedFlow && tick > 0) lastFlowTick = tick;
         if (batch.length) {
           const batchRevision = ++revision;
           const geometry = renderer.prepareDynamicGeometryCandidates(batch.map(({ visual }) => ({ world, entity: visual.entity,
@@ -174,7 +248,7 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
           }
         }
         for (const tile of removals) removeTile(tile);
-        return result('updated');
+        return batch.length || removals.length ? result('updated') : result('idle');
       } catch (error) {
         if (closed) return result('closed');
         // Keep the already published surface on upload errors. Teardown owns any live accepted binding.
@@ -196,7 +270,8 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
         try {
           if (accepted.size) reconcile();
           collect();
-          if (!pendingTiles.size) return result('idle');
+          if (!hasReadyPendingTile()) queueActiveFlowTiles(world.getResource(FixedTime).tick);
+          if (!hasReadyPendingTile()) return result('idle');
           current = upload().finally(() => { current = undefined; });
           return current;
         } catch (error) {

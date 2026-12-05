@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ModuleDef } from '../contracts/kernel.ts';
+import { waterDownhillPlusZ } from '../contracts/services/water-world.ts';
 import { bootstrap, hashWorldState } from '../kernel/index.ts';
 import { createWaterField, installWaterField, maxQueuedWaterEdits, type WaterEdit } from './internal/water-field.ts';
 

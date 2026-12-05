@@ -1,6 +1,9 @@
 import type { ModuleContext } from '../../contracts/kernel.ts';
 import type { WaterFieldOptions } from '../../contracts/services/field.ts';
-import type { WaterColumnSample } from '../../contracts/services/water-world.ts';
+import {
+  waterDownhillMinusX, waterDownhillMinusZ, waterDownhillPlusX, waterDownhillPlusZ,
+  type WaterColumnSample,
+} from '../../contracts/services/water-world.ts';
 
 export const maxWaterCells = 100_000;
 export const maxQueuedWaterEdits = 256;
@@ -50,6 +53,12 @@ export function createWaterField(options: WaterFieldOptions, surface?: TrackedWa
   const firstWetTicks = surface ? surface.firstWetTicks?.slice() ?? new Float64Array(cells).fill(-1) : null;
   const dirtyFlags = surface ? new Uint8Array(cells) : null;
   const dirtyCells = surface ? new Uint32Array(cells) : null;
+  const downhillMask = new Uint8Array(cells);
+  const nextDownhillMask = new Uint8Array(cells);
+  const activeDownhillCells = new Uint32Array(cells);
+  const nextActiveDownhillCells = new Uint32Array(cells);
+  let activeDownhillCount = 0;
+  let nextActiveDownhillCount = 0;
   let dirtyHead = 0;
   let dirtyCount = 0;
   let head = 0;
@@ -190,11 +199,24 @@ export function createWaterField(options: WaterFieldOptions, surface?: TrackedWa
     if (difference > -2 && difference < 2) return;
     const from = difference > 0 ? a : b;
     const to = difference > 0 ? b : a;
-    const units = Math.min(unitsPerEdge, Math.floor(Math.abs(difference) / 2), depth[from], maxWaterDepthUnits - depth[to]);
+    const available = depth[from];
+    if (available === 0) return;
+    // Free-fall over a cliff drop retains a thin crest film while fed and drains to zero once the source stops.
+    const overfallCap = floor[from] > floor[to] ? Math.max(1, available >>> 1) : available;
+    const units = Math.min(unitsPerEdge, Math.floor(Math.abs(difference) / 2), overfallCap, maxWaterDepthUnits - depth[to]);
     if (units === 0) return;
     depth[from] -= units;
     depth[to] += units;
     transferredUnits += units;
+    if (floor[from] > floor[to]) {
+      const bit = (edge & 1)
+        ? (from === a ? waterDownhillPlusZ : waterDownhillMinusZ)
+        : (from === a ? waterDownhillPlusX : waterDownhillMinusX);
+      if (nextDownhillMask[from] === 0) {
+        nextActiveDownhillCells[nextActiveDownhillCount++] = from;
+      }
+      nextDownhillMask[from] |= bit;
+    }
     markNeighbors(from);
     markNeighbors(to);
     if (surface) {
@@ -224,6 +246,27 @@ export function createWaterField(options: WaterFieldOptions, surface?: TrackedWa
       queuedEdges[edge] = 0;
       transfer(edge);
     }
+    // Commit bounded per-edge downhill outflow for this step and clear cells whose flow stopped.
+    for (let index = 0; index < activeDownhillCount; index++) {
+      const cell = activeDownhillCells[index];
+      const nextMask = nextDownhillMask[cell];
+      if (downhillMask[cell] !== nextMask) {
+        downhillMask[cell] = nextMask;
+        if (surface) markSurface(cell);
+      }
+    }
+    for (let index = 0; index < nextActiveDownhillCount; index++) {
+      const cell = nextActiveDownhillCells[index];
+      const nextMask = nextDownhillMask[cell];
+      nextDownhillMask[cell] = 0;
+      if (downhillMask[cell] !== nextMask) {
+        downhillMask[cell] = nextMask;
+        if (surface) markSurface(cell);
+      }
+      activeDownhillCells[index] = cell;
+    }
+    activeDownhillCount = nextActiveDownhillCount;
+    nextActiveDownhillCount = 0;
     simTick = tick;
   }
 
@@ -264,6 +307,7 @@ export function createWaterField(options: WaterFieldOptions, surface?: TrackedWa
     target.surfaceMeters = (floor[cell] + units) * metersPerUnit;
     target.wet = units > 0;
     target.firstWetTick = firstWetTicks?.[cell] ?? -1;
+    target.downhillFlowMask = blocked ? 0 : downhillMask[cell];
   }
 
   /** @hot */
@@ -289,6 +333,7 @@ export function createWaterField(options: WaterFieldOptions, surface?: TrackedWa
     takeChangedColumns,
     firstWetHistory: () => firstWetTicks ? Array.from(firstWetTicks) : [],
     depthAt(x: number, z: number) { return depth[cellIndex(x, z)]; },
+    downhillFlowMaskAt(x: number, z: number) { const cell = cellIndex(x, z); return barriers[cell] ? 0 : downhillMask[cell]; },
     get simTick() { return simTick; },
     get totalUnits() { return totalUnits; },
     get edgesProcessed() { return edgesProcessed; },
