@@ -93,6 +93,7 @@ let scene;
 let store;
 let voice;
 let changing = false;
+let worldPausedForEdit = false;
 let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
@@ -106,6 +107,7 @@ let selectedModel;
 let modelSelectionNeeded = false;
 let loadingModels = false;
 let activePlanning;
+let activePlanningRequestId;
 let companionService;
 let companionHost;
 let reviewService;
@@ -976,7 +978,7 @@ function bindActiveFireWeatherSurface() {
 }
 
 function driveFireWeatherSurface() {
-  if (!fireWeatherRenderer || changing || capturePreparation || activeCapture || reviewCaptureBusy) return false;
+  if (!fireWeatherRenderer || worldPausedForEdit || capturePreparation || activeCapture || reviewCaptureBusy) return false;
   try { return scene.syncFireWeatherSurface(); }
   catch (error) {
     if (fireWeatherStatus.textContent === error.message) return false;
@@ -1014,7 +1016,7 @@ async function saveActiveFireWeather(currentStore = store) {
 }
 
 function driveWaterSurface() {
-  if (capturePreparation || activeCapture || reviewCaptureBusy || changing) return false;
+  if (capturePreparation || activeCapture || reviewCaptureBusy || worldPausedForEdit) return false;
   const currentScene = scene;
   const refreshed = waterHost?.refreshSurface(currentScene);
   if (!refreshed) return false;
@@ -1120,6 +1122,13 @@ function cancelModelPlanning() {
   if (!activePlanning || activePlanning.signal.aborted) return;
   modelCancel.disabled = true;
   showComposerStatus('cancelling', '正在取消规划');
+  if (activeConstruction && activeConstruction.requestId === activePlanningRequestId) {
+    activeConstruction.handle.requestCancel();
+    activeConstruction.outcome = { kind: 'cancelled', reason: '玩家取消规划。' };
+    constructionCancel.disabled = true;
+    constructionSkip.disabled = true;
+    constructionStatus.textContent = '正在取消建造。';
+  }
   activePlanning.abort();
 }
 
@@ -1263,14 +1272,18 @@ window.addEventListener('offline', () => {
   cancelConstruction('连接中断。');
 });
 
-function setChanging(value) {
+function setChanging(value, { keepWorldRunning = false } = {}) {
   changing = value;
+  const pauseWorld = value && !keepWorldRunning;
+  worldPausedForEdit = pauseWorld;
   if (value) {
-    keys.clear();
     stopCapture('世界编辑开始，当前试采样已停止。');
   }
-  playerInput?.setPaused(value);
-  scene?.setPending(value);
+  if (pauseWorld) {
+    keys.clear();
+  }
+  playerInput?.setPaused(pauseWorld);
+  scene?.setPending(pauseWorld);
   controls();
 }
 
@@ -1305,6 +1318,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
   const submitStartedMs = performance.now();
   if (!submissionOptions?.alreadyLoggedPlayer) message('player', input || '分析参考图');
+  const preSubmitAnchor = scene.buildAnchor();
   let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, planning;
   const remoteSignal = companionRequest?.signal;
   let requestId = submissionOptions?.requestId ?? companionRequest?.requestId;
@@ -1313,12 +1327,13 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     const signal = remoteSignal ? AbortSignal.any([cancellation.signal, remoteSignal]) : cancellation.signal;
     activePlanning = cancellation;
     requestId ??= crypto.randomUUID();
+    activePlanningRequestId = requestId;
     modelStatusVersion++;
     showComposerStatus('connected', '正在等待真实模型');
     modelCancel.hidden = false;
     modelCancel.disabled = false;
     gameplayHost?.showDarkReceipt({ requestId, status: 'planning' }, { routeLabel: '真实模型 · 规划中', worldRevision: store.state.revision });
-    setChanging(true);
+    setChanging(true, { keepWorldRunning: true });
     try {
       const queryPosition = imageInput ? null : readQueryPosition();
       const queryStamp = queryPosition ? queryService?.readStamp() : null;
@@ -1340,6 +1355,8 @@ async function submit(text, origin, companionRequest, submissionOptions) {
             ref: 'fire-' + (idx + 1), label: '火源 ' + (idx + 1), sourceId: s.id,
           })))
         : undefined;
+      const initialFireFeet = fireWeatherWire && scene ? scene.readPlayerFeet() : null;
+      const initialFireGround = initialFireFeet ? scene.readGroundHeight?.(initialFireFeet[0], initialFireFeet[2]) : null;
       const teleportApproval = !imageInput && planner.teleportAuthorization?.(input);
       let teleportContext;
       if (teleportApproval && teleportHost) {
@@ -1379,6 +1396,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
           reply('error', feedback, 'error');
           return commandReceipt('rejected', feedback);
         }
+        setChanging(true);
         try {
           const preview = surfaceContext?.accept?.(plan.result.surface, { requestId,
             origin: origin === 'companion' ? 'companion' : 'text', route: plan.route, input, rawOutput: plan.rawOutput });
@@ -1425,6 +1443,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         return commandReceipt(page.status === 'ok' ? 'answered' : 'rejected', answer);
       }
       if (plan.result.kind === 'teleport') {
+        setChanging(true);
         let teleportPlanning;
         if (activeInputEpisode?.teleport && typeof plan.rawOutput === 'string') {
           try { teleportPlanning = captureTeleportPlanning(requestId, input, plan); }
@@ -1453,8 +1472,8 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
       else if (plan.result.kind === 'water') waterEdit = plan.result.water;
       else if (plan.result.kind === 'fire-weather' && translateFireWeatherProposal && fireWeatherHost && scene) {
-        const feet = scene.readPlayerFeet();
-        const support = scene.readGroundHeight?.(feet[0], feet[2]);
+        const feet = initialFireFeet ?? scene.readPlayerFeet();
+        const support = initialFireFeet ? initialFireGround : scene.readGroundHeight?.(feet[0], feet[2]);
         const translated = translateFireWeatherProposal(
           plan.result.fireWeather,
           store.state.revision,
@@ -1477,6 +1496,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       reply('error', failure, 'error');
       return commandReceipt('rejected', failure);
     } finally {
+      if (activePlanningRequestId === requestId) activePlanningRequestId = undefined;
       activePlanning = undefined;
       modelCancel.hidden = true;
       if (running) {
@@ -1495,7 +1515,9 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     reply('error', failure, 'error');
     return commandReceipt('rejected', failure);
   }
-  setChanging(true);
+  const constructionScene = scene;
+  const keepWorldRunning = Boolean(structure && presenter && scene.constructionPreview);
+  setChanging(true, { keepWorldRunning });
   let construction;
   const cancelRemoteConstruction = () => { if (activeConstruction === construction) cancelConstruction('伙伴取消建造。'); };
   remoteSignal?.addEventListener('abort', cancelRemoteConstruction, { once: true });
@@ -1505,7 +1527,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     const player = scene.position();
-    const anchor = scene.buildAnchor();
+    const anchor = useModel ? preSubmitAnchor : scene.buildAnchor();
     const playerBoundsMeters = playerBounds(player);
     const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
     const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
@@ -1585,6 +1607,25 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       constructionSkip.disabled = true;
       constructionCancel.disabled = true;
       endConstructionCapture(construction);
+    }
+    if (keepWorldRunning) {
+      if (scene !== constructionScene || store.state.revision !== before.revision) {
+        const feedback = '场景已变化，请重新发送指令。';
+        reply('error', feedback, 'error');
+        return finalizeTurnReceipt(requestId ?? crypto.randomUUID(), input, useModel, planning, submitStartedMs,
+          commandReceipt('rejected', feedback));
+      }
+      setChanging(true);
+      const livePlacement = await storedStructures.placeModelStructure(before, structure, anchor,
+        { compiler: lggCompiler, allowedMaterials: ALL_STRUCTURE_MATERIALS, playerBoundsMeters: playerBounds(scene.position()) });
+      if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消建造。');
+      if (!livePlacement.ok) {
+        showComposerStatus('rejected', '方案尚未放置');
+        reply('error', livePlacement.message, 'error');
+        return finalizeTurnReceipt(requestId ?? crypto.randomUUID(), input, useModel, planning, submitStartedMs,
+          commandReceipt('rejected', livePlacement.message));
+      }
+      plan = livePlacement;
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
@@ -1720,7 +1761,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       try { scene.close(); }
       catch (cleanupError) { console.error('更换草原场景时清理失败', cleanupError); }
       scene = await openPrairieScene();
-      scene.setPending(changing);
+      scene.setPending(worldPausedForEdit);
       await scene.apply(initialWorldState(), authoritative);
       await restoreActiveWater();
       await restoreActiveFireWeather();
@@ -2400,7 +2441,7 @@ function bindCanvasInput(target) {
     target.setPointerCapture(event.pointerId);
   });
   target.addEventListener('pointermove', event => {
-    if (!drag || !scene || changing) return;
+    if (!drag || !scene || worldPausedForEdit) return;
     const dx = event.clientX - drag[0];
     const dy = event.clientY - drag[1];
     drag = [event.clientX, event.clientY];
@@ -2441,7 +2482,7 @@ function animate(timestamp) {
     const moved = playerInput.consumeMotionChange();
     const waterChanged = driveWaterSurface();
     const fireWeatherChanged = driveFireWeatherSurface();
-    if ((moved || waterChanged || fireWeatherChanged) && !changing) {
+    if ((moved || waterChanged || fireWeatherChanged) && !worldPausedForEdit) {
       if (gameplayHost && scene) {
         const pPos = scene.position();
         const drive = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
@@ -2451,10 +2492,10 @@ function animate(timestamp) {
         scene.syncGameplayActors?.(gameplayHost.buildVisualActors());
         refreshGameplayPanelOutputs();
       }
-      if (!capturePreparation && !activeCapture && !reviewCaptureBusy) scene.presentMotion();
+      if (!capturePreparation && !activeCapture && !reviewCaptureBusy && !activeConstruction?.paint) scene.presentMotion();
       if (moved) refresh();
     }
-  } else if (scene && !changing && scene.move(keys)) {
+  } else if (scene && !worldPausedForEdit && scene.move(keys)) {
     scene.presentMotion();
     refresh();
   }
