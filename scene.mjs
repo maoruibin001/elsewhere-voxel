@@ -807,26 +807,22 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     for (const item of actors) {
       activeIds.add(item.id);
       const halfYaw = (item.yaw ?? 0) * 0.5;
-      const transform = {
-        pos: [...item.pos],
-        quat: [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)],
-        scale: [...item.size],
-      };
+      const quat = [0, Math.sin(halfYaw), 0, Math.cos(halfYaw)];
       let record = gameplayMeshes.get(item.id);
       if (!record) {
         const mat = gameplayColorMaterial(item.colorKey);
         const entity = world.spawn(
-          { component: Transform, data: transform },
+          { component: Transform, data: { pos: [...item.pos], quat, scale: [...item.size] } },
           { component: MeshFilter, data: { assetHandle: unitBoxMesh } },
           { component: MeshRenderer, data: { materials: [mat] } },
         ).unwrap();
         record = { entity, colorKey: item.colorKey };
         gameplayMeshes.set(item.id, record);
       } else {
-        world.set(record.entity, Transform, transform).unwrap();
+        world.set(record.entity, Transform, { pos: [...item.pos], quat, scale: [...item.size] }).unwrap();
         if (record.colorKey !== item.colorKey) {
-          world.set(record.entity, MeshRenderer, { materials: [gameplayColorMaterial(item.colorKey)] }).unwrap();
           record.colorKey = item.colorKey;
+          world.set(record.entity, MeshRenderer, { materials: [gameplayColorMaterial(item.colorKey)] }).unwrap();
         }
       }
     }

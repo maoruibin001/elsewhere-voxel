@@ -19,9 +19,10 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 [data-chat-panel] summary { cursor: pointer; color: #d4dec5; font-size: 13px; }
 .dialogue-content { display: grid; gap: 12px; margin-top: 8px; }
 .messages { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 130px; max-height: 290px; }
-.messages p { margin: 0; padding: 8px 10px; border-radius: 7px; background: #2d3a30; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.messages p { flex: none; margin: 0; padding: 8px 10px; border-radius: 7px; background: #2d3a30; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .messages p[data-kind="player"] { background: #374731; align-self: end; }
 .messages p[data-kind="error"] { color: #ffcdac; }
+.messages p[data-reply-state="pending"] { color: #cfdfbd; }
 .command-controls { display: grid; gap: 8px; min-width: 0; }
 .chat-images:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; }
 .chat-images output, .reference-image-list { flex-basis: 100%; color: #d4dec5; }
@@ -35,7 +36,7 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .model-route { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; color: #d4dec5; font-size: 12px; }
 .model-route select { font: inherit; min-width: 0; color: #edf1e4; background: #19251d; border: 1px solid #637861; border-radius: 7px; padding: 5px 7px; }
 #model-status:not([hidden]) { display: block; margin-top: 8px; color: #d4dec5; font-size: 12px; overflow-wrap: anywhere; }
-#model-cancel:not([hidden]) { display: inline-block; margin-top: 6px; padding: 5px 8px; font: inherit; font-size: 12px; }
+#model-cancel:not([hidden]), #model-retry:not([hidden]) { display: inline-block; margin-top: 6px; margin-right: 6px; padding: 5px 8px; font: inherit; font-size: 12px; }
 #model-settings:not([hidden]) { margin-top: 6px; font-size: 12px; }
 #model-settings label, #model-settings output:not(:empty) { display: block; margin-top: 5px; }
 #model-settings :is(select, button) { padding: 5px 6px; font: inherit; }
@@ -105,7 +106,10 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #construction-episode-status:not(:empty), #construction-episode-download:not([hidden]),
 #full-capture-status:not(:empty), #full-capture-download:not([hidden]), #full-capture-controls:not([hidden]) { display: block; margin-top: 6px; }
 #input-episode-download, #player-episode-download, #construction-episode-download, #capture-profile, #full-capture-download { color: #d1e299; }
-#command-form { display: flex; gap: 8px; min-width: 0; }
+#command-form { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+#command { min-width: 0; flex: 1; min-height: 36px; height: 36px; max-height: 120px; padding: 6px 8px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #eef3e5; font: inherit; font-size: 13px; line-height: 22px; resize: none; overflow-y: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+#send { flex: none; min-height: 36px; height: 36px; padding: 6px 11px; font-size: 13px; white-space: nowrap; }
+#send[data-pending="true"] { opacity: 1; background: #354832; border-color: #66865a; color: #d5eac1; }
 input, button { font: inherit; border-radius: 7px; padding: 9px 11px; }
 input { min-width: 0; flex: 1; border: 1px solid #637861; background: #19251d; color: #eef3e5; }
 button { border: 1px solid transparent; cursor: pointer; background: #c6d997; color: #172018; font-weight: 640; }

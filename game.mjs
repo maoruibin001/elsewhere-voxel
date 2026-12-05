@@ -5,6 +5,7 @@ import { openWorldStore } from './world-store.mjs';
 
 const $ = id => document.getElementById(id);
 let canvas = $('world');
+const commandForm = $('command-form');
 const field = $('command');
 const send = $('send');
 const commandRoute = $('command-route');
@@ -12,6 +13,7 @@ const localRouteOption = commandRoute.querySelector('option[value="local"]');
 const imageControls = document.querySelector('[data-chat-images]');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
+const modelRetry = $('model-retry');
 const modelSettings = $('model-settings');
 const modelChoice = $('model-choice');
 const modelRefresh = $('model-refresh');
@@ -95,6 +97,10 @@ let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
 let modelStatusVersion = 0;
+let composerPending = false;
+let timedOutSubmission;
+let composingCommand = false;
+let activeReplyBubble;
 let selectableModels = new Map();
 let selectedModel;
 let modelSelectionNeeded = false;
@@ -221,6 +227,70 @@ function message(kind, text) {
   $('messages').append(row);
   $('messages').scrollTop = $('messages').scrollHeight;
   companionHost?.publish();
+  return row;
+}
+
+const MAX_STANDARD_COMMAND_LENGTH = 140;
+const MAX_SURFACE_COMMAND_LENGTH = 480;
+const pendingReplyStages = new Set(['accepted', 'connected', 'reasoning', 'output', 'checking', 'preview', 'building', 'saving', 'placing', 'cancelling']);
+let cachedPlannerService;
+
+function composerLengthLimit(input, useModel, hasReferences) {
+  if (useModel && !hasReferences && cachedPlannerService?.surfaceAuthorization?.(input)) {
+    return MAX_SURFACE_COMMAND_LENGTH;
+  }
+  return MAX_STANDARD_COMMAND_LENGTH;
+}
+
+function updateMessageRow(row, kind, text, replyState) {
+  if (!row) return message(kind, text);
+  row.dataset.kind = kind;
+  if (replyState !== undefined) row.dataset.replyState = replyState;
+  else delete row.dataset.replyState;
+  row.textContent = text;
+  $('messages').scrollTop = $('messages').scrollHeight;
+  companionHost?.publish();
+  return row;
+}
+
+function resizeCommandField() {
+  if (!field) return;
+  if (!field.value) {
+    field.style.height = '';
+    field.style.overflowY = '';
+    return;
+  }
+  field.style.height = 'auto';
+  const maxHeight = 120;
+  const nextHeight = Math.min(maxHeight, Math.max(36, field.scrollHeight));
+  field.style.height = nextHeight + 'px';
+  field.style.overflowY = field.scrollHeight > maxHeight ? 'auto' : 'hidden';
+}
+
+function clearComposerEditor() {
+  field.value = '';
+  resizeCommandField();
+}
+
+function clearComposerAttachments() {
+  if (!imageControls || !referenceImages?.read().length) return;
+  const clearButton = Array.from(imageControls.querySelectorAll('button'))
+    .find(button => button.textContent === '清空参考图');
+  if (clearButton && !clearButton.disabled) {
+    const wasInert = imageControls.inert;
+    imageControls.inert = false;
+    clearButton.click();
+    imageControls.inert = wasInert;
+  }
+}
+
+function showComposerStatus(stage, text) {
+  if (modelStatus.dataset.stage !== stage) modelStatus.dataset.stage = stage;
+  if (modelStatus.textContent !== text) modelStatus.textContent = text;
+  modelStatus.hidden = !text;
+  if (activeReplyBubble && activeReplyBubble.dataset.replyState === 'pending' && pendingReplyStages.has(stage) && text) {
+    updateMessageRow(activeReplyBubble, 'mimi', text, 'pending');
+  }
 }
 
 
@@ -389,9 +459,15 @@ function refresh() {
 }
 
 function controls() {
-  field.disabled = !store || changing;
-  send.disabled = !store || changing || reviewCaptureBusy || Boolean(referenceImages?.blocked) ||
+  field.disabled = !store;
+  send.disabled = !store || changing || composerPending || reviewCaptureBusy || Boolean(referenceImages?.blocked) ||
     (commandRoute.value === 'codex' && modelSelectionNeeded);
+  send.dataset.pending = String(composerPending);
+  send.textContent = composerPending ? '已发送' : '发送';
+  if (modelRetry) {
+    modelRetry.hidden = !timedOutSubmission || composerPending;
+    modelRetry.disabled = send.disabled;
+  }
   modelChoice.disabled = changing || loadingModels || !selectableModels.size;
   modelRefresh.disabled = changing || loadingModels;
   if (imageControls) imageControls.inert = changing;
@@ -799,8 +875,10 @@ function outcome(command, state, receipt) {
 }
 
 async function planningService() {
+  if (cachedPlannerService) return cachedPlannerService;
   const { PlannerService } = await import('./src/contracts/services/planner.js');
-  return moduleRuntime.read(PlannerService);
+  cachedPlannerService = moduleRuntime.read(PlannerService);
+  return cachedPlannerService;
 }
 
 async function refreshModelChoices() {
@@ -994,6 +1072,7 @@ async function enterSelectedLevel() {
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
         : '你可以说“造一间小屋”，再沿小路走进去。');
+      resizeCommandField();
       referenceImages?.switchSlot?.(worldSlot);
       latestFrame = preparedFrame;
       lastReceipt = null;
@@ -1040,6 +1119,7 @@ levelChoice.addEventListener('change', () => { void enterSelectedLevel(); });
 function cancelModelPlanning() {
   if (!activePlanning || activePlanning.signal.aborted) return;
   modelCancel.disabled = true;
+  showComposerStatus('cancelling', '正在取消规划');
   activePlanning.abort();
 }
 
@@ -1077,6 +1157,7 @@ function openConstruction(plan, anchor, requestId) {
     constructionSkip.disabled = false;
     constructionCancel.disabled = false;
     constructionStatus.textContent = '正在绘制施工范围。';
+    showComposerStatus('preview', '正在绘制施工范围');
     activeConstruction = construction;
     return construction;
   } catch (error) {
@@ -1141,8 +1222,14 @@ function drawConstruction() {
         if (!frame.editorAssistance) throw new Error('施工范围未出现在绘制回执。');
         construction.confirmCoarse(moduleRuntime.simTick);
         constructionStatus.textContent = '施工范围已显示。';
-      } else if (phase === 'building') constructionStatus.textContent = '正在逐段施工。';
-      else if (phase === 'completed') constructionStatus.textContent = '正在保存结构。';
+        showComposerStatus('preview', '施工范围已显示');
+      } else if (phase === 'building') {
+        constructionStatus.textContent = '正在逐段施工。';
+        showComposerStatus('building', '正在逐段施工');
+      } else if (phase === 'completed') {
+        constructionStatus.textContent = '正在保存结构。';
+        showComposerStatus('saving', '正在保存结构');
+      }
     }).catch(fail).finally(() => { construction.paint = undefined; });
   } catch (error) {
     fail(error);
@@ -1160,6 +1247,7 @@ function cancelConstruction(reason) {
   constructionCancel.disabled = true;
   constructionSkip.disabled = true;
   constructionStatus.textContent = '正在取消建造。';
+  showComposerStatus('cancelling', '正在取消建造');
 }
 
 constructionSkip.addEventListener('click', skipConstruction);
@@ -1186,35 +1274,47 @@ function setChanging(value) {
   controls();
 }
 
-async function submit(text, origin, companionRequest) {
-  if (companionRequest?.signal.aborted) return commandReceipt('cancelled', '已取消规划。');
+async function submit(text, origin, companionRequest, submissionOptions) {
+  const replyBubble = submissionOptions?.replyBubble;
+  const reply = (kind, content, state = kind === 'error' ? 'error' : 'done') =>
+    updateMessageRow(replyBubble, kind, content, state);
+  if (companionRequest?.signal.aborted) {
+    if (replyBubble) reply('mimi', '已取消规划。', 'cancelled');
+    return commandReceipt('cancelled', '已取消规划。');
+  }
   if (changing || reviewCaptureBusy || !store || (origin === 'text' && referenceImages?.blocked)) {
-    return commandReceipt('rejected', '当前游戏正在处理操作，请稍后重试。');
+    const busyReason = '当前游戏正在处理操作，请稍后重试。';
+    if (replyBubble) reply('error', busyReason, 'error');
+    return commandReceipt('rejected', busyReason);
   }
   const input = text.trim();
-  const references = origin === 'text' ? referenceImages?.read() : undefined;
+  const references = submissionOptions?.references !== undefined
+    ? submissionOptions.references
+    : (origin === 'text' ? referenceImages?.read() : undefined);
   const imageInput = references?.length ? { mode: referenceImages.modeFor?.(input) ?? 'analyze', references } : undefined;
-  if (!input && !imageInput) return commandReceipt('rejected', '请输入指令。');
+  if (!input && !imageInput) {
+    if (replyBubble) reply('error', '请输入指令。', 'error');
+    return commandReceipt('rejected', '请输入指令。');
+  }
   const useModel = origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput));
   const modelForTurn = useModel ? selectedModel : undefined;
   if (useModel && (modelSelectionNeeded || (imageInput && modelForTurn?.supportsImages === false))) {
     const reason = modelSelectionNeeded ? '请选择一个可用模型。' : '所选模型不支持参考图，请在模型设置里切换。';
-    message('error', reason);
+    reply('error', reason, 'error');
     return commandReceipt('rejected', reason);
   }
   const submitStartedMs = performance.now();
-  message('player', input || '分析参考图');
+  if (!submissionOptions?.alreadyLoggedPlayer) message('player', input || '分析参考图');
   let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, planning;
   const remoteSignal = companionRequest?.signal;
-  let requestId = companionRequest?.requestId;
+  let requestId = submissionOptions?.requestId ?? companionRequest?.requestId;
   if (useModel) {
     const cancellation = new AbortController();
     const signal = remoteSignal ? AbortSignal.any([cancellation.signal, remoteSignal]) : cancellation.signal;
     activePlanning = cancellation;
     requestId ??= crypto.randomUUID();
     modelStatusVersion++;
-    modelStatus.hidden = false;
-    modelStatus.textContent = '正在等待真实模型';
+    showComposerStatus('connected', '正在等待真实模型');
     modelCancel.hidden = false;
     modelCancel.disabled = false;
     gameplayHost?.showDarkReceipt({ requestId, status: 'planning' }, { routeLabel: '真实模型 · 规划中', worldRevision: store.state.revision });
@@ -1260,15 +1360,15 @@ async function submit(text, origin, companionRequest) {
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
-        modelStatus.textContent = '真实模型未完成规划';
-        message('error', plan.message);
+        const stage = plan.code === 'MODEL_PLAN_TIMEOUT' ? 'timeout' : 'rejected';
+        showComposerStatus(stage, stage === 'timeout' ? '真实模型规划超时' : '真实模型未完成规划');
+        reply('error', plan.message, 'error');
         return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs, commandReceipt('rejected', plan.message));
       }
-      modelStatus.textContent = 'Codex · ' + plan.route.model;
-      if (imageInput) referenceImages.markSubmitted();
+      showComposerStatus('checking', '已收到方案，正在校验 · Codex · ' + plan.route.model);
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         planning = { route: plan.route, input };
-        message('mimi', plan.result.message);
+        reply('mimi', plan.result.message, 'done');
         return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs, commandReceipt(plan.result.kind === 'clarification' ? 'clarification' : 'answered', plan.result.message));
       }
       if (plan.result.kind === 'surface') {
@@ -1276,7 +1376,7 @@ async function submit(text, origin, companionRequest) {
         if (activeInputEpisode || scene !== surfaceScene || scope.worldId !== surfaceScope.worldId ||
             scope.sessionEpoch !== surfaceScope.sessionEpoch || scope.worldRevision !== surfaceScope.worldRevision) {
           const feedback = activeInputEpisode ? '请先结束输入记录，再预览材质。' : '场景已变化，请重新预览材质。';
-          message('error', feedback);
+          reply('error', feedback, 'error');
           return commandReceipt('rejected', feedback);
         }
         try {
@@ -1284,7 +1384,7 @@ async function submit(text, origin, companionRequest) {
             origin: origin === 'companion' ? 'companion' : 'text', route: plan.route, input, rawOutput: plan.rawOutput });
           if (!preview) {
             const feedback = '材质回执与发令时的目标不一致。';
-            message('error', feedback);
+            reply('error', feedback, 'error');
             return commandReceipt('rejected', feedback);
           }
           await renderSurfaceEdit();
@@ -1299,7 +1399,7 @@ async function submit(text, origin, companionRequest) {
           surfacePanel.open = true;
           surfaceStatus.textContent = '材质预览已显示。';
           const feedback = '材质预览已显示。请在材质菜单应用或取消。';
-          message('mimi', feedback);
+          reply('mimi', feedback, 'done');
           return commandReceipt('answered', feedback);
         } catch (error) {
           surfaceHost.cancel();
@@ -1308,20 +1408,20 @@ async function submit(text, origin, companionRequest) {
             syncSurfaces(scene, store.state, surfaceStamp());
             await renderSurfaceEdit();
           } catch (restoreError) { console.error('恢复材质预览失败', restoreError); }
-          message('error', error.message);
+          reply('error', error.message, 'error');
           return commandReceipt('rejected', error.message);
         }
       }
       if (plan.result.kind === 'query') {
         if (!queryPanel || !sameQueryView(queryStamp)) {
           const stale = '场景对象已变化，请重新查询。';
-          message('error', stale);
+          reply('error', stale, 'error');
           return commandReceipt('rejected', stale);
         }
         entityQuery.open = true;
         const page = queryPanel.show({ ...plan.result.query, originMeters: queryPosition });
         const answer = page.status === 'ok' ? `查到 ${page.total} 个对象。` : page.message;
-        message(page.status === 'ok' ? 'mimi' : 'error', answer);
+        reply(page.status === 'ok' ? 'mimi' : 'error', answer, page.status === 'ok' ? 'done' : 'error');
         return commandReceipt(page.status === 'ok' ? 'answered' : 'rejected', answer);
       }
       if (plan.result.kind === 'teleport') {
@@ -1338,7 +1438,7 @@ async function submit(text, origin, companionRequest) {
           if (!running) return commandReceipt('unknown', '角色已移动，游戏已关闭。');
           refresh();
           const feedback = receipt.supported ? '已传送，角色落在可站立的位置。' : '已传送，角色正在从空中落下。';
-          message('mimi', feedback);
+          reply('mimi', feedback, 'done');
           return commandReceipt('answered', feedback, receipt.target?.entityId);
         }
         if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
@@ -1346,7 +1446,7 @@ async function submit(text, origin, companionRequest) {
           : receipt?.reason === 'NO_SUPPORT' ? '找不到可站立的落点，角色保持原位。'
             : receipt?.reason === 'QUERY_FAILED' || receipt?.reason === 'LANDING_FAILED' || receipt?.reason === 'PLAYER_UNAVAILABLE'
               ? '无法确认角色的安全落点，角色保持原位。' : '传送目标已不可用，角色保持原位。';
-        message('error', feedback);
+        reply('error', feedback, 'error');
         return commandReceipt('rejected', feedback);
       }
       if (plan.result.kind === 'structure') structure = plan.result;
@@ -1361,7 +1461,7 @@ async function submit(text, origin, companionRequest) {
           support === null || support === undefined ? null : [feet[0], support, feet[2]],
         );
         if (!translated.ok) {
-          message('error', translated.message);
+          reply('error', translated.message, 'error');
           return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs,
             commandReceipt('rejected', translated.message));
         }
@@ -1372,17 +1472,17 @@ async function submit(text, origin, companionRequest) {
       if (typeof plan.rawOutput === 'string') planning.rawOutput = plan.rawOutput;
     } catch {
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
-      modelStatus.textContent = '真实模型连接失败';
+      showComposerStatus('rejected', '真实模型连接失败');
       const failure = '未能连接真实模型，请检查 MIMI Codex 配置后重试。';
-      message('error', failure);
+      reply('error', failure, 'error');
       return commandReceipt('rejected', failure);
     } finally {
       activePlanning = undefined;
       modelCancel.hidden = true;
       if (running) {
         if (signal.aborted) {
-          modelStatus.textContent = '已取消规划';
-          message('mimi', '已取消规划。');
+          showComposerStatus('cancelled', '已取消规划');
+          reply('mimi', '已取消规划。', 'cancelled');
         }
         setChanging(false);
       }
@@ -1392,7 +1492,7 @@ async function submit(text, origin, companionRequest) {
   }
   if (!command && !structure && !edit && !waterEdit && !fireWeatherEdit) {
     const failure = '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。';
-    message('error', failure);
+    reply('error', failure, 'error');
     return commandReceipt('rejected', failure);
   }
   setChanging(true);
@@ -1417,16 +1517,16 @@ async function submit(text, origin, companionRequest) {
     if (waterEdit && (!waterContext || scene !== waterContext.scene || worldSlot !== waterContext.slot ||
         activeWriterEpoch !== waterContext.writerEpoch || before.revision !== waterContext.revision)) {
       const reason = '场景或水源已变化，请重新发令。';
-      message('error', reason);
+      reply('error', reason, 'error');
       return commandReceipt('rejected', reason);
     }
     if (edit && !selectedEdit) {
       const failure = '无法在发令时的场景找到对象或位置。请重新选择。';
-      message('error', failure);
+      reply('error', failure, 'error');
       return commandReceipt('rejected', failure);
     }
     if (selectedEdit?.request.kind === 'delete' && !(await confirmStructureDeletion(selectedEdit.label, remoteSignal))) {
-      if (running) message('mimi', '已取消删除。');
+      if (running) reply('mimi', '已取消删除。', 'cancelled');
       return commandReceipt('cancelled', '已取消删除。');
     }
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
@@ -1442,11 +1542,11 @@ async function submit(text, origin, companionRequest) {
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
     if (construction?.handle.phase === 'cancelled') {
-      message('mimi', '已取消建造。');
+      reply('mimi', '已取消建造。', 'cancelled');
       return commandReceipt('cancelled', '已取消建造。');
     }
     if (!plan.ok) {
-      message('error', plan.message);
+      reply('error', plan.message, 'error');
       return commandReceipt('rejected', plan.message);
     }
     if (construction) {
@@ -1479,7 +1579,7 @@ async function submit(text, origin, companionRequest) {
       if (!running) return commandReceipt('unknown', '游戏已关闭，请查原请求状态。');
       if (construction.error) throw construction.error;
       if (!allowed) {
-        message('mimi', '已取消建造。');
+        reply('mimi', '已取消建造。', 'cancelled');
         return commandReceipt('cancelled', '已取消建造。');
       }
       constructionSkip.disabled = true;
@@ -1505,9 +1605,8 @@ async function submit(text, origin, companionRequest) {
         : waterEdit ? '已调整水源。'
         : fireWeatherEdit ? '已按指令更新火源与天气。'
         : outcome(command, committed.state, committed.receipt);
-      message('mimi', feedback);
-      if (origin !== 'companion') {
-        field.value = '';
+      reply('mimi', feedback, 'done');
+      if (origin !== 'companion' && document.activeElement !== field) {
         canvas.focus();
       }
       const targetId = committed.receipt.structureId ?? committed.receipt.houseId ?? 'world';
@@ -1527,9 +1626,10 @@ async function submit(text, origin, companionRequest) {
       const durable = await lookupCompanionCommit(requestId);
       if (durable) return durable;
     }
+    if (replyBubble && replyBubble.dataset.replyState === 'pending') reply('error', '操作未能完成。', 'error');
     return commandReceipt('rejected', '操作未能完成。');
   } catch (error) {
-    if (running) message('error', error.message);
+    if (running) reply('error', error.message, 'error');
     return commandReceipt('rejected', error.message);
   } finally {
     remoteSignal?.removeEventListener('abort', cancelRemoteConstruction);
@@ -1540,7 +1640,7 @@ async function submit(text, origin, companionRequest) {
         refresh();
       }
     } catch (error) {
-      if (running) message('error', error.message);
+      if (running) reply('error', error.message, 'error');
     } finally {
       if (running) setChanging(false);
     }
@@ -2122,9 +2222,104 @@ commandRoute.addEventListener('change', async () => {
   }
 });
 
-$('command-form').addEventListener('submit', event => {
+async function sendFromComposer(retrySubmission) {
+  if (!store || send.disabled || composerPending) return;
+  const isRetry = Boolean(retrySubmission);
+  const rawDraft = isRetry ? retrySubmission.text : field.value;
+  const input = rawDraft.trim();
+  const references = isRetry ? retrySubmission.references : referenceImages?.read();
+  const hasReferences = Boolean(references?.length);
+  if (!input && !hasReferences) return;
+  const useModel = commandRoute.value === 'codex' || hasReferences;
+  const modelForTurn = useModel ? selectedModel : undefined;
+  if (useModel && (modelSelectionNeeded || (hasReferences && modelForTurn?.supportsImages === false))) {
+    const reason = modelSelectionNeeded ? '请选择一个可用模型。' : '所选模型不支持参考图，请在模型设置里切换。';
+    message('error', reason);
+    showComposerStatus('rejected', reason);
+    return;
+  }
+  const maxCommandLength = composerLengthLimit(input, useModel, hasReferences);
+  if (input.length > maxCommandLength) {
+    const reason = `单条指令最多 ${maxCommandLength} 个字符（当前 ${input.length} 个），请精简后再发送。`;
+    message('error', reason);
+    showComposerStatus('rejected', reason);
+    return;
+  }
+  const requestId = crypto.randomUUID();
+  timedOutSubmission = undefined;
+  composerPending = true;
+  message('player', input || '分析参考图');
+  if (!isRetry) {
+    clearComposerEditor();
+    clearComposerAttachments();
+  }
+  const initialReply = useModel ? '已收令，正在连接真实模型' : '正在处理指令';
+  const replyBubble = message('mimi', initialReply);
+  replyBubble.dataset.replyState = 'pending';
+  replyBubble.dataset.turnId = requestId;
+  activeReplyBubble = replyBubble;
+  showComposerStatus('accepted', initialReply);
+  controls();
+  // Give movement keys back to the game while the network turn is pending.
+  canvas.focus({ preventScroll: true });
+  try {
+    const receipt = await submit(rawDraft, 'text', undefined, {
+      requestId,
+      references,
+      replyBubble,
+      alreadyLoggedPlayer: true,
+    });
+    if (!running) return;
+    if (modelStatus.dataset.stage === 'timeout') {
+      timedOutSubmission = { text: rawDraft, references };
+      showComposerStatus('timeout', '模型等待超时，可点击再试');
+    } else if (receipt.status === 'rejected' && useModel) {
+      timedOutSubmission = { text: rawDraft, references };
+      showComposerStatus('rejected', modelStatus.textContent || '真实模型未完成规划，可点击再试');
+    } else if (receipt.status === 'committed' || receipt.status === 'answered' || receipt.status === 'clarification') {
+      const modelSuffix = lastReceipt?.modelRoute?.model ? ' · Codex · ' + lastReceipt.modelRoute.model : '';
+      showComposerStatus('complete', receipt.status === 'clarification'
+        ? '等待你的补充' + modelSuffix
+        : receipt.status === 'committed'
+          ? '已完成，场景已更新' + modelSuffix
+          : (modelSuffix ? '已完成' + modelSuffix : ''));
+    } else if (receipt.status === 'cancelled') {
+      showComposerStatus('cancelled', receipt.message.replace(/。$/u, ''));
+    }
+  } catch (error) {
+    if (!running) return;
+    const feedback = error instanceof Error ? error.message : '操作未能完成。';
+    if (useModel) timedOutSubmission = { text: rawDraft, references };
+    updateMessageRow(replyBubble, 'error', feedback, 'error');
+    showComposerStatus('rejected', feedback);
+  } finally {
+    if (activeReplyBubble === replyBubble) activeReplyBubble = undefined;
+    composerPending = false;
+    if (running) controls();
+  }
+}
+
+field.addEventListener('compositionstart', () => { composingCommand = true; });
+field.addEventListener('compositionend', () => { composingCommand = false; });
+field.addEventListener('keydown', event => {
+  if (event.key !== 'Enter') return;
+  if (event.isComposing || composingCommand || event.keyCode === 229) {
+    event.preventDefault();
+    return;
+  }
+  if (event.shiftKey) return;
   event.preventDefault();
-  void submit(field.value, 'text');
+  if (!send.disabled && !composerPending) commandForm.requestSubmit();
+});
+field.addEventListener('input', () => {
+  resizeCommandField();
+});
+commandForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!composingCommand) void sendFromComposer();
+});
+modelRetry?.addEventListener('click', () => {
+  if (timedOutSubmission) void sendFromComposer(timedOutSubmission);
 });
 mic.addEventListener('click', async () => {
   if (audioChanging || changing) return;
@@ -2314,7 +2509,7 @@ try {
       createPrairieConstructionEpisode, createPrairieLevelConversation, createPrairieLevelHost, createPrairieWaterHost,
       createPrairieTeleportHost, createPrairieTeleportEpisode, capturePlayerTeleportPlanning, createPrairieSurfaceHost,
       createPrairieFireWeatherHost, translateModelFireWeatherProposal, createGameplayRuntimeHost, gameSeed },
-      { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService },
+      { StoreService }, { PlayerInputService }, { RecipeRegistry, LggCompiler }, { CaptureService, SceneCaptureEncoder }, { RouterService }, { PlannerService },
       { StoredStructureService, StructureEditService }, { PresenterService }, { ConstructionPreviewRenderService }, { LevelService },
       { ChunkPatchService }, { ReferenceImagesService }, { StructureMenuService }, { CompanionService }, { SceneReviewService },
       { EntityQueryService }, { EnvironmentRenderService, StoredEnvironmentService }, { HelpService },
@@ -2327,6 +2522,7 @@ try {
       import('./src/contracts/services/content.js'),
       import('./src/contracts/services/capture.js'),
       import('./src/contracts/services/router.js'),
+      import('./src/contracts/services/planner.js'),
       import('./src/contracts/services/stored-structures.js'),
       import('./src/contracts/services/presenter.js'),
       import('./src/contracts/services/render.js'),
@@ -2390,6 +2586,7 @@ try {
     storeService = moduleRuntime.read(StoreService);
     modelSettings.hidden = false;
     localCommandRouter = moduleRuntime.read(RouterService);
+    cachedPlannerService = moduleRuntime.read(PlannerService);
     createPrairieStructureHost = createStructureHost;
     restorePrairiePlayerSpawn = restorePlayer;
     bindPrairiePlayerCamera = bindPlayerCamera;
