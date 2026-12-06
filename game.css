@@ -31,7 +31,8 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .messages p[data-kind="error"] { color: #ffcdac; }
 .messages p[data-reply-state="pending"] { color: #cfdfbd; }
 .command-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
-.command-controls #command-form { grid-area: 1 / 2; gap: 5px; }
+.command-controls #command-form { grid-area: 1 / 2; min-width: 0; gap: 5px; }
+.command-controls #command { min-width: 0; }
 .command-controls :is(#command, #send) { min-height: 36px; padding: 6px 7px; font-size: 13px; }
 .console-tools:not(:popover-open) { display: none; }
 .console-tools:popover-open {
