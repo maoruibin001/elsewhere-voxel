@@ -193,6 +193,8 @@ let presenter;
 let previewRenderer;
 let constructionTurns;
 let createConstructionTurnControllerFn;
+let buildTentativeWireframePlanFn;
+let shouldShowTentativeWireframeFn;
 let openPrairieConstructionCapture;
 let bindPrairieConstructionParts;
 let playerInput;
@@ -372,6 +374,10 @@ async function lookupCompanionCommit(requestId) {
   return commandReceipt('committed', '已查到这次操作的存档回执。', entry.receipt.structureId ?? entry.receipt.houseId, entry.revision);
 }
 
+let worldLockState = 'idle';
+let startupErrorMessage = null;
+const startupLockAbort = new AbortController();
+
 function readSceneReadiness() {
   return {
     running,
@@ -385,6 +391,8 @@ function readSceneReadiness() {
     referenceImagesBlocked: Boolean(referenceImages?.blocked),
     route: commandRoute.value,
     modelSelectionNeeded,
+    lockState: worldLockState,
+    startupError: startupErrorMessage,
   };
 }
 
@@ -513,10 +521,15 @@ function controls() {
   field.disabled = !ui.sceneReady;
   send.disabled = ui.sendDisabled;
   if (!ui.sceneReady) {
-    if (!modelStatus.dataset.stage || modelStatus.dataset.stage === 'idle' || modelStatus.dataset.stage === 'loading') {
+    if (worldLockState === 'queued') {
+      showComposerStatus('occupied', ui.startupStatusMessage);
+      $('save-status').textContent = '排队等待接管存档…';
+    } else if (worldLockState === 'failed' || startupErrorMessage) {
+      showComposerStatus('rejected', ui.startupStatusMessage);
+    } else if (!modelStatus.dataset.stage || modelStatus.dataset.stage === 'idle' || modelStatus.dataset.stage === 'loading' || modelStatus.dataset.stage === 'occupied') {
       showComposerStatus('loading', ui.startupStatusMessage);
     }
-  } else if (modelStatus.dataset.stage === 'loading') {
+  } else if (modelStatus.dataset.stage === 'loading' || modelStatus.dataset.stage === 'occupied') {
     showComposerStatus('idle', '');
   }
   send.dataset.pending = String(composerPending);
@@ -1131,7 +1144,8 @@ async function restoreActiveWater() {
   if (!waterHost) return;
   const currentScene = scene;
   const currentStore = store;
-  const saved = await currentStore.loadSettledWater?.();
+  const needsWaterArchive = Boolean(currentStore.state.waterState || currentStore.state.revision > 0);
+  const saved = needsWaterArchive ? await currentStore.loadSettledWater?.() : undefined;
   if (!running || scene !== currentScene || store !== currentStore) return;
   lastWaterRefresh = undefined;
   waterPreparing = false;
@@ -1353,6 +1367,8 @@ function ensureConstructionTurns() {
       constructionSkip.disabled = update.skipDisabled;
       constructionCancel.disabled = update.cancelDisabled;
       constructionStatus.textContent = update.statusText;
+      if (update.segmentKind) constructionStatus.dataset.segmentKind = update.segmentKind;
+      else if (!update.controlsVisible) delete constructionStatus.dataset.segmentKind;
       if (update.composerStage && update.composerText !== undefined) {
         showComposerStatus(update.composerStage, update.composerText);
       }
@@ -1409,8 +1425,13 @@ function drawConstruction() {
       if (phase === 'preview') {
         if (!frame.editorAssistance) throw new Error('施工范围未出现在绘制回执。');
         constructionTurns.markCoarseDrawn(construction, moduleRuntime.simTick);
-        constructionStatus.textContent = '施工范围已显示。';
-        showComposerStatus('preview', '施工范围已显示');
+        if (construction.segmentKind === 'tentative') {
+          constructionStatus.textContent = '暂定施工范围已显示（等待模型轮廓）';
+          showComposerStatus('preview', '暂定线框已显示，等待模型轮廓');
+        } else {
+          constructionStatus.textContent = '施工范围已显示。';
+          showComposerStatus('preview', '施工范围已显示');
+        }
       } else if (phase === 'building') {
         constructionStatus.textContent = '正在逐段施工。';
         showComposerStatus('building', '正在逐段施工');
@@ -1429,7 +1450,11 @@ function skipConstruction() {
 }
 
 function cancelConstruction(reason) {
+  const activeTurn = constructionTurns?.active;
   constructionTurns?.requestCancel(reason);
+  if (activePlanning && activeTurn && activeTurn.requestId === activePlanningRequestId) {
+    cancelModelPlanning();
+  }
 }
 
 constructionSkip.addEventListener('click', skipConstruction);
@@ -1543,6 +1568,22 @@ async function submit(text, origin, companionRequest, submissionOptions) {
           isCurrent: () => view !== null && running && scene === currentScene && store.state.revision === state.revision &&
             !awaitingEntityView && entityView.read() === view && worldSlot === view.worldId && activeWriterEpoch === view.sessionEpoch });
       }
+      if (storedStructures && presenter && scene?.constructionPreview &&
+          buildTentativeWireframePlanFn && shouldShowTentativeWireframeFn?.(input, {
+            hasImageAnalyze: imageInput?.mode === 'analyze',
+            hasSurface: Boolean(surfaceContext),
+            hasFireWeather: Boolean(fireWeatherWire),
+            hasTeleport: Boolean(teleportContext),
+          })) {
+        try {
+          const turns = ensureConstructionTurns();
+          if (!turns.active && !turns.isTerminal(requestId)) {
+            const tentativePlan = buildTentativeWireframePlanFn(requestId, input);
+            earlyConstruction = turns.openTurn(requestId, tentativePlan, preSubmitAnchor, 'tentative');
+            drawConstruction();
+          }
+        } catch { /* ignore tentative preview failure; authoritative validation owns final verdict */ }
+      }
       const plan = await planner.plan(requestId, input, {
         ...(fireWeatherWire ? { fireWeather: fireWeatherWire }
           : surfaceContext ? { surface: surfaceContext.wire } : {
@@ -1559,12 +1600,21 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         },
         onCoarsePlan(coarsePlan) {
           if (!running || signal.aborted || activePlanningRequestId !== requestId ||
-              earlyConstruction || !presenter || !scene?.constructionPreview) return;
+              !presenter || !scene?.constructionPreview) return;
           try {
             const turns = ensureConstructionTurns();
-            if (turns.active || turns.isTerminal(requestId)) return;
-            earlyConstruction = turns.openTurn(requestId, coarsePlan, preSubmitAnchor, 'early-coarse');
-            drawConstruction();
+            if (turns.isTerminal(requestId)) return;
+            if (!earlyConstruction && !turns.active) {
+              earlyConstruction = turns.openTurn(requestId, coarsePlan, preSubmitAnchor, 'early-coarse');
+              drawConstruction();
+            } else if (earlyConstruction && turns.active === earlyConstruction && earlyConstruction.segmentKind === 'tentative') {
+              void turns.rebindEarlyCoarse(requestId, coarsePlan, preSubmitAnchor).then(rebound => {
+                if (rebound.ok && running && !signal.aborted && activePlanningRequestId === requestId) {
+                  earlyConstruction = rebound.turn;
+                  drawConstruction();
+                }
+              }).catch(() => {});
+            }
           } catch { /* ignore invalid early preview; authoritative validation owns final verdict */ }
         },
         onModuleReady(readyModule) {
@@ -2528,7 +2578,11 @@ commandRoute.addEventListener('change', async () => {
 async function sendFromComposer(retrySubmission) {
   const readiness = evaluateReadinessGuard(readSceneReadiness(), 'text');
   if (!readiness.ready) {
-    if (readiness.reason === 'ENTERING_SCENE' || readiness.reason === 'SWITCHING_LEVEL') {
+    if (readiness.reason === 'OCCUPIED') {
+      showComposerStatus('occupied', readiness.message);
+    } else if (readiness.reason === 'FAILED') {
+      showComposerStatus('rejected', readiness.message);
+    } else if (readiness.reason === 'ENTERING_SCENE' || readiness.reason === 'SWITCHING_LEVEL') {
       showComposerStatus('loading', readiness.message);
     }
     return;
@@ -2787,6 +2841,8 @@ window.addEventListener('pagehide', () => {
   preloadedPrairie?.dispose();
   preloadedPrairie = undefined;
   running = false;
+  startupLockAbort.abort();
+  void store?.close();
   companionHost?.close();
   sceneReview?.close();
   queryPanel?.dispose();
@@ -2805,7 +2861,6 @@ window.addEventListener('pagehide', () => {
   persistAutonomousMotionCache();
   moduleRuntime?.dispose();
   scene?.close();
-  void store?.close();
 });
 window.addEventListener('pageshow', event => {
   if (event.persisted) window.location.reload();
@@ -2813,12 +2868,34 @@ window.addEventListener('pageshow', event => {
 
 controls();
 try {
+  const worldLockName = `elsewhere-voxel-world:${worldSlot}`;
+  if (typeof navigator.locks?.query === 'function') {
+    void navigator.locks.query().then(snapshot => {
+      if (running && worldLockState === 'idle' && snapshot.held?.some(entry => entry.name === worldLockName)) {
+        worldLockState = 'queued';
+        controls();
+      }
+    }).catch(() => {});
+  }
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
+  const openLockOptions = {
+    ...options,
+    signal: startupLockAbort.signal,
+    lockWaitNoticeMs: 120,
+    onLockWaiting() {
+      if (running && worldLockState !== 'acquired') {
+        worldLockState = 'queued';
+        controls();
+      }
+    },
+  };
   let createLevelHost, levelService, chunkPatchServiceId, mountReview, encodeReviewFrame, sceneEncoder;
   const manifest = await fetch('/candidate-manifest.json', { cache: 'no-store' });
   if (manifest.status === 404) {
     commandRoute.value = 'local';
-    store = await openWorldStore(options);
+    store = await openWorldStore(openLockOptions);
+    worldLockState = 'acquired';
+    controls();
   } else {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
     const identity = await manifest.json();
@@ -2830,6 +2907,7 @@ try {
       encodePrairieReviewFrame, mountPrairieReview,
       bindPrairiePlayerCamera: bindPlayerCamera,
       openPrairieConstructionCapture: openConstructionCapture, bindPrairieConstructionParts: bindConstructionParts,
+      buildTentativeWireframePlan, shouldShowTentativeWireframe,
       createConstructionTurnController,
       createForgeaxSceneCaptureSource, createRgbCameraSession, encodePlayerInputEpisode,
       createForgeaxAttachmentCapture, describeStableSurfaceBindings, openBrowserRawEpisode, createStoredWorldEpisodeRecorder,
@@ -2911,6 +2989,7 @@ try {
       }
     });
     storeService = moduleRuntime.read(StoreService);
+    const pendingStore = storeService.openWorld(openLockOptions);
     modelSettings.hidden = false;
     if (modelQuickSettings) modelQuickSettings.hidden = false;
     localCommandRouter = moduleRuntime.read(RouterService);
@@ -2978,12 +3057,13 @@ try {
     presenter = moduleRuntime.read(PresenterService);
     previewRenderer = moduleRuntime.read(ConstructionPreviewRenderService);
     createConstructionTurnControllerFn = createConstructionTurnController;
+    buildTentativeWireframePlanFn = buildTentativeWireframePlan;
+    shouldShowTentativeWireframeFn = shouldShowTentativeWireframe;
     levelService = moduleRuntime.read(LevelService);
     moduleRuntime.read(ChunkPatchService);
     chunkPatchServiceId = ChunkPatchService.id;
     createLevelHost = createPrairieLevelHost;
     switchLevelConversation = createPrairieLevelConversation($('messages'), field, worldSlot);
-    store = await storeService.openWorld(options);
     playerInput = moduleRuntime.read(PlayerInputService);
     recipeRegistry = moduleRuntime.read(RecipeRegistry);
     captureService = moduleRuntime.read(CaptureService);
@@ -3018,14 +3098,50 @@ try {
       readWaterWorld: () => waterHost?.sampler(),
     });
     window.elsewhereInputLog = () => playerInput.readInputLog();
+    // Pre-warm WebGPU/Rapier prairie scene in parallel with the Web Locks queue so takeover after
+    // closing Tab 1 completes well within <= 2 s (without publishing scene or mutating world state).
+    let prewarmedFrame = null;
+    const pendingScene = openPrairieScene(canvas, initialWorldState()).then(async warmed => {
+      try { prewarmedFrame = await warmed.renderCommitted(); } catch {}
+      document.documentElement.dataset.prairiePrewarmed = '1';
+      return warmed;
+    });
+    try {
+      store = await pendingStore;
+    } catch (lockError) {
+      void pendingScene.then(warmed => warmed?.close()).catch(() => {});
+      throw lockError;
+    }
+    worldLockState = 'acquired';
+    controls();
+    const prewarmedScene = await pendingScene;
+    if (store.state.levelBase) {
+      prewarmedScene.close();
+      prewarmedFrame = null;
+      scene = await openPrairieScene();
+    } else {
+      scene = prewarmedScene;
+      if (store.state.environmentState) scene.syncEnvironment(store.state.environmentState.current);
+    }
+    const isUnmodifiedPrairie = !store.state.levelBase && store.state.revision === 0 &&
+      !store.state.houses.length && !store.state.structureState && !store.state.environmentState &&
+      !store.state.waterState && !store.state.fireWeatherState && !store.state.surfaceState;
+    if (isUnmodifiedPrairie && prewarmedFrame && prewarmedFrame.frameId > 0) {
+      latestFrame = prewarmedFrame;
+    }
   }
-  scene = await openPrairieScene();
+  if (!scene) scene = await openPrairieScene();
   restoreAutonomousMotionCache(store.state, worldSlot);
-  await scene.apply(initialWorldState(), store.state);
-  await restoreActiveWater();
-  await restoreActiveFireWeather();
+  const headPromise = createLevelHost && playerCamera?.resetForScene
+    ? storeService.head(worldSlot)
+    : Promise.resolve(null);
+  await Promise.all([
+    scene.apply(initialWorldState(), store.state),
+    restoreActiveWater(),
+    restoreActiveFireWeather(),
+  ]);
   if (createLevelHost && playerCamera?.resetForScene) {
-    const head = await storeService.head(worldSlot);
+    const head = await headPromise;
     activeWriterEpoch = head.writerEpoch;
     levelHost = createLevelHost(levelService, storeService, storedStructures, options, head, chunkPatchServiceId);
     if (levelHost) {
@@ -3033,12 +3149,15 @@ try {
       levelChoice.value = 'prairie@1/default';
     }
   }
-  await restoreActiveDynamicProps();
+  if (store.state.structureState?.structures?.length) {
+    await restoreActiveDynamicProps();
+  }
   restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   syncSurfaces(scene, store.state, surfaceStamp());
-  latestFrame = await scene.renderCommitted();
+  if (!latestFrame || !(latestFrame.frameId > 0)) {
+    latestFrame = await scene.renderCommitted();
+  }
   refreshSurfaceTargets();
-  if (store.listCheckpoints) await refreshCheckpoints();
   if (queryPanel) {
     entityQuery.hidden = false;
     updateEntityView();
@@ -3046,6 +3165,7 @@ try {
   refreshEnvironmentControls();
   refresh();
   controls();
+  if (store.listCheckpoints) void refreshCheckpoints().catch(() => {});
   mountGameplayPanelsAndLive8Ch();
   syncGameplayPanelsForLevel('prairie', 'default');
   void checkInitialModelRouteStatus();
@@ -3056,12 +3176,15 @@ try {
   openCompanionHost();
   if (reviewService) startSceneReview(mountReview, encodeReviewFrame, sceneEncoder);
 } catch (error) {
+  worldLockState = 'failed';
+  startupErrorMessage = error?.message || '无法打开世界存档。';
   try { scene?.close(); }
   catch (cleanupError) { console.error('清理未打开的草原场景失败', cleanupError); }
   await store?.close();
   store = null;
   $('save-status').textContent = '未打开存档';
-  message('error', error.message);
+  controls();
+  message('error', startupErrorMessage);
 }
 
 async function checkInitialModelRouteStatus() {

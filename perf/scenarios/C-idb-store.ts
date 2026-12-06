@@ -117,7 +117,7 @@ export const scenario: PerfScenario = {
         assert(JSON.stringify(migratedBase.state) === JSON.stringify(build.nextState) &&
           JSON.stringify(migratedBase.head) === JSON.stringify(head) && migratedBase.checkpoints.length === 0,
         'replay base differs from the migrated v1 state and v2 head');
-        await expectError(store.openWorld(options), 'WORLD_IN_USE');
+        await expectError(store.openWorld({ ...options, lockWaitTimeoutMs: 150 }), 'WORLD_IN_USE');
         checks.push('legacy save and request preserved', 'migrated v1 replay base reads the v2 head',
           'second writer rejected by Web Locks');
 

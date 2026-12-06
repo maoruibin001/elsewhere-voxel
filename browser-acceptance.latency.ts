@@ -37,7 +37,14 @@ export async function measureTextEdits(page: Page, origin: string) {
   });
 
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 20_000 });
-  await page.getByLabel('指令处理').selectOption('local');
+  const routeSelect = page.getByLabel('指令处理');
+  if (!(await routeSelect.isVisible())) {
+    await page.locator('#scene-settings-toggle').click();
+    await routeSelect.selectOption('local');
+    await page.locator('#scene-settings-close').click();
+  } else {
+    await routeSelect.selectOption('local');
+  }
   const field = page.getByRole('textbox', { name: '世界指令' });
   const send = page.getByRole('button', { name: '发送', exact: true });
   await field.fill('造一间小屋', { timeout: 20_000 });

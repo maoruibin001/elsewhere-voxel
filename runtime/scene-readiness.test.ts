@@ -127,3 +127,47 @@ test('P0-READY v2: dual-slot A -> B -> A publishes entityView/companion on new s
   assert.equal(evaluateUiReadiness(afterCancel).sendDisabled, false);
   assert.deepEqual(evaluateReadinessGuard(afterCancel, 'text'), { ready: true });
 });
+
+test('D6-READY: OCCUPIED queued lock state surfaces explicit queue prompt instead of entering-prairie hang', () => {
+  const queued = baseSnapshot({
+    hasStore: false,
+    hasScene: false,
+    hasFirstFrame: false,
+    lockState: 'queued',
+  });
+  assert.equal(isSceneReady(queued), false);
+  const ui = evaluateUiReadiness(queued);
+  assert.equal(ui.sceneReady, false);
+  assert.equal(ui.sendDisabled, true);
+  assert.match(ui.startupStatusMessage, /排队等待/);
+  assert.doesNotMatch(ui.startupStatusMessage, /正在进入草原/);
+  for (const origin of ['text', 'voice', 'companion'] as const) {
+    const guard = evaluateReadinessGuard(queued, origin);
+    assert.equal(guard.ready, false);
+    if (!guard.ready) {
+      assert.equal(guard.reason, 'OCCUPIED');
+      assert.match(guard.message, /排队等待/);
+    }
+  }
+});
+
+test('D6-READY: FAILED terminal state surfaces startup error and blocks all submissions cleanly', () => {
+  const failed = baseSnapshot({
+    hasStore: false,
+    hasScene: false,
+    hasFirstFrame: false,
+    lockState: 'failed',
+    startupError: '当前浏览器缺少安全写入世界所需的存储能力。',
+  });
+  assert.equal(isSceneReady(failed), false);
+  const ui = evaluateUiReadiness(failed);
+  assert.equal(ui.sceneReady, false);
+  assert.equal(ui.sendDisabled, true);
+  assert.equal(ui.startupStatusMessage, '当前浏览器缺少安全写入世界所需的存储能力。');
+  const guard = evaluateReadinessGuard(failed, 'text');
+  assert.equal(guard.ready, false);
+  if (!guard.ready) {
+    assert.equal(guard.reason, 'FAILED');
+    assert.equal(guard.message, '当前浏览器缺少安全写入世界所需的存储能力。');
+  }
+});

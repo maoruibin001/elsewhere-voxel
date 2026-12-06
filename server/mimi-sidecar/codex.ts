@@ -1,7 +1,10 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcessByStdio } from 'node:child_process';
+import type { Readable, Writable } from 'node:stream';
+import { randomUUID } from 'node:crypto';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type {
@@ -17,7 +20,7 @@ import {
 import { expandStructureTemplate } from '../../src/command/planner/structure-templates.ts';
 import { readModelSurfaceContext, surfaceAuthorizationFailure, surfacePlayerRequest } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
-import type { CodexConfig } from './config.ts';
+import { DEFAULT_CODEX_CLIENT_VERSION, DEFAULT_WARM_IDLE_TTL_MS, type CodexConfig } from './config.ts';
 import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import { codexPlanningFormat } from './output-format.ts';
@@ -75,6 +78,111 @@ export interface CodexPlanReceipt {
   readonly rawOutput: string;
   readonly verifiedThreadServiceTier?: ModelServiceTier;
   readonly verifiedTurnServiceTier?: ModelServiceTier;
+  readonly connectionMode?: 'cold' | 'warm' | 'replay';
+}
+
+export interface CodexWireLogEntry {
+  readonly ts: string;
+  readonly seq: number;
+  readonly sessionId: string;
+  readonly mode: 'cold' | 'warm' | 'replay';
+  readonly direction: 'tx' | 'rx';
+  readonly requestId?: string;
+  readonly method?: string;
+  readonly id?: number | string;
+  readonly payload: Record<string, unknown>;
+}
+
+const SENSITIVE_WIRE_KEY = /(?:token|secret|password|authorization|cookie|api[_-]?key|credential|private[_-]?key|email|codex_home)/i;
+const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._~+/=-]{6,}/gi;
+const SK_KEY_PATTERN = /\bsk-[A-Za-z0-9_-]{8,}/g;
+const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g;
+
+/** A3: Deeply redacts credentials, tokens, emails, and CODEX_HOME paths before writing wire logs. */
+export function redactWireValue(value: unknown, identityDirectory?: string, keyHint?: string): unknown {
+  if (keyHint && SENSITIVE_WIRE_KEY.test(keyHint)) {
+    return '[REDACTED]';
+  }
+  if (typeof value === 'string') {
+    let sanitized = value
+      .replace(BEARER_PATTERN, 'Bearer [REDACTED]')
+      .replace(SK_KEY_PATTERN, 'sk-[REDACTED]')
+      .replace(JWT_PATTERN, '[REDACTED_JWT]');
+    if (identityDirectory && sanitized.includes(identityDirectory)) {
+      sanitized = sanitized.split(identityDirectory).join('<CODEX_HOME>');
+    }
+    return sanitized;
+  }
+  if (Array.isArray(value)) {
+    return value.map(item => redactWireValue(item, identityDirectory));
+  }
+  if (isRecord(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = redactWireValue(v, identityDirectory, k);
+    }
+    return out;
+  }
+  return value;
+}
+
+/** A2: Verifies pinned Codex app-server / protocol version during initialize handshake. */
+export function verifyCodexHandshakeVersion(initResult: Record<string, unknown>, config: Pick<CodexConfig, 'pinnedCodexVersion'>): void {
+  const pinned = config.pinnedCodexVersion;
+  if (!pinned) return;
+  const serverInfo = isRecord(initResult.serverInfo) ? initResult.serverInfo : undefined;
+  const candidates = [
+    typeof serverInfo?.version === 'string' ? serverInfo.version : undefined,
+    typeof initResult.protocolVersion === 'string' ? initResult.protocolVersion : undefined,
+    typeof initResult.version === 'string' ? initResult.version : undefined,
+    typeof initResult.userAgent === 'string' ? initResult.userAgent : undefined,
+  ].filter((v): v is string => Boolean(v));
+  const matched = candidates.some(candidate =>
+    candidate === pinned ||
+    candidate.endsWith(`/${pinned}`) ||
+    candidate.includes(`/${pinned} `) ||
+    candidate.includes(` ${pinned}`),
+  );
+  if (!matched) {
+    throw new PlanningError(
+      'MODEL_PLAN_VERSION_MISMATCH',
+      503,
+      `Codex 版本不匹配（期望 ${pinned}，实际 ${candidates[0] ?? 'unknown'}）。`,
+    );
+  }
+}
+
+export function loadCodexWireLog(wireLogPath: string): CodexWireLogEntry[] {
+  const raw = readFileSync(wireLogPath, 'utf8');
+  const entries: CodexWireLogEntry[] = [];
+  for (const line of raw.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const parsed: unknown = JSON.parse(trimmed);
+    if (!isRecord(parsed) || (parsed.direction !== 'tx' && parsed.direction !== 'rx') || !isRecord(parsed.payload)) {
+      throw new PlanningError('MODEL_PLAN_REPLAY_INVALID', 502, '离线回放 wire log 格式无效。');
+    }
+    entries.push(parsed as unknown as CodexWireLogEntry);
+  }
+  return entries;
+}
+
+function appendWireLogEntry(
+  wireLogPath: string | undefined,
+  entry: Omit<CodexWireLogEntry, 'ts' | 'payload'>,
+  rawPayload: Record<string, unknown>,
+  identityDirectory?: string,
+): void {
+  if (!wireLogPath) return;
+  try {
+    mkdirSync(dirname(wireLogPath), { recursive: true });
+    const record: CodexWireLogEntry = {
+      ts: new Date().toISOString(),
+      ...entry,
+      payload: redactWireValue(rawPayload, identityDirectory) as Record<string, unknown>,
+    };
+    appendFileSync(wireLogPath, JSON.stringify(record) + '\n', { mode: 0o600 });
+  } catch {}
 }
 
 interface ImageTurn {
@@ -204,6 +312,8 @@ export interface RunCodexPlanOptions {
   readonly onModuleReady?: (module: LggModule) => void;
   readonly onProgress?: (progress: PlanTaskProgress) => void;
   readonly watchdogOptions?: CodexProgressWatchdogOptions;
+  readonly warmPool?: CodexWarmPool;
+  readonly replayEntries?: readonly CodexWireLogEntry[];
 }
 
 export async function runCodexPlan(
@@ -282,6 +392,8 @@ export async function runCodexPlan(
       options?.onModuleReady,
       options?.onProgress,
       watchdog,
+      options?.warmPool,
+      options?.replayEntries,
     );
     if (signal.aborted) throw aborted();
     return receipt;
@@ -297,77 +409,499 @@ export async function runCodexPlan(
 }
 
 interface CodexProtocol {
+  readonly mode: 'cold' | 'warm' | 'replay';
   rpc(method: string, params: object): Promise<Record<string, unknown>>;
   read(): Promise<Record<string, unknown>>;
   captureEvents(): Record<string, unknown>[];
 }
 
-async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
-  action: (protocol: CodexProtocol) => Promise<T>, onHandshakeProgress?: () => void): Promise<T> {
-  const child = spawn(config.binary, launchFlags, {
-    cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
-    env: {
-      PATH: env.PATH, HOME: env.HOME, USER: env.USER, LOGNAME: env.LOGNAME,
-      LANG: env.LANG, TMPDIR: env.TMPDIR, CODEX_HOME: config.identityDirectory,
-    },
+interface WarmWorker {
+  readonly key: string;
+  readonly sessionId: string;
+  readonly child: ChildProcessByStdio<Writable, Readable, null>;
+  readonly cwd: string;
+  readonly packets: AsyncGenerator<Record<string, unknown>, void, unknown>;
+  readonly closed: Promise<void>;
+  nextId: number;
+  wireSeq: number;
+  busy: boolean;
+  alive: boolean;
+  destroyed: boolean;
+  childError?: Error;
+  idleTimer?: ReturnType<typeof setTimeout>;
+  useCount: number;
+}
+
+export interface CodexWarmPoolStats {
+  readonly coldStarts: number;
+  readonly warmHits: number;
+  readonly activeWorkers: number;
+  readonly idleWorkers: number;
+  readonly destroyedWorkers: number;
+  readonly livePids: readonly number[];
+}
+
+export interface CodexWarmPool {
+  readonly stats: () => CodexWarmPoolStats;
+  readonly close: () => Promise<void>;
+  readonly _use: <T>(
+    config: CodexConfig,
+    env: NodeJS.ProcessEnv,
+    cwd: string,
+    signal: AbortSignal,
+    requestId: string | undefined,
+    allowWarm: boolean,
+    action: (protocol: CodexProtocol) => Promise<T>,
+    onHandshakeProgress?: () => void,
+  ) => Promise<T>;
+}
+
+const allWarmPools = new Set<CodexWarmPool>();
+let exitHookRegistered = false;
+
+function registerWarmPoolExitHook(): void {
+  if (exitHookRegistered) return;
+  exitHookRegistered = true;
+  process.once('exit', () => {
+    for (const pool of allWarmPools) {
+      for (const pid of pool.stats().livePids) {
+        try { process.kill(pid, 'SIGKILL'); } catch {}
+      }
+    }
   });
-  let childError: Error | undefined;
-  child.on('error', error => { childError = error; });
-  child.stdin.on('error', error => { childError = error; });
-  const closed = new Promise<void>(resolve => child.once('close', () => resolve()));
-  const packets = protocolLines(child.stdout);
-  let nextId = 0;
+}
+
+function poolKeyFor(config: CodexConfig): string {
+  return `${config.binary}\0${config.identityDirectory}\0${config.pinnedCodexVersion ?? ''}`;
+}
+
+export function createCodexWarmPool(): CodexWarmPool {
+  registerWarmPoolExitHook();
+  const workers = new Set<WarmWorker>();
+  let coldStarts = 0;
+  let warmHits = 0;
+  let destroyedWorkers = 0;
+  let poolClosed = false;
+
+  function setWorkerIdleRefs(worker: WarmWorker, idle: boolean): void {
+    const stdout = worker.child.stdout as unknown as { ref?: () => void; unref?: () => void; pause?: () => void; resume?: () => void };
+    const stdin = worker.child.stdin as unknown as { ref?: () => void; unref?: () => void };
+    if (idle) {
+      stdout.pause?.();
+      stdout.unref?.();
+      stdin.unref?.();
+      worker.child.unref();
+    } else {
+      worker.child.ref();
+      stdin.ref?.();
+      stdout.ref?.();
+      stdout.resume?.();
+    }
+  }
+
+  async function destroyWorker(worker: WarmWorker): Promise<void> {
+    if (worker.idleTimer !== undefined) {
+      clearTimeout(worker.idleTimer);
+      worker.idleTimer = undefined;
+    }
+    if (worker.destroyed) {
+      await worker.closed;
+      return;
+    }
+    worker.destroyed = true;
+    worker.alive = false;
+    worker.busy = false;
+    workers.delete(worker);
+    destroyedWorkers++;
+    try { worker.child.stdin.end(); } catch {}
+    try {
+      if (worker.child.exitCode === null && worker.child.signalCode === null) {
+        worker.child.kill('SIGKILL');
+      }
+    } catch {}
+    try { worker.child.stdout.destroy(); } catch {}
+    try { await worker.packets.return(undefined); } catch {}
+    await worker.closed;
+    if (worker.cwd) {
+      await rm(worker.cwd, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
+  function armIdleTimer(worker: WarmWorker, ttlMs: number): void {
+    if (worker.idleTimer !== undefined) {
+      clearTimeout(worker.idleTimer);
+      worker.idleTimer = undefined;
+    }
+    if (ttlMs <= 0 || !worker.alive || worker.destroyed) {
+      void destroyWorker(worker);
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (worker.idleTimer === timer) worker.idleTimer = undefined;
+      if (!worker.busy && !worker.destroyed) {
+        void destroyWorker(worker);
+      }
+    }, ttlMs);
+    timer.unref?.();
+    worker.idleTimer = timer;
+  }
+
+  async function spawnWorker(
+    config: CodexConfig,
+    env: NodeJS.ProcessEnv,
+    explicitCwd: string | undefined,
+    signal: AbortSignal,
+    requestId: string | undefined,
+    onHandshakeProgress?: () => void,
+  ): Promise<WarmWorker> {
+    const ownedDir = explicitCwd ? undefined : await mkdtemp(join(tmpdir(), 'elsewhere-mimi-warm-'));
+    const workerCwd = explicitCwd ?? await realpath(ownedDir!);
+    const child = spawn(config.binary, launchFlags, {
+      cwd: workerCwd,
+      killSignal: 'SIGKILL',
+      stdio: ['pipe', 'pipe', 'ignore'],
+      env: {
+        PATH: env.PATH, HOME: env.HOME, USER: env.USER, LOGNAME: env.LOGNAME,
+        LANG: env.LANG, TMPDIR: env.TMPDIR, CODEX_HOME: config.identityDirectory,
+      },
+    });
+    const closed = new Promise<void>(resolve => child.once('close', () => resolve()));
+    const worker: WarmWorker = {
+      key: poolKeyFor(config),
+      sessionId: `codex-${randomUUID().slice(0, 12)}`,
+      child,
+      cwd: ownedDir ? workerCwd : '',
+      packets: protocolLines(child.stdout),
+      closed,
+      nextId: 0,
+      wireSeq: 0,
+      busy: true,
+      alive: true,
+      destroyed: false,
+      useCount: 1,
+    };
+    workers.add(worker);
+    coldStarts++;
+    child.once('spawn', () => { onHandshakeProgress?.(); });
+    child.on('error', error => { worker.childError = error; worker.alive = false; });
+    child.stdin.on('error', error => { worker.childError = error; worker.alive = false; });
+    child.once('close', () => {
+      worker.alive = false;
+      if (!worker.busy && !worker.destroyed) {
+        void destroyWorker(worker);
+      }
+    });
+
+    const onAbort = () => { void destroyWorker(worker); };
+    if (signal.aborted) {
+      await destroyWorker(worker);
+      throw providerFailed();
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    const writePacket = (packet: Record<string, unknown>) => {
+      appendWireLogEntry(config.wireLogPath, {
+        seq: ++worker.wireSeq,
+        sessionId: worker.sessionId,
+        mode: 'cold',
+        direction: 'tx',
+        ...(requestId ? { requestId } : {}),
+        ...(typeof packet.method === 'string' ? { method: packet.method } : {}),
+        ...(typeof packet.id === 'number' || typeof packet.id === 'string' ? { id: packet.id } : {}),
+      }, packet, config.identityDirectory);
+      worker.child.stdin.write(JSON.stringify(packet) + '\n');
+    };
+
+    const readPacket = async (): Promise<Record<string, unknown>> => {
+      const next = await worker.packets.next();
+      if (next.done || worker.childError) throw providerFailed();
+      if (next.value.id !== undefined && typeof next.value.method === 'string') throw providerFailed();
+      appendWireLogEntry(config.wireLogPath, {
+        seq: ++worker.wireSeq,
+        sessionId: worker.sessionId,
+        mode: 'cold',
+        direction: 'rx',
+        ...(requestId ? { requestId } : {}),
+        ...(typeof next.value.method === 'string' ? { method: next.value.method } : {}),
+        ...(typeof next.value.id === 'number' || typeof next.value.id === 'string' ? { id: next.value.id } : {}),
+      }, next.value, config.identityDirectory);
+      return next.value;
+    };
+
+    const handshakeRpc = async (method: string, params: object): Promise<Record<string, unknown>> => {
+      const id = ++worker.nextId;
+      writePacket({ method, id, params });
+      for (;;) {
+        const packet = await readPacket();
+        if (packet.id === id) {
+          if (packet.error || !isRecord(packet.result)) throw providerFailed();
+          return packet.result;
+        }
+      }
+    };
+
+    try {
+      const initResult = await handshakeRpc('initialize', {
+        clientInfo: { name: 'elsewhere_voxel_mimi', title: 'Elsewhere Voxel', version: DEFAULT_CODEX_CLIENT_VERSION },
+        capabilities: null,
+      });
+      verifyCodexHandshakeVersion(initResult, config);
+      onHandshakeProgress?.();
+      writePacket({ method: 'initialized' });
+
+      const { account } = await handshakeRpc('account/read', { refreshToken: false });
+      if (!isRecord(account) || account.type !== 'chatgpt') {
+        throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
+      }
+      onHandshakeProgress?.();
+      return worker;
+    } catch (error) {
+      await destroyWorker(worker);
+      throw error;
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  async function runWithPool<T>(
+    config: CodexConfig,
+    env: NodeJS.ProcessEnv,
+    cwd: string,
+    signal: AbortSignal,
+    requestId: string | undefined,
+    allowWarm: boolean,
+    action: (protocol: CodexProtocol) => Promise<T>,
+    onHandshakeProgress?: () => void,
+  ): Promise<T> {
+    if (poolClosed) throw providerFailed();
+    const key = poolKeyFor(config);
+    const warmTtlMs = config.warmIdleTtlMs ?? DEFAULT_WARM_IDLE_TTL_MS;
+    const reusable = allowWarm && warmTtlMs > 0;
+    let worker: WarmWorker | undefined;
+    let mode: 'cold' | 'warm' = 'cold';
+
+    if (reusable) {
+      for (const candidate of workers) {
+        if (candidate.key === key && !candidate.busy && candidate.alive && !candidate.destroyed &&
+            candidate.child.exitCode === null && candidate.child.signalCode === null) {
+          if (candidate.idleTimer !== undefined) {
+            clearTimeout(candidate.idleTimer);
+            candidate.idleTimer = undefined;
+          }
+          setWorkerIdleRefs(candidate, false);
+          candidate.busy = true;
+          candidate.useCount++;
+          warmHits++;
+          worker = candidate;
+          mode = 'warm';
+          onHandshakeProgress?.();
+          break;
+        }
+      }
+    }
+
+    if (!worker) {
+      worker = await spawnWorker(config, env, reusable ? undefined : cwd, signal, requestId, onHandshakeProgress);
+    }
+
+    let turnEvents: Record<string, unknown>[] | undefined;
+    const onAbort = () => { void destroyWorker(worker!); };
+    if (signal.aborted) {
+      await destroyWorker(worker);
+      throw providerFailed();
+    }
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    const write = (packet: Record<string, unknown>): void => {
+      appendWireLogEntry(config.wireLogPath, {
+        seq: ++worker!.wireSeq,
+        sessionId: worker!.sessionId,
+        mode,
+        direction: 'tx',
+        ...(requestId ? { requestId } : {}),
+        ...(typeof packet.method === 'string' ? { method: packet.method } : {}),
+        ...(typeof packet.id === 'number' || typeof packet.id === 'string' ? { id: packet.id } : {}),
+      }, packet, config.identityDirectory);
+      worker!.child.stdin.write(JSON.stringify(packet) + '\n');
+    };
+
+    const read = async (): Promise<Record<string, unknown>> => {
+      const next = await worker!.packets.next();
+      if (next.done || worker!.childError) throw providerFailed();
+      if (next.value.id !== undefined && typeof next.value.method === 'string') throw providerFailed();
+      appendWireLogEntry(config.wireLogPath, {
+        seq: ++worker!.wireSeq,
+        sessionId: worker!.sessionId,
+        mode,
+        direction: 'rx',
+        ...(requestId ? { requestId } : {}),
+        ...(typeof next.value.method === 'string' ? { method: next.value.method } : {}),
+        ...(typeof next.value.id === 'number' || typeof next.value.id === 'string' ? { id: next.value.id } : {}),
+      }, next.value, config.identityDirectory);
+      return next.value;
+    };
+
+    const rpc = async (method: string, params: object): Promise<Record<string, unknown>> => {
+      const id = ++worker!.nextId;
+      write({ method, id, params });
+      for (;;) {
+        const packet = await read();
+        if (packet.id === id) {
+          if (packet.error || !isRecord(packet.result)) throw providerFailed();
+          return packet.result;
+        }
+        turnEvents?.push(packet);
+      }
+    };
+
+    let succeeded = false;
+    try {
+      const result = await action({ mode, rpc, read, captureEvents() { return turnEvents = []; } });
+      succeeded = true;
+      return result;
+    } finally {
+      turnEvents = undefined;
+      signal.removeEventListener('abort', onAbort);
+      if (reusable && succeeded && !poolClosed && !signal.aborted && worker.alive && !worker.destroyed &&
+          worker.child.exitCode === null && worker.child.signalCode === null) {
+        worker.busy = false;
+        setWorkerIdleRefs(worker, true);
+        armIdleTimer(worker, warmTtlMs);
+      } else {
+        await destroyWorker(worker);
+      }
+    }
+  }
+
+  const pool: CodexWarmPool = {
+    stats() {
+      let activeWorkers = 0;
+      let idleWorkers = 0;
+      const livePids: number[] = [];
+      for (const worker of workers) {
+        if (!worker.destroyed && worker.child.exitCode === null && worker.child.signalCode === null) {
+          if (worker.busy) activeWorkers++;
+          else idleWorkers++;
+          if (typeof worker.child.pid === 'number') livePids.push(worker.child.pid);
+        }
+      }
+      return { coldStarts, warmHits, activeWorkers, idleWorkers, destroyedWorkers, livePids };
+    },
+    async close() {
+      poolClosed = true;
+      await Promise.all(Array.from(workers, worker => destroyWorker(worker)));
+      allWarmPools.delete(pool);
+    },
+    _use: runWithPool,
+  };
+  allWarmPools.add(pool);
+  return pool;
+}
+
+const defaultCodexWarmPool = createCodexWarmPool();
+
+export function getDefaultCodexWarmPool(): CodexWarmPool {
+  return defaultCodexWarmPool;
+}
+
+export async function closeDefaultCodexWarmPool(): Promise<void> {
+  await defaultCodexWarmPool.close();
+}
+
+/** A4: Creates an offline deterministic CodexProtocol backed by recorded wire log entries (0 spawned processes). */
+async function withReplayProtocol<T>(
+  entries: readonly CodexWireLogEntry[],
+  config: CodexConfig,
+  cwd: string,
+  action: (protocol: CodexProtocol) => Promise<T>,
+  onHandshakeProgress?: () => void,
+): Promise<T> {
+  const rxQueue = entries
+    .filter(entry => entry.direction === 'rx')
+    .map(entry => structuredClone(entry.payload));
+  let cursor = 0;
   let turnEvents: Record<string, unknown>[] | undefined;
 
-  function write(packet: object): void {
-    child.stdin.write(JSON.stringify(packet) + '\n');
-  }
-
   async function read(): Promise<Record<string, unknown>> {
-    const next = await packets.next();
-    if (next.done || childError) throw providerFailed();
-    if (next.value.id !== undefined && typeof next.value.method === 'string') throw providerFailed();
-    return next.value;
+    if (cursor >= rxQueue.length) throw providerFailed();
+    const packet = rxQueue[cursor++]!;
+    if (packet.id !== undefined && typeof packet.method === 'string') throw providerFailed();
+    return packet;
   }
 
-  async function rpc(method: string, params: object): Promise<Record<string, unknown>> {
-    const id = ++nextId;
-    write({ method, id, params });
+  async function rpc(method: string, _params: object): Promise<Record<string, unknown>> {
     for (;;) {
       const packet = await read();
-      if (packet.id === id) {
+      if (packet.id !== undefined) {
         if (packet.error || !isRecord(packet.result)) throw providerFailed();
-        return packet.result;
+        const result = packet.result;
+        if (method === 'thread/start' && typeof result.cwd === 'string') {
+          return { ...result, cwd };
+        }
+        return result;
       }
       turnEvents?.push(packet);
     }
   }
 
-  try {
-    await rpc('initialize', {
-      clientInfo: { name: 'elsewhere_voxel_mimi', title: 'Elsewhere Voxel', version: '0.5' },
-      capabilities: null,
-    });
+  // If the wire log includes cold handshake frames (initialize + account/read), consume and verify them.
+  const firstRx = rxQueue[cursor];
+  if (firstRx && firstRx.id !== undefined && isRecord(firstRx.result) &&
+      (Object.hasOwn(firstRx.result, 'userAgent') || Object.hasOwn(firstRx.result, 'serverInfo') || Object.hasOwn(firstRx.result, 'protocolVersion'))) {
+    const initResult = await rpc('initialize', {});
+    verifyCodexHandshakeVersion(initResult, config);
     onHandshakeProgress?.();
-    write({ method: 'initialized' });
-
-    const { account } = await rpc('account/read', { refreshToken: false });
-    if (!isRecord(account) || account.type !== 'chatgpt') {
-      throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
+    const nextRx = rxQueue[cursor];
+    if (nextRx && nextRx.id !== undefined && isRecord(nextRx.result) && Object.hasOwn(nextRx.result, 'account')) {
+      const { account } = await rpc('account/read', { refreshToken: false });
+      if (!isRecord(account) || account.type !== 'chatgpt') {
+        throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
+      }
+      onHandshakeProgress?.();
     }
+  } else {
     onHandshakeProgress?.();
-    return await action({ rpc, read, captureEvents() { return turnEvents = []; } });
-  } finally {
-    turnEvents = undefined;
-    child.stdin.end();
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
-    child.stdout.destroy();
-    await packets.return(undefined);
-    await closed;
   }
+
+  return action({ mode: 'replay', rpc, read, captureEvents() { return turnEvents = []; } });
 }
 
-export async function runCodexCatalog(config: CodexConfig, env: NodeJS.ProcessEnv): Promise<ModelCatalogStatus> {
+async function withCodexProtocol<T>(
+  config: CodexConfig,
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  signal: AbortSignal,
+  action: (protocol: CodexProtocol) => Promise<T>,
+  onHandshakeProgress?: () => void,
+  options?: {
+    readonly requestId?: string;
+    readonly allowWarm?: boolean;
+    readonly warmPool?: CodexWarmPool;
+    readonly replayEntries?: readonly CodexWireLogEntry[];
+  },
+): Promise<T> {
+  const replayEntries = options?.replayEntries ?? (config.wireReplayPath ? loadCodexWireLog(config.wireReplayPath) : undefined);
+  if (replayEntries) {
+    return withReplayProtocol(replayEntries, config, cwd, action, onHandshakeProgress);
+  }
+  const pool = options?.warmPool ?? defaultCodexWarmPool;
+  return pool._use(
+    config,
+    env,
+    cwd,
+    signal,
+    options?.requestId,
+    options?.allowWarm ?? true,
+    action,
+    onHandshakeProgress,
+  );
+}
+
+export async function runCodexCatalog(
+  config: CodexConfig,
+  env: NodeJS.ProcessEnv,
+  options?: { readonly warmPool?: CodexWarmPool; readonly replayEntries?: readonly CodexWireLogEntry[] },
+): Promise<ModelCatalogStatus> {
   const signal = AbortSignal.timeout(12_000);
   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-models-'));
   try {
@@ -399,7 +933,7 @@ export async function runCodexCatalog(config: CodexConfig, env: NodeJS.ProcessEn
         ...(defaultEntry && defaultEntry.supportsFast && config.defaultServiceTier
           ? { defaultServiceTier: config.defaultServiceTier } : {}),
       };
-    });
+    }, undefined, { allowWarm: true, warmPool: options?.warmPool, replayEntries: options?.replayEntries });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -462,8 +996,10 @@ async function runPrivateTurn(
   onModuleReady?: (module: LggModule) => void,
   onProgress?: (progress: PlanTaskProgress) => void,
   watchdog?: BoundedProgressDeadline,
+  warmPool?: CodexWarmPool,
+  replayEntries?: readonly CodexWireLogEntry[],
 ): Promise<CodexPlanReceipt> {
-  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather);
+  const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather, input);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
   const edit = typeof format === 'object' && !imageMode && query !== 'only';
   const playerText = fireWeather
@@ -499,7 +1035,7 @@ async function runPrivateTurn(
     } catch {}
   };
 
-  return withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
+  return withCodexProtocol(config, env, cwd, signal, async ({ mode, rpc, read, captureEvents }) => {
     reportProgress('initializing', false);
     let effort: ModelReasoningEffort | undefined = reasoningEffort ?? 'low';
     if (checkCatalogCapabilities) {
@@ -645,8 +1181,44 @@ async function runPrivateTurn(
           rawOutput: output,
           ...(verifiedThreadServiceTier && { verifiedThreadServiceTier }),
           ...(verifiedTurnServiceTier && { verifiedTurnServiceTier }),
+          connectionMode: mode,
         };
       }
     }
-  }, () => watchdog?.touchProgress());
+  }, () => watchdog?.touchProgress(), {
+    requestId,
+    allowWarm: attachments.length === 0,
+    warmPool,
+    replayEntries,
+  });
+}
+
+/** A4: Offline deterministic replay of a recorded JSONL wire log (0 spawned processes, 0 paid calls). */
+export async function replayCodexWireLog(
+  wireLogPathOrEntries: string | readonly CodexWireLogEntry[],
+  config: CodexConfig,
+  requestId: string,
+  input: string,
+  format: ModelWireFormat = true,
+  options?: Omit<RunCodexPlanOptions, 'replayEntries'>,
+): Promise<CodexPlanReceipt> {
+  const replayEntries = typeof wireLogPathOrEntries === 'string'
+    ? loadCodexWireLog(wireLogPathOrEntries)
+    : wireLogPathOrEntries;
+  return runCodexPlan(
+    config,
+    requestId,
+    input,
+    process.env,
+    format,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    { ...options, replayEntries },
+  );
 }

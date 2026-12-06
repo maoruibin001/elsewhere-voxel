@@ -335,6 +335,27 @@
       </div>
     </aside>
   </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var slot = params.get('capture') === 'channels' ? 'prairie-capture-channels' : (params.get('slot') || 'prairie');
+      var lockName = 'elsewhere-voxel-world:' + slot;
+      if (navigator.locks && typeof navigator.locks.query === 'function') {
+        navigator.locks.query().then(function (snapshot) {
+          if (snapshot && Array.isArray(snapshot.held) && snapshot.held.some(function (entry) { return entry.name === lockName; })) {
+            var status = document.getElementById('model-status');
+            var save = document.getElementById('save-status');
+            if (status && (!status.dataset.stage || status.dataset.stage === 'idle' || status.dataset.stage === 'loading')) {
+              status.hidden = false;
+              status.dataset.stage = 'occupied';
+              status.textContent = '已有其他标签页打开此草原，正在排队等待（关闭原标签页后将自动进入）…';
+            }
+            if (save) save.textContent = '排队等待接管存档…';
+          }
+        }).catch(function () {});
+      }
+    })();
+  </script>
   <script type="importmap">@@IMPORTS@@</script>
   <script type="module" src="/game.mjs"></script>
 </body>

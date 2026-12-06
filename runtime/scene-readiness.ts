@@ -1,3 +1,5 @@
+export type WorldLockState = 'idle' | 'queued' | 'acquired' | 'failed';
+
 export interface SceneReadinessSnapshot {
   readonly running: boolean;
   readonly hasStore: boolean;
@@ -10,9 +12,11 @@ export interface SceneReadinessSnapshot {
   readonly referenceImagesBlocked: boolean;
   readonly route: string;
   readonly modelSelectionNeeded: boolean;
+  readonly lockState?: WorldLockState;
+  readonly startupError?: string | null;
 }
 
-export type ReadinessBlockReason = 'CLOSED' | 'SWITCHING_LEVEL' | 'ENTERING_SCENE' | 'BUSY';
+export type ReadinessBlockReason = 'CLOSED' | 'OCCUPIED' | 'FAILED' | 'SWITCHING_LEVEL' | 'ENTERING_SCENE' | 'BUSY';
 
 export type ReadinessGuardResult =
   | { readonly ready: true }
@@ -67,6 +71,9 @@ export function readPublishedWorldScope(input: PublishedWorldScopeInput): Publis
  */
 export function isSceneReady(snapshot: SceneReadinessSnapshot): boolean {
   return snapshot.running &&
+    snapshot.lockState !== 'queued' &&
+    snapshot.lockState !== 'failed' &&
+    !snapshot.startupError &&
     snapshot.hasStore &&
     snapshot.hasScene &&
     snapshot.hasFirstFrame &&
@@ -83,6 +90,20 @@ export function evaluateReadinessGuard(
 ): ReadinessGuardResult {
   if (!snapshot.running) {
     return { ready: false, reason: 'CLOSED', message: '当前页面正在关闭，请刷新后再试。' };
+  }
+  if (snapshot.lockState === 'failed' || snapshot.startupError) {
+    return {
+      ready: false,
+      reason: 'FAILED',
+      message: snapshot.startupError || '无法打开草原存档，请刷新页面后重试。',
+    };
+  }
+  if (snapshot.lockState === 'queued') {
+    return {
+      ready: false,
+      reason: 'OCCUPIED',
+      message: '已有其他标签页正在使用此草原存档，正在排队等待接管；关闭原标签页后将自动进入。',
+    };
   }
   if (snapshot.switchingLevel) {
     return { ready: false, reason: 'SWITCHING_LEVEL', message: '正在切换存档，请等场景就绪后再发送。' };
@@ -110,11 +131,15 @@ export function evaluateUiReadiness(snapshot: SceneReadinessSnapshot): UiReadine
   const worldActionsDisabled = !sceneReady || snapshot.changing;
   const startupStatusMessage = !snapshot.running
     ? ''
-    : snapshot.switchingLevel
-      ? '正在切换存档，请稍候…'
-      : !sceneReady
-        ? '正在进入草原，请稍候…'
-        : '';
+    : (snapshot.lockState === 'failed' || snapshot.startupError)
+      ? (snapshot.startupError || '进入草原失败，请刷新重试。')
+      : snapshot.lockState === 'queued'
+        ? '已有其他标签页打开此草原，正在排队等待（关闭原标签页后将自动进入）…'
+        : snapshot.switchingLevel
+          ? '正在切换存档，请稍候…'
+          : !sceneReady
+            ? '正在进入草原，请稍候…'
+            : '';
 
   return {
     sceneReady,

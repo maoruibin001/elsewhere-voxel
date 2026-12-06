@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.81 · 2026-12-06
+
+- `services/world.ts` 的 `OpenWorldOptions` 增量补充可选 Web Locks 可中止排队字段 `signal`、`onLockWaiting`、`lockWaitNoticeMs` 与 `lockWaitTimeoutMs`，支撑双标签排他锁排队等待与超时/取消退出；所有既有字段与调用保持向后兼容（详见 `docs/contract-requests/WO4-01-world-store-lock-queue.md`）。
+
 ## v1.80 · 2026-12-06
 
 - 新增 `autonomous-motion@1`（`src/contracts/autonomous-motion.ts`）与飞机模板几何契约（`src/contracts/aircraft.ts`），支持受约束地面四足步态（`ground-gait`）与低空飞行（`low-flight`）的固定步推进、跨刷新同槽快照绑定与静态负例零激活。

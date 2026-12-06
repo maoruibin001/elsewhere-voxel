@@ -16,7 +16,8 @@ import { readModelTeleportContext, teleportAuthorizationFailure } from '../../sr
 import { readModelWaterContext } from '../../src/command/planner/water-candidate.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
 import {
-  runCodexCatalog, runCodexPlan, type CodexProgressWatchdogOptions, type PlanTaskProgress,
+  createCodexWarmPool, runCodexCatalog, runCodexPlan,
+  type CodexProgressWatchdogOptions, type CodexWarmPool, type PlanTaskProgress,
 } from './codex.ts';
 import { unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
@@ -70,6 +71,7 @@ export interface ModelPlanRunOptions {
   readonly onModuleReady?: (module: LggModule) => void;
   readonly onProgress?: (progress: PlanTaskProgress) => void;
   readonly watchdogOptions?: CodexProgressWatchdogOptions;
+  readonly warmPool?: CodexWarmPool;
 }
 
 export interface ModelPlanReceipt {
@@ -106,6 +108,7 @@ export interface ModelPlanHandlerDependencies {
 
 export interface ModelPlanHandlerOptions extends ModelPlanHandlerDependencies, CodexProgressWatchdogOptions {
   readonly detachGraceMs?: number;
+  readonly warmPool?: CodexWarmPool;
 }
 
 interface Reply {
@@ -379,6 +382,8 @@ export function createModelPlanHandler(
   const loadLedgerConfig = options.readLedgerConfig ?? readLedgerConfig;
   const runPlan: RunModelPlanFn = options.runPlan ?? runCodexPlan;
   const runCatalog = options.runCatalog ?? runCodexCatalog;
+  const ownedWarmPool = options.warmPool ? undefined : createCodexWarmPool();
+  const warmPool = options.warmPool ?? ownedWarmPool!;
   const detachGraceMs = options.detachGraceMs ?? DEFAULT_DETACH_GRACE_MS;
   const watchdogOptions: CodexProgressWatchdogOptions | undefined =
     options.idleTimeoutMs !== undefined || options.maxTotalTimeoutMs !== undefined
@@ -414,7 +419,10 @@ export function createModelPlanHandler(
       return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
     }
     if (catalog && catalog.expires > performance.now()) return catalog.result;
-    const next = { expires: Infinity, result: runCatalog(config, env).then(body => ({ status: 200, body }), error => {
+    const next = { expires: Infinity, result: (options.runCatalog
+      ? runCatalog(config, env)
+      : runCodexCatalog(config, env, { warmPool })
+    ).then(body => ({ status: 200, body }), error => {
       const fault = error instanceof PlanningError ? error :
         new PlanningError('MODEL_PLAN_CATALOG_UNAVAILABLE', 503, '无法读取当前 Codex 模型目录。');
       return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
@@ -425,7 +433,19 @@ export function createModelPlanHandler(
     return reply;
   }
 
-  return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+  const attachedServers = new WeakSet<object>();
+  const handler = async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
+    const server = (req.socket as { server?: { once?: (event: string, listener: () => void) => void } } | null)?.server;
+    if (ownedWarmPool && server && typeof server.once === 'function' && !attachedServers.has(server)) {
+      attachedServers.add(server);
+      server.once('close', () => {
+        for (const call of calls.values()) {
+          clearDetachTimer(call);
+          if (!call.settled) call.controller.abort();
+        }
+        void ownedWarmPool.close();
+      });
+    }
     const [pathname, params] = (req.url ?? '').split('?', 2);
     if (pathname !== '/api/model-plan' && pathname !== '/api/model-plan/status' && pathname !== '/api/model-plan/cancel') {
       return false;
@@ -651,6 +671,7 @@ export function createModelPlanHandler(
                   recordEvent(entry, { kind: 'task-progress', progress, resumable: true });
                 },
                 watchdogOptions,
+                warmPool,
               },
             );
 
@@ -752,4 +773,16 @@ export function createModelPlanHandler(
     }
     return true;
   };
+  return Object.assign(handler, {
+    warmPoolStats: () => warmPool.stats(),
+    async close(): Promise<void> {
+      for (const call of calls.values()) {
+        clearDetachTimer(call);
+        if (!call.settled) call.controller.abort();
+      }
+      if (ownedWarmPool) {
+        await ownedWarmPool.close();
+      }
+    },
+  });
 }

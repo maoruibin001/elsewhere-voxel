@@ -274,6 +274,14 @@ export interface OpenWorldOptions {
   readonly initialState: BrowserWorldState;
   readonly validateState: (state: unknown) => { readonly ok: true } | WorldStoreFailure;
   readonly seed?: number;
+  /** Optional abort signal to cancel waiting in the exclusive Web Locks queue. */
+  readonly signal?: AbortSignal;
+  /** Invoked when the slot lock is held by another tab and this caller is queued. */
+  readonly onLockWaiting?: (info: { readonly slot: string; readonly elapsedMs: number }) => void;
+  /** Milliseconds to wait before notifying onLockWaiting (default 150 ms). */
+  readonly lockWaitNoticeMs?: number;
+  /** Optional hard timeout in milliseconds for waiting on the exclusive lock. */
+  readonly lockWaitTimeoutMs?: number;
 }
 
 export interface EpisodePart {

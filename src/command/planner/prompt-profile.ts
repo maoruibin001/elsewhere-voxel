@@ -1,0 +1,89 @@
+import { openCreationMaterials } from './protocol.ts';
+
+export type PlannerPromptIntent =
+  | 'template-creature'
+  | 'simple-prop'
+  | 'walkable-structure'
+  | 'edit-existing'
+  | 'freeform';
+
+const TEMPLATE_CREATURE_PATTERN = /(?:小马|马|pony|horse|飞机|airplane|plane|aircraft|小鸟|鸟|bird)/iu;
+const SIMPLE_PROP_PATTERN = /(?:箱|木箱|盒|椅|长椅|凳|桌|桶|灯|花盆|手推车|crate|box|chair|bench|stool|table|barrel)/iu;
+const WALKABLE_STRUCTURE_PATTERN = /(?:驿站|拱门|石门|大门|门洞|楼|小屋|木屋|房子|桥|亭|塔|inn|arch|gate|doorway|house|cabin|bridge|tower)/iu;
+const EDIT_EXISTING_PATTERN = /(?:删除|删掉|移除|移动|挪到|旋转|转一下|转90|左移|右移|前移|后移|delete|remove|move|rotate)/iu;
+
+/**
+ * Classifies player input so the sidecar can send an intent-slimmed, coarse-outline-first
+ * instruction prompt while strictly preserving single-source materials and template hooks.
+ */
+export function classifyPlannerPromptIntent(input: string, hasEditContext = false): PlannerPromptIntent {
+  const trimmed = input.trim();
+  if (!trimmed) return 'freeform';
+  if (hasEditContext && EDIT_EXISTING_PATTERN.test(trimmed)) return 'edit-existing';
+  if (TEMPLATE_CREATURE_PATTERN.test(trimmed)) return 'template-creature';
+  if (SIMPLE_PROP_PATTERN.test(trimmed) && !WALKABLE_STRUCTURE_PATTERN.test(trimmed)) return 'simple-prop';
+  if (WALKABLE_STRUCTURE_PATTERN.test(trimmed)) return 'walkable-structure';
+  return 'freeform';
+}
+
+export interface SlimStructurePromptOptions {
+  readonly input?: string;
+  readonly hasEditContext?: boolean;
+  readonly commandInstructions: readonly string[];
+}
+
+/**
+ * Builds intent-slimmed, small-outline-first structure instructions from single-source
+ * `openCreationMaterials` and template definitions.
+ */
+export function buildSlimStructureInstructions(options: SlimStructurePromptOptions): readonly string[] {
+  const intent = options.input ? classifyPlannerPromptIntent(options.input, options.hasEditContext) : 'freeform';
+  const materialsLine =
+    'Available materials: ' + openCreationMaterials.join(', ') +
+    '. Use "blue-stone" for opaque blue masonry/solid parts, "blue-glass" for blue glass/crystal, and "glass" for clear glass.';
+
+  const core = [
+    'You plan one unambiguous player request in a 3D voxel world. Return only the provided schema.',
+    'Small-outline-first: emit a compact coarse plan (plan.bounds + minimal plan.modules) BEFORE detailed modules so the scene shows the placement wireframe immediately.',
+    ...options.commandInstructions,
+    'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
+    'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
+    'Keep base footprint centered around X=0, Z=0 with base on Y=0 and +Z facing the player. One cell is 0.25 m. Bounds are half-open [min, max).',
+    'Set plan.title to a concise display name in the player’s language. Contacting parts meet at shared integer faces and never overlap.',
+    'Fit every module inside plan.bounds using 1..32 non-overlapping solid modules (max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (optional cutout/cutouts).',
+    materialsLine,
+  ];
+
+  const templateBlock = [
+    'Templates: airplane -> { template: "aircraft-v1" }; static/walking pony -> { template: "pony-v2", size: "small"|"standard", coat: "chestnut"|"dark"|"light", motion?: "static"|"walk"|"trot" }; flying/static bird -> { template: "bird-v1", motion: "orbit"|"figure8"|"static" }. Emit only the template object when it matches; otherwise use freeform or clarify.',
+  ];
+
+  const mobilityBlock = [
+    'Set plan.mobility to "pushable" (massKg 12..80) for movable props/furniture/crates/benches, or "static" (massKg null) for buildings, gates, arches, trees, and static figures.',
+  ];
+
+  const propBlock = [
+    'Simple props: prefer 1..6 compact modules so the coarse outline streams immediately; avoid unnecessary micro-parts.',
+    ...mobilityBlock,
+  ];
+
+  const walkableBlock = [
+    'Walkable openings (拱洞/石门/门洞): player capsule is 0.46 m wide x 0.98 m tall (2x4 cells); leave a clear opening Y=0..>=9 (>=2.25 m tall) and >=6 cells (1.5 m) wide along X open through Z.',
+    'Multi-part structures: use 4..16 compact modules with tight plan.bounds.',
+    ...mobilityBlock,
+  ];
+
+  if (intent === 'template-creature') {
+    return [...core, ...templateBlock, ...mobilityBlock];
+  }
+  if (intent === 'simple-prop') {
+    return [...core, ...propBlock];
+  }
+  if (intent === 'walkable-structure') {
+    return [...core, ...walkableBlock];
+  }
+  if (intent === 'edit-existing') {
+    return [...core, ...mobilityBlock];
+  }
+  return [...core, ...templateBlock, ...propBlock, ...walkableBlock];
+}

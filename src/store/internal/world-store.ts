@@ -468,7 +468,10 @@ function createWorldStore(
 }
 
 export async function openWorld(options: OpenWorldOptions): Promise<BrowserWorldStore> {
-  const { slot = 'prairie', initialState, validateState: validate, seed = 0 } = options;
+  const {
+    slot = 'prairie', initialState, validateState: validate, seed = 0,
+    signal, onLockWaiting, lockWaitNoticeMs = 150, lockWaitTimeoutMs,
+  } = options;
   if (typeof slot !== 'string' || !slot) throw storageError('INVALID_SLOT', '缺少存档槽名。');
   if (!unsigned(seed)) throw storageError('INVALID_SEED', '世界种子无效。');
   const indexedDB = globalThis.indexedDB;
@@ -477,8 +480,71 @@ export async function openWorld(options: OpenWorldOptions): Promise<BrowserWorld
     throw storageError('STORAGE_UNAVAILABLE', '当前浏览器缺少安全写入世界所需的存储能力。');
   }
   const state = structuredClone(validateState(initialState, validate, slot));
+  const lockName = `${DATABASE}:${slot}`;
+  const waitController = (signal || lockWaitTimeoutMs !== undefined) ? new AbortController() : undefined;
+  let timedOut = false;
+  let waitTimeoutTimer: ReturnType<typeof setTimeout> | undefined;
+  let waitNoticeTimer: ReturnType<typeof setTimeout> | undefined;
+  let lockGranted = false;
+  let waitNotified = false;
+  const startedAt = Date.now();
+
+  const notifyWaiting = () => {
+    if (lockGranted || waitNotified) return;
+    waitNotified = true;
+    try {
+      onLockWaiting?.({ slot, elapsedMs: Math.max(0, Date.now() - startedAt) });
+    } catch {}
+  };
+
+  const onCallerAbort = () => {
+    waitController?.abort(signal?.reason);
+  };
+  if (signal) {
+    if (signal.aborted) {
+      throw storageError('WORLD_LOCK_ABORTED', '已取消等待世界存档锁。', signal.reason);
+    }
+    signal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+  if (waitController && lockWaitTimeoutMs !== undefined && Number.isFinite(lockWaitTimeoutMs) && lockWaitTimeoutMs >= 0) {
+    waitTimeoutTimer = setTimeout(() => {
+      if (!lockGranted) {
+        timedOut = true;
+        waitController.abort(storageError('WORLD_IN_USE', '已有其他游戏页面打开此世界。请在原页面游玩或关闭原页面后重试。'));
+      }
+    }, lockWaitTimeoutMs);
+  }
+  if (onLockWaiting) {
+    if (typeof locks.query === 'function') {
+      void locks.query().then(snapshot => {
+        if (!lockGranted && snapshot.held?.some(entry => entry.name === lockName)) {
+          notifyWaiting();
+        }
+      }).catch(() => {});
+    }
+    const delay = Math.max(0, Number.isFinite(lockWaitNoticeMs) ? lockWaitNoticeMs : 150);
+    waitNoticeTimer = setTimeout(notifyWaiting, delay);
+  }
+
+  const clearWaitTimers = () => {
+    if (waitNoticeTimer !== undefined) {
+      clearTimeout(waitNoticeTimer);
+      waitNoticeTimer = undefined;
+    }
+    if (waitTimeoutTimer !== undefined) {
+      clearTimeout(waitTimeoutTimer);
+      waitTimeoutTimer = undefined;
+    }
+    signal?.removeEventListener('abort', onCallerAbort);
+  };
+
   return new Promise<BrowserWorldStore>((resolve, reject) => {
-    const lifetime = locks.request(`${DATABASE}:${slot}`, { mode: 'exclusive', ifAvailable: true }, async lock => {
+    const requestOptions: LockOptions = waitController
+      ? { mode: 'exclusive', signal: waitController.signal }
+      : { mode: 'exclusive' };
+    const lifetime = locks.request(lockName, requestOptions, async lock => {
+      lockGranted = true;
+      clearWaitTimers();
       if (!lock) throw storageError('WORLD_IN_USE', '已有其他游戏页面打开此世界。请在原页面游玩。');
       const db = await openDatabase(indexedDB);
       try {
@@ -494,6 +560,17 @@ export async function openWorld(options: OpenWorldOptions): Promise<BrowserWorld
       }
     });
     void lifetime.catch(error => {
+      clearWaitTimers();
+      if (!lockGranted) {
+        if (timedOut) {
+          reject(storageError('WORLD_IN_USE', '已有其他游戏页面打开此世界。请在原页面游玩或关闭原页面后重试。', error));
+          return;
+        }
+        if (signal?.aborted) {
+          reject(storageError('WORLD_LOCK_ABORTED', '已取消等待世界存档锁。', error));
+          return;
+        }
+      }
       reject(isRecord(error) && typeof error.code === 'string' ? error
         : storageError('STORAGE_UNAVAILABLE', '无法安全写入世界存档。', error));
     });

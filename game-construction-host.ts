@@ -313,3 +313,52 @@ export function verifyCompiledStructureClearance(
   }
   return { ok: true };
 }
+
+const NON_CREATION_QUERY_PATTERN = /(?:有哪些|列出|查询|查一下|几个|多少个|找一下|看看有哪些|统计)/u;
+const NON_CREATION_ACTION_PATTERN = /^(?:撤销|撤回|回退|删掉|删除|移除|把门|刷门|加一层|加盖|传送|去|引水|加水|关水|停水|下雨|晴天|点火|灭火|旋转|移动|挪到)/u;
+const SMALL_PROP_PATTERN = /(?:箱|盒|椅|凳|桌|桶|灯|花盆|路标|牌子|crate|box|chair|stool|table|barrel|lamp)/iu;
+const LARGE_BUILDING_PATTERN = /(?:驿站|楼|屋|房|塔|堡|亭|桥|拱门|石门|城|殿|阁|inn|house|cabin|tower|castle|arch|gate|bridge)/iu;
+
+/**
+ * Decides whether a freeform model-route prompt should immediately display a D4 tentative
+ * wireframe (<= 350 ms) before the model returns its coarse outline.
+ */
+export function shouldShowTentativeWireframe(
+  input: string,
+  context?: {
+    readonly hasImageAnalyze?: boolean;
+    readonly hasSurface?: boolean;
+    readonly hasFireWeather?: boolean;
+    readonly hasTeleport?: boolean;
+  },
+): boolean {
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  if (context?.hasImageAnalyze || context?.hasSurface || context?.hasFireWeather || context?.hasTeleport) {
+    return false;
+  }
+  if (NON_CREATION_QUERY_PATTERN.test(trimmed) || NON_CREATION_ACTION_PATTERN.test(trimmed)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Builds a deterministic, zero-write D4 tentative bounding wireframe plan centered at [0,0,0]
+ * so the player sees an explicit 「暂定」 wireframe within <= 350 ms of sending an open-creation request.
+ */
+export function buildTentativeWireframePlan(requestId: string, input: string): LggPlan {
+  const safeId = requestId.replace(/[^A-Za-z0-9-]/g, '').slice(0, 16) || 'turn';
+  const trimmed = input.trim();
+  const bounds: Aabb = SMALL_PROP_PATTERN.test(trimmed)
+    ? { min: [-2, 0, -2], max: [2, 4, 2] }
+    : LARGE_BUILDING_PATTERN.test(trimmed)
+      ? { min: [-6, 0, -6], max: [6, 12, 6] }
+      : { min: [-4, 0, -4], max: [4, 8, 4] };
+  return {
+    planId: `tentative-${safeId}`,
+    title: '暂定施工范围',
+    bounds,
+    modules: [{ moduleId: 'tentative-mass', bounds, dependsOn: [] }],
+  };
+}

@@ -40,6 +40,7 @@ export interface ConstructionEpisodeRecorderPort {
 export interface ActiveConstructionTurn {
   readonly turnEpoch: number;
   readonly requestId: string;
+  segmentKind: ConstructionPresentationSegmentKind;
   planId: string;
   plan: LggPlan;
   anchorMeters: Vec3;
@@ -51,6 +52,7 @@ export interface ActiveConstructionTurn {
   dirty: boolean;
   drawnPhase: ConstructionHandle['phase'] | undefined;
   paint: Promise<void> | undefined;
+  pendingRebind?: Promise<unknown>;
   error: Error | undefined;
   outcome: ConstructionPresentationRun['outcome'] | undefined;
   coarseConfirmed: boolean;
@@ -71,6 +73,7 @@ export interface ConstructionTurnUiUpdate {
   readonly skipDisabled: boolean;
   readonly cancelDisabled: boolean;
   readonly statusText: string;
+  readonly segmentKind?: ConstructionPresentationSegmentKind;
   readonly composerStage?: 'preview' | 'building' | 'saving' | 'cancelling' | 'cancelled' | 'rejected' | 'done';
   readonly composerText?: string;
 }
@@ -167,6 +170,7 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
     const turn: ActiveConstructionTurn = {
       turnEpoch: ++nextTurnEpoch,
       requestId,
+      segmentKind: kind,
       planId: plan.planId,
       plan,
       anchorMeters,
@@ -188,20 +192,34 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
       totalModules: plan.modules.length,
     };
     active = turn;
-    ports.onUi({
-      controlsVisible: true,
-      skipDisabled: false,
-      cancelDisabled: false,
-      statusText: '正在绘制施工范围。',
-      composerStage: 'preview',
-      composerText: '正在绘制施工范围',
-    });
+    if (kind === 'tentative') {
+      ports.onUi({
+        controlsVisible: true,
+        skipDisabled: true,
+        cancelDisabled: false,
+        statusText: '暂定施工范围（等待模型轮廓）',
+        segmentKind: 'tentative',
+        composerStage: 'preview',
+        composerText: '已显示暂定线框，正在等待模型轮廓',
+      });
+    } else {
+      ports.onUi({
+        controlsVisible: true,
+        skipDisabled: false,
+        cancelDisabled: false,
+        statusText: '正在绘制施工范围。',
+        segmentKind: kind,
+        composerStage: 'preview',
+        composerText: '正在绘制施工范围',
+      });
+    }
     return turn;
   }
 
   function acceptStreamedModule(requestId: string, readyModule: LggModule, fullCaptureProfile = false): boolean {
     const turn = active;
     if (!turn || turn.requestId !== requestId || isTurnCancelled(turn) || turn.reboundAuthoritative ||
+        turn.segmentKind === 'tentative' ||
         fullCaptureProfile || ports.hasActiveEpisodeConstruction(turn.recording) ||
         ports.hasActiveEpisodeConstruction(ports.getActiveEpisode())) {
       return false;
@@ -235,6 +253,127 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
     }
   }
 
+  async function rebindSegmentInternal(
+    turn: ActiveConstructionTurn,
+    nextPlan: LggPlan,
+    nextAnchorMeters: Vec3,
+    kind: ConstructionPresentationSegmentKind,
+    mismatchReason?: ConstructionProjectionMismatchReason,
+  ): Promise<AuthoritativeRebindResult> {
+    if (turn.paint) await turn.paint;
+    if (active !== turn || isTurnCancelled(turn)) {
+      return { ok: false, cancelled: true, reason: turn.outcome?.kind === 'cancelled' ? turn.outcome.reason : '玩家取消建造。' };
+    }
+
+    const preservedSkip = Boolean(turn.wasSkipped || turn.handle.skipped);
+    const oldHandle = turn.handle;
+    const oldLease = turn.lease;
+    const oldConfirm = turn.confirmCoarse;
+    const presenter = ports.presenter();
+    if (!presenter) throw new Error('PresenterService is unavailable');
+    const firstTick = ports.getSimTick() + 1;
+    const timing = planConstructionPresentationTiming(nextPlan, firstTick, previewTicks);
+    const newHandle = presenter.open(nextPlan, timing);
+    if (preservedSkip) newHandle.requestSkip();
+
+    try {
+      ports.noteEpisode(turn.recording, recorder => recorder.rebind(nextAnchorMeters, newHandle, kind));
+    } catch (error) {
+      presenter.close(newHandle);
+      throw error;
+    }
+
+    ports.endNativeCapture(turn);
+    try { oldLease.close(); } finally { presenter.close(oldHandle); }
+    oldConfirm(null);
+
+    let newLease: ConstructionPreviewLease | undefined;
+    try {
+      newLease = ports.openVisualLease(newHandle, nextAnchorMeters);
+      if (!newLease) throw new Error('Construction preview renderer is unavailable');
+    } catch (error) {
+      presenter.close(newHandle);
+      throw error;
+    }
+
+    let nextConfirm!: (tick: number | null) => void;
+    const nextFirstDraw = new Promise<number | null>(resolve => { nextConfirm = resolve; });
+    turn.segmentKind = kind;
+    turn.planId = nextPlan.planId;
+    turn.plan = nextPlan;
+    turn.anchorMeters = nextAnchorMeters;
+    turn.handle = newHandle;
+    turn.lease = newLease;
+    turn.firstDraw = nextFirstDraw;
+    turn.confirmCoarse = nextConfirm;
+    turn.dirty = true;
+    turn.drawnPhase = undefined;
+    turn.coarseConfirmed = false;
+    turn.wasSkipped = preservedSkip;
+    turn.reboundAuthoritative = kind === 'authoritative';
+    turn.pendingReadyIds.length = 0;
+    turn.streamedModuleIds.clear();
+    turn.totalModules = nextPlan.modules.length;
+
+    ports.onUi(kind === 'authoritative'
+      ? {
+          controlsVisible: true,
+          skipDisabled: preservedSkip,
+          cancelDisabled: false,
+          statusText: '正在同步最终施工几何。',
+          segmentKind: 'authoritative',
+          composerStage: 'preview',
+          composerText: '正在同步最终施工几何',
+        }
+      : {
+          controlsVisible: true,
+          skipDisabled: preservedSkip,
+          cancelDisabled: false,
+          statusText: '正在绘制施工范围。',
+          segmentKind: 'early-coarse',
+          composerStage: 'preview',
+          composerText: '已收到模型轮廓，正在绘制施工范围',
+        });
+
+    return { ok: true, turn, rebound: true, ...(mismatchReason ? { mismatchReason } : {}) };
+  }
+
+  /**
+   * Opens or atomically rebinds a D4 tentative turn to an early-coarse model outline under the same requestId.
+   * Preserves segment[0] (tentative) immutably and starts segment[1] (early-coarse) with zero tick gaps.
+   */
+  async function rebindEarlyCoarse(
+    requestId: string,
+    coarsePlan: LggPlan,
+    anchor: { readonly x: number; readonly y?: number; readonly z: number },
+  ): Promise<AuthoritativeRebindResult> {
+    if (terminalRequests.has(requestId)) {
+      return { ok: false, cancelled: true, reason: '玩家取消建造。' };
+    }
+    const turn = active;
+    if (!turn) {
+      const opened = openTurn(requestId, coarsePlan, anchor, 'early-coarse');
+      return { ok: true, turn: opened, rebound: false };
+    }
+    if (turn.requestId !== requestId) {
+      throw new Error('Construction turn requestId mismatch during early-coarse rebind');
+    }
+    if (isTurnCancelled(turn)) {
+      return { ok: false, cancelled: true, reason: turn.outcome?.kind === 'cancelled' ? turn.outcome.reason : '玩家取消建造。' };
+    }
+    if (turn.segmentKind !== 'tentative') {
+      return { ok: true, turn, rebound: false };
+    }
+    const anchorMeters = snapAnchorMeters(anchor);
+    const pending = rebindSegmentInternal(turn, coarsePlan, anchorMeters, 'early-coarse');
+    turn.pendingRebind = pending;
+    try {
+      return await pending;
+    } finally {
+      if (turn.pendingRebind === pending) turn.pendingRebind = undefined;
+    }
+  }
+
   /**
    * Reuses or atomically rebinds the active turn to the single authoritative placement bundle.
    * Preserves tick-1 pre-rebind anchor/bounds/modules in the episode recorder with zero tick gaps.
@@ -247,6 +386,13 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
       return { ok: false, cancelled: true, reason: '玩家取消建造。' };
     }
     let turn = active;
+    if (turn?.pendingRebind) {
+      await turn.pendingRebind;
+      turn = active;
+    }
+    if (terminalRequests.has(requestId)) {
+      return { ok: false, cancelled: true, reason: '玩家取消建造。' };
+    }
     if (turn && turn.requestId !== requestId) {
       throw new Error('Construction turn requestId mismatch during authoritative bind');
     }
@@ -271,79 +417,18 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
       anchorMeters: turn.anchorMeters,
     }, preview.plan, preview.anchorMeters);
 
-    if (match.matches) {
+    const mustUpgradeSegmentKind =
+      turn.segmentKind === 'tentative' ||
+      (turn.segmentKind !== 'authoritative' && ports.hasActiveEpisodeConstruction(turn.recording));
+
+    if (match.matches && !mustUpgradeSegmentKind) {
+      turn.segmentKind = 'authoritative';
       turn.reboundAuthoritative = true;
       return { ok: true, turn, rebound: false };
     }
 
-    // Wait for any in-flight paint BEFORE swapping leases, WITHOUT cancelling handle first (zero tick gap!).
-    if (turn.paint) await turn.paint;
-    if (active !== turn || isTurnCancelled(turn)) {
-      return { ok: false, cancelled: true, reason: turn.outcome?.kind === 'cancelled' ? turn.outcome.reason : '玩家取消建造。' };
-    }
-
-    const preservedSkip = Boolean(turn.wasSkipped || turn.handle.skipped);
-    const oldHandle = turn.handle;
-    const oldLease = turn.lease;
-    const oldConfirm = turn.confirmCoarse;
     const authAnchor: Vec3 = [preview.anchorMeters[0], preview.anchorMeters[1], preview.anchorMeters[2]];
-    const presenter = ports.presenter();
-    if (!presenter) throw new Error('PresenterService is unavailable');
-    const firstTick = ports.getSimTick() + 1;
-    const timing = planConstructionPresentationTiming(preview.plan, firstTick, previewTicks);
-    const newHandle = presenter.open(preview.plan, timing);
-    if (preservedSkip) newHandle.requestSkip();
-
-    try {
-      // 1. Atomically seal segment[0] (keeping original anchor/bounds/modules) and start segment[1].
-      ports.noteEpisode(turn.recording, recorder => recorder.rebind(authAnchor, newHandle, 'authoritative'));
-    } catch (error) {
-      presenter.close(newHandle);
-      throw error;
-    }
-
-    // 2. Synchronously close old visual lease BEFORE opening new visual lease (construction-preview enforces 1 active lease).
-    ports.endNativeCapture(turn);
-    try { oldLease.close(); } finally { presenter.close(oldHandle); }
-    oldConfirm(null);
-
-    let newLease: ConstructionPreviewLease | undefined;
-    try {
-      newLease = ports.openVisualLease(newHandle, authAnchor);
-      if (!newLease) throw new Error('Construction preview renderer is unavailable');
-    } catch (error) {
-      presenter.close(newHandle);
-      throw error;
-    }
-
-    let nextConfirm!: (tick: number | null) => void;
-    const nextFirstDraw = new Promise<number | null>(resolve => { nextConfirm = resolve; });
-    turn.planId = preview.plan.planId;
-    turn.plan = preview.plan;
-    turn.anchorMeters = authAnchor;
-    turn.handle = newHandle;
-    turn.lease = newLease;
-    turn.firstDraw = nextFirstDraw;
-    turn.confirmCoarse = nextConfirm;
-    turn.dirty = true;
-    turn.drawnPhase = undefined;
-    turn.coarseConfirmed = false;
-    turn.wasSkipped = preservedSkip;
-    turn.reboundAuthoritative = true;
-    turn.pendingReadyIds.length = 0;
-    turn.streamedModuleIds.clear();
-    turn.totalModules = preview.plan.modules.length;
-
-    ports.onUi({
-      controlsVisible: true,
-      skipDisabled: preservedSkip,
-      cancelDisabled: false,
-      statusText: '正在同步最终施工几何。',
-      composerStage: 'preview',
-      composerText: '正在同步最终施工几何',
-    });
-
-    return { ok: true, turn, rebound: true, mismatchReason: match.reason };
+    return rebindSegmentInternal(turn, preview.plan, authAnchor, 'authoritative', match.matches ? undefined : match.reason);
   }
 
   function requestSkip(requestId?: string): boolean {
@@ -435,6 +520,7 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
     isCancelled: isTurnCancelled,
     isTerminal(requestId: string): boolean { return terminalRequests.has(requestId); },
     openTurn,
+    rebindEarlyCoarse,
     acceptStreamedModule,
     markCoarseDrawn,
     bindAuthoritativePreview,

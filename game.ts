@@ -39,8 +39,10 @@ export { createPrairieConstructionEpisode } from './game-construction-episode.ts
 export { encodePrairieReviewFrame, mountPrairieReview } from './game-review-host.ts';
 export {
   bindPrairieConstructionParts,
+  buildTentativeWireframePlan,
   planConstructionPresentationTiming,
   resolveStreamedModulePreviewBoxes,
+  shouldShowTentativeWireframe,
   trackVisibleConstructionParts,
   verifyCompiledStructureClearance,
 } from './game-construction-host.ts';
