@@ -68,7 +68,7 @@ export const robocraftProvingGroundLevel: LevelDef = {
   requires: ['robocraft@1'],
   rules: [],
   panels: ['robocraft-hud'],
-  spawn: { origin: [0, 1, 12], yawQuarter: 0 },
+  spawn: { origin: [0.5, 0, 12], yawQuarter: 0 },
   setup: [
     { type: 'fillBox', aabb: { min: [-128, -4, -128], max: [128, 0, 128] }, materialId: 'stone' },
     { type: 'fillBox', aabb: { min: [-20, 0, -40], max: [20, 1, -16] }, materialId: 'metal' },

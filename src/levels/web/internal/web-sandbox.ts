@@ -76,7 +76,7 @@ export const extraWebLevels: readonly LevelDef[] = [
     requires: [],
     rules: [],
     panels: ['web-rts'],
-    spawn: { origin: [-5, 2, -8], yawQuarter: 0 },
+    spawn: { origin: [-5, 0, -7.5], yawQuarter: 0 },
     setup: [
       { type: 'fillBox', aabb: { min: [-96, -4, -96], max: [96, 0, 96] }, materialId: 'stone' },
       { type: 'fillBox', aabb: { min: [-72, 0, -24], max: [-36, 10, 12] }, materialId: 'plaster' },

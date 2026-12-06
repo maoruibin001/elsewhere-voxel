@@ -9,7 +9,7 @@ const FORTRESS_MIN: Vec3 = [-60, 0, -60];
 const FORTRESS_MAX: Vec3 = [60, 24, 60];
 
 export const arenaZones: Readonly<Record<ArenaZoneId, Aabb>> = {
-  'spawn-bay': { min: [-52, 0, -8], max: [-38, 6, 8] },
+  'spawn-bay': { min: [-32, 0, -8], max: [-22, 6, 8] },
   'west-track': { min: [-48, 0, -36], max: [-24, 5, 36] },
   'assembly-bench': { min: [-36, 0, -18], max: [-28, 4, -10] },
   'gantry-sensor': { min: [-36, 0, 10], max: [-28, 8, 18] },
@@ -29,7 +29,7 @@ export const combatArenaLevelDef: LevelDef = {
   requires: ['arena@1'],
   rules: [],
   panels: ['arena-hud'],
-  spawn: { origin: [-44, 1, 0], yawQuarter: 1 },
+  spawn: { origin: [-26, 0, 0.5], yawQuarter: 3 },
   setup: [
     // Main arena floor (-60..60 m -> -240..240 cells)
     { type: 'fillBox', aabb: { min: [-128, -4, -128], max: [128, 0, 128] }, materialId: 'stone' },
