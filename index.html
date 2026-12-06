@@ -310,11 +310,11 @@
             <a id="full-capture-download" hidden>下载八通道原始记录</a>
           </div>
         </div>
-        <div class="live-8ch-controls">
-          <button id="live-8ch-short-start" type="button">短录 2 秒八通道 WebDataset（60 帧对齐核验）</button>
-          <button id="live-8ch-10min-start" type="button">开始 10 分钟 720p30 八通道长录</button>
-          <button id="live-8ch-stop" type="button" hidden>停止并封包八通道分片</button>
-          <output id="live-8ch-status" aria-live="polite"></output>
+        <div class="live-8ch-controls" data-deprecated="true" data-non-authoritative-pseudo-constant="true">
+          <button id="live-8ch-short-start" type="button" disabled aria-disabled="true">已停用：短录 2 秒伪常量原型（非真 8 通道）</button>
+          <button id="live-8ch-10min-start" type="button" disabled aria-disabled="true">已停用：10 分钟伪常量原型（非真 8 通道）</button>
+          <button id="live-8ch-stop" type="button" hidden disabled>停止并封包八通道分片</button>
+          <output id="live-8ch-status" aria-live="polite">已停用：live-8ch 为伪常量原型（非真 8 通道交付），请使用下方「记录 10 分钟世界与输入」并经离线 tools/batch/replay-world-to-webdataset.ts 导出真实 720p30 八通道 WebDataset。</output>
           <a id="live-8ch-tar-download" download="episode-8ch-720p30.tar" hidden>下载八通道 WebDataset (.tar)</a>
           <a id="live-8ch-manifest-download" download="episode-8ch-manifest.json" hidden>下载逐帧哈希 Manifest (.json)</a>
         </div>

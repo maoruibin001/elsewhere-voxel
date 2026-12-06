@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import {
@@ -409,4 +409,18 @@ test('P0-3 & P0-4 Mechanics/Dynamics in main loop + Real Decodable WB-08 WebM + 
   } finally {
     runtime.dispose();
   }
+});
+
+test('WO-5: pseudo-constant live-8ch UI and runtime are explicitly deprecated and disabled', () => {
+  const html = readFileSync(resolve('index.html'), 'utf8');
+  const game = readFileSync(resolve('game.mjs'), 'utf8');
+  assert.match(html, /id="live-8ch-short-start"[^>]*\bdisabled\b/);
+  assert.match(html, /id="live-8ch-10min-start"[^>]*\bdisabled\b/);
+  assert.match(html, /data-deprecated="true"/);
+  assert.match(html, /data-non-authoritative-pseudo-constant="true"/);
+  assert.match(html, /tools\/batch\/replay-world-to-webdataset\.ts/);
+  assert.match(game, /deprecated:\s*true/);
+  assert.match(game, /nonAuthoritativePseudoConstant:\s*true/);
+  assert.doesNotMatch(game, /depthMeters\.fill\(/);
+  assert.doesNotMatch(game, /semanticIds\.fill\(/);
 });

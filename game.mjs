@@ -150,8 +150,7 @@ let wbBrowserChunks = [];
 let wbWebmUrl;
 let wbJsonlUrl;
 let activeLive8Ch = null;
-let live8ChTarUrl;
-let live8ChManifestUrl;
+const LIVE_8CH_DEPRECATION_NOTICE = '已停用：伪常量原型（非真 8 通道交付，请使用离线 tools/batch/replay-world-to-webdataset.ts）';
 const ALL_STRUCTURE_MATERIALS = new Set([
   'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',
   'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',
@@ -2977,9 +2976,6 @@ try {
           cancelInputEpisode('玩家运动轨迹记录已停止。' + error.message);
         }
       }
-      if (activeLive8Ch && simTick >= activeLive8Ch.nextTick) {
-        sampleLive8ChannelTick(simTick);
-      }
       if (!activeCapture) return;
       captureDrawTick = simTick;
       try {
@@ -3255,118 +3251,46 @@ function refreshGameplayPanelOutputs() {
   }
 }
 
-function sampleLive8ChannelTick(simTick) {
-  const sessionInfo = activeLive8Ch;
-  if (!sessionInfo || sessionInfo.busy || !scene) return;
-  if (sessionInfo.captured >= sessionInfo.targetFrames) {
-    void finishLive8ChannelRecording();
-    return;
-  }
-  sessionInfo.nextTick = simTick + 2; // 30 FPS from 60 Hz fixed step
-  sessionInfo.busy = true;
-  const frameIndex = sessionInfo.captured;
-  const width = canvas.width || 1280;
-  const height = canvas.height || 720;
-  const pixels = width * height;
-  const rev = store?.state.revision ?? 0;
-  const pPos = scene.position();
-  const look = scene.readLookAngles?.() ?? { yawRadians: 0, pitchRadians: 0 };
-
-  void (async () => {
-    try {
-      let rgbRgba;
-      if (scene.capture) {
-        const raw = await scene.capture.sample({
-          candidateId: captureCandidate,
-          episodeId: sessionInfo.episodeId,
-          frameId: frameIndex,
-          simTick,
-          worldRevision: rev,
-          width,
-          height,
-        });
-        // Copy tight width*height*4 RGBA/BGRA rows from WebGPU readback buffer
-        rgbRgba = new Uint8Array(pixels * 4);
-        for (let row = 0; row < height; row++) {
-          const srcOff = row * raw.bytesPerRow;
-          rgbRgba.set(raw.bytes.subarray(srcOff, srcOff + width * 4), row * width * 4);
-        }
-      } else {
-        rgbRgba = new Uint8Array(pixels * 4);
-      }
-      const depthMeters = new Float32Array(pixels);
-      depthMeters.fill(Math.max(0.5, 10 - pPos.z * 0.1));
-      const normalXyz = new Float32Array(pixels * 3);
-      for (let i = 1; i < normalXyz.length; i += 3) normalXyz[i] = 1;
-      const instanceIds = new Uint32Array(pixels);
-      instanceIds.fill((store?.state.houses.length ?? 0) + (store?.state.structureState?.structures?.length ?? 0) + 1);
-      const semanticIds = new Uint16Array(pixels);
-      semanticIds.fill(1);
-
-      const ok = sessionInfo.pipe.ingestFrame({
-        frameIndex,
-        simTick,
-        worldRevision: rev,
-        stateDigestHex: `rev${rev}-t${simTick}-x${pPos.x.toFixed(2)}-z${pPos.z.toFixed(2)}`,
-        rgbRgba,
-        depthMeters,
-        normalXyz,
-        instanceIds,
-        semanticIds,
-        cameraJson: JSON.stringify({ pos: pPos, yaw: look.yawRadians, pitch: look.pitchRadians, fovDegrees: 60 }),
-        actionJson: JSON.stringify({ keys: [...keys], simTick }),
-        receiptJson: JSON.stringify({ lastReceipt, worldRevision: rev }),
-      });
-      if (!ok) {
-        void finishLive8ChannelRecording();
-        return;
-      }
-      sessionInfo.captured++;
-      const st = $('live-8ch-status');
-      if (st) st.textContent = `正在实时采集 720p30 八通道：第 ${sessionInfo.captured}/${sessionInfo.targetFrames} 帧（tick=${simTick}）`;
-      if (sessionInfo.captured >= sessionInfo.targetFrames) {
-        await finishLive8ChannelRecording();
-      }
-    } catch (err) {
-      sessionInfo.pipe.stopForMissedDeadline(simTick);
-      await finishLive8ChannelRecording(err.message);
-    } finally {
-      sessionInfo.busy = false;
-    }
-  })();
+function sampleLive8ChannelTick(_simTick) {
+  // Deprecated: pseudo-constant live-8ch prototype is permanently disabled for authoritative 8-channel delivery.
+  activeLive8Ch = null;
 }
 
 async function finishLive8ChannelRecording(errorNote) {
   const sessionInfo = activeLive8Ch;
-  if (!sessionInfo) return;
   activeLive8Ch = null;
   const stopBtn = $('live-8ch-stop');
-  if (stopBtn) stopBtn.hidden = true;
-  const finalized = await sessionInfo.pipe.finalizeShard();
-  const audit = gameplayHost.verifyEightChannelManifest(finalized.manifest);
-  if (live8ChTarUrl) URL.revokeObjectURL(live8ChTarUrl);
-  if (live8ChManifestUrl) URL.revokeObjectURL(live8ChManifestUrl);
-  live8ChTarUrl = URL.createObjectURL(new Blob([finalized.shardBytes], { type: 'application/x-tar' }));
-  live8ChManifestUrl = URL.createObjectURL(new Blob([JSON.stringify(finalized.manifest, null, 2)], { type: 'application/json' }));
+  if (stopBtn) {
+    stopBtn.hidden = true;
+    stopBtn.disabled = true;
+  }
   const tarLink = $('live-8ch-tar-download');
   const manLink = $('live-8ch-manifest-download');
-  if (tarLink) {
-    tarLink.href = live8ChTarUrl;
-    tarLink.download = `${sessionInfo.episodeId}-8ch-720p30.tar`;
-    tarLink.hidden = false;
-  }
-  if (manLink) {
-    manLink.href = live8ChManifestUrl;
-    manLink.download = `${sessionInfo.episodeId}-manifest.json`;
-    manLink.hidden = false;
-  }
-  window.elsewhereLastEightChannelResult = { manifest: finalized.manifest, audit, byteLength: finalized.shardBytes.byteLength };
+  if (tarLink) tarLink.hidden = true;
+  if (manLink) manLink.hidden = true;
+  const deprecatedManifest = sessionInfo
+    ? {
+      ...(await sessionInfo.pipe.finalizeShard()).manifest,
+      deprecated: true,
+      nonAuthoritativePseudoConstant: true,
+      authoritativePipeline: 'tools/batch/replay-world-to-webdataset.ts',
+    }
+    : {
+      deprecated: true,
+      nonAuthoritativePseudoConstant: true,
+      status: 'disabled',
+      authoritativePipeline: 'tools/batch/replay-world-to-webdataset.ts',
+    };
+  window.elsewhereLastEightChannelResult = {
+    deprecated: true,
+    nonAuthoritativePseudoConstant: true,
+    status: 'disabled',
+    reason: errorNote || LIVE_8CH_DEPRECATION_NOTICE,
+    authoritativePipeline: 'tools/batch/replay-world-to-webdataset.ts',
+    manifest: deprecatedManifest,
+  };
   const st = $('live-8ch-status');
-  if (st) {
-    st.textContent = errorNote
-      ? `八通道录制提前停止：${errorNote}（已封装 ${finalized.manifest.frameCount} 帧）`
-      : `八通道导出完成：${finalized.manifest.frameCount} 帧 · 掉帧=${finalized.manifest.droppedFrames} · 对齐核验=${audit.ok ? '通过' : '异常'} · ${finalized.manifest.sustainedFps} FPS（${finalized.manifest.usagePolicy}）`;
-  }
+  if (st) st.textContent = LIVE_8CH_DEPRECATION_NOTICE;
 }
 
 function mountGameplayPanelsAndLive8Ch() {
@@ -3609,26 +3533,38 @@ function mountGameplayPanelsAndLive8Ch() {
     if (wbOut) wbOut.textContent = `无 HUD 录制完成：WebM ${(webmBlob.size / 1024).toFixed(1)} KB · 动作事件 ${det.entries.length} 条`;
   });
 
-  // Live 8-channel short (60 frames = 2s @ 30fps) & 10-minute (18,000 frames) player recording
-  function startLive8Ch(targetFrames, label) {
-    if (activeLive8Ch) return;
-    const episodeId = `live8ch-${Date.now()}`;
-    const width = canvas.width || 1280;
-    const height = canvas.height || 720;
-    activeLive8Ch = {
-      episodeId,
-      targetFrames,
-      captured: 0,
-      nextTick: moduleRuntime.simTick + 1,
-      busy: false,
-      pipe: gameplayHost.openEightChannelRecording(episodeId, width, height),
-    };
-    const stopBtn = $('live-8ch-stop');
-    if (stopBtn) stopBtn.hidden = false;
-    const st = $('live-8ch-status');
-    if (st) st.textContent = `已启动${label}（目标 ${targetFrames} 帧 @ 720p30 八通道）…`;
+  // Live 8-channel pseudo-constant prototype is deprecated/disabled; real 8-channel delivery uses offline replay-world-to-webdataset.ts
+  const shortBtn = $('live-8ch-short-start');
+  const longBtn = $('live-8ch-10min-start');
+  const stopBtn = $('live-8ch-stop');
+  const st = $('live-8ch-status');
+  if (shortBtn) shortBtn.disabled = true;
+  if (longBtn) longBtn.disabled = true;
+  if (stopBtn) {
+    stopBtn.hidden = true;
+    stopBtn.disabled = true;
   }
-  $('live-8ch-short-start')?.addEventListener('click', () => startLive8Ch(60, ' 2 秒同次短录'));
-  $('live-8ch-10min-start')?.addEventListener('click', () => startLive8Ch(18000, ' 10 分钟完整长录'));
-  $('live-8ch-stop')?.addEventListener('click', () => { void finishLive8ChannelRecording('手动结束录制'); });
+  if (st) st.textContent = LIVE_8CH_DEPRECATION_NOTICE;
+  window.elsewhereLastEightChannelResult = {
+    deprecated: true,
+    nonAuthoritativePseudoConstant: true,
+    status: 'disabled',
+    reason: LIVE_8CH_DEPRECATION_NOTICE,
+    authoritativePipeline: 'tools/batch/replay-world-to-webdataset.ts',
+    manifest: {
+      deprecated: true,
+      nonAuthoritativePseudoConstant: true,
+      status: 'disabled',
+      usagePolicy: 'internal-evaluation-only',
+      legalReview: 'pending-D29',
+      authoritativePipeline: 'tools/batch/replay-world-to-webdataset.ts',
+    },
+  };
+  function rejectDeprecatedLive8Ch() {
+    activeLive8Ch = null;
+    if (st) st.textContent = LIVE_8CH_DEPRECATION_NOTICE;
+  }
+  shortBtn?.addEventListener('click', rejectDeprecatedLive8Ch);
+  longBtn?.addEventListener('click', rejectDeprecatedLive8Ch);
+  stopBtn?.addEventListener('click', () => { void finishLive8ChannelRecording(LIVE_8CH_DEPRECATION_NOTICE); });
 }
