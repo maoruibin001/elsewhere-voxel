@@ -37,11 +37,16 @@ export async function measureTextEdits(page: Page, origin: string) {
   });
 
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  await page.waitForFunction(() => (window.elsewhereObservation?.frame?.frameId ?? 0) > 0, undefined, { timeout: 30_000 });
   const routeSelect = page.getByLabel('指令处理');
   if (!(await routeSelect.isVisible())) {
     await page.locator('#scene-settings-toggle').click();
+    const modelSettings = page.locator('#model-settings');
+    if (!(await routeSelect.isVisible())) {
+      await modelSettings.locator('summary').click();
+    }
     await routeSelect.selectOption('local');
-    await page.locator('#scene-settings-close').click();
+    await page.keyboard.press('Escape');
   } else {
     await routeSelect.selectOption('local');
   }
