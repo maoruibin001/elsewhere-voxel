@@ -1,3 +1,4 @@
+import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';
 import { createPrairieScene } from './scene.mjs';
 import { startVoiceCapture } from './voice.mjs';
 import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';
@@ -106,6 +107,7 @@ let worldPausedForEdit = false;
 let audioChanging = false;
 let lastReceipt = null;
 let latestFrame = null;
+let switchingLevel = false;
 let modelStatusVersion = 0;
 let composerPending = false;
 let timedOutSubmission;
@@ -362,9 +364,32 @@ async function lookupCompanionCommit(requestId) {
   return commandReceipt('committed', '已查到这次操作的存档回执。', entry.receipt.structureId ?? entry.receipt.houseId, entry.revision);
 }
 
+function readSceneReadiness() {
+  return {
+    running,
+    hasStore: Boolean(store),
+    hasScene: Boolean(scene),
+    hasFirstFrame: Boolean(latestFrame && latestFrame.frameId > 0),
+    changing,
+    switchingLevel,
+    composerPending,
+    reviewCaptureBusy,
+    referenceImagesBlocked: Boolean(referenceImages?.blocked),
+    route: commandRoute.value,
+    modelSelectionNeeded,
+  };
+}
+
 function companionScope() {
-  return store && scene && activeWriterEpoch !== undefined
-    ? { slot: worldSlot, writerEpoch: activeWriterEpoch, worldRevision: store.state.revision } : null;
+  return readPublishedWorldScope({
+    running,
+    hasStore: Boolean(store),
+    hasScene: Boolean(scene),
+    hasFirstFrame: Boolean(latestFrame && latestFrame.frameId > 0),
+    slot: worldSlot,
+    writerEpoch: activeWriterEpoch,
+    worldRevision: store?.state.revision,
+  });
 }
 
 function openCompanionHost() {
@@ -381,6 +406,10 @@ function openCompanionHost() {
       return { ...scope, title: levelTitle.textContent, messages };
     },
     submit(request) {
+      const readiness = evaluateReadinessGuard(readSceneReadiness(), 'companion');
+      if (!readiness.ready) {
+        return Promise.resolve(commandReceipt('rejected', readiness.message));
+      }
       const current = companionScope();
       if (!current || current.slot !== request.scope.slot || current.writerEpoch !== request.scope.writerEpoch ||
           current.worldRevision !== request.scope.worldRevision) {
@@ -472,9 +501,16 @@ function refresh() {
 }
 
 function controls() {
-  field.disabled = !store;
-  send.disabled = !store || changing || composerPending || reviewCaptureBusy || Boolean(referenceImages?.blocked) ||
-    (commandRoute.value === 'codex' && modelSelectionNeeded);
+  const ui = evaluateUiReadiness(readSceneReadiness());
+  field.disabled = !ui.sceneReady;
+  send.disabled = ui.sendDisabled;
+  if (!ui.sceneReady) {
+    if (!modelStatus.dataset.stage || modelStatus.dataset.stage === 'idle' || modelStatus.dataset.stage === 'loading') {
+      showComposerStatus('loading', ui.startupStatusMessage);
+    }
+  } else if (modelStatus.dataset.stage === 'loading') {
+    showComposerStatus('idle', '');
+  }
   send.dataset.pending = String(composerPending);
   send.textContent = composerPending ? '已发送' : '发送';
   if (modelRetry) {
@@ -486,26 +522,26 @@ function controls() {
   modelSpeed.disabled = changing || loadingModels || !selectedModel?.supportsFast;
   modelEffort.disabled = changing || loadingModels || !selectedModel?.supportedReasoningEfforts?.length;
   if (imageControls) imageControls.inert = changing;
-  structureObjects.inert = changing || !store;
-  environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
+  structureObjects.inert = ui.worldActionsDisabled;
+  environmentPanel.inert = ui.worldActionsDisabled || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
   fireWeatherPanel.inert = environmentPanel.inert;
   surfacePanel.inert = environmentPanel.inert;
   surfaceCancel.disabled = surfaceApply.disabled = !surfaceHost?.readPreview();
-  entityQuery.inert = awaitingEntityView || !store;
-  commandRoute.disabled = !store || changing;
-  mic.disabled = !store || changing || audioChanging;
+  entityQuery.inert = awaitingEntityView || ui.worldActionsDisabled;
+  commandRoute.disabled = ui.commandRouteDisabled;
+  mic.disabled = ui.worldActionsDisabled || audioChanging;
   checkpointPanel.hidden = !store?.saveCheckpoint;
-  $('checkpoint-save').disabled = !store || changing;
-  $('checkpoint-restore').disabled = !store || changing || !checkpointTarget.value;
+  $('checkpoint-save').disabled = ui.worldActionsDisabled;
+  $('checkpoint-restore').disabled = ui.worldActionsDisabled || !checkpointTarget.value;
   recipePanel.hidden = !recipeRegistry;
   const recipe = recipes[recipeTarget.selectedIndex];
-  $('recipe-save').disabled = !recipeRegistry || !store?.state.lastHouseId || changing;
-  $('recipe-copy').disabled = !recipe || changing;
-  $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || changing;
-  $('recipe-place').disabled = !recipe || !store || changing;
+  $('recipe-save').disabled = !recipeRegistry || !store?.state.lastHouseId || ui.worldActionsDisabled;
+  $('recipe-copy').disabled = !recipe || ui.worldActionsDisabled;
+  $('recipe-publish').disabled = !recipe || !store?.state.lastHouseId || ui.worldActionsDisabled;
+  $('recipe-place').disabled = !recipe || ui.worldActionsDisabled;
   capturePanel.hidden = !captureService;
   levelControls.hidden = !levelHost;
-  levelChoice.disabled = !scene || changing || reviewCaptureBusy || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
+  levelChoice.disabled = !ui.sceneReady || changing || reviewCaptureBusy || savingInputEpisode || Boolean(activeInputEpisode || activeCapture || capturePreparation);
   const previewing = hasEnvironmentPreview() || Boolean(surfaceHost?.readPreview());
   const authoredFireWeather = Boolean(store?.state.fireWeatherState);
   captureStart.disabled = !scene?.capture || changing || reviewCaptureBusy || previewing || Boolean(capturePreparation || activeCapture);
@@ -1071,6 +1107,7 @@ async function enterSelectedLevel() {
   let prepared, nextScene;
   let published = false;
   levelStatus.textContent = '正在打开' + option.label;
+  switchingLevel = true;
   setChanging(true);
   try {
     await Promise.all([saveActiveWater(oldStore), saveActiveFireWeather(oldStore)]);
@@ -1137,6 +1174,7 @@ async function enterSelectedLevel() {
       levelHost.session.cancel(prepared.candidate);
       await releaseLevelResources(nextScene, prepared.store);
     }
+    switchingLevel = false;
     if (running) setChanging(false);
   }
 }
@@ -1320,10 +1358,10 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     if (replyBubble) reply('mimi', '已取消规划。', 'cancelled');
     return commandReceipt('cancelled', '已取消规划。');
   }
-  if (changing || reviewCaptureBusy || !store || (origin === 'text' && referenceImages?.blocked)) {
-    const busyReason = '当前游戏正在处理操作，请稍后重试。';
-    if (replyBubble) reply('error', busyReason, 'error');
-    return commandReceipt('rejected', busyReason);
+  const readiness = evaluateReadinessGuard(readSceneReadiness(), origin);
+  if (!readiness.ready) {
+    if (replyBubble) reply('error', readiness.message, 'error');
+    return commandReceipt('rejected', readiness.message);
   }
   const input = text.trim();
   const references = submissionOptions?.references !== undefined
@@ -1787,8 +1825,11 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     if (!running) return null;
     const authoritative = store.state;
     try {
-      try { scene.close(); }
+      try { scene?.close(); }
       catch (cleanupError) { console.error('更换草原场景时清理失败', cleanupError); }
+      scene = undefined;
+      latestFrame = null;
+      controls();
       scene = await openPrairieScene();
       scene.setPending(worldPausedForEdit);
       await scene.apply(initialWorldState(), authoritative);
@@ -2293,7 +2334,14 @@ commandRoute.addEventListener('change', async () => {
 });
 
 async function sendFromComposer(retrySubmission) {
-  if (!store || send.disabled || composerPending) return;
+  const readiness = evaluateReadinessGuard(readSceneReadiness(), 'text');
+  if (!readiness.ready) {
+    if (readiness.reason === 'ENTERING_SCENE' || readiness.reason === 'SWITCHING_LEVEL') {
+      showComposerStatus('loading', readiness.message);
+    }
+    return;
+  }
+  if (send.disabled || composerPending) return;
   const isRetry = Boolean(retrySubmission);
   const rawDraft = isRetry ? retrySubmission.text : field.value;
   const input = rawDraft.trim();
@@ -2392,7 +2440,7 @@ modelRetry?.addEventListener('click', () => {
   if (timedOutSubmission) void sendFromComposer(timedOutSubmission);
 });
 mic.addEventListener('click', async () => {
-  if (audioChanging || changing) return;
+  if (audioChanging || !evaluateReadinessGuard(readSceneReadiness(), 'voice').ready) return;
   audioChanging = true;
   controls();
   try {
@@ -2556,6 +2604,7 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) window.location.reload();
 });
 
+controls();
 try {
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
   let createLevelHost, levelService, chunkPatchServiceId, mountReview, encodeReviewFrame, sceneEncoder;

@@ -52,7 +52,8 @@ assert.ok(
   gameJs.indexOf('if (input.length > maxCommandLength)') < gameJs.indexOf('clearComposerEditor();'),
   '140/480 length check must run before clearing editor and attachments',
 );
-assert.match(gameJs, /field\.disabled\s*=\s*!store;/);
+assert.match(gameJs, /field\.disabled\s*=\s*!ui\.sceneReady;/,
+  'the editor waits for the first real frame and remains editable during later turns');
 assert.match(gameJs, /if \(event\.shiftKey\) return;/);
 assert.match(gameJs, /if \(event\.isComposing \|\| composingCommand \|\| event\.keyCode === 229\)/);
 assert.match(gameJs, /clearComposerEditor\(\);\s*\n\s*clearComposerAttachments\(\);/);
