@@ -1,6 +1,6 @@
 import type {
-  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelResult,
-  ModelRoute, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelReasoningEffort,
+  ModelResult, ModelRoute, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
 import { readModelFireWeather } from './fire-weather-candidate.ts';
 import { isRecord } from './json.ts';
@@ -14,7 +14,7 @@ import { readModelWaterIntent } from './water-candidate.ts';
 export { isRecord } from './json.ts';
 export type {
   DoorColor, ModelCommand, ModelFireWeatherContext, ModelPlanFailure, ModelPlanOptions, ModelPlanResponse,
-  ModelPlanStatus, ModelPlanSuccess, ModelResult, ModelRoute,
+  ModelPlanStatus, ModelPlanSuccess, ModelReasoningEffort, ModelResult, ModelRoute, ModelServiceTier,
 } from '../../contracts/services/planner.ts';
 
 export const maxModelProtocolBytes = 1_048_576;
@@ -28,8 +28,18 @@ export type ModelWireFormat = boolean | { readonly editContext?: ModelEditContex
 export type ModelImageMode = ModelImageInput['mode'];
 export type ModelQueryMode = NonNullable<ModelPlanOptions['query']>;
 
+export const modelReasoningEfforts = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'] as const satisfies readonly ModelReasoningEffort[];
+
 export function isModelId(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(value);
+}
+
+export function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
+  return typeof value === 'string' && (modelReasoningEfforts as readonly string[]).includes(value);
+}
+
+export function isModelServiceTier(value: unknown): value is ModelServiceTier {
+  return value === 'default' || value === 'priority';
 }
 
 export function isModelImageMode(value: unknown): value is ModelImageMode {
@@ -55,6 +65,8 @@ export const doorColors = ['#aa3a2b', '#315ebf', '#307e57', '#cb9129', '#995d39'
 
 export function isRoute(value: unknown): value is ModelRoute {
   if (!isRecord(value) || value.kind !== 'codex' || value.provider !== 'openai') return false;
+  if (value.serviceTier !== undefined && value.serviceTier !== 'priority') return false;
+  if (value.requestedReasoningEffort !== undefined && !isModelReasoningEffort(value.requestedReasoningEffort)) return false;
   return [value.model, value.threadId, value.turnId].every(item => typeof item === 'string' && item.length > 0);
 }
 

@@ -40,7 +40,9 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 #model-settings:not([hidden]) { margin-top: 6px; font-size: 12px; }
 #model-settings label, #model-settings output:not(:empty) { display: block; margin-top: 5px; }
 #model-settings :is(select, button) { padding: 5px 6px; font: inherit; }
-#model-choice { max-width: 70%; }
+#model-choice, #model-effort { max-width: 70%; }
+#model-settings .model-speed-toggle { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+#model-speed { flex: none; width: auto; }
 #companion-link:not([hidden]) { display: inline-block; margin-top: 6px; color: #d1e299; font-size: 12px; }
 #structure-delete { width: min(360px, calc(100% - 32px)); border: 1px solid #637861; border-radius: 14px; padding: 20px; background: #202a22; color: #edf1e4; }
 #structure-delete::backdrop { background: rgba(0, 0, 0, .5); }

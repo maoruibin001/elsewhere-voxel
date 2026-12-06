@@ -16,8 +16,17 @@ const modelCancel = $('model-cancel');
 const modelRetry = $('model-retry');
 const modelSettings = $('model-settings');
 const modelChoice = $('model-choice');
+const modelEffort = $('model-effort');
+const modelSpeed = $('model-speed');
 const modelRefresh = $('model-refresh');
 const modelListStatus = $('model-list-status');
+const effortLabels = { none: '无', minimal: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', max: '最高', ultra: 'Ultra' };
+
+function modelRouteLabel(route) {
+  const effort = route.requestedReasoningEffort;
+  return [route.model, effort && ('思考：' + effortLabels[effort] + '（已选）'),
+    route.serviceTier === 'priority' ? 'Fast' : '标准'].filter(Boolean).join(' · ');
+}
 const companionLink = $('companion-link');
 const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
@@ -298,7 +307,7 @@ function showComposerStatus(stage, text) {
 
 function finalizeTurnReceipt(reqId, input, useModel, planning, startedMs, receipt) {
   const latencyMs = Math.max(0, Math.round((performance.now() - startedMs) * 100) / 100);
-  const routeLabel = planning?.route ? `${planning.route.provider} · ${planning.route.model}` : (useModel ? '真实模型' : '本地快道');
+  const routeLabel = planning?.route ? `${planning.route.provider} · ${modelRouteLabel(planning.route)}` : (useModel ? '真实模型' : '本地快道');
   const mappedStatus = receipt.status === 'committed' ? 'committed'
     : receipt.status === 'clarification' ? 'clarifying'
     : receipt.status === 'cancelled' ? 'cancelled'
@@ -323,6 +332,8 @@ function finalizeTurnReceipt(reqId, input, useModel, planning, startedMs, receip
     route: useModel ? 'codex' : 'local',
     provider: planning?.route?.provider ?? (useModel ? 'codex' : 'local-router'),
     model: planning?.route?.model ?? (useModel ? (selectedModel?.model ?? 'unconfigured') : 'deterministic-fast-path'),
+    ...(planning?.route?.serviceTier && { serviceTier: planning.route.serviceTier }),
+    ...(planning?.route?.requestedReasoningEffort && { requestedReasoningEffort: planning.route.requestedReasoningEffort }),
     status: receipt.status,
     message: receipt.message,
     entityId: receipt.entityId ?? null,
@@ -472,6 +483,8 @@ function controls() {
   }
   modelChoice.disabled = changing || loadingModels || !selectableModels.size;
   modelRefresh.disabled = changing || loadingModels;
+  modelSpeed.disabled = changing || loadingModels || !selectedModel?.supportsFast;
+  modelEffort.disabled = changing || loadingModels || !selectedModel?.supportedReasoningEfforts?.length;
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = changing || !store;
   environmentPanel.inert = !store || changing || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
@@ -897,9 +910,13 @@ async function refreshModelChoices() {
       return;
     }
     selectableModels = new Map(result.models.map(item => [item.model, item]));
+    const firstCatalog = !selectedModel && !modelSelectionNeeded;
     const next = modelSelectionNeeded ? undefined : selectableModels.get(selectedModel?.model ?? result.defaultModel);
     selectedModel = next;
     modelSelectionNeeded = !next;
+    updateModelEffort(firstCatalog ? result.defaultReasoningEffort : modelEffort.value);
+    if (firstCatalog) modelSpeed.checked = result.defaultServiceTier === 'priority' && Boolean(next?.supportsFast);
+    else if (!next?.supportsFast) modelSpeed.checked = false;
     modelChoice.replaceChildren(new Option('选择可用模型', ''), ...result.models.map(item => new Option(item.label, item.model)));
     modelChoice.value = next?.model ?? '';
     modelListStatus.textContent = next ? '已选择 ' + next.label + '。' : '先前模型不可用，请明确选择一个可用模型。';
@@ -911,11 +928,19 @@ async function refreshModelChoices() {
   }
 }
 
+function updateModelEffort(preferred = modelEffort.value) {
+  const choices = selectedModel?.supportedReasoningEfforts ?? [];
+  modelEffort.replaceChildren(new Option('默认', ''), ...choices.map(effort => new Option(effortLabels[effort], effort)));
+  modelEffort.value = choices.includes(preferred) ? preferred : selectedModel?.defaultReasoningEffort ?? '';
+}
+
 modelSettings.addEventListener('toggle', () => { if (modelSettings.open && !modelChoice.options.length) void refreshModelChoices(); });
 modelRefresh.addEventListener('click', refreshModelChoices);
 modelChoice.addEventListener('change', () => {
   selectedModel = selectableModels.get(modelChoice.value);
   modelSelectionNeeded = !selectedModel;
+  updateModelEffort('');
+  if (!selectedModel?.supportsFast) modelSpeed.checked = false;
   modelListStatus.textContent = selectedModel ? '已选择 ' + selectedModel.label + '。' : '请选择一个可用模型。';
   controls();
 });
@@ -1311,6 +1336,8 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
   const useModel = origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput));
   const modelForTurn = useModel ? selectedModel : undefined;
+  const effortForTurn = modelForTurn?.supportedReasoningEfforts?.includes(modelEffort.value) ? modelEffort.value : undefined;
+  const tierForTurn = modelForTurn ? (modelForTurn.supportsFast && modelSpeed.checked ? 'priority' : 'default') : undefined;
   if (useModel && (modelSelectionNeeded || (imageInput && modelForTurn?.supportsImages === false))) {
     const reason = modelSelectionNeeded ? '请选择一个可用模型。' : '所选模型不支持参考图，请在模型设置里切换。';
     reply('error', reason, 'error');
@@ -1373,7 +1400,9 @@ async function submit(text, origin, companionRequest, submissionOptions) {
           ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
           ...(waterContext && { water: waterContext.wire }), ...(teleportContext && { teleport: teleportContext.wire }),
-        }), ...(modelForTurn && { model: modelForTurn.model }), signal,
+        }), ...(modelForTurn && { model: modelForTurn.model }),
+        ...(effortForTurn && { reasoningEffort: effortForTurn }),
+        ...(tierForTurn && { serviceTier: tierForTurn }), signal,
       });
       if (!running || signal.aborted) return commandReceipt('cancelled', '已取消规划。');
       if (!plan.ok) {
@@ -1382,7 +1411,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         reply('error', plan.message, 'error');
         return finalizeTurnReceipt(requestId, input, useModel, planning, submitStartedMs, commandReceipt('rejected', plan.message));
       }
-      showComposerStatus('checking', '已收到方案，正在校验 · Codex · ' + plan.route.model);
+      showComposerStatus('checking', '已收到方案，正在校验 · Codex · ' + modelRouteLabel(plan.route));
       if (plan.result.kind === 'clarification' || plan.result.kind === 'image-analysis') {
         planning = { route: plan.route, input };
         reply('mimi', plan.result.message, 'done');
@@ -2318,7 +2347,7 @@ async function sendFromComposer(retrySubmission) {
       timedOutSubmission = { text: rawDraft, references };
       showComposerStatus('rejected', modelStatus.textContent || '真实模型未完成规划，可点击再试');
     } else if (receipt.status === 'committed' || receipt.status === 'answered' || receipt.status === 'clarification') {
-      const modelSuffix = lastReceipt?.modelRoute?.model ? ' · Codex · ' + lastReceipt.modelRoute.model : '';
+      const modelSuffix = lastReceipt?.modelRoute?.model ? ' · Codex · ' + modelRouteLabel(lastReceipt.modelRoute) : '';
       showComposerStatus('complete', receipt.status === 'clarification'
         ? '等待你的补充' + modelSuffix
         : receipt.status === 'committed'

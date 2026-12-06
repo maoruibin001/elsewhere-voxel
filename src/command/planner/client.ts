@@ -1,7 +1,7 @@
-import type { ModelCatalogStatus } from '../../contracts/services/planner.ts';
+import type { ModelCatalogStatus, ModelReasoningEffort } from '../../contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from './fire-weather-candidate.ts';
 import {
-  isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
+  isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
@@ -54,24 +54,46 @@ export async function getModelPlanStatus(): Promise<ModelPlanStatus> {
 
 export async function getModelCatalog(): Promise<ModelCatalogStatus> {
   try {
-    const response = await fetch('/api/model-plan/status?models=1', { cache: 'no-store', signal: AbortSignal.timeout(6_000) });
+    const response = await fetch('/api/model-plan/status?models=1', { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
     const data = await readPlanResponse(response);
     if (!isRecord(data)) return catalogUnavailable;
     if (data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
       return { ok: false, code: data.code, message: data.message };
     }
     if (!response.ok || data.ok !== true || !isModelId(data.defaultModel) ||
-        !Array.isArray(data.models) || !data.models.length || data.models.length > 16) return catalogUnavailable;
+        (data.defaultReasoningEffort !== undefined && !isModelReasoningEffort(data.defaultReasoningEffort)) ||
+        (data.defaultServiceTier !== undefined && data.defaultServiceTier !== 'priority') ||
+        !Array.isArray(data.models) || !data.models.length || data.models.length > 100) return catalogUnavailable;
     const models: Extract<ModelCatalogStatus, { ok: true }>['models'][number][] = [];
     const seen = new Set<string>();
     for (const item of data.models) {
       if (!isRecord(item) || !isModelId(item.model) || seen.has(item.model) ||
           typeof item.label !== 'string' || !item.label.trim() || item.label.length > 80 ||
-          /[\p{Cc}\p{Cf}\p{Cs}]/u.test(item.label) || typeof item.supportsImages !== 'boolean') return catalogUnavailable;
+          /[\p{Cc}\p{Cf}\p{Cs}]/u.test(item.label) || typeof item.supportsImages !== 'boolean' ||
+          (item.supportsFast !== undefined && item.supportsFast !== true) ||
+          (item.supportedReasoningEfforts !== undefined && (!Array.isArray(item.supportedReasoningEfforts) ||
+            !item.supportedReasoningEfforts.every(isModelReasoningEffort))) ||
+          (item.defaultReasoningEffort !== undefined && !isModelReasoningEffort(item.defaultReasoningEffort))) {
+        return catalogUnavailable;
+      }
       seen.add(item.model);
-      models.push({ model: item.model, label: item.label, supportsImages: item.supportsImages });
+      const supportedReasoningEfforts = item.supportedReasoningEfforts as readonly ModelReasoningEffort[] | undefined;
+      models.push({
+        model: item.model,
+        label: item.label,
+        supportsImages: item.supportsImages,
+        ...(item.supportsFast === true && { supportsFast: true as const }),
+        ...(supportedReasoningEfforts && { supportedReasoningEfforts }),
+        ...(item.defaultReasoningEffort !== undefined && { defaultReasoningEffort: item.defaultReasoningEffort }),
+      });
     }
-    return { ok: true, defaultModel: data.defaultModel, models };
+    return {
+      ok: true,
+      defaultModel: data.defaultModel,
+      ...(data.defaultReasoningEffort !== undefined && { defaultReasoningEffort: data.defaultReasoningEffort }),
+      ...(data.defaultServiceTier === 'priority' && { defaultServiceTier: 'priority' as const }),
+      models,
+    };
   } catch {
     return catalogUnavailable;
   }
@@ -86,6 +108,8 @@ export async function requestModelPlan(requestId: string, input: string, options
   const image = options?.imageInput;
   const query = options?.query;
   const model = options?.model;
+  const serviceTier = options?.serviceTier;
+  const reasoningEffort = options?.reasoningEffort;
   const water = options?.water === undefined ? undefined : readModelWaterContext(options.water);
   const teleport = options?.teleport === undefined ? undefined : readModelTeleportContext(options.teleport, input);
   const surface = readModelSurfaceContext(options?.surface, input);
@@ -104,12 +128,14 @@ export async function requestModelPlan(requestId: string, input: string, options
   }
   if (format === undefined || (query !== undefined && (!isModelQueryMode(query) || image)) ||
       (model !== undefined && !isModelId(model)) ||
+      (serviceTier !== undefined && !isModelServiceTier(serviceTier)) ||
+      (reasoningEffort !== undefined && !isModelReasoningEffort(reasoningEffort)) ||
       (options?.water !== undefined && (!water || image || query === 'only'))) {
     return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_REQUEST', message: '规划请求格式不正确。' };
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
-    imageMode: image?.mode, query, model, water, teleport, surface, fireWeather,
+    imageMode: image?.mode, query, model, serviceTier, reasoningEffort, water, teleport, surface, fireWeather,
   };
   let body: string | FormData;
   if (image) {
@@ -145,11 +171,20 @@ export async function requestModelPlan(requestId: string, input: string, options
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }
+    if (serviceTier === 'priority' && data.route.serviceTier !== 'priority') {
+      return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的 Fast 档位与本次请求不一致。' };
+    }
+    if (serviceTier === 'default' && data.route.serviceTier === 'priority') {
+      return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的档位与本次请求不一致。' };
+    }
+    if (reasoningEffort && data.route.requestedReasoningEffort !== reasoningEffort) {
+      return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的思考强度与本次请求不一致。' };
+    }
     const result = readModelResult(data.result, format, image?.mode, query, water, teleport, surface, fireWeather);
     if (!result) return failure;
     const success = { ok: true as const, requestId, route: data.route, result };
     if (!Object.hasOwn(data, 'rawOutput')) {
-      return image || query || model || water || teleport || surface || fireWeather ||
+      return image || query || model || serviceTier || reasoningEffort || water || teleport || surface || fireWeather ||
         result.kind === 'structure' || result.kind === 'edit' ? failure : success;
     }
     return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport, surface, fireWeather)

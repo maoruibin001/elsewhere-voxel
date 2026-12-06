@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import type {
-  ModelCatalogStatus, ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
 import {
@@ -38,8 +38,8 @@ function providerFailed(): PlanningError {
   return new PlanningError('MODEL_PLAN_PROVIDER_FAILED', 502, 'Codex 未完成本次规划。');
 }
 
-function unverifiedRoute(): PlanningError {
-  return new PlanningError('MODEL_PLAN_ROUTE_UNVERIFIED', 502, 'Codex 返回的模型路由与配置不一致。');
+function unverifiedRoute(message = 'Codex 返回的模型路由与配置不一致。'): PlanningError {
+  return new PlanningError('MODEL_PLAN_ROUTE_UNVERIFIED', 502, message);
 }
 
 async function* protocolLines(source: AsyncIterable<Buffer>) {
@@ -64,10 +64,12 @@ async function* protocolLines(source: AsyncIterable<Buffer>) {
   }
 }
 
-interface CodexPlanReceipt {
+export interface CodexPlanReceipt {
   readonly route: ModelRoute;
   readonly result: ModelResult;
   readonly rawOutput: string;
+  readonly verifiedThreadServiceTier?: ModelServiceTier;
+  readonly verifiedTurnServiceTier?: ModelServiceTier;
 }
 
 interface ImageTurn {
@@ -75,10 +77,17 @@ interface ImageTurn {
   readonly references: readonly ReferenceImage[];
 }
 
+export interface RunCodexPlanOptions {
+  readonly serviceTier?: ModelServiceTier;
+  readonly reasoningEffort?: ModelReasoningEffort;
+  readonly onTurnDispatch?: (threadId?: string) => void | Promise<void>;
+}
+
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
   cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode, selectedModel?: string, water?: ModelWaterContext,
   teleport?: ModelTeleportContext, surface?: ModelSurfaceContext, fireWeather?: ModelFireWeatherContext,
+  options?: RunCodexPlanOptions,
 ): Promise<CodexPlanReceipt> {
   const fireWeatherScope = readModelFireWeatherContext(fireWeather, input);
   if ((fireWeather && !fireWeatherScope) || (fireWeatherScope && (image || query === 'only' || water || teleport || surface ||
@@ -97,8 +106,13 @@ export async function runCodexPlan(
     throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 400, '规划请求格式不正确。');
   }
   const model = selectedModel ?? config.model;
-  if (!config.approvedModels.has(model)) throw unapprovedModel();
+  if (!config.useSubscriptionCatalog && !config.approvedModels.has(model)) throw unapprovedModel();
   const verifyCatalog = config.verifyCatalog || selectedModel !== undefined;
+  const checkCatalogCapabilities = verifyCatalog || Boolean(image) ||
+    options?.serviceTier === 'priority' || options?.reasoningEffort !== undefined;
+  const useOwnerDefaults = model === config.model;
+  const serviceTier: ModelServiceTier = options?.serviceTier ?? (useOwnerDefaults ? config.defaultServiceTier : undefined) ?? 'default';
+  const reasoningEffort = options?.reasoningEffort ?? (useOwnerDefaults ? config.defaultReasoningEffort : undefined);
   const deadline = AbortSignal.timeout(27_000);
   const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
   function aborted(): PlanningError {
@@ -107,6 +121,7 @@ export async function runCodexPlan(
   }
   if (signal.aborted) throw aborted();
   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-'));
+  let dispatchFailed = false;
   try {
     const cwd = await realpath(directory);
     if (signal.aborted) throw aborted();
@@ -119,11 +134,25 @@ export async function runCodexPlan(
       }
     }
     if (signal.aborted) throw aborted();
-    const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
-      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope);
+    const receipt = await runPrivateTurn(
+      config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
+      model, verifyCatalog, checkCatalogCapabilities, water, teleport, surfaceScope, fireWeatherScope,
+      serviceTier, reasoningEffort,
+      options?.onTurnDispatch
+        ? async (threadId?: string) => {
+            try {
+              await options.onTurnDispatch!(threadId);
+            } catch (error) {
+              dispatchFailed = true;
+              throw error;
+            }
+          }
+        : undefined,
+    );
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
+    if (dispatchFailed) throw error;
     if (signal.aborted) throw aborted();
     if (error instanceof PlanningError) throw error;
     throw providerFailed();
@@ -202,37 +231,95 @@ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv,
 }
 
 export async function runCodexCatalog(config: CodexConfig, env: NodeJS.ProcessEnv): Promise<ModelCatalogStatus> {
-  const signal = AbortSignal.timeout(5_000);
+  const signal = AbortSignal.timeout(12_000);
   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-models-'));
   try {
     const cwd = await realpath(directory);
     return await withCodexProtocol(config, env, cwd, signal, async ({ rpc }) => {
-      const available = await readCodexModels(rpc, config.approvedModels);
-      const models = Array.from(config.approvedModels).flatMap(model => {
+      const approved = config.useSubscriptionCatalog ? undefined : config.approvedModels;
+      const available = await readCodexModels(rpc, approved);
+      const models = Array.from(approved ?? available.keys()).flatMap(model => {
         const entry = available.get(model);
-        return entry?.supportsText && entry.supportsLowEffort
-          ? [{ model, label: entry.label, supportsImages: entry.supportsImages === true }] : [];
+        return entry?.supportsText && (config.useSubscriptionCatalog || entry.supportsLowEffort)
+          ? [{
+              model,
+              label: entry.label,
+              supportsImages: entry.supportsImages === true,
+              ...(entry.supportsFast && { supportsFast: true as const }),
+              ...(entry.supportedReasoningEfforts && { supportedReasoningEfforts: entry.supportedReasoningEfforts }),
+              ...(entry.defaultReasoningEffort && { defaultReasoningEffort: entry.defaultReasoningEffort }),
+            }] : [];
       });
       if (!models.length) throw unavailableModel();
-      return { ok: true, defaultModel: config.model, models };
+      const defaultEntry = models.find(entry => entry.model === config.model);
+      return {
+        ok: true,
+        defaultModel: config.model,
+        models,
+        ...(defaultEntry && config.defaultReasoningEffort &&
+          defaultEntry.supportedReasoningEfforts?.includes(config.defaultReasoningEffort)
+          ? { defaultReasoningEffort: config.defaultReasoningEffort } : {}),
+        ...(defaultEntry && defaultEntry.supportsFast && config.defaultServiceTier
+          ? { defaultServiceTier: config.defaultServiceTier } : {}),
+      };
     });
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 }
 
-function verifyTurnRoute(event: Record<string, unknown>, model: string): void {
+function verifyServiceTierValue(actual: unknown, expected: ModelServiceTier): boolean {
+  if (expected === 'priority') return actual === 'priority';
+  return actual === undefined || actual === null || actual === 'default';
+}
+
+function readEchoedServiceTier(event: Record<string, unknown>): ModelServiceTier | undefined {
+  if (event.serviceTierForTurn === 'priority' || event.serviceTierForTurn === 'default') {
+    return event.serviceTierForTurn;
+  }
+  if (event.serviceTier === 'priority' || event.serviceTier === 'default') {
+    return event.serviceTier;
+  }
+  return undefined;
+}
+
+function verifyTurnRoute(
+  event: Record<string, unknown>,
+  model: string,
+  serviceTier: ModelServiceTier,
+  reasoningEffort?: ModelReasoningEffort,
+): void {
   if ((Object.hasOwn(event, 'model') && event.model !== model) ||
-      (Object.hasOwn(event, 'modelProvider') && event.modelProvider !== 'openai')) throw unverifiedRoute();
+      (Object.hasOwn(event, 'modelProvider') && event.modelProvider !== 'openai')) {
+    throw unverifiedRoute();
+  }
+  if (Object.hasOwn(event, 'serviceTier') && !verifyServiceTierValue(event.serviceTier, serviceTier)) {
+    throw unverifiedRoute('Codex 返回的 Fast 档位与请求不一致。');
+  }
+  if (Object.hasOwn(event, 'serviceTierForTurn') && !verifyServiceTierValue(event.serviceTierForTurn, serviceTier)) {
+    throw unverifiedRoute('Codex 返回的每轮档位与请求不一致。');
+  }
+  if (reasoningEffort && Object.hasOwn(event, 'reasoningEffort') &&
+      event.reasoningEffort != null && event.reasoningEffort !== reasoningEffort) {
+    throw unverifiedRoute('Codex 返回的思考强度与请求不一致。');
+  }
+  if (reasoningEffort && Object.hasOwn(event, 'effort') &&
+      event.effort != null && event.effort !== reasoningEffort) {
+    throw unverifiedRoute('Codex 返回的思考强度与请求不一致。');
+  }
 }
 
 async function runPrivateTurn(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat,
   cwd: string, signal: AbortSignal, imageMode: ModelImageMode | undefined,
   attachments: readonly { type: 'localImage'; path: string; detail: 'auto' }[],
-  query: ModelQueryMode | undefined, model: string, verifyCatalog: boolean, water: ModelWaterContext | undefined,
+  query: ModelQueryMode | undefined, model: string, verifyCatalog: boolean, checkCatalogCapabilities: boolean,
+  water: ModelWaterContext | undefined,
   teleport: ModelTeleportContext | undefined, surface: ModelSurfaceContext | undefined,
   fireWeather: ModelFireWeatherContext | undefined,
+  serviceTier: ModelServiceTier,
+  reasoningEffort?: ModelReasoningEffort,
+  onTurnDispatch?: (threadId?: string) => void | Promise<void>,
 ): Promise<CodexPlanReceipt> {
   const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
@@ -249,10 +336,20 @@ async function runPrivateTurn(
         : userText;
 
   return withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
-    if (verifyCatalog || imageMode) {
+    let effort: ModelReasoningEffort | undefined = reasoningEffort ?? 'low';
+    if (checkCatalogCapabilities) {
       const models = await readCodexModels(rpc, new Set([model]));
       const selected = models.get(model);
-      if (verifyCatalog && (!selected?.supportsText || !selected.supportsLowEffort)) throw unavailableModel();
+      if (verifyCatalog && (!selected?.supportsText || (!config.useSubscriptionCatalog && !selected.supportsLowEffort))) {
+        throw unavailableModel();
+      }
+      if (reasoningEffort && !selected?.supportedReasoningEfforts?.includes(reasoningEffort)) {
+        throw new PlanningError('MODEL_PLAN_REASONING_UNSUPPORTED', 422, '所选模型不支持这个思考强度。');
+      }
+      if (!reasoningEffort && selected?.supportsLowEffort === false) effort = undefined;
+      if (serviceTier === 'priority' && !selected?.supportsFast) {
+        throw new PlanningError('MODEL_PLAN_FAST_UNSUPPORTED', 422, '当前模型不支持 Fast。');
+      }
       if (imageMode && (selected?.supportsImages === false || (verifyCatalog && selected?.supportsImages !== true))) {
         throw new PlanningError('MODEL_PLAN_IMAGE_UNSUPPORTED', 422, '当前模型不支持参考图，请更换模型或清空参考图。');
       }
@@ -260,10 +357,12 @@ async function runPrivateTurn(
 
     const started = await rpc('thread/start', {
       cwd, model, modelProvider: 'openai', allowProviderModelFallback: false, sandbox: 'read-only',
-      approvalPolicy: 'never', ephemeral: true, developerInstructions: instructions, serviceTier: 'default',
+      approvalPolicy: 'never', ephemeral: true, developerInstructions: instructions, serviceTier,
     });
-    if (started.model !== model || started.modelProvider !== 'openai' ||
-        (started.serviceTier !== undefined && started.serviceTier !== null && started.serviceTier !== 'default')) throw unverifiedRoute();
+    if (started.model !== model || started.modelProvider !== 'openai') throw unverifiedRoute();
+    if (!verifyServiceTierValue(started.serviceTier, serviceTier)) {
+      throw unverifiedRoute('Codex 返回的 Fast 档位与请求不一致。');
+    }
     const sandbox = started.sandbox;
     if (!isRecord(sandbox) || sandbox.type !== 'readOnly' || sandbox.networkAccess !== false ||
         started.approvalPolicy !== 'never' || started.cwd !== cwd || !isRecord(started.thread) ||
@@ -271,14 +370,21 @@ async function runPrivateTurn(
       throw providerFailed();
     }
 
+    const verifiedThreadServiceTier: ModelServiceTier | undefined =
+      started.serviceTier === 'priority' || started.serviceTier === 'default' ? started.serviceTier : undefined;
     const threadId = started.thread.id;
+    if (onTurnDispatch) {
+      await onTurnDispatch(threadId);
+      signal.throwIfAborted();
+    }
     const turnEvents = captureEvents();
     const { turn } = await rpc('turn/start', {
-      threadId, clientUserMessageId: requestId, model, serviceTierForTurn: 'default',
-      effort: 'low', outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
+      threadId, clientUserMessageId: requestId, model, serviceTierForTurn: serviceTier,
+      effort, outputSchema, input: [{ type: 'text', text: playerText, text_elements: [] }, ...attachments],
     });
     if (!isRecord(turn) || typeof turn.id !== 'string' || !turn.id) throw providerFailed();
-    verifyTurnRoute(turn, model);
+    verifyTurnRoute(turn, model, serviceTier, reasoningEffort);
+    let verifiedTurnServiceTier = readEchoedServiceTier(turn);
     const turnId = turn.id;
     let output: string | undefined;
     let cursor = 0;
@@ -298,16 +404,27 @@ async function runPrivateTurn(
         }
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
-        verifyTurnRoute(params.turn, model);
+        verifyTurnRoute(params.turn, model, serviceTier, reasoningEffort);
+        verifiedTurnServiceTier = readEchoedServiceTier(params.turn) ?? verifiedTurnServiceTier;
         if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
         const result = parseModelOutput(output, format, imageMode, query, water, teleport, surface, fireWeather);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }
         return {
-          route: { kind: 'codex', provider: 'openai', model: started.model, threadId, turnId },
+          route: {
+            kind: 'codex',
+            provider: 'openai',
+            model: started.model,
+            threadId,
+            turnId,
+            ...(started.serviceTier === 'priority' && { serviceTier: 'priority' as const }),
+            ...(reasoningEffort && { requestedReasoningEffort: reasoningEffort }),
+          },
           result,
           rawOutput: output,
+          ...(verifiedThreadServiceTier && { verifiedThreadServiceTier }),
+          ...(verifiedTurnServiceTier && { verifiedTurnServiceTier }),
         };
       }
     }

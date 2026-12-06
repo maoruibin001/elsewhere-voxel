@@ -1,11 +1,12 @@
+import { createHash } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type {
-  ModelCatalogStatus, ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
 import {
-  isModelId, isModelImageMode, isModelQueryMode, isRecord, readModelWireFormat, type ModelImageMode,
-  type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelWireFormat,
+  isModelId, isModelImageMode, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, readModelWireFormat, type ModelImageMode,
+  type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
 import { maxSurfaceRequestCharacters, readModelSurfaceContext, surfaceAuthorizationFailure } from '../../src/command/planner/surface-candidate.ts';
@@ -15,6 +16,18 @@ import { readCodexConfig, type CodexConfig } from './config.ts';
 import { runCodexCatalog, runCodexPlan } from './codex.ts';
 import { unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
+import {
+  assertValidBudgetLimit,
+  assertValidLedgerPath,
+  awaitLedgerSlot,
+  markLedgerTurnDispatched,
+  readLedgerConfig,
+  releaseLedgerCall,
+  settleLedgerCall,
+  waitForExistingLedgerRequest,
+  type LedgerConfig,
+  type LedgerReservation,
+} from './ledger.ts';
 import { readReferenceImages, type ReferenceImage } from './reference-images.ts';
 
 const MAX_REQUEST_BYTES = 4_096;
@@ -22,7 +35,7 @@ const MAX_WORLD_ACTION_REQUEST_BYTES = 24_576;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
 const requestFields = new Set([
   'requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model',
-  'water', 'teleport', 'surface', 'fireWeather',
+  'serviceTier', 'reasoningEffort', 'water', 'teleport', 'surface', 'fireWeather',
 ]);
 
 interface PlanRequest {
@@ -32,11 +45,51 @@ interface PlanRequest {
   formatKey: string;
   query?: ModelQueryMode;
   model?: string;
+  serviceTier?: ModelServiceTier;
+  reasoningEffort?: ModelReasoningEffort;
   water?: ModelWaterContext;
   teleport?: ModelTeleportContext;
   surface?: ModelSurfaceContext;
   fireWeather?: ModelFireWeatherContext;
   image?: { readonly mode: ModelImageMode; readonly references: readonly ReferenceImage[] };
+}
+
+export interface ModelPlanRunOptions {
+  readonly serviceTier?: ModelServiceTier;
+  readonly reasoningEffort?: ModelReasoningEffort;
+  readonly onTurnDispatch?: (threadId?: string) => void | Promise<void>;
+}
+
+export interface ModelPlanReceipt {
+  readonly route: ModelRoute;
+  readonly result: ModelResult;
+  readonly rawOutput: string;
+  readonly verifiedThreadServiceTier?: ModelServiceTier;
+  readonly verifiedTurnServiceTier?: ModelServiceTier;
+}
+
+export type RunModelPlanFn = (
+  config: CodexConfig,
+  requestId: string,
+  input: string,
+  env: NodeJS.ProcessEnv,
+  format: ModelWireFormat,
+  cancellation: AbortSignal,
+  image: PlanRequest['image'],
+  query: ModelQueryMode | undefined,
+  selectedModel: string | undefined,
+  water: ModelWaterContext | undefined,
+  teleport: ModelTeleportContext | undefined,
+  surface: ModelSurfaceContext | undefined,
+  fireWeather: ModelFireWeatherContext | undefined,
+  runOptions?: ModelPlanRunOptions,
+) => Promise<ModelPlanReceipt>;
+
+export interface ModelPlanHandlerDependencies {
+  readonly readConfig?: typeof readCodexConfig;
+  readonly readLedgerConfig?: typeof readLedgerConfig;
+  readonly runPlan?: RunModelPlanFn;
+  readonly runCatalog?: typeof runCodexCatalog;
 }
 
 interface Reply {
@@ -49,7 +102,7 @@ interface SharedPlan {
   readonly model: string;
   readonly formatKey: string;
   readonly controller: AbortController;
-  readonly reply: Promise<Reply>;
+  reply: Promise<Reply>;
   readers: number;
   settled: boolean;
 }
@@ -146,7 +199,7 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
       typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > maxSurfaceRequestCharacters) throw invalidRequest();
-  const { requestId, imageMode, query, model } = data;
+  const { requestId, imageMode, query, model, serviceTier, reasoningEffort } = data;
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
   const water = data.water === undefined ? undefined : readModelWaterContext(data.water);
@@ -167,26 +220,42 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   if (format === undefined || (!input && imageMode !== 'analyze') || (!surface && data.input.length > 140) ||
       (query !== undefined && (!isModelQueryMode(query) || multipart)) ||
       (model !== undefined && !isModelId(model)) ||
+      (serviceTier !== undefined && !isModelServiceTier(serviceTier)) ||
+      (reasoningEffort !== undefined && !isModelReasoningEffort(reasoningEffort)) ||
       (data.water !== undefined && (!water || multipart || query === 'only'))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, model, water, teleport, surface, fireWeather,
-      formatKey: JSON.stringify({ format, query, water, teleport, surface, fireWeather }) };
+    return { requestId, input, format, query, model, serviceTier, reasoningEffort, water, teleport, surface, fireWeather,
+      formatKey: JSON.stringify({ format, query, serviceTier, reasoningEffort, water, teleport, surface, fireWeather }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
-  const formatKey = JSON.stringify({ format, imageMode, references: references.map(({ mime, digest }) => [mime, digest]) });
-  return { requestId, input, format, formatKey, model, image: { mode: imageMode, references } };
+  const formatKey = JSON.stringify({ format, imageMode, serviceTier, reasoningEffort, references: references.map(({ mime, digest }) => [mime, digest]) });
+  return { requestId, input, format, formatKey, model, serviceTier, reasoningEffort, image: { mode: imageMode, references } };
 }
 
-export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
+export function createModelPlanHandler(
+  env: NodeJS.ProcessEnv = process.env,
+  deps: ModelPlanHandlerDependencies = {},
+) {
+  const loadConfig = deps.readConfig ?? readCodexConfig;
+  const loadLedgerConfig = deps.readLedgerConfig ?? readLedgerConfig;
+  const runPlan: RunModelPlanFn = deps.runPlan ?? runCodexPlan;
+  const runCatalog = deps.runCatalog ?? runCodexCatalog;
+
   let config: CodexConfig | undefined;
+  let ledgerConfig: LedgerConfig | undefined;
   let readiness: ModelPlanStatus;
   let configError: unknown;
   try {
-    config = readCodexConfig(env);
+    config = loadConfig(env);
+    ledgerConfig = loadLedgerConfig(env, config.identityDirectory);
+    assertValidLedgerPath(ledgerConfig.ledgerPath);
+    assertValidBudgetLimit(ledgerConfig.ledgerBudgetLimit);
     readiness = { configured: true, model: config.model, provider: 'openai' };
   } catch (error) {
+    config = undefined;
+    ledgerConfig = undefined;
     configError = error;
     readiness = { configured: false, code: error instanceof PlanningError ? error.code : 'MODEL_PLAN_BAD_CONFIG' };
   }
@@ -203,7 +272,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
       return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
     }
     if (catalog && catalog.expires > performance.now()) return catalog.result;
-    const next = { expires: Infinity, result: runCodexCatalog(config, env).then(body => ({ status: 200, body }), error => {
+    const next = { expires: Infinity, result: runCatalog(config, env).then(body => ({ status: 200, body }), error => {
       const fault = error instanceof PlanningError ? error :
         new PlanningError('MODEL_PLAN_CATALOG_UNAVAILABLE', 503, '无法读取当前 Codex 模型目录。');
       return { status: fault.status, body: { ok: false as const, code: fault.code, message: fault.message } };
@@ -235,7 +304,7 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
       const plan = await readPlanRequest(req);
       if (res.destroyed || req.socket.destroyed) return true;
       requestId = plan.requestId;
-      if (!config) throw configError;
+      if (!config || !ledgerConfig) throw configError ?? new PlanningError('MODEL_PLAN_LEDGER_ERROR', 503, '持久账本未配置。');
       const model = plan.model ?? config.model;
 
       let call = calls.get(requestId);
@@ -243,31 +312,203 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         throw new PlanningError('MODEL_PLAN_REQUEST_CONFLICT', 409, '该请求编号已用于另一条指令。');
       }
       if (!call) {
-        if (!config.approvedModels.has(model)) throw unapprovedModel();
+        if (!config.useSubscriptionCatalog && !config.approvedModels.has(model)) throw unapprovedModel();
         if (active) throw new PlanningError('MODEL_PLAN_BUSY', 503, '正在处理另一条真实模型指令。');
-        if (launched >= config.requestLimit) {
-          throw new PlanningError('MODEL_PLAN_BUDGET_EXHAUSTED', 429, '本次运行的真实模型请求上限已用完。');
-        }
         const id = plan.requestId;
+        const activeConfig = config;
+        const activeLedger = ledgerConfig;
+        const useOwnerDefaults = model === activeConfig.model;
+        const effectiveServiceTier: ModelServiceTier =
+          plan.serviceTier ?? (useOwnerDefaults ? activeConfig.defaultServiceTier : undefined) ?? 'default';
+        const effectiveReasoningEffort: ModelReasoningEffort | undefined =
+          plan.reasoningEffort ?? (useOwnerDefaults ? activeConfig.defaultReasoningEffort : undefined);
+        const requestFingerprint = createHash('sha256')
+          .update(JSON.stringify({ input: plan.input, model, formatKey: plan.formatKey }))
+          .digest('hex');
+
         active = true;
-        launched++;
         const controller = new AbortController();
+        let shouldRetainCall = false;
+        const runSharedPlan = async (entry: SharedPlan): Promise<Reply> => {
+          let ledgerReservation: LedgerReservation | undefined;
+          let turnDispatched = false;
+          try {
+            assertValidLedgerPath(activeLedger.ledgerPath);
+            assertValidBudgetLimit(activeLedger.ledgerBudgetLimit);
+
+            const existing = await waitForExistingLedgerRequest(
+              activeLedger.ledgerPath,
+              activeLedger.ledgerBudgetLimit,
+              id,
+              requestFingerprint,
+              controller.signal,
+            );
+            if (existing.kind === 'replay') {
+              shouldRetainCall = true;
+              return {
+                status: 200,
+                body: {
+                  ok: true,
+                  requestId: id,
+                  route: existing.cachedReceipt.route,
+                  result: existing.cachedReceipt.result,
+                  rawOutput: existing.cachedReceipt.rawOutput,
+                },
+              };
+            }
+            if (existing.kind === 'failed-terminal') {
+              shouldRetainCall = true;
+              throw new PlanningError(
+                existing.errorCode ?? (existing.outcome === 'cancelled' ? 'MODEL_PLAN_CANCELLED' : 'MODEL_PLAN_PROVIDER_FAILED'),
+                existing.errorStatus ?? (existing.outcome === 'cancelled' ? 409 : 502),
+                existing.errorMessage ?? '该请求在持久账本中已终结失败，已拒绝重复开启真实回合。',
+              );
+            }
+
+            if (launched >= activeConfig.requestLimit) {
+              throw new PlanningError('MODEL_PLAN_BUDGET_EXHAUSTED', 429, '本次运行的真实模型请求上限已用完。');
+            }
+
+            const acquired = await awaitLedgerSlot(
+              activeLedger.ledgerPath,
+              activeLedger.ledgerBudgetLimit,
+              {
+                requestId: id,
+                requestFingerprint,
+                model,
+                requestedServiceTier: effectiveServiceTier,
+                ...(effectiveReasoningEffort ? { requestedReasoningEffort: effectiveReasoningEffort } : {}),
+              },
+              controller.signal,
+            );
+            if (acquired.kind === 'replay') {
+              shouldRetainCall = true;
+              return {
+                status: 200,
+                body: {
+                  ok: true,
+                  requestId: id,
+                  route: acquired.cachedReceipt.route,
+                  result: acquired.cachedReceipt.result,
+                  rawOutput: acquired.cachedReceipt.rawOutput,
+                },
+              };
+            }
+            if (acquired.kind === 'failed-terminal') {
+              shouldRetainCall = true;
+              throw new PlanningError(
+                acquired.errorCode ?? (acquired.outcome === 'cancelled' ? 'MODEL_PLAN_CANCELLED' : 'MODEL_PLAN_PROVIDER_FAILED'),
+                acquired.errorStatus ?? (acquired.outcome === 'cancelled' ? 409 : 502),
+                acquired.errorMessage ?? '该请求在持久账本中已终结失败，已拒绝重复开启真实回合。',
+              );
+            }
+
+            ledgerReservation = acquired.reservation;
+            shouldRetainCall = true;
+            launched++;
+
+            const receipt = await runPlan(
+              activeConfig,
+              id,
+              plan.input,
+              env,
+              plan.format,
+              controller.signal,
+              plan.image,
+              plan.query,
+              plan.model,
+              plan.water,
+              plan.teleport,
+              plan.surface,
+              plan.fireWeather,
+              {
+                serviceTier: plan.serviceTier,
+                reasoningEffort: plan.reasoningEffort,
+                onTurnDispatch: (threadId?: string) => {
+                  if (!turnDispatched && ledgerReservation) {
+                    markLedgerTurnDispatched(activeLedger.ledgerPath, ledgerReservation.entryId, id, threadId);
+                    turnDispatched = true;
+                  }
+                },
+              },
+            );
+
+            if (!turnDispatched) {
+              markLedgerTurnDispatched(activeLedger.ledgerPath, ledgerReservation.entryId, id, receipt.route.threadId);
+              turnDispatched = true;
+            }
+            const verifiedThreadServiceTier =
+              receipt.verifiedThreadServiceTier ?? (receipt.route.serviceTier === 'priority' ? 'priority' : undefined);
+            const verifiedTurnServiceTier = receipt.verifiedTurnServiceTier;
+            settleLedgerCall(activeLedger.ledgerPath, ledgerReservation.entryId, {
+              outcome: 'ok',
+              verifiedModel: receipt.route.model,
+              ...(verifiedThreadServiceTier ? { verifiedThreadServiceTier } : {}),
+              ...(verifiedTurnServiceTier ? { verifiedTurnServiceTier } : {}),
+              threadId: receipt.route.threadId,
+              turnId: receipt.route.turnId,
+              cachedReceipt: {
+                route: receipt.route,
+                result: receipt.result,
+                rawOutput: receipt.rawOutput,
+              },
+            });
+            return {
+              status: 200,
+              body: { ok: true, requestId: id, route: receipt.route, result: receipt.result, rawOutput: receipt.rawOutput },
+            };
+          } catch (error) {
+            const aborted = controller.signal.aborted;
+            const fault = aborted
+              ? planCancelled()
+              : error instanceof PlanningError
+                ? error
+                : new PlanningError('MODEL_PLAN_PROVIDER_FAILED', 502, 'Codex 未完成本次规划。');
+            if (ledgerReservation) {
+              if (!turnDispatched && fault.code === 'MODEL_PLAN_INVALID_OUTPUT') {
+                markLedgerTurnDispatched(activeLedger.ledgerPath, ledgerReservation.entryId, id);
+                turnDispatched = true;
+              }
+              try {
+                if (!turnDispatched) {
+                  releaseLedgerCall(activeLedger.ledgerPath, ledgerReservation.entryId, id, {
+                    reason: aborted ? 'pre-turn-cancelled' : 'pre-turn-rejected',
+                    errorCode: fault.code,
+                  });
+                } else {
+                  settleLedgerCall(activeLedger.ledgerPath, ledgerReservation.entryId, {
+                    outcome: aborted ? 'cancelled' : 'error',
+                    errorCode: fault.code,
+                    errorStatus: fault.status,
+                    errorMessage: fault.message,
+                  });
+                }
+              } catch {}
+            }
+            return replyError(fault, id);
+          } finally {
+            entry.settled = true;
+            active = false;
+            if (!shouldRetainCall && calls.get(id) === entry) {
+              calls.delete(id);
+            }
+          }
+        };
         const started: SharedPlan = {
-          input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
-          reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query,
-            plan.model, plan.water, plan.teleport, plan.surface, plan.fireWeather)
-            .then(({ route, result, rawOutput }): Reply => ({
-              status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
-            }))
-            .catch((error: unknown): Reply => replyError(error, id))
-            .then(reply => {
-              started.settled = true;
-              active = false;
-              return controller.signal.aborted ? replyError(planCancelled(), id) : reply;
-            }),
+          input: plan.input,
+          model,
+          formatKey: plan.formatKey,
+          controller,
+          readers: 0,
+          settled: false,
+          reply: Promise.resolve({
+            status: 503,
+            body: { ok: false, requestId: id, code: 'MODEL_PLAN_LEDGER_ERROR', message: '持久账本未初始化。' },
+          }),
         };
         call = started;
-        calls.set(id, call);
+        calls.set(id, started);
+        started.reply = runSharedPlan(started);
       }
 
       await deliverPlan(res, call);

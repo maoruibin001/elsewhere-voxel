@@ -638,8 +638,8 @@ test('the model catalog intersects owner approval with current Codex capabilitie
   t.mock.method(globalThis, 'fetch', (path: string, options: RequestInit) => original(new URL(path, site.origin), options));
   const [first, second] = await Promise.all([getModelCatalog(), getModelCatalog()]);
   assert.deepEqual(first, { ok: true, defaultModel: defaultFixtureModel, models: [
-    { model: defaultFixtureModel, label: '默认低成本模型', supportsImages: true },
-    { model: alternateFixtureModel, label: '第二个低成本模型', supportsImages: false },
+    { model: defaultFixtureModel, label: '默认低成本模型', supportsImages: true, supportedReasoningEfforts: ['low'] },
+    { model: alternateFixtureModel, label: '第二个低成本模型', supportsImages: false, supportedReasoningEfforts: ['low'] },
   ] });
   assert.deepEqual(second, first);
   assert.equal(await readFile(join(config.EW_MIMI_CODEX_HOME, 'catalog-rpc.log'), 'utf8'), 'undefined\nnext-page\n');

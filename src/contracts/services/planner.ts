@@ -149,6 +149,9 @@ export type ModelFireWeatherResult = {
   readonly fireWeather: ModelFireWeatherIntent;
 };
 
+export type ModelReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
+export type ModelServiceTier = 'default' | 'priority';
+
 export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult |
   ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult | ModelFireWeatherResult;
 
@@ -158,6 +161,8 @@ export interface ModelRoute {
   readonly model: string;
   readonly threadId: string;
   readonly turnId: string;
+  readonly serviceTier?: 'priority';
+  readonly requestedReasoningEffort?: ModelReasoningEffort;
 }
 
 export type PlannerAdapterKind = 'codex' | 'claude-stream-json';
@@ -190,7 +195,16 @@ export interface ModelPlanStatus {
 export type ModelCatalogStatus = {
   readonly ok: true;
   readonly defaultModel: string;
-  readonly models: readonly { readonly model: string; readonly label: string; readonly supportsImages: boolean }[];
+  readonly defaultReasoningEffort?: ModelReasoningEffort;
+  readonly defaultServiceTier?: 'priority';
+  readonly models: readonly {
+    readonly model: string;
+    readonly label: string;
+    readonly supportsImages: boolean;
+    readonly supportsFast?: true;
+    readonly supportedReasoningEfforts?: readonly ModelReasoningEffort[];
+    readonly defaultReasoningEffort?: ModelReasoningEffort;
+  }[];
 } | {
   readonly ok: false;
   readonly code: string;
@@ -222,6 +236,10 @@ export interface ModelPlanOptions {
   readonly fireWeather?: ModelFireWeatherContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
+  /** Explicit service tier for this turn (`default` = standard, `priority` = Fast). */
+  readonly serviceTier?: ModelServiceTier;
+  /** Explicit reasoning effort for this turn. */
+  readonly reasoningEffort?: ModelReasoningEffort;
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }
