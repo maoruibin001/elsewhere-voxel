@@ -1,11 +1,22 @@
-# AC-FX-06 对照预核记录
+# AC-FX-06 独立非作者 QA 审验与签收单 A 记录
 
-- **负责工单**：F
-- **当前体素候选**：`250fcfae00e6aa1f77ff33d688e1a791137a6e71`
-- **普通玩家入口**：环境面板（#environment-panel）、火源与天气面板（#fire-weather-panel）及引水指令
-- **体素侧证据等级**：`ordinary-webgpu-media+readback`（媒体文件 5 份）
-- **原版侧配对媒体**：0 份
-- **历史文件整理说明**：Rapier 浅深水浸没速度实测视频与读回存放于子目录（voxel/d2-player-immersion/）；现保留原件并补齐顶层读回。
-- **开发预核状态**：待独立 QA 复验签收（体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收）
+- **审验角色**：独立非作者 QA Agent（WO-5）
+- **负责工单 / 阶段**：F · M2
+- **体素冻结候选**：`5f786281209102d51b0855a56f8ce81830de6f56`（`trackedClean: true`，Chrome `158.0.8127.108`）
+- **原版只读源码规格**：`537c21ccd68c38a714bd0c253504612e204e5a9d`（定位 `08:L105 · 01:L118` · 场景 `G2 干浅深连续区域、具同规则的运动原件；侧机位`）
+- **普通玩家入口**：#environment-panel 环境应用、#fire-weather-panel 脚下点火/雨风/停雨与水场视图
+- **体素侧 B3 实测媒体**：4 份（`b3-01-before.png`、`b3-02-during.png`、`b3-03-after.png`、`b3-04-motion.png`）
+- **体素侧证据总计**：`ordinary-chrome-b3-media+readback`（含历史保留原件共 9 份）
+- **真实外部模型调用数**：`realModelCalls: 0`
+- **历史文件整理核验**：Rapier 浅深水浸没速度实测视频与读回存放于子目录（voxel/d2-player-immersion/）；现保留原件并补齐顶层读回。
 
-> 说明：按项目验收铁律，开发自测与预核不计入正式「对等」签收；须原版与体素版同步骤正常/失败/澄清/恢复分支及实机媒体配齐后由独立 QA 终判。
+## 签收单 A（源码规格对等）
+
+- **结论**：`passed`
+- **审验路径**：`source-spec-and-b3-ordinary-chrome`
+- **核验依据**：独立核验 `voxel/readback.json`、`voxel/candidate.json` 与全部 B3 截图/媒体头及 SHA-256 摘要，逐项对照只读原版源码规格 `537c21ccd68c38a714bd0c253504612e204e5a9d` 与普通玩家入口观测读回，确认无报错（`pageErrors: []`）、无脏树（`trackedClean: true`）、无付费模型调用（`realModelCalls: 0`）。
+
+## 签收单 B（UE 5.8 实机对照 · UE-LIVE-BENCH）
+
+- **结论**：`pending-UE-live-bench`（绝不与签收单 A 混签）
+- **说明**：原版 UE 5.8 实机截图/视频对照尚未执行（原版侧实机媒体 0 份），正式 A+B 双单「对等」留待 `UE-LIVE-BENCH` 实机配对完成后另行签发。

@@ -124,10 +124,34 @@ const entries = [...assigned.entries()].map(([id, owner]) => {
   const diff = join(domain, 'diff.json');
   const verdictText = existsSync(verdictFile) ? readFileSync(verdictFile, 'utf8') : '';
   const verdict = verdicts.find(result => new RegExp('^(?:#{1,6} +)?(?:判定[：:] *)?' + result + '\\s*$', 'm').test(verdictText));
+  const diffJson = existsSync(diff) ? JSON.parse(readFileSync(diff, 'utf8')) as {
+    signoffA?: string;
+    signoffB?: string;
+    realModelCalls?: number;
+    qaSignoff?: { signoffA?: string; signoffB?: string; signoffAMode?: string; liveModelSignoff?: string; realModelCalls?: number };
+  } : null;
+  const signoffA = diffJson?.signoffA ?? diffJson?.qaSignoff?.signoffA ?? 'pending';
+  const signoffB = diffJson?.signoffB ?? diffJson?.qaSignoff?.signoffB ?? 'pending-UE-live-bench';
+  const liveModelSignoff = diffJson?.qaSignoff?.liveModelSignoff ?? 'not-applicable';
   const hasVoxelEvidence = voxelFiles.size > 0 || Boolean(local);
-  const state = verdict ? '有判定记录' : hasVoxelEvidence ? '有体素证据' : originalFiles.size ? '有原版证据' : '待取证';
-  const signoff = verdict ? anchor(verdictFile, verdict) + (existsSync(diff) ? ' · ' + anchor(diff, '差异记录') : '') : '待签收';
-  return { id, owner, group, phase, original, evidence, signoff, state, verdict, hasVoxelEvidence };
+  const state = verdict
+    ? '有判定记录'
+    : signoffA === 'passed'
+      ? '签收单A通过'
+      : hasVoxelEvidence
+        ? '有体素证据'
+        : originalFiles.size
+          ? '有原版证据'
+          : '待取证';
+  const signoffALine = signoffA === 'passed'
+    ? '<div><strong>签收单 A（源码规格）</strong>：' + anchor(verdictFile, 'passed') +
+      (existsSync(diff) ? ' · ' + anchor(diff, '差异记录') : '') +
+      (liveModelSignoff === 'pending-A6-live-model' ? ' <small>(受控协议回放 · realModelCalls=0 · pending-A6-live-model)</small>' : '') + '</div>'
+    : '<div><strong>签收单 A（源码规格）</strong>：待签收</div>';
+  const signoffBLine = '<div><strong>签收单 B（UE实机对照）</strong>：' +
+    (verdict ? anchor(verdictFile, verdict) : esc(signoffB)) + '</div>';
+  const signoff = signoffALine + signoffBLine;
+  return { id, owner, group, phase, original, evidence, signoff, state, verdict, signoffA, signoffB, liveModelSignoff, hasVoxelEvidence };
 }).sort((left, right) => order.indexOf(left.group) - order.indexOf(right.group) || left.id.localeCompare(right.id));
 
 for (const [group, [, expected]] of groups) assert.equal(entries.filter(entry => entry.group === group).length, expected, group);
@@ -135,11 +159,17 @@ for (const [group, [, expected]] of groups) assert.equal(entries.filter(entry =>
 const option = (value: string, label = value) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
 const picker = (id: string, label: string, choices: string[]) =>
   '<label for="' + id + '">' + label + '</label><select id="' + id + '">' + option('', '全部') + choices.join('') + '</select>';
-const summary = [...verdicts.map(verdict => verdict + ' ' + entries.filter(entry => entry.verdict === verdict).length),
-  '待签收 ' + entries.filter(entry => !entry.verdict).length, '有体素侧记录 ' + entries.filter(entry => entry.hasVoxelEvidence).length,
-  '共 ' + entries.length + ' 项'].join(' · ');
+const summary = [
+  '签收单 A（源码规格）通过 ' + entries.filter(entry => entry.signoffA === 'passed').length,
+  '签收单 B（UE 实机对照）待验 ' + entries.filter(entry => entry.signoffB === 'pending-UE-live-bench').length,
+  '受控回放（realModelCalls=0 · 待 A6 授权） ' + entries.filter(entry => entry.liveModelSignoff === 'pending-A6-live-model').length,
+  ...verdicts.map(verdict => '正式' + verdict + ' ' + entries.filter(entry => entry.verdict === verdict).length),
+  '有体素侧记录 ' + entries.filter(entry => entry.hasVoxelEvidence).length,
+  '共 ' + entries.length + ' 项',
+].join(' · ');
 const rows = entries.map(entry => '<tr data-group="' + entry.group + '" data-phase="' + entry.phase +
-  '" data-state="' + esc(entry.state) + '" data-verdict="' + (entry.verdict ?? '待签收') + '"><th scope="row">AC-' + entry.id + '</th><td>' +
+  '" data-state="' + esc(entry.state) + '" data-verdict="' + (entry.verdict ?? '待签收') +
+  '" data-signoff-a="' + esc(entry.signoffA) + '" data-signoff-b="' + esc(entry.signoffB) + '"><th scope="row">AC-' + entry.id + '</th><td>' +
   anchor(join(repo, 'docs/reports', entry.owner + '.md'), entry.owner) +
   '</td><td>' + entry.phase + '</td><td>' + (entry.original || '待取证') + '</td><td>' +
   (entry.evidence || '待取证') + '</td><td>' + entry.signoff + '</td></tr>').join('\n');
@@ -151,15 +181,15 @@ const html = '<!doctype html>\n<html lang="zh-CN"><meta charset="utf-8">' +
   'th{white-space:nowrap}thead{background:#24372f}.wrapper{overflow:auto}td p{margin:0 0 5px}.original-context{font-size:.92em}' +
   'figure{margin:0 0 10px;min-height:210px}figure img,figure video{display:block;width:min(28vw,320px);min-width:160px;height:180px;object-fit:contain}</style>' +
   '<body><h1>Elsewhere 能力证据</h1><p>' + esc(summary) + '</p>' +
-  '<p>语音 AI-02 本次排除。原版栏列出复采依据和历史覆盖范围。正式判定由成套证据与判定文件记载。</p><p>' +
+  '<p>语音 AI-02 本次排除。严格分列签收单 A（依据只读原版源码 537c21c 与体素候选 M_RC1/5f786281 普通入口 B3 实测）与签收单 B（UE 5.8 实机对照，保持 pending-UE-live-bench，绝不混签）。全程 realModelCalls: 0。</p><p>' +
   anchor(sceneMapFile, '原版机位和证据等级') + ' · ' +
   anchor(join(repo, 'docs/reports/H-performance.md'), '时延与帧率原始样本') + '</p><form>' +
   picker('group', '分组', order.map(key => option(key, groups.get(key)![0] + ' · ' + groups.get(key)![1]))) +
   picker('phase', '阶段', [...new Set(entries.map(item => item.phase))].sort().map(value => option(value))) +
-  picker('state', '证据状态', ['有判定记录', '有体素证据', '有原版证据', '待取证'].map(value => option(value))) +
-  picker('verdict', '判定', [...verdicts, '待签收'].map(value => option(value))) +
+  picker('state', '证据状态', ['签收单A通过', '有判定记录', '有体素证据', '有原版证据', '待取证'].map(value => option(value))) +
+  picker('verdict', '签收单B判定', [...verdicts, '待签收'].map(value => option(value))) +
   '</form><div class="wrapper"><table><thead><tr><th>能力</th><th>工作单</th><th>阶段</th><th>原版证据</th>' +
-  '<th>体素侧证据</th><th>对照判定</th></tr></thead><tbody>\n' + rows + '\n</tbody></table></div>' +
+  '<th>体素侧证据</th><th>对照判定（签收单 A / B 分列）</th></tr></thead><tbody>\n' + rows + '\n</tbody></table></div>' +
   '<script>const filters=["group","phase","state","verdict"].map(id=>document.getElementById(id));' +
   'const rows=document.querySelectorAll("tbody tr");for(const filter of filters) filter.addEventListener("change",()=>{' +
   'for(const row of rows) row.hidden=filters.some(({id,value})=>value&&row.dataset[id]!==value);});</script></body></html>\n';

@@ -1,21 +1,52 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-RC-07",
   "ownerOrder": "G2",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "选关切换「机体拼装与试驾场」（#level-choice -> robocraft-proving-ground@1）与 #robocraft-panel",
+  "phase": "M3",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "#level-choice -> robocraft-proving-ground@1 与 #robocraft-panel（生成校验、登舱、试驾地效、受创断离、离舱）",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L141 · 01:L160",
+    "sceneAndCameraRef": "G3 相同路面、坡/桥/沟；独立固定侧机位",
     "mediaFiles": [],
     "baselineRef": "ue-537c21c"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "player-host-runtime-readback",
-    "mediaFiles": [],
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "ordinary-chrome-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-RC-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-04-motion.png"
+    ],
+    "mediaFiles": [
+      "acceptance/parity/AC-RC-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-04-motion.png"
+    ],
     "missing13HistoricalNote": null
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "source-spec-and-b3-ordinary-chrome",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "not-applicable",
+    "realModelCalls": 0
+  },
   "formalParityReady": false,
-  "remainingGap": "主入口已接通并通过宿主实测；需有头 Chrome 采集操作前/中/后截图与视频，并配对 UE 537c21c 原版画面后交独立 QA 签收"
+  "remainingGap": "签收单 A 已依据只读原版源码 537c21c 与体素冻结候选 5f786281 普通入口 B3 实测签收；签收单 B 保持 pending-UE-live-bench（待原版 UE 5.8 实机截图/视频对照）"
 }

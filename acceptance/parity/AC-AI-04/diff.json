@@ -1,19 +1,35 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-AI-04",
   "ownerOrder": "E2",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "首页右侧对话面板（#command-route 选「真实模型」+ #model-settings + #command-form）",
+  "phase": "M2",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "首页模型快捷设置 #model-quick-settings 与参考图容器 [data-chat-images]（realModelCalls=0）",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L90 · 01:L47",
+    "sceneAndCameraRef": "G1 正式 MIMI 模型设置与对话；保留选项和回执",
     "mediaFiles": [],
     "baselineRef": "ue-537c21c"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "fixture-webgpu-media+host-readback",
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "controlled-replay-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-AI-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-03-after.png"
+    ],
     "mediaFiles": [
+      "acceptance/parity/AC-AI-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-03-after.png",
       "acceptance/parity/AC-AI-04/voxel/fixture-01-entry.png",
       "acceptance/parity/AC-AI-04/voxel/fixture-02-next-route.png",
       "acceptance/parity/AC-AI-04/voxel/fixture-03-no-fallback.png",
@@ -21,6 +37,19 @@
     ],
     "missing13HistoricalNote": "历史夹具证据使用前缀命名（voxel/fixture-readback.json、fixture-candidate.json、fixture-*.png/.webm），未放顶层标准名；现保留原夹具并补齐当前候选标准读回索引。"
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "controlled-protocol-replay",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "pending-A6-live-model",
+    "realModelCalls": 0,
+    "controlledReplayDisclosure": "签收单 A 已在受控协议回放路径验证，真实订阅模型调用为 0（待 A6 业主授权）"
+  },
   "formalParityReady": false,
-  "remainingGap": "需配置授权 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL 执行真模型在线会话取证，并配对原版媒体后由独立 QA 签收"
+  "remainingGap": "签收单 A 已通过受控协议回放路径签收（realModelCalls=0，待 A6 业主授权真实订阅模型调用）；签收单 B 保持 pending-UE-live-bench（待原版 UE 5.8 实机截图/视频对照）"
 }

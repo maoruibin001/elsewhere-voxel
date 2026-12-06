@@ -1,719 +1,958 @@
 {
-  "RL-01": {
-    "summary": "固定步安全落点校验玩家传送、受阻留原位与伴随原字节归档已验证（保留 game-command-journey.webm 与 j-native-teleport/ 原件）。",
+  "AI-01": {
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】从普通主游戏打开同源伙伴页，以同一个请求编号将首轮小屋加到二层，原件 ID 不变。取消在主游戏真实 HTTP 上中止且零写入，持久化后断开并重开主游戏，原编号只查询回执且不重发。规划使用本地回包夹具，真实模型与原版对照待验。",
     "files": [
-      "acceptance/parity/AC-RL-01/voxel/readback.json",
-      "acceptance/parity/AC-RL-01/voxel/candidate.json",
-      "acceptance/parity/AC-RL-01/voxel/game-command-01-before.png",
-      "acceptance/parity/AC-RL-01/voxel/game-command-02-landed.png",
-      "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm",
-      "acceptance/parity/AC-RL-01/voxel/model-fixture-01-authorized-target.png"
-    ]
-  },
-  "PL-01": {
-    "summary": "玩家胶囊出生落点净空校验、地面支撑采样与 WASD/跳跃移动已在主场景接通（保留 spawn-*-diagnostic.json 原件）。",
-    "files": [
-      "acceptance/parity/AC-PL-01/voxel/readback.json",
-      "acceptance/parity/AC-PL-01/voxel/candidate.json"
-    ]
-  },
-  "PL-02": {
-    "summary": "玩家跟随视角与 F6 全景俯视相机状态机无抖动切换已接通（保留 overview-control-diagnostic.json 原件）。",
-    "files": [
-      "acceptance/parity/AC-PL-02/voxel/readback.json",
-      "acceptance/parity/AC-PL-02/voxel/candidate.json"
-    ]
-  },
-  "AI-04": {
-    "summary": "模型选择、单路由锁定与无静默降级已接通（保留 fixture-* 截图/视频原件，真实 MIMI 在线会话待 EW_MIMI_* 授权复验）。",
-    "files": [
-      "acceptance/parity/AC-AI-04/voxel/readback.json",
-      "acceptance/parity/AC-AI-04/voxel/candidate.json",
-      "acceptance/parity/AC-AI-04/voxel/fixture-01-entry.png",
-      "acceptance/parity/AC-AI-04/voxel/fixture-02-next-route.png",
-      "acceptance/parity/AC-AI-04/voxel/fixture-03-no-fallback.png",
-      "acceptance/parity/AC-AI-04/voxel/fixture-model-selection.webm"
-    ]
-  },
-  "AI-05": {
-    "summary": "游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。 换关后按 Escape 收起对话，实际焦点回到新画布。",
-    "files": [
-      "acceptance/infrastructure/0b97e6e/interaction/readback.json",
-      "acceptance/infrastructure/0b97e6e/interaction/02-restored-chat-and-receipt.png",
-      "docs/reports/E3.md",
-      "acceptance/infrastructure/808d7eb/levels/readback.json"
-    ]
-  },
-  "AI-06": {
-    "summary": "真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。 同源伙伴的原编号在中断后由新宿主读取已存回执，模型 POST 无重发。",
-    "files": [
-      "acceptance/infrastructure/2094372/planning-cancel/readback.json",
-      "docs/reports/E2.md",
-      "acceptance/infrastructure/252cf79/companion/readback.json"
-    ]
-  },
-  "BL-01": {
-    "summary": "普通文字入口可建小屋。石门廊的普通玩家路径实际显示施工粗框，规划回包来自本地夹具。大小两类真实模型方案与热配方粗框待验。",
-    "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json",
-      "acceptance/infrastructure/b774ea8/preview-ui/01-coarse.png",
-      "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
-    ]
-  },
-  "BL-02": {
-    "summary": "普通入口用真实 Chrome 验证渐进形体、预览中断网零写入、一次耐久提交和整件撤销。规划回执为本地夹具。逐模块草案修改、规划中断线及真实模型待验。",
-    "files": [
-      "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
-      "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
-      "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
-      "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
-      "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json",
-      "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
-    ]
-  },
-  "BL-04": {
-    "summary": "真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。 普通采集档得到实际原生生长的八帧，与两次离线逐通道一致。",
-    "files": [
-      "acceptance/infrastructure/b774ea8/preview-ui/02-growth.png",
-      "acceptance/infrastructure/b774ea8/preview-ui/03-cancelled.png",
-      "acceptance/infrastructure/b774ea8/preview-ui/04-skipped-and-saved.png",
-      "acceptance/infrastructure/b774ea8/preview-ui/readback.json",
-      "acceptance/infrastructure/49bdb26/construction-episode/readback.json",
-      "acceptance/infrastructure/49bdb26/construction-episode/finished-before-admit.png",
-      "acceptance/infrastructure/49bdb26/construction-episode/webdataset-readback.json",
-      "acceptance/infrastructure/9d2792e/construction/replay-readback.json"
-    ]
-  },
-  "BL-06": {
-    "summary": "同一原件加层，进入二层后回到安全地面撤销。",
-    "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
-    ]
-  },
-  "BL-09": {
-    "summary": "已有小屋门框改色子集。",
-    "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json",
-      "acceptance/infrastructure/719fe62/text-latency/readback.json"
-    ]
-  },
-  "QS-06": {
-    "summary": "普通场景评审实际记录遮挡的房屋 ID、命中坐标、距离和无遮挡终点。四机位、同机位跨世界版本截图、取消截图及原始帧时下载已复验。普通八通道及施工片段与两次离线重渲逐帧一致，固定原版同机位对照待验。",
-    "files": [
-      "acceptance/infrastructure/7815636/scene-review/readback.json",
-      "acceptance/infrastructure/7815636/scene-review/view-A.png",
-      "acceptance/infrastructure/7815636/scene-review/view-B.png",
-      "acceptance/infrastructure/7815636/scene-review/frame-times.json",
-      "acceptance/infrastructure/0b97e6e/perf-report.json",
-      "acceptance/infrastructure/0b97e6e/depth-diagnostic/readback.json",
-      "acceptance/infrastructure/0b97e6e/capture/readback.json",
-      "acceptance/infrastructure/2240c9d/capture/preview.mp4",
-      "acceptance/infrastructure/2240c9d/motion-diagnostic/readback.json",
-      "acceptance/infrastructure/df577af/channels/manifest.json",
-      "acceptance/infrastructure/df577af/h-check.json",
-      "acceptance/infrastructure/2094372/full-capture-replay/readback.json",
-      "docs/reports/D3.md",
-      "acceptance/infrastructure/9d2792e/construction/replay-readback.json",
-      "acceptance/infrastructure/9d2792e/construction/eighth-frame-part-id.png"
-    ]
-  },
-  "TX-02": {
-    "summary": "普通入口危险位置撤销被拒绝，回安全地后成功撤销。连续差分与其余分支待测。",
-    "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json"
-    ]
-  },
-  "TX-01": {
-    "summary": "请求 ID 幂等去重、期望版本乐观锁与网页伙伴并发竞态拒绝已验证（保留 companion-race/ 截图与读回原件）。",
-    "files": [
-      "acceptance/parity/AC-TX-01/voxel/readback.json",
-      "acceptance/parity/AC-TX-01/voxel/candidate.json",
-      "acceptance/parity/AC-TX-01/voxel/companion-race/01-companion-same-house.png",
-      "acceptance/parity/AC-TX-01/voxel/companion-race/02-reconnected-original-receipt.png",
-      "acceptance/parity/AC-TX-01/voxel/companion-race/03-concurrent-edit-rejected.png"
-    ]
-  },
-  "TX-03": {
-    "summary": "游戏菜单保存、恢复命名检查点，普通文字入口撤销恢复。真实 Chrome 也核对了恢复空档后移除石墙与碰撞，再撤销恢复。菜单撤销、动量、坏档和重名分支待验。",
-    "files": [
-      "acceptance/infrastructure/f1104a9/storage/readback.json",
-      "acceptance/infrastructure/f1104a9/storage/03-restored.png",
-      "acceptance/infrastructure/f1104a9/storage/04-undo-restore.png",
-      "acceptance/infrastructure/e2fbb61/structure-entry/readback.json"
-    ]
-  },
-  "TX-04": {
-    "summary": "两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。覆盖固定出生点的持久结构重开后保留。损坏入口、异常退出及动态刚体存档待测。",
-    "files": [
-      "acceptance/infrastructure/f1104a9/storage/readback.json",
-      "acceptance/infrastructure/f1104a9/storage/01-prior-build-v1.png",
-      "acceptance/infrastructure/f1104a9/storage/02-migrated-and-saved.png",
-      "acceptance/infrastructure/f1104a9/text/journey.json",
-      "acceptance/infrastructure/2094372/safe-spawn/readback.json"
-    ]
-  },
-  "TX-05": {
-    "summary": "普通入口通过小屋配方另存、指定版本复制、发布新版、独立放置和改色、占地失败、撤销及续档。原版动态部件与绑定待对比。",
-    "files": [
-      "acceptance/infrastructure/0b97e6e/recipes/readback.json",
-      "acceptance/infrastructure/0b97e6e/recipes/02-versioned-placement.png"
-    ]
-  },
-  "PH-01": {
-    "summary": "普通入口走入有实际开口的小屋。重开真实 Chrome 后，原生石墙保持碰撞，恢复空档便可通过。同一门洞与活动门扇分支待验。",
-    "files": [
-      "acceptance/infrastructure/110120d/legacy-text-journey.json",
-      "acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png"
-    ]
-  },
-  "WB-01": {
-    "summary": "主界面选关器（#level-choice）已完整挂载草原、碎石院、战术竞技场、机体试驾场、赤壁、洪水试验槽与防洪街区并支持多槽切换。",
-    "files": [
-      "acceptance/parity/AC-WB-01/voxel/readback.json",
-      "acceptance/parity/AC-WB-01/voxel/candidate.json"
-    ]
-  },
-  "WB-05": {
-    "summary": "同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
-    "files": [
-      "acceptance/infrastructure/9d2792e/levels/readback.json",
-      "acceptance/infrastructure/7a2f387/levels/readback.json",
-      "acceptance/infrastructure/7a2f387/levels/01-yard-a-edited.png",
-      "acceptance/infrastructure/7a2f387/levels/03-yard-a-restored.png",
-      "acceptance/infrastructure/369054a/overview/readback.json"
-    ]
-  },
-  "BL-08": {
-    "summary": "在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。对象菜单实际缩放，非格点比例零写入，合法放大改变同一门洞碰撞，撤销恢复原阻挡。真实 Codex 及原版配对待验。",
-    "files": [
-      "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
-      "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
-      "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
-      "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
-      "acceptance/infrastructure/808d7eb/scale/readback.json",
-      "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
+      "acceptance/parity/AC-AI-01/voxel/readback.json",
+      "acceptance/parity/AC-AI-01/voxel/candidate.json",
+      "acceptance/parity/AC-AI-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-03-after.png"
     ]
   },
   "AI-03": {
-    "summary": "普通入口拖入参考图后分析，画面与版本均不变。分析模式夹具故意返回建造提议，浏览器拒绝。用户明确授权按图建造后，同一个归一化图随新请求引导施工，门洞实际可见。真实 Codex 成功回合和原版图组待验。 草原和庭院 A/B 的图组以不同摘要验明按槽隔离，并可在同页回槽时恢复。",
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】普通入口拖入参考图后分析，画面与版本均不变。分析模式夹具故意返回建造提议，浏览器拒绝。用户明确授权按图建造后，同一个归一化图随新请求引导施工，门洞实际可见。真实 Codex 成功回合和原版图组待验。 草原和庭院 A/B 的图组以不同摘要验明按槽隔离，并可在同页回槽时恢复。",
     "files": [
-      "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/reference.png",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/01-analysis.png",
-      "acceptance/infrastructure/4b0ea74/images-and-menu/02-authorized-entrance.png",
-      "acceptance/infrastructure/252cf79/level-image-slots/readback.json"
+      "acceptance/parity/AC-AI-03/voxel/readback.json",
+      "acceptance/parity/AC-AI-03/voxel/candidate.json",
+      "acceptance/parity/AC-AI-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-03/voxel/b3-03-after.png"
     ]
   },
-  "AI-01": {
-    "summary": "从普通主游戏打开同源伙伴页，以同一个请求编号将首轮小屋加到二层，原件 ID 不变。取消在主游戏真实 HTTP 上中止且零写入，持久化后断开并重开主游戏，原编号只查询回执且不重发。规划使用本地回包夹具，真实模型与原版对照待验。",
+  "AI-04": {
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】模型选择、单路由锁定与无静默降级已接通（保留 fixture-* 截图/视频原件，真实 MIMI 在线会话待 EW_MIMI_* 授权复验）。",
     "files": [
-      "acceptance/infrastructure/252cf79/companion/readback.json",
-      "acceptance/infrastructure/252cf79/companion/01-companion-same-house.png",
-      "acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png"
+      "acceptance/parity/AC-AI-04/voxel/readback.json",
+      "acceptance/parity/AC-AI-04/voxel/candidate.json",
+      "acceptance/parity/AC-AI-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-04/voxel/b3-03-after.png"
     ]
   },
-  "QS-02": {
-    "summary": "场景实体语义过滤、距离/ID 稳定排序分页与只读查询零写副作用已验证（保留 fixture-* 截图与视频原件）。",
+  "AI-05": {
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】游戏根页实测对话收起后保留草稿、选区和路线状态，Escape 后可继续行走，展开可见原回执。真实模型进行中与桌面端待验。 换关后按 Escape 收起对话，实际焦点回到新画布。",
     "files": [
-      "acceptance/parity/AC-QS-02/voxel/readback.json",
-      "acceptance/parity/AC-QS-02/voxel/candidate.json",
-      "acceptance/parity/AC-QS-02/voxel/fixture-01-ordered-results.png",
-      "acceptance/parity/AC-QS-02/voxel/fixture-02-second-page.png",
-      "acceptance/parity/AC-QS-02/voxel/fixture-03-explicit-resync.png",
-      "acceptance/parity/AC-QS-02/voxel/fixture-session.webm"
+      "acceptance/parity/AC-AI-05/voxel/readback.json",
+      "acceptance/parity/AC-AI-05/voxel/candidate.json",
+      "acceptance/parity/AC-AI-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-05/voxel/b3-03-after.png"
     ]
   },
-  "FX-05": {
-    "summary": "普通环境面板实测黄昏、雾、曝光、非法值和取消。预览保持版本 0，取消像素完全恢复。命名保存、页面重开、应用夜景与撤销得到可复验帧。原版工程及配对待验。",
+  "AI-06": {
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】真实 Chrome 的普通文字入口可中止正在等待的规划，现场网络记录为 ERR_ABORTED，世界保持版本 0。侧车用本地进程夹具验证同编号并发与重连，真实提供方回执待验。 同源伙伴的原编号在中断后由新宿主读取已存回执，模型 POST 无重发。",
     "files": [
-      "acceptance/infrastructure/10c05b0/environment/readback.json",
-      "acceptance/infrastructure/e8205d0/strong-preview-readback.json",
-      "acceptance/infrastructure/c5c7254/environment-replay/readback.json",
-      "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png",
-      "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png",
-      "acceptance/infrastructure/f695c14/production-environment/production-readback.json"
-    ]
-  },
-  "QS-07": {
-    "summary": "创作帮助目录检索、案例展开与未知主题提示已在右侧 #creation-help 面板挂载（保留 fixture-help-session.webm 与截图原件）。",
-    "files": [
-      "acceptance/parity/AC-QS-07/voxel/readback.json",
-      "acceptance/parity/AC-QS-07/voxel/candidate.json",
-      "acceptance/parity/AC-QS-07/voxel/fixture-01-topic-results.png",
-      "acceptance/parity/AC-QS-07/voxel/fixture-02-open-case.png",
-      "acceptance/parity/AC-QS-07/voxel/fixture-03-unknown-topic.png",
-      "acceptance/parity/AC-QS-07/voxel/fixture-04-disabled-legacy.png"
-    ]
-  },
-  "FX-02": {
-    "summary": "2.5D 浅水场固定步模拟、引水/改源/移除与原生水面网格读回已验证（保留 isolated-native-water-bdf3332/ 真机截图与 WebM 视频）。",
-    "files": [
-      "acceptance/parity/AC-FX-02/voxel/readback.json",
-      "acceptance/parity/AC-FX-02/voxel/candidate.json",
-      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/00-dry.png",
-      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/01-wet.png",
-      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/02-edited.png",
-      "acceptance/parity/AC-FX-02/voxel/isolated-native-water-bdf3332/03-closed.png"
-    ]
-  },
-  "FX-06": {
-    "summary": "玩家浅水/深水浸没 Rapier 水平阻尼与出水恢复已验证（保留 d2-player-immersion/ 真机截图与 WebM 视频）。",
-    "files": [
-      "acceptance/parity/AC-FX-06/voxel/readback.json",
-      "acceptance/parity/AC-FX-06/voxel/candidate.json",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/01-dry.png",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/02-shallow.png",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/03-submerged.png",
-      "acceptance/parity/AC-FX-06/voxel/d2-player-immersion/04-exit.png"
-    ]
-  },
-  "BL-10": {
-    "summary": "体素结构独立部件材质槽与青铜等完整材质预设预览/取消/提交/撤销已验证（保留 ordinary/、bronze-ordinary/、d3-native-surface/ 全部 WebGPU 真机截图与视频）。",
-    "files": [
-      "acceptance/parity/AC-BL-10/voxel/readback.json",
-      "acceptance/parity/AC-BL-10/voxel/candidate.json",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/08-model-unresolved.png",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/09-model-refused.png",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/10-model-preview.png",
-      "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/11-model-applied.png"
-    ]
-  },
-  "FX-03": {
-    "summary": "固定步火源燃烧扩散、水接触熄灭与双快照恢复已验证（保留 ordinary-field/ 与 d3-native-fire-weather/ 真机截图与视频）。",
-    "files": [
-      "acceptance/parity/AC-FX-03/voxel/readback.json",
-      "acceptance/parity/AC-FX-03/voxel/candidate.json",
-      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/01-dry.png",
-      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/02-fire-both.png",
-      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/03-real-water.png",
-      "acceptance/parity/AC-FX-03/voxel/d3-native-fire-weather/06-heavy-rain.png"
-    ]
-  },
-  "FX-04": {
-    "summary": "权威雨风强度、风向偏转与停雨恢复已在固定步及原生渲染管线验证（保留 ordinary-weather/ 与 d3-native-fire-weather/ 真机截图与视频）。",
-    "files": [
-      "acceptance/parity/AC-FX-04/voxel/readback.json",
-      "acceptance/parity/AC-FX-04/voxel/candidate.json",
-      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/01-dry.png",
-      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/04-eastward-rain.png",
-      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/05-westward-rain.png",
-      "acceptance/parity/AC-FX-04/voxel/d3-native-fire-weather/06-heavy-rain.png"
-    ]
-  },
-  "FX-01": {
-    "summary": "确定性种子分块高度场地形、出生点平地保护与跨区块 RLE 体素无缝拼接已验证。",
-    "files": [
-      "acceptance/parity/AC-FX-01/voxel/readback.json",
-      "acceptance/parity/AC-FX-01/voxel/candidate.json"
-    ]
-  },
-  "QS-01": {
-    "summary": "回合规划上下文快照（Y-up 米制坐标、前方方位、涉水深度、稳定排序近邻实体摘要）已验证。",
-    "files": [
-      "acceptance/parity/AC-QS-01/voxel/readback.json",
-      "acceptance/parity/AC-QS-01/voxel/candidate.json"
-    ]
-  },
-  "BL-03": {
-    "summary": "结构化层次 LGG 编译器（define/reuse/repeat 轴向步进、局部门窗开口 cutout、支撑防悬空校验、确定性降采样压缩）已验证。",
-    "files": [
-      "acceptance/parity/AC-BL-03/voxel/readback.json",
-      "acceptance/parity/AC-BL-03/voxel/candidate.json"
-    ]
-  },
-  "BL-05": {
-    "summary": "原版 town.mjs 全部 12 类建筑配方及中英文别名（含小屋 1–30 层楼板与楼梯井开口）已在普通入口开放。",
-    "files": [
-      "acceptance/parity/AC-BL-05/voxel/readback.json",
-      "acceptance/parity/AC-BL-05/voxel/candidate.json"
-    ]
-  },
-  "BL-07": {
-    "summary": "固定资产库 6 大类目录检索、支撑校验放置、挂点插槽（mountSockets）装拆与存档快照冷恢复已验证。",
-    "files": [
-      "acceptance/parity/AC-BL-07/voxel/readback.json",
-      "acceptance/parity/AC-BL-07/voxel/candidate.json"
-    ]
-  },
-  "PH-02": {
-    "summary": "复合动态刚体（≤16 子形状上限拦截）按材料密度自动推导质量（木箱 620 kg vs 锻钢 7850 kg）已验证。",
-    "files": [
-      "acceptance/parity/AC-PH-02/voxel/readback.json",
-      "acceptance/parity/AC-PH-02/voxel/candidate.json"
-    ]
-  },
-  "PH-03": {
-    "summary": "static / dynamic / trigger 三类刚体及运行时切换已打通，感应区进出事件附带精确 simTick 与 worldRevision。",
-    "files": [
-      "acceptance/parity/AC-PH-03/voxel/readback.json",
-      "acceptance/parity/AC-PH-03/voxel/candidate.json"
-    ]
-  },
-  "PH-04": {
-    "summary": "60 Hz 固定步重力下落、冲量推行摩擦及跨重开动量存档（exportBodies/restoreBodies）已验证。",
-    "files": [
-      "acceptance/parity/AC-PH-04/voxel/readback.json",
-      "acceptance/parity/AC-PH-04/voxel/candidate.json"
-    ]
-  },
-  "QS-05": {
-    "summary": "真实玩家胶囊包络扫掠 canTraverse 支持门洞净空、0.25m 自动上阶与精确受阻原因读回。",
-    "files": [
-      "acceptance/parity/AC-QS-05/voxel/readback.json",
-      "acceptance/parity/AC-QS-05/voxel/candidate.json"
-    ]
-  },
-  "QS-03": {
-    "summary": "视野相对选择（#view-select-lock）支持 view_left/right/front/nearest、遮挡检测与 7200 tick（120s）令牌校验。",
-    "files": [
-      "acceptance/parity/AC-QS-03/voxel/readback.json",
-      "acceptance/parity/AC-QS-03/voxel/candidate.json"
-    ]
-  },
-  "QS-04": {
-    "summary": "实体语义标签与双客户端版本锁定游标变更流已接入主入口世界提交与撤销链路。",
-    "files": [
-      "acceptance/parity/AC-QS-04/voxel/readback.json",
-      "acceptance/parity/AC-QS-04/voxel/candidate.json"
-    ]
-  },
-  "PL-03": {
-    "summary": "确定性移动平台承载已在主循环固定步运行，跳离瞬间精确继承平台线速度。",
-    "files": [
-      "acceptance/parity/AC-PL-03/voxel/readback.json",
-      "acceptance/parity/AC-PL-03/voxel/candidate.json"
-    ]
-  },
-  "PH-05": {
-    "summary": "受控行为脚本（#mech-script-form）严格通过 velocity_m_s 或 force_n 驱动，直接改坐标指令即时拦截隔离。",
-    "files": [
-      "acceptance/parity/AC-PH-05/voxel/readback.json",
-      "acceptance/parity/AC-PH-05/voxel/candidate.json"
+      "acceptance/parity/AC-AI-06/voxel/readback.json",
+      "acceptance/parity/AC-AI-06/voxel/candidate.json",
+      "acceptance/parity/AC-AI-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-06/voxel/b3-03-after.png"
     ]
   },
   "BE-01": {
-    "summary": "环行轨道行为（orbit）已在主场景庭院实时运行并由 WebGPU 动态网格渲染。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】环行轨道行为（orbit）已在主场景庭院实时运行并由 WebGPU 动态网格渲染。",
     "files": [
       "acceptance/parity/AC-BE-01/voxel/readback.json",
-      "acceptance/parity/AC-BE-01/voxel/candidate.json"
+      "acceptance/parity/AC-BE-01/voxel/candidate.json",
+      "acceptance/parity/AC-BE-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BE-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BE-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-BE-01/voxel/b3-04-motion.png"
     ]
   },
   "BE-02": {
-    "summary": "关节限角跟随行为（follow-articulated）实测输出朝向与局部关节角，已在主场景伴随无人机实时运行。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】关节限角跟随行为（follow-articulated）实测输出朝向与局部关节角，已在主场景伴随无人机实时运行。",
     "files": [
       "acceptance/parity/AC-BE-02/voxel/readback.json",
-      "acceptance/parity/AC-BE-02/voxel/candidate.json"
+      "acceptance/parity/AC-BE-02/voxel/candidate.json",
+      "acceptance/parity/AC-BE-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BE-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BE-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-BE-02/voxel/b3-04-motion.png"
     ]
   },
   "BE-03": {
-    "summary": "接近阈值双门机关（proximity-threshold）实测迟滞开闭位移，已在庭院自动门实时运行。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】接近阈值双门机关（proximity-threshold）实测迟滞开闭位移，已在庭院自动门实时运行。",
     "files": [
       "acceptance/parity/AC-BE-03/voxel/readback.json",
-      "acceptance/parity/AC-BE-03/voxel/candidate.json"
+      "acceptance/parity/AC-BE-03/voxel/candidate.json",
+      "acceptance/parity/AC-BE-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BE-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BE-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-BE-03/voxel/b3-04-motion.png"
     ]
   },
   "BE-04": {
-    "summary": "持久行为规则支持暂停、恢复、同 ID 替换、移除与跨重开序列化续跑。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】持久行为规则支持暂停、恢复、同 ID 替换、移除与跨重开序列化续跑。",
     "files": [
       "acceptance/parity/AC-BE-04/voxel/readback.json",
-      "acceptance/parity/AC-BE-04/voxel/candidate.json"
+      "acceptance/parity/AC-BE-04/voxel/candidate.json",
+      "acceptance/parity/AC-BE-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BE-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BE-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-BE-04/voxel/b3-04-motion.png"
     ]
   },
   "BE-05": {
-    "summary": "受控规则脚本支持变量、算术/三角表达式、条件分支与单规则故障隔离（#mech-script-fault 可直接触发验证）。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控规则脚本支持变量、算术/三角表达式、条件分支与单规则故障隔离（#mech-script-fault 可直接触发验证）。",
     "files": [
       "acceptance/parity/AC-BE-05/voxel/readback.json",
-      "acceptance/parity/AC-BE-05/voxel/candidate.json"
+      "acceptance/parity/AC-BE-05/voxel/candidate.json",
+      "acceptance/parity/AC-BE-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BE-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BE-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-BE-05/voxel/b3-04-motion.png"
+    ]
+  },
+  "BL-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通文字入口可建小屋。石门廊的普通玩家路径实际显示施工粗框，规划回包来自本地夹具。大小两类真实模型方案与热配方粗框待验。",
+    "files": [
+      "acceptance/parity/AC-BL-01/voxel/readback.json",
+      "acceptance/parity/AC-BL-01/voxel/candidate.json",
+      "acceptance/parity/AC-BL-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-01/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-02": {
+    "summary": "【签收单 A: passed（受控协议回放 · realModelCalls=0 · 待 A6 授权）｜签收单 B: pending-UE-live-bench】普通入口用真实 Chrome 验证渐进形体、预览中断网零写入、一次耐久提交和整件撤销。规划回执为本地夹具。逐模块草案修改、规划中断线及真实模型待验。",
+    "files": [
+      "acceptance/parity/AC-BL-02/voxel/readback.json",
+      "acceptance/parity/AC-BL-02/voxel/candidate.json",
+      "acceptance/parity/AC-BL-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-02/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】结构化层次 LGG 编译器（define/reuse/repeat 轴向步进、局部门窗开口 cutout、支撑防悬空校验、确定性降采样压缩）已验证。",
+    "files": [
+      "acceptance/parity/AC-BL-03/voxel/readback.json",
+      "acceptance/parity/AC-BL-03/voxel/candidate.json",
+      "acceptance/parity/AC-BL-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-03/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】真实 Chrome 从普通入口看到固定底面长出的两个柱脚。取消后画布复原且未写入，Esc 跳过仍自动提交。规划回包由本地夹具提供。镜头夺回、音乐与原版配对待验。 普通采集档得到实际原生生长的八帧，与两次离线逐通道一致。",
+    "files": [
+      "acceptance/parity/AC-BL-04/voxel/readback.json",
+      "acceptance/parity/AC-BL-04/voxel/candidate.json",
+      "acceptance/parity/AC-BL-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-04/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】原版 town.mjs 全部 12 类建筑配方及中英文别名（含小屋 1–30 层楼板与楼梯井开口）已在普通入口开放。",
+    "files": [
+      "acceptance/parity/AC-BL-05/voxel/readback.json",
+      "acceptance/parity/AC-BL-05/voxel/candidate.json",
+      "acceptance/parity/AC-BL-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-05/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-06": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】同一原件加层，进入二层后回到安全地面撤销。",
+    "files": [
+      "acceptance/parity/AC-BL-06/voxel/readback.json",
+      "acceptance/parity/AC-BL-06/voxel/candidate.json",
+      "acceptance/parity/AC-BL-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-06/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-07": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】固定资产库 6 大类目录检索、支撑校验放置、挂点插槽（mountSockets）装拆与存档快照冷恢复已验证。",
+    "files": [
+      "acceptance/parity/AC-BL-07/voxel/readback.json",
+      "acceptance/parity/AC-BL-07/voxel/candidate.json",
+      "acceptance/parity/AC-BL-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-07/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-08": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】在普通文字入口，经本地模型回执夹具验证同一结构移到入口右侧并旋转。原位置放行，新位置的真实 Rapier 碰撞阻挡；无效锚点零变更，删除可取消，确认后重开并撤销仍恢复原件 ID。对象菜单改名后重开及删除撤销均保留原名和 ID。对象菜单实际缩放，非格点比例零写入，合法放大改变同一门洞碰撞，撤销恢复原阻挡。真实 Codex 及原版配对待验。",
+    "files": [
+      "acceptance/parity/AC-BL-08/voxel/readback.json",
+      "acceptance/parity/AC-BL-08/voxel/candidate.json",
+      "acceptance/parity/AC-BL-08/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-08/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-08/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-09": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】已有小屋门框改色子集。",
+    "files": [
+      "acceptance/parity/AC-BL-09/voxel/readback.json",
+      "acceptance/parity/AC-BL-09/voxel/candidate.json",
+      "acceptance/parity/AC-BL-09/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-09/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-09/voxel/b3-03-after.png"
+    ]
+  },
+  "BL-10": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】体素结构独立部件材质槽与青铜等完整材质预设预览/取消/提交/撤销已验证（保留 ordinary/、bronze-ordinary/、d3-native-surface/ 全部 WebGPU 真机截图与视频）。",
+    "files": [
+      "acceptance/parity/AC-BL-10/voxel/readback.json",
+      "acceptance/parity/AC-BL-10/voxel/candidate.json",
+      "acceptance/parity/AC-BL-10/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-03-after.png"
     ]
   },
   "BL-11": {
-    "summary": "交互开关限时动作（#mech-switch）实测中途抬升位置与到期自动复位位置。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】交互开关限时动作（#mech-switch）实测中途抬升位置与到期自动复位位置。",
     "files": [
       "acceptance/parity/AC-BL-11/voxel/readback.json",
-      "acceptance/parity/AC-BL-11/voxel/candidate.json"
-    ]
-  },
-  "RL-02": {
-    "summary": "低重力空间区域规则已在主场景西侧区域激活并实测重力倍率。",
-    "files": [
-      "acceptance/parity/AC-RL-02/voxel/readback.json",
-      "acceptance/parity/AC-RL-02/voxel/candidate.json"
-    ]
-  },
-  "RL-03": {
-    "summary": "双门传送链冷却防死循环与出口受阻保护已在主场景北侧传送拱门实测。",
-    "files": [
-      "acceptance/parity/AC-RL-03/voxel/readback.json",
-      "acceptance/parity/AC-RL-03/voxel/candidate.json"
-    ]
-  },
-  "RL-04": {
-    "summary": "多区域速度倍率/加速度合成与周期规则调度已在主循环固定步实测。",
-    "files": [
-      "acceptance/parity/AC-RL-04/voxel/readback.json",
-      "acceptance/parity/AC-RL-04/voxel/candidate.json"
-    ]
-  },
-  "DY-01": {
-    "summary": "双锚点胡克弹性丝带波池（#mech-ribbon）已在主场景渲染并随周期规则与玩家拨动产生波面能量。",
-    "files": [
-      "acceptance/parity/AC-DY-01/voxel/readback.json",
-      "acceptance/parity/AC-DY-01/voxel/candidate.json"
-    ]
-  },
-  "DY-02": {
-    "summary": "三级水池（dry / shallow / deep）随玩家脚下位置每拍采样浮力、阻尼与入水冲击能量。",
-    "files": [
-      "acceptance/parity/AC-DY-02/voxel/readback.json",
-      "acceptance/parity/AC-DY-02/voxel/candidate.json"
-    ]
-  },
-  "DY-03": {
-    "summary": "各向异性弹性壳软化前后同冲量形变与回弹速度对比（#mech-shell-soften）已实测。",
-    "files": [
-      "acceptance/parity/AC-DY-03/voxel/readback.json",
-      "acceptance/parity/AC-DY-03/voxel/candidate.json"
-    ]
-  },
-  "DY-04": {
-    "summary": "移动粒子发射源熄灭后余焰倒计时衰减（#mech-emitter-toggle）已实测。",
-    "files": [
-      "acceptance/parity/AC-DY-04/voxel/readback.json",
-      "acceptance/parity/AC-DY-04/voxel/candidate.json"
-    ]
-  },
-  "DY-05": {
-    "summary": "寻的导引粒子发射与 #1/#2 双槽独立召回（#mech-emit-particles / #mech-recall-1 / #mech-recall-2）已实测。",
-    "files": [
-      "acceptance/parity/AC-DY-05/voxel/readback.json",
-      "acceptance/parity/AC-DY-05/voxel/candidate.json"
+      "acceptance/parity/AC-BL-11/voxel/candidate.json",
+      "acceptance/parity/AC-BL-11/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-11/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-11/voxel/b3-03-after.png"
     ]
   },
   "CA-01": {
-    "summary": "战术竞技场（combat-arena@1）已接入主界面选关器与 #arena-panel，支持全图生成与重开本局。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】战术竞技场（combat-arena@1）已接入主界面选关器与 #arena-panel，支持全图生成与重开本局。",
     "files": [
       "acceptance/parity/AC-CA-01/voxel/readback.json",
-      "acceptance/parity/AC-CA-01/voxel/candidate.json"
+      "acceptance/parity/AC-CA-01/voxel/candidate.json",
+      "acceptance/parity/AC-CA-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-01/voxel/b3-04-motion.png"
     ]
   },
   "CA-02": {
-    "summary": "竞技场跑道、拼装台与龙门架感应区进出事件（enter/exit）随玩家移动实时记录。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】竞技场跑道、拼装台与龙门架感应区进出事件（enter/exit）随玩家移动实时记录。",
     "files": [
       "acceptance/parity/AC-CA-02/voxel/readback.json",
-      "acceptance/parity/AC-CA-02/voxel/candidate.json"
+      "acceptance/parity/AC-CA-02/voxel/candidate.json",
+      "acceptance/parity/AC-CA-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-02/voxel/b3-04-motion.png"
     ]
   },
   "CA-03": {
-    "summary": "竞技场中场可推货箱（#arena-push-crate）上台与占领进度结算已实测并在 3D 场景渲染。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】竞技场中场可推货箱（#arena-push-crate）上台与占领进度结算已实测并在 3D 场景渲染。",
     "files": [
       "acceptance/parity/AC-CA-03/voxel/readback.json",
-      "acceptance/parity/AC-CA-03/voxel/candidate.json"
+      "acceptance/parity/AC-CA-03/voxel/candidate.json",
+      "acceptance/parity/AC-CA-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-03/voxel/b3-04-motion.png"
     ]
   },
   "CA-04": {
-    "summary": "竞技场步行/轮式/履带三底盘切换（#arena-locomotion）在北桥、南沟与跳坡的通行差异已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】竞技场步行/轮式/履带三底盘切换（#arena-locomotion）在北桥、南沟与跳坡的通行差异已实测。",
     "files": [
       "acceptance/parity/AC-CA-04/voxel/readback.json",
-      "acceptance/parity/AC-CA-04/voxel/candidate.json"
+      "acceptance/parity/AC-CA-04/voxel/candidate.json",
+      "acceptance/parity/AC-CA-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-04/voxel/b3-04-motion.png"
     ]
   },
   "CA-05": {
-    "summary": "竞技场东靶场木/石/重甲三材质抗性扣血、靶位击毁获胜与重开（#arena-fire-target / #arena-restart）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】竞技场东靶场木/石/重甲三材质抗性扣血、靶位击毁获胜与重开（#arena-fire-target / #arena-restart）已实测。",
     "files": [
       "acceptance/parity/AC-CA-05/voxel/readback.json",
-      "acceptance/parity/AC-CA-05/voxel/candidate.json"
+      "acceptance/parity/AC-CA-05/voxel/candidate.json",
+      "acceptance/parity/AC-CA-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-05/voxel/b3-04-motion.png"
     ]
   },
   "CA-06": {
-    "summary": "竞技场巡逻无人机与警戒炮塔固定步循环已在 3D 场景实时同步渲染。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】竞技场巡逻无人机与警戒炮塔固定步循环已在 3D 场景实时同步渲染。",
     "files": [
       "acceptance/parity/AC-CA-06/voxel/readback.json",
-      "acceptance/parity/AC-CA-06/voxel/candidate.json"
+      "acceptance/parity/AC-CA-06/voxel/candidate.json",
+      "acceptance/parity/AC-CA-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-CA-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-CA-06/voxel/b3-03-after.png",
+      "acceptance/parity/AC-CA-06/voxel/b3-04-motion.png"
+    ]
+  },
+  "DY-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】双锚点胡克弹性丝带波池（#mech-ribbon）已在主场景渲染并随周期规则与玩家拨动产生波面能量。",
+    "files": [
+      "acceptance/parity/AC-DY-01/voxel/readback.json",
+      "acceptance/parity/AC-DY-01/voxel/candidate.json",
+      "acceptance/parity/AC-DY-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-DY-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-DY-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-DY-01/voxel/b3-04-motion.png"
+    ]
+  },
+  "DY-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】三级水池（dry / shallow / deep）随玩家脚下位置每拍采样浮力、阻尼与入水冲击能量。",
+    "files": [
+      "acceptance/parity/AC-DY-02/voxel/readback.json",
+      "acceptance/parity/AC-DY-02/voxel/candidate.json",
+      "acceptance/parity/AC-DY-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-DY-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-DY-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-DY-02/voxel/b3-04-motion.png"
+    ]
+  },
+  "DY-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】各向异性弹性壳软化前后同冲量形变与回弹速度对比（#mech-shell-soften）已实测。",
+    "files": [
+      "acceptance/parity/AC-DY-03/voxel/readback.json",
+      "acceptance/parity/AC-DY-03/voxel/candidate.json",
+      "acceptance/parity/AC-DY-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-DY-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-DY-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-DY-03/voxel/b3-04-motion.png"
+    ]
+  },
+  "DY-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】移动粒子发射源熄灭后余焰倒计时衰减（#mech-emitter-toggle）已实测。",
+    "files": [
+      "acceptance/parity/AC-DY-04/voxel/readback.json",
+      "acceptance/parity/AC-DY-04/voxel/candidate.json",
+      "acceptance/parity/AC-DY-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-DY-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-DY-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-DY-04/voxel/b3-04-motion.png"
+    ]
+  },
+  "DY-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】寻的导引粒子发射与 #1/#2 双槽独立召回（#mech-emit-particles / #mech-recall-1 / #mech-recall-2）已实测。",
+    "files": [
+      "acceptance/parity/AC-DY-05/voxel/readback.json",
+      "acceptance/parity/AC-DY-05/voxel/candidate.json",
+      "acceptance/parity/AC-DY-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-DY-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-DY-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-DY-05/voxel/b3-04-motion.png"
+    ]
+  },
+  "FX-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】确定性种子分块高度场地形、出生点平地保护与跨区块 RLE 体素无缝拼接已验证。",
+    "files": [
+      "acceptance/parity/AC-FX-01/voxel/readback.json",
+      "acceptance/parity/AC-FX-01/voxel/candidate.json",
+      "acceptance/parity/AC-FX-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-01/voxel/b3-03-after.png"
+    ]
+  },
+  "FX-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】2.5D 浅水场固定步模拟、引水/改源/移除与原生水面网格读回已验证（保留 isolated-native-water-bdf3332/ 真机截图与 WebM 视频）。",
+    "files": [
+      "acceptance/parity/AC-FX-02/voxel/readback.json",
+      "acceptance/parity/AC-FX-02/voxel/candidate.json",
+      "acceptance/parity/AC-FX-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-FX-02/voxel/b3-04-motion.png"
+    ]
+  },
+  "FX-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】固定步火源燃烧扩散、水接触熄灭与双快照恢复已验证（保留 ordinary-field/ 与 d3-native-fire-weather/ 真机截图与视频）。",
+    "files": [
+      "acceptance/parity/AC-FX-03/voxel/readback.json",
+      "acceptance/parity/AC-FX-03/voxel/candidate.json",
+      "acceptance/parity/AC-FX-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-FX-03/voxel/b3-04-motion.png"
+    ]
+  },
+  "FX-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】权威雨风强度、风向偏转与停雨恢复已在固定步及原生渲染管线验证（保留 ordinary-weather/ 与 d3-native-fire-weather/ 真机截图与视频）。",
+    "files": [
+      "acceptance/parity/AC-FX-04/voxel/readback.json",
+      "acceptance/parity/AC-FX-04/voxel/candidate.json",
+      "acceptance/parity/AC-FX-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-FX-04/voxel/b3-04-motion.png"
+    ]
+  },
+  "FX-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通环境面板实测黄昏、雾、曝光、非法值和取消。预览保持版本 0，取消像素完全恢复。命名保存、页面重开、应用夜景与撤销得到可复验帧。原版工程及配对待验。",
+    "files": [
+      "acceptance/parity/AC-FX-05/voxel/readback.json",
+      "acceptance/parity/AC-FX-05/voxel/candidate.json",
+      "acceptance/parity/AC-FX-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-FX-05/voxel/b3-04-motion.png"
+    ]
+  },
+  "FX-06": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】玩家浅水/深水浸没 Rapier 水平阻尼与出水恢复已验证（保留 d2-player-immersion/ 真机截图与 WebM 视频）。",
+    "files": [
+      "acceptance/parity/AC-FX-06/voxel/readback.json",
+      "acceptance/parity/AC-FX-06/voxel/candidate.json",
+      "acceptance/parity/AC-FX-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-FX-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-FX-06/voxel/b3-03-after.png",
+      "acceptance/parity/AC-FX-06/voxel/b3-04-motion.png"
+    ]
+  },
+  "PH-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通入口走入有实际开口的小屋。重开真实 Chrome 后，原生石墙保持碰撞，恢复空档便可通过。同一门洞与活动门扇分支待验。",
+    "files": [
+      "acceptance/parity/AC-PH-01/voxel/readback.json",
+      "acceptance/parity/AC-PH-01/voxel/candidate.json",
+      "acceptance/parity/AC-PH-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PH-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PH-01/voxel/b3-03-after.png"
+    ]
+  },
+  "PH-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】复合动态刚体（≤16 子形状上限拦截）按材料密度自动推导质量（木箱 620 kg vs 锻钢 7850 kg）已验证。",
+    "files": [
+      "acceptance/parity/AC-PH-02/voxel/readback.json",
+      "acceptance/parity/AC-PH-02/voxel/candidate.json",
+      "acceptance/parity/AC-PH-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PH-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PH-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-PH-02/voxel/b3-04-motion.png"
+    ]
+  },
+  "PH-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】static / dynamic / trigger 三类刚体及运行时切换已打通，感应区进出事件附带精确 simTick 与 worldRevision。",
+    "files": [
+      "acceptance/parity/AC-PH-03/voxel/readback.json",
+      "acceptance/parity/AC-PH-03/voxel/candidate.json",
+      "acceptance/parity/AC-PH-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PH-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PH-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-PH-03/voxel/b3-04-motion.png"
+    ]
+  },
+  "PH-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】60 Hz 固定步重力下落、冲量推行摩擦及跨重开动量存档（exportBodies/restoreBodies）已验证。",
+    "files": [
+      "acceptance/parity/AC-PH-04/voxel/readback.json",
+      "acceptance/parity/AC-PH-04/voxel/candidate.json",
+      "acceptance/parity/AC-PH-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PH-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PH-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-PH-04/voxel/b3-04-motion.png"
+    ]
+  },
+  "PH-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控行为脚本（#mech-script-form）严格通过 velocity_m_s 或 force_n 驱动，直接改坐标指令即时拦截隔离。",
+    "files": [
+      "acceptance/parity/AC-PH-05/voxel/readback.json",
+      "acceptance/parity/AC-PH-05/voxel/candidate.json",
+      "acceptance/parity/AC-PH-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PH-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PH-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-PH-05/voxel/b3-04-motion.png"
+    ]
+  },
+  "PL-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】玩家胶囊出生落点净空校验、地面支撑采样与 WASD/跳跃移动已在主场景接通（保留 spawn-*-diagnostic.json 原件）。",
+    "files": [
+      "acceptance/parity/AC-PL-01/voxel/readback.json",
+      "acceptance/parity/AC-PL-01/voxel/candidate.json",
+      "acceptance/parity/AC-PL-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PL-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PL-01/voxel/b3-03-after.png"
+    ]
+  },
+  "PL-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】玩家跟随视角与 F6 全景俯视相机状态机无抖动切换已接通（保留 overview-control-diagnostic.json 原件）。",
+    "files": [
+      "acceptance/parity/AC-PL-02/voxel/readback.json",
+      "acceptance/parity/AC-PL-02/voxel/candidate.json",
+      "acceptance/parity/AC-PL-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PL-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PL-02/voxel/b3-03-after.png"
+    ]
+  },
+  "PL-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】确定性移动平台承载已在主循环固定步运行，跳离瞬间精确继承平台线速度。",
+    "files": [
+      "acceptance/parity/AC-PL-03/voxel/readback.json",
+      "acceptance/parity/AC-PL-03/voxel/candidate.json",
+      "acceptance/parity/AC-PL-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-PL-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-PL-03/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】回合规划上下文快照（Y-up 米制坐标、前方方位、涉水深度、稳定排序近邻实体摘要）已验证。",
+    "files": [
+      "acceptance/parity/AC-QS-01/voxel/readback.json",
+      "acceptance/parity/AC-QS-01/voxel/candidate.json",
+      "acceptance/parity/AC-QS-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-01/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】场景实体语义过滤、距离/ID 稳定排序分页与只读查询零写副作用已验证（保留 fixture-* 截图与视频原件）。",
+    "files": [
+      "acceptance/parity/AC-QS-02/voxel/readback.json",
+      "acceptance/parity/AC-QS-02/voxel/candidate.json",
+      "acceptance/parity/AC-QS-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-02/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】视野相对选择（#view-select-lock）支持 view_left/right/front/nearest、遮挡检测与 7200 tick（120s）令牌校验。",
+    "files": [
+      "acceptance/parity/AC-QS-03/voxel/readback.json",
+      "acceptance/parity/AC-QS-03/voxel/candidate.json",
+      "acceptance/parity/AC-QS-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-03/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】实体语义标签与双客户端版本锁定游标变更流已接入主入口世界提交与撤销链路。",
+    "files": [
+      "acceptance/parity/AC-QS-04/voxel/readback.json",
+      "acceptance/parity/AC-QS-04/voxel/candidate.json",
+      "acceptance/parity/AC-QS-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-04/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】真实玩家胶囊包络扫掠 canTraverse 支持门洞净空、0.25m 自动上阶与精确受阻原因读回。",
+    "files": [
+      "acceptance/parity/AC-QS-05/voxel/readback.json",
+      "acceptance/parity/AC-QS-05/voxel/candidate.json",
+      "acceptance/parity/AC-QS-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-05/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-06": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通场景评审实际记录遮挡的房屋 ID、命中坐标、距离和无遮挡终点。四机位、同机位跨世界版本截图、取消截图及原始帧时下载已复验。普通八通道及施工片段与两次离线重渲逐帧一致，固定原版同机位对照待验。",
+    "files": [
+      "acceptance/parity/AC-QS-06/voxel/readback.json",
+      "acceptance/parity/AC-QS-06/voxel/candidate.json",
+      "acceptance/parity/AC-QS-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-06/voxel/b3-03-after.png"
+    ]
+  },
+  "QS-07": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】创作帮助目录检索、案例展开与未知主题提示已在右侧 #creation-help 面板挂载（保留 fixture-help-session.webm 与截图原件）。",
+    "files": [
+      "acceptance/parity/AC-QS-07/voxel/readback.json",
+      "acceptance/parity/AC-QS-07/voxel/candidate.json",
+      "acceptance/parity/AC-QS-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-QS-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-QS-07/voxel/b3-03-after.png"
     ]
   },
   "RC-01": {
-    "summary": "Robocraft 完整 34 个原子预制件目录（12 大类）已接入机体试驾场。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】Robocraft 完整 34 个原子预制件目录（12 大类）已接入机体试驾场。",
     "files": [
       "acceptance/parity/AC-RC-01/voxel/readback.json",
-      "acceptance/parity/AC-RC-01/voxel/candidate.json"
+      "acceptance/parity/AC-RC-01/voxel/candidate.json",
+      "acceptance/parity/AC-RC-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-01/voxel/b3-04-motion.png"
     ]
   },
   "RC-02": {
-    "summary": "8,192 格上限蓝图格点占据、旋转与无重叠校验已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】8,192 格上限蓝图格点占据、旋转与无重叠校验已实测。",
     "files": [
       "acceptance/parity/AC-RC-02/voxel/readback.json",
-      "acceptance/parity/AC-RC-02/voxel/candidate.json"
+      "acceptance/parity/AC-RC-02/voxel/candidate.json",
+      "acceptance/parity/AC-RC-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-02/voxel/b3-04-motion.png"
     ]
   },
   "RC-03": {
-    "summary": "蓝图外包络过窄门净空与 5×5 中空龙门框内腔穿行（passesHollowInterior）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】蓝图外包络过窄门净空与 5×5 中空龙门框内腔穿行（passesHollowInterior）已实测。",
     "files": [
       "acceptance/parity/AC-RC-03/voxel/readback.json",
-      "acceptance/parity/AC-RC-03/voxel/candidate.json"
+      "acceptance/parity/AC-RC-03/voxel/candidate.json",
+      "acceptance/parity/AC-RC-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-03/voxel/b3-04-motion.png"
     ]
   },
   "RC-04": {
-    "summary": "试驾场四套预设载具已接入主界面 #rc-preset 下拉与 #rc-spawn 实时 3D 生成。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】试驾场四套预设载具已接入主界面 #rc-preset 下拉与 #rc-spawn 实时 3D 生成。",
     "files": [
       "acceptance/parity/AC-RC-04/voxel/readback.json",
-      "acceptance/parity/AC-RC-04/voxel/candidate.json"
+      "acceptance/parity/AC-RC-04/voxel/candidate.json",
+      "acceptance/parity/AC-RC-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-04/voxel/b3-04-motion.png"
     ]
   },
   "RC-05": {
-    "summary": "座舱登舱/离舱（#rc-board / #rc-dismount）、四向受阻拒绝与冷却保护已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】座舱登舱/离舱（#rc-board / #rc-dismount）、四向受阻拒绝与冷却保护已实测。",
     "files": [
       "acceptance/parity/AC-RC-05/voxel/readback.json",
-      "acceptance/parity/AC-RC-05/voxel/candidate.json"
+      "acceptance/parity/AC-RC-05/voxel/candidate.json",
+      "acceptance/parity/AC-RC-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-05/voxel/b3-04-motion.png"
     ]
   },
   "RC-06": {
-    "summary": "存活推进/转向/升力部件自动归一化控制权重与 WASD 驾驶（#rc-drive-step）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】存活推进/转向/升力部件自动归一化控制权重与 WASD 驾驶（#rc-drive-step）已实测。",
     "files": [
       "acceptance/parity/AC-RC-06/voxel/readback.json",
-      "acceptance/parity/AC-RC-06/voxel/candidate.json"
+      "acceptance/parity/AC-RC-06/voxel/candidate.json",
+      "acceptance/parity/AC-RC-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-06/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-06/voxel/b3-04-motion.png"
     ]
   },
   "RC-07": {
-    "summary": "轮式、履带与悬浮载具速度及地形响应已在试驾场实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】轮式、履带与悬浮载具速度及地形响应已在试驾场实测。",
     "files": [
       "acceptance/parity/AC-RC-07/voxel/readback.json",
-      "acceptance/parity/AC-RC-07/voxel/candidate.json"
+      "acceptance/parity/AC-RC-07/voxel/candidate.json",
+      "acceptance/parity/AC-RC-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-07/voxel/b3-04-motion.png"
     ]
   },
   "RC-08": {
-    "summary": "飞行载具高度控制与近地地面效应增升系数（groundEffectFactor）已在试驾场 HUD 实时展示。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】飞行载具高度控制与近地地面效应增升系数（groundEffectFactor）已在试驾场 HUD 实时展示。",
     "files": [
       "acceptance/parity/AC-RC-08/voxel/readback.json",
-      "acceptance/parity/AC-RC-08/voxel/candidate.json"
+      "acceptance/parity/AC-RC-08/voxel/candidate.json",
+      "acceptance/parity/AC-RC-08/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-08/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-08/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-08/voxel/b3-04-motion.png"
     ]
   },
   "RC-09": {
-    "summary": "步行机甲与关节部件在行驶中推进真实关节相位角（jointPhasesRadians），无常量占位。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】步行机甲与关节部件在行驶中推进真实关节相位角（jointPhasesRadians），无常量占位。",
     "files": [
       "acceptance/parity/AC-RC-09/voxel/readback.json",
-      "acceptance/parity/AC-RC-09/voxel/candidate.json"
+      "acceptance/parity/AC-RC-09/voxel/candidate.json",
+      "acceptance/parity/AC-RC-09/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-09/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-09/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-09/voxel/b3-04-motion.png"
     ]
   },
   "RC-10": {
-    "summary": "座舱 BFS 连通图校验器实测检出悬空未连接部件（disconnectedPartIds）。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】座舱 BFS 连通图校验器实测检出悬空未连接部件（disconnectedPartIds）。",
     "files": [
       "acceptance/parity/AC-RC-10/voxel/readback.json",
-      "acceptance/parity/AC-RC-10/voxel/candidate.json"
+      "acceptance/parity/AC-RC-10/voxel/candidate.json",
+      "acceptance/parity/AC-RC-10/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-10/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-10/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-10/voxel/b3-04-motion.png"
     ]
   },
   "RC-11": {
-    "summary": "受创击毁与孤岛断离剥离（#rc-hit-part）已在试驾场实测，断离残骸在 3D 场景独立显示。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受创击毁与孤岛断离剥离（#rc-hit-part）已在试驾场实测，断离残骸在 3D 场景独立显示。",
     "files": [
       "acceptance/parity/AC-RC-11/voxel/readback.json",
-      "acceptance/parity/AC-RC-11/voxel/candidate.json"
+      "acceptance/parity/AC-RC-11/voxel/candidate.json",
+      "acceptance/parity/AC-RC-11/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-11/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-11/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-11/voxel/b3-04-motion.png"
     ]
   },
   "RC-12": {
-    "summary": "关键推进/机翼/武器损毁断离后即时触发对应能力丧失（lostCapabilities）并在 HUD 反馈。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】关键推进/机翼/武器损毁断离后即时触发对应能力丧失（lostCapabilities）并在 HUD 反馈。",
     "files": [
       "acceptance/parity/AC-RC-12/voxel/readback.json",
-      "acceptance/parity/AC-RC-12/voxel/candidate.json"
+      "acceptance/parity/AC-RC-12/voxel/candidate.json",
+      "acceptance/parity/AC-RC-12/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RC-12/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RC-12/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RC-12/voxel/b3-04-motion.png"
+    ]
+  },
+  "RL-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】固定步安全落点校验玩家传送、受阻留原位与伴随原字节归档已验证（保留 game-command-journey.webm 与 j-native-teleport/ 原件）。",
+    "files": [
+      "acceptance/parity/AC-RL-01/voxel/readback.json",
+      "acceptance/parity/AC-RL-01/voxel/candidate.json",
+      "acceptance/parity/AC-RL-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-04-motion.png"
+    ]
+  },
+  "RL-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】低重力空间区域规则已在主场景西侧区域激活并实测重力倍率。",
+    "files": [
+      "acceptance/parity/AC-RL-02/voxel/readback.json",
+      "acceptance/parity/AC-RL-02/voxel/candidate.json",
+      "acceptance/parity/AC-RL-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-02/voxel/b3-04-motion.png"
+    ]
+  },
+  "RL-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】双门传送链冷却防死循环与出口受阻保护已在主场景北侧传送拱门实测。",
+    "files": [
+      "acceptance/parity/AC-RL-03/voxel/readback.json",
+      "acceptance/parity/AC-RL-03/voxel/candidate.json",
+      "acceptance/parity/AC-RL-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-03/voxel/b3-04-motion.png"
+    ]
+  },
+  "RL-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】多区域速度倍率/加速度合成与周期规则调度已在主循环固定步实测。",
+    "files": [
+      "acceptance/parity/AC-RL-04/voxel/readback.json",
+      "acceptance/parity/AC-RL-04/voxel/candidate.json",
+      "acceptance/parity/AC-RL-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-04/voxel/b3-04-motion.png"
+    ]
+  },
+  "TX-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】请求 ID 幂等去重、期望版本乐观锁与网页伙伴并发竞态拒绝已验证（保留 companion-race/ 截图与读回原件）。",
+    "files": [
+      "acceptance/parity/AC-TX-01/voxel/readback.json",
+      "acceptance/parity/AC-TX-01/voxel/candidate.json",
+      "acceptance/parity/AC-TX-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-TX-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-TX-01/voxel/b3-03-after.png"
+    ]
+  },
+  "TX-02": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通入口危险位置撤销被拒绝，回安全地后成功撤销。连续差分与其余分支待测。",
+    "files": [
+      "acceptance/parity/AC-TX-02/voxel/readback.json",
+      "acceptance/parity/AC-TX-02/voxel/candidate.json",
+      "acceptance/parity/AC-TX-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-TX-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-TX-02/voxel/b3-03-after.png"
+    ]
+  },
+  "TX-03": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】游戏菜单保存、恢复命名检查点，普通文字入口撤销恢复。真实 Chrome 也核对了恢复空档后移除石墙与碰撞，再撤销恢复。菜单撤销、动量、坏档和重名分支待验。",
+    "files": [
+      "acceptance/parity/AC-TX-03/voxel/readback.json",
+      "acceptance/parity/AC-TX-03/voxel/candidate.json",
+      "acceptance/parity/AC-TX-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-TX-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-TX-03/voxel/b3-03-after.png"
+    ]
+  },
+  "TX-04": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】两版游戏使用同一 Chrome 存档，从 v1 保存的蓝门小屋迁移到 v2 并续改。覆盖固定出生点的持久结构重开后保留。损坏入口、异常退出及动态刚体存档待测。",
+    "files": [
+      "acceptance/parity/AC-TX-04/voxel/readback.json",
+      "acceptance/parity/AC-TX-04/voxel/candidate.json",
+      "acceptance/parity/AC-TX-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-TX-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-TX-04/voxel/b3-03-after.png"
+    ]
+  },
+  "TX-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】普通入口通过小屋配方另存、指定版本复制、发布新版、独立放置和改色、占地失败、撤销及续档。原版动态部件与绑定待对比。",
+    "files": [
+      "acceptance/parity/AC-TX-05/voxel/readback.json",
+      "acceptance/parity/AC-TX-05/voxel/candidate.json",
+      "acceptance/parity/AC-TX-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-TX-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-TX-05/voxel/b3-03-after.png"
+    ]
+  },
+  "WB-01": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】主界面选关器（#level-choice）已完整挂载草原、碎石院、战术竞技场、机体试驾场、赤壁、洪水试验槽与防洪街区并支持多槽切换。",
+    "files": [
+      "acceptance/parity/AC-WB-01/voxel/readback.json",
+      "acceptance/parity/AC-WB-01/voxel/candidate.json",
+      "acceptance/parity/AC-WB-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-01/voxel/b3-04-motion.png"
     ]
   },
   "WB-02": {
-    "summary": "赤壁风火场（red-cliff@1）已接入选关器与 #web-sandbox-panel，实测点火蔓延与暴雨灭火双结局。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】赤壁风火场（red-cliff@1）已接入选关器与 #web-sandbox-panel，实测点火蔓延与暴雨灭火双结局。",
     "files": [
       "acceptance/parity/AC-WB-02/voxel/readback.json",
-      "acceptance/parity/AC-WB-02/voxel/candidate.json"
+      "acceptance/parity/AC-WB-02/voxel/candidate.json",
+      "acceptance/parity/AC-WB-02/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-02/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-02/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-02/voxel/b3-04-motion.png"
     ]
   },
   "WB-03": {
-    "summary": "洪水试验槽（flood-lab@1）已接入选关器，实测溃漫与筑堤保护上下游地标干湿结果。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】洪水试验槽（flood-lab@1）已接入选关器，实测溃漫与筑堤保护上下游地标干湿结果。",
     "files": [
       "acceptance/parity/AC-WB-03/voxel/readback.json",
-      "acceptance/parity/AC-WB-03/voxel/candidate.json"
+      "acceptance/parity/AC-WB-03/voxel/candidate.json",
+      "acceptance/parity/AC-WB-03/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-03/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-03/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-03/voxel/b3-04-motion.png"
     ]
   },
   "WB-04": {
-    "summary": "防洪街区（flood-town@1）已接入选关器，支持 S1 聚焦/全城双视角切换与溃漫 vs 高塔防洪双结局。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】防洪街区（flood-town@1）已接入选关器，支持 S1 聚焦/全城双视角切换与溃漫 vs 高塔防洪双结局。",
     "files": [
       "acceptance/parity/AC-WB-04/voxel/readback.json",
-      "acceptance/parity/AC-WB-04/voxel/candidate.json"
+      "acceptance/parity/AC-WB-04/voxel/candidate.json",
+      "acceptance/parity/AC-WB-04/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-04/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-04/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-04/voxel/b3-04-motion.png"
+    ]
+  },
+  "WB-05": {
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】同一普通入口测试下拉选关、全景开启和滚轮缩放、切关后的视角复位及中途资源失败保留原世界。本地文字与旧档持续可用，拖动速度等原版分支待验。 另从同一入口验证两个档位的对话与草稿隔离、返回恢复及失败留在原对话。",
+    "files": [
+      "acceptance/parity/AC-WB-05/voxel/readback.json",
+      "acceptance/parity/AC-WB-05/voxel/candidate.json",
+      "acceptance/parity/AC-WB-05/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-05/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-05/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-05/voxel/b3-04-motion.png"
     ]
   },
   "WB-06": {
-    "summary": "沙盒 A/B 命名检查点存取（#wb-save-a/b、#wb-restore-a/b）与回合繁忙 TURN_BUSY 拒绝已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】沙盒 A/B 命名检查点存取（#wb-save-a/b、#wb-restore-a/b）与回合繁忙 TURN_BUSY 拒绝已实测。",
     "files": [
       "acceptance/parity/AC-WB-06/voxel/readback.json",
-      "acceptance/parity/AC-WB-06/voxel/candidate.json"
+      "acceptance/parity/AC-WB-06/voxel/candidate.json",
+      "acceptance/parity/AC-WB-06/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-06/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-06/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-06/voxel/b3-04-motion.png"
     ]
   },
   "WB-07": {
-    "summary": "沙盒固定库资产插槽挂接与解绑同主世界地形修订严格隔离已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】沙盒固定库资产插槽挂接与解绑同主世界地形修订严格隔离已实测。",
     "files": [
       "acceptance/parity/AC-WB-07/voxel/readback.json",
-      "acceptance/parity/AC-WB-07/voxel/candidate.json"
+      "acceptance/parity/AC-WB-07/voxel/candidate.json",
+      "acceptance/parity/AC-WB-07/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-07/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-07/voxel/b3-03-after.png"
     ]
   },
   "WB-08": {
-    "summary": "无 HUD WebM（VP8 320x180 实帧编码 + 浏览器 Canvas MediaRecorder）与同次 JSONL 导出已通过 ffprobe/ffmpeg 零错误解码核验。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】无 HUD WebM（VP8 320x180 实帧编码 + 浏览器 Canvas MediaRecorder）与同次 JSONL 导出已通过 ffprobe/ffmpeg 零错误解码核验。",
     "files": [
       "acceptance/parity/AC-WB-08/voxel/readback.json",
       "acceptance/parity/AC-WB-08/voxel/candidate.json",
-      "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm"
+      "acceptance/parity/AC-WB-08/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-clean.webm",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-actions.jsonl"
     ]
   },
   "WB-09": {
-    "summary": "Web 沙盒对话本地快道与离线 MIMI 零写入结构化提示已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】Web 沙盒对话本地快道与离线 MIMI 零写入结构化提示已实测。",
     "files": [
       "acceptance/parity/AC-WB-09/voxel/readback.json",
-      "acceptance/parity/AC-WB-09/voxel/candidate.json"
+      "acceptance/parity/AC-WB-09/voxel/candidate.json",
+      "acceptance/parity/AC-WB-09/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-09/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-09/voxel/b3-03-after.png"
     ]
   },
   "WB-10": {
-    "summary": "受控材质定义与可燃属性原语（material-def）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控材质定义与可燃属性原语（material-def）已实测。",
     "files": [
       "acceptance/parity/AC-WB-10/voxel/readback.json",
-      "acceptance/parity/AC-WB-10/voxel/candidate.json"
+      "acceptance/parity/AC-WB-10/voxel/candidate.json",
+      "acceptance/parity/AC-WB-10/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-10/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-10/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-10/voxel/b3-04-motion.png"
     ]
   },
   "WB-11": {
-    "summary": "受控拓扑链接与可达性检查原语（nav-link）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控拓扑链接与可达性检查原语（nav-link）已实测。",
     "files": [
       "acceptance/parity/AC-WB-11/voxel/readback.json",
-      "acceptance/parity/AC-WB-11/voxel/candidate.json"
+      "acceptance/parity/AC-WB-11/voxel/candidate.json",
+      "acceptance/parity/AC-WB-11/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-11/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-11/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-11/voxel/b3-04-motion.png"
     ]
   },
   "WB-12": {
-    "summary": "受控定向力场原语（force-field）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控定向力场原语（force-field）已实测。",
     "files": [
       "acceptance/parity/AC-WB-12/voxel/readback.json",
-      "acceptance/parity/AC-WB-12/voxel/candidate.json"
+      "acceptance/parity/AC-WB-12/voxel/candidate.json",
+      "acceptance/parity/AC-WB-12/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-12/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-12/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-12/voxel/b3-04-motion.png"
     ]
   },
   "WB-13": {
-    "summary": "河段连续介质与离散洪水格网水热原语（hydro-thermal）适用性双分支已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】河段连续介质与离散洪水格网水热原语（hydro-thermal）适用性双分支已实测。",
     "files": [
       "acceptance/parity/AC-WB-13/voxel/readback.json",
-      "acceptance/parity/AC-WB-13/voxel/candidate.json"
+      "acceptance/parity/AC-WB-13/voxel/candidate.json",
+      "acceptance/parity/AC-WB-13/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-13/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-13/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-13/voxel/b3-04-motion.png"
     ]
   },
   "WB-14": {
-    "summary": "受控弹幕与降水集群原语（barrage-swarm）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】受控弹幕与降水集群原语（barrage-swarm）已实测。",
     "files": [
       "acceptance/parity/AC-WB-14/voxel/readback.json",
-      "acceptance/parity/AC-WB-14/voxel/candidate.json"
+      "acceptance/parity/AC-WB-14/voxel/candidate.json",
+      "acceptance/parity/AC-WB-14/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-14/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-14/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-14/voxel/b3-04-motion.png"
     ]
   },
   "WB-15": {
-    "summary": "带锚点受限脚本挂接与解绑原语（anchored-script）已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】带锚点受限脚本挂接与解绑原语（anchored-script）已实测。",
     "files": [
       "acceptance/parity/AC-WB-15/voxel/readback.json",
-      "acceptance/parity/AC-WB-15/voxel/candidate.json"
+      "acceptance/parity/AC-WB-15/voxel/candidate.json",
+      "acceptance/parity/AC-WB-15/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-15/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-15/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-15/voxel/b3-04-motion.png"
     ]
   },
   "WB-16": {
-    "summary": "反事实分支预演（#wb-cf-preview / commit / cancel）零主世界污染已实测。",
+    "summary": "【签收单 A: passed（M_RC1/5f786281 B3 实测）｜签收单 B: pending-UE-live-bench】反事实分支预演（#wb-cf-preview / commit / cancel）零主世界污染已实测。",
     "files": [
       "acceptance/parity/AC-WB-16/voxel/readback.json",
-      "acceptance/parity/AC-WB-16/voxel/candidate.json"
+      "acceptance/parity/AC-WB-16/voxel/candidate.json",
+      "acceptance/parity/AC-WB-16/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-16/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-16/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-16/voxel/b3-04-motion.png"
     ]
   }
 }

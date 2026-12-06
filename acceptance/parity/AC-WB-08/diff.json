@@ -1,23 +1,56 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-WB-08",
   "ownerOrder": "W",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
+  "phase": "M4",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "#level-choice -> flood-town@1 与 #web-sandbox-panel 无 HUD WebM+JSONL 同次录制导出",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L153 · 01:L180",
+    "sceneAndCameraRef": "G4 flood-town；S1 固定机位和 UI 开关状态",
     "mediaFiles": [],
     "baselineRef": "legacy-web-s1"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "ordinary-webgpu-media+readback",
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "ordinary-chrome-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-WB-08/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-clean.webm",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-actions.jsonl"
+    ],
     "mediaFiles": [
+      "acceptance/parity/AC-WB-08/voxel/b3-01-before.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-02-during.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-03-after.png",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-actions.jsonl",
+      "acceptance/parity/AC-WB-08/voxel/b3-wb08-clean.webm",
+      "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.jsonl",
       "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm"
     ],
     "missing13HistoricalNote": null
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "source-spec-and-b3-ordinary-chrome",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "not-applicable",
+    "realModelCalls": 0
+  },
   "formalParityReady": false,
-  "remainingGap": "体素侧已具备可解码媒体与主入口实装；需独立复采旧 Web 同步骤画面并由独立 QA 复验签收"
+  "remainingGap": "签收单 A 已依据只读原版源码 537c21c 与体素冻结候选 5f786281 普通入口 B3 实测签收；签收单 B 保持 pending-UE-live-bench（待原版实机/旧 Web S1 实机对照）"
 }

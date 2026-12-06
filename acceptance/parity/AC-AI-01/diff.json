@@ -1,21 +1,51 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-AI-01",
   "ownerOrder": "E3",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "首页「打开网页伙伴」链接（/companion/index.html 双端同步）",
+  "phase": "M1",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "首页与 /companion/index.html 网页伙伴双端同步与版本一致验证",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L87 · 01:L44",
+    "sceneAndCameraRef": "G1 草原和正式伴侣页；两端 UI＋同一原件",
     "mediaFiles": [],
     "baselineRef": "ue-537c21c"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "player-host-runtime-readback",
-    "mediaFiles": [],
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "controlled-replay-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-AI-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-03-after.png"
+    ],
+    "mediaFiles": [
+      "acceptance/parity/AC-AI-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-AI-01/voxel/b3-03-after.png"
+    ],
     "missing13HistoricalNote": null
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "controlled-protocol-replay",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "pending-A6-live-model",
+    "realModelCalls": 0,
+    "controlledReplayDisclosure": "签收单 A 已在受控协议回放路径验证，真实订阅模型调用为 0（待 A6 业主授权）"
+  },
   "formalParityReady": false,
-  "remainingGap": "主入口已接通并通过宿主实测；需有头 Chrome 采集操作前/中/后截图与视频，并配对 UE 537c21c 原版画面后交独立 QA 签收"
+  "remainingGap": "签收单 A 已通过受控协议回放路径签收（realModelCalls=0，待 A6 业主授权真实订阅模型调用）；签收单 B 保持 pending-UE-live-bench（待原版 UE 5.8 实机截图/视频对照）"
 }

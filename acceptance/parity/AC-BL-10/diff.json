@@ -1,19 +1,35 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-BL-10",
   "ownerOrder": "D1",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "对话面板（#command-form「创造一个小屋/加层/改色/撤销」）、#structure-objects、#recipe-panel、#surface-panel 与 #receipt-banner",
+  "phase": "M2",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "#surface-panel 材质预览与应用提交",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L79 · 01:L64",
+    "sceneAndCameraRef": "G1 柱和面层；固定相机及曝光",
     "mediaFiles": [],
     "baselineRef": "ue-537c21c"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "ordinary-webgpu-media+readback",
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "ordinary-chrome-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-BL-10/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-03-after.png"
+    ],
     "mediaFiles": [
+      "acceptance/parity/AC-BL-10/voxel/b3-01-before.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-02-during.png",
+      "acceptance/parity/AC-BL-10/voxel/b3-03-after.png",
       "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/08-model-unresolved.png",
       "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/09-model-refused.png",
       "acceptance/parity/AC-BL-10/voxel/bronze-ordinary/10-model-preview.png",
@@ -41,11 +57,6 @@
       "acceptance/parity/AC-BL-10/voxel/isolated-material-catalog/cancel.png",
       "acceptance/parity/AC-BL-10/voxel/isolated-material-catalog/commit.png",
       "acceptance/parity/AC-BL-10/voxel/isolated-material-catalog/preview.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/08-model-unresolved.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/09-model-refused.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/10-model-preview.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary-model/journey.webm",
       "acceptance/parity/AC-BL-10/voxel/ordinary/01-before.png",
       "acceptance/parity/AC-BL-10/voxel/ordinary/02-invalid-unchanged.png",
       "acceptance/parity/AC-BL-10/voxel/ordinary/03-preview.png",
@@ -53,10 +64,27 @@
       "acceptance/parity/AC-BL-10/voxel/ordinary/05-applied.png",
       "acceptance/parity/AC-BL-10/voxel/ordinary/06-reopened.png",
       "acceptance/parity/AC-BL-10/voxel/ordinary/07-undone.png",
-      "acceptance/parity/AC-BL-10/voxel/ordinary/journey.webm"
+      "acceptance/parity/AC-BL-10/voxel/ordinary/journey.webm",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/08-model-unresolved.png",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/09-model-refused.png",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/10-model-preview.png",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/11-model-applied.png",
+      "acceptance/parity/AC-BL-10/voxel/ordinary-model/journey.webm"
     ],
     "missing13HistoricalNote": "真实 WebGPU 浏览器多组证据存放于子目录（voxel/ordinary/、bronze-ordinary/、d3-native-surface/、d3-owned-chunk/）；现保留全部子目录真机截图/视频并补齐顶层汇总读回。"
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "source-spec-and-b3-ordinary-chrome",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "not-applicable",
+    "realModelCalls": 0
+  },
   "formalParityReady": false,
-  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+  "remainingGap": "签收单 A 已依据只读原版源码 537c21c 与体素冻结候选 5f786281 普通入口 B3 实测签收；签收单 B 保持 pending-UE-live-bench（待原版 UE 5.8 实机截图/视频对照）"
 }

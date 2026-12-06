@@ -1,19 +1,37 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AC-RL-01",
   "ownerOrder": "J",
-  "candidateGameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
+  "phase": "M2",
+  "candidateGameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "ordinaryPlayerEntry": "#mechanics-panel 机关开关、受控行为脚本、故障隔离、丝带波池/软化壳体/寻的粒子/双槽召回/余辉与规则触发",
   "originalSide": {
     "sourceIndexPresent": true,
+    "lockedOriginalSha": "537c21ccd68c38a714bd0c253504612e204e5a9d",
+    "originalLocation": "08:L61 · 01:L134",
+    "sceneAndCameraRef": "G2 地标旁空地、堵点及悬空点；记录脚底而非相机中心",
     "mediaFiles": [],
     "baselineRef": "ue-537c21c"
   },
   "voxelSide": {
     "standardReadbackPresent": true,
     "standardCandidatePresent": true,
-    "evidenceTier": "ordinary-webgpu-media+readback",
+    "verificationMode": "ordinary-chrome-b3-batch",
+    "evidenceTier": "ordinary-chrome-b3-media+readback",
+    "b3MediaFiles": [
+      "acceptance/parity/AC-RL-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-04-motion.png"
+    ],
     "mediaFiles": [
+      "acceptance/parity/AC-RL-01/voxel/b3-01-before.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-02-during.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-03-after.png",
+      "acceptance/parity/AC-RL-01/voxel/b3-04-motion.png",
       "acceptance/parity/AC-RL-01/voxel/game-command-01-before.png",
       "acceptance/parity/AC-RL-01/voxel/game-command-02-landed.png",
       "acceptance/parity/AC-RL-01/voxel/game-command-journey.webm",
@@ -26,6 +44,18 @@
     ],
     "missing13HistoricalNote": "真实传送证据使用 game-command-* 前缀及 j-native-teleport/ 子目录；现保留原视频/截图并补齐顶层标准读回。"
   },
+  "signoffA": "passed",
+  "signoffB": "pending-UE-live-bench",
+  "qaSignoff": {
+    "reviewerRole": "independent-non-author-qa",
+    "reviewedAtIso": "2026-12-06T18:57:34.761Z",
+    "signoffA": "passed",
+    "signoffAMode": "source-spec-and-b3-ordinary-chrome",
+    "signoffABasis": "只读原版源码规格 537c21ccd68c38a714bd0c253504612e204e5a9d（original/source.json 与只读 elsewhere-ue）对照体素冻结候选 M_RC1/5f786281209102d51b0855a56f8ce81830de6f56 普通入口 B3 实测媒体与 voxel/readback.json",
+    "signoffB": "pending-UE-live-bench",
+    "liveModelSignoff": "not-applicable",
+    "realModelCalls": 0
+  },
   "formalParityReady": false,
-  "remainingGap": "体素侧已含真机截图/视频；需固定 UE 537c21c + elsewhere-assets 独立检出采集原版配对画面后交独立 QA 签收"
+  "remainingGap": "签收单 A 已依据只读原版源码 537c21c 与体素冻结候选 5f786281 普通入口 B3 实测签收；签收单 B 保持 pending-UE-live-bench（待原版 UE 5.8 实机截图/视频对照）"
 }
