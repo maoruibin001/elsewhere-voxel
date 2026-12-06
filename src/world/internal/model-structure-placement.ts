@@ -6,7 +6,10 @@ import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { measureStructureBoxes, StructureDataError } from '../../kernel/index.ts';
 import { cellCoordinateLimit, cellSizeMeters } from './chunk-grid.ts';
 import { projectCompiledStructurePreview } from './compiled-structure-preview.ts';
+import { repairStairTraversalBounded, validateStairTraversal, type StairTraversalReport } from './stair-traversal.ts';
 import { intersectsPlayer, validPlayerBounds } from './structure-clearance.ts';
+
+export { repairStairTraversalBounded, validateStairTraversal };
 
 const axes = [0, 1, 2] as const;
 const maxModules = 64;
@@ -88,10 +91,51 @@ function placement(result: ModelStructureResult, offset: Vec3): { plan: LggPlan;
   };
 }
 
+function stairUnwalkableFailure(report: StairTraversalReport): WorldStoreFailure {
+  const codes = new Set(report.issues.map(issue => issue.code));
+  const reasons: string[] = [];
+  if (codes.has('RISER_TOO_HIGH')) reasons.push('台阶单步高度超过 0.25m');
+  if (codes.has('HEADROOM_BLOCKED')) reasons.push('楼梯上方净空不足或被二层楼板封堵');
+  if (codes.has('TREAD_TOO_SHALLOW') || codes.has('WIDTH_TOO_NARROW')) reasons.push('踏面深度或净宽不足');
+  if (codes.has('UPPER_FLOOR_UNREACHABLE') && reasons.length === 0) reasons.push('无法从一层步行连续到达二层');
+  const summary = reasons.length > 0 ? reasons.join('、') : '楼梯不满足正常步行通行条件';
+  return {
+    ok: false,
+    reason: 'STAIR_UNWALKABLE',
+    message: `该建筑的楼梯无法正常步行上楼（${summary}），且受限于当前室内空间无法自动修复，场景未修改。请增大室内面积、指定 L 形或直跑楼梯并留出二层楼梯口后重试。`,
+  };
+}
+
+function repairedPlanId(planId: string): string {
+  const suffix = '-repaired';
+  if (planId.endsWith(suffix)) {
+    return `${planId.slice(0, 64 - 3)}-v2`;
+  }
+  return `${planId.slice(0, 64 - suffix.length)}${suffix}`;
+}
+
 export async function compileModelStructure(worldRevision: number, result: ModelStructureResult,
   anchor: ModelStructureAnchor, context: ModelStructurePlacementContext): Promise<PlacementPatch> {
+  if (result?.kind !== 'structure' || !Array.isArray(result.plan?.modules) || !Array.isArray(result.modules)) {
+    invalid('缺少可编译的结构建议。');
+  }
+  if (result.plan.modules.length > maxModules || result.modules.length > maxModules) {
+    throw new StructureDataError('RESOURCE_LIMIT', '结构模块数量超出上限。');
+  }
+  let effectiveResult = result;
+  const stairCheck = repairStairTraversalBounded(result.plan, result.modules);
+  if (!stairCheck.ok) {
+    return stairUnwalkableFailure(stairCheck.report);
+  }
+  if (stairCheck.repaired) {
+    effectiveResult = {
+      kind: 'structure',
+      plan: { ...stairCheck.plan, planId: repairedPlanId(stairCheck.plan.planId) },
+      modules: stairCheck.modules,
+    };
+  }
   const offset = anchorOffset(anchor);
-  const { plan, modules } = placement(result, offset);
+  const { plan, modules } = placement(effectiveResult, offset);
   if (!validPlayerBounds(context?.playerBoundsMeters)) invalid('无法确认玩家的安全空间。');
   const player = structuredClone(context.playerBoundsMeters);
   const allowedMaterials = new Set(context.allowedMaterials);

@@ -215,6 +215,13 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   ).unwrap();
   const sun = world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
   world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
+  const indoorFillA = world.spawn({ component: DirectionalLight, data: {
+    direction: [-0.55, -0.42, -0.72], color: [1.0, 0.95, 0.88], intensity: 0, castShadow: false,
+  } }).unwrap();
+  const indoorFillB = world.spawn({ component: DirectionalLight, data: {
+    direction: [0.35, 0.82, -0.45], color: [0.92, 0.90, 0.86], intensity: 0, castShadow: false,
+  } }).unwrap();
+  let indoorLightingActive = false;
   let environmentSession, storedEnvironment;
   function readNativeEnvironment() {
     const light = world.get(sun, DirectionalLight).unwrap();
@@ -273,6 +280,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let pending = false;
   let liveChanges = [];
   let houses = [];
+  let structureBounds = [];
   let hasPresented = false;
   let stone;
   const constructionPreview = previewService?.create({ world, assets });
@@ -398,22 +406,45 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     currentFov = fov;
   }
 
+  function cameraRaycast(origin, direction, maxDist) {
+    const hit = physics.raycast(
+      vec3.create(origin[0], origin[1], origin[2]),
+      vec3.create(direction[0], direction[1], direction[2]),
+      maxDist,
+      undefined,
+      { excludeEntities: [player], includeSensors: false },
+    );
+    return hit && Number.isFinite(hit.timeOfImpact) ? { distanceMeters: hit.timeOfImpact } : null;
+  }
+
+  function syncIndoorLighting(indoors) {
+    if (indoors === indoorLightingActive) return;
+    indoorLightingActive = indoors;
+    world.set(indoorFillA, DirectionalLight, {
+      direction: [-0.55, -0.42, -0.72], color: [1.0, 0.95, 0.88], intensity: indoors ? 0.85 : 0, castShadow: false,
+    }).unwrap();
+    world.set(indoorFillB, DirectionalLight, {
+      direction: [0.35, 0.82, -0.45], color: [0.92, 0.90, 0.86], intensity: indoors ? 0.55 : 0, castShadow: false,
+    }).unwrap();
+  }
+
   function updateCamera() {
     if (playerCamera?.readOverview(overviewPose)) {
+      syncIndoorLighting(false);
       const { x, y, z, pitchRadians, yawRadians, horizontalFovRadians } = overviewPose;
       setCameraFov(2 * Math.atan(Math.tan(horizontalFovRadians / 2) / cameraSettings.aspect));
       world.set(camera, Transform, { pos: [x, y, z], quat: cameraRotation(pitchRadians, yawRadians) }).unwrap();
       return;
     }
     setCameraFov(followFov);
-    const { x, y, z } = position();
-    const indoors = houses.some(house => withinHouse({ x, z }, house));
-    const distance = indoors ? 0.82 : 3.25;
-    const height = indoors ? 0.92 : 1.46;
-    const angle = indoors ? -0.25 : -0.27;
+    const point = position();
+    const activeStructureBounds = structureBounds.find(bounds => withinStructureInterior(point, bounds)) ?? null;
+    const indoors = houses.some(house => withinHouse(point, house)) || activeStructureBounds !== null;
+    syncIndoorLighting(indoors);
+    const pose = resolveSceneFollowCamera(point, lookingYaw, pointerPitch, indoors, cameraRaycast, activeStructureBounds);
     world.set(camera, Transform, {
-      pos: [x + Math.sin(lookingYaw) * distance, y + height, z + Math.cos(lookingYaw) * distance],
-      quat: cameraRotation(angle + pointerPitch, lookingYaw),
+      pos: pose.pos,
+      quat: cameraRotation(pose.pitch, pose.yaw),
     }).unwrap();
   }
 
@@ -445,6 +476,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     await applyHouses(before, after);
     if (onNativeReady) await onNativeReady();
     finalizeStructures?.();
+    structureBounds = computeStructureBoundsMeters(after.structureState?.structures);
   }
 
   async function applyHouses(before, after) {
@@ -959,4 +991,176 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
 function withinHouse(point, house) {
   return Math.abs(point.x - house.x) < 2.5 && Math.abs(point.z - house.z) < 2.65;
+}
+
+function computeStructureBoundsMeters(structures) {
+  if (!structures?.length) return [];
+  const result = [];
+  for (const structure of structures) {
+    if (!structure.ops?.length) continue;
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const op of structure.ops) {
+      if (op.aabb.min[0] < minX) minX = op.aabb.min[0];
+      if (op.aabb.min[1] < minY) minY = op.aabb.min[1];
+      if (op.aabb.min[2] < minZ) minZ = op.aabb.min[2];
+      if (op.aabb.max[0] > maxX) maxX = op.aabb.max[0];
+      if (op.aabb.max[1] > maxY) maxY = op.aabb.max[1];
+      if (op.aabb.max[2] > maxZ) maxZ = op.aabb.max[2];
+    }
+    if ((maxX - minX) * cell >= 1.5 && (maxZ - minZ) * cell >= 1.5 && (maxY - minY) * cell >= 1.75) {
+      result.push({
+        min: [minX * cell, minY * cell, minZ * cell],
+        max: [maxX * cell, maxY * cell, maxZ * cell],
+      });
+    }
+  }
+  return result;
+}
+
+function withinStructureInterior(point, bounds) {
+  const inset = 0.08;
+  return point.x > bounds.min[0] + inset && point.x < bounds.max[0] - inset &&
+    point.z > bounds.min[2] + inset && point.z < bounds.max[2] - inset &&
+    point.y >= bounds.min[1] - 0.1 && point.y <= bounds.max[1] - 0.35;
+}
+
+function resolveSceneFollowCamera(player, lookingYaw, pointerPitch, indoors, raycast, interiorBounds = null) {
+  const sinYaw = Math.sin(lookingYaw);
+  const cosYaw = Math.cos(lookingYaw);
+  const backX = sinYaw;
+  const backZ = cosYaw;
+  const rightX = cosYaw;
+  const rightZ = -sinYaw;
+  const targetDist = indoors ? 1.48 : 3.25;
+  const targetHeight = indoors ? 0.86 : 1.46;
+  const basePitch = indoors ? -0.26 : -0.27;
+  const defaultPos = [player.x + backX * targetDist, player.y + targetHeight, player.z + backZ * targetDist];
+  if (!raycast) return { pos: defaultPos, yaw: lookingYaw, pitch: basePitch + pointerPitch };
+
+  const wallMargin = 0.20;
+  const ceilingMargin = 0.18;
+  const upperFloorInterior = interiorBounds && player.y > interiorBounds.min[1] + 1.4 ? interiorBounds : null;
+  const pivot = [player.x, player.y + 0.56, player.z];
+  const norm = (vx, vy, vz) => {
+    const len = Math.hypot(vx, vy, vz) || 1;
+    return [vx / len, vy / len, vz / len];
+  };
+  const maxInteriorDist = (origin, dir, maxDist, bounds) => {
+    if (!bounds) return maxDist;
+    const wallInset = 0.37;
+    const minB = [bounds.min[0] + wallInset, bounds.min[1] + 0.25, bounds.min[2] + wallInset];
+    const maxB = [bounds.max[0] - wallInset, bounds.max[1] - 0.35, bounds.max[2] - wallInset];
+    let limit = maxDist;
+    for (let i = 0; i < 3; i++) {
+      if (dir[i] > 1e-6) { const t = (maxB[i] - origin[i]) / dir[i]; if (t < limit) limit = Math.max(0, t); }
+      else if (dir[i] < -1e-6) { const t = (minB[i] - origin[i]) / dir[i]; if (t < limit) limit = Math.max(0, t); }
+    }
+    return limit;
+  };
+  const clearDist = (origin, dir, maxDist, bounds = null) => {
+    const boundedMax = maxInteriorDist(origin, dir, maxDist, bounds);
+    if (boundedMax <= 0) return 0;
+    let minHit = boundedMax;
+    const check = (o, d) => {
+      const hit = raycast(o, d, minHit);
+      if (hit && Number.isFinite(hit.distanceMeters) && hit.distanceMeters < minHit) minHit = hit.distanceMeters;
+    };
+    check(origin, dir);
+    const sideLen = Math.hypot(dir[2], dir[0]) || 1;
+    const sx = -dir[2] / sideLen, sz = dir[0] / sideLen;
+    const ux = -dir[1] * sz, uy = sideLen, uz = dir[1] * sx;
+    const offsets = [
+      [sx * 0.22, 0, sz * 0.22], [-sx * 0.22, 0, -sz * 0.22],
+      [ux * 0.16, uy * 0.16, uz * 0.16], [-ux * 0.16, -uy * 0.16, -uz * 0.16],
+    ];
+    for (const [ox, oy, oz] of offsets) {
+      const dx = dir[0] * boundedMax + ox, dy = dir[1] * boundedMax + oy, dz = dir[2] * boundedMax + oz;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      check(origin, [dx / len, dy / len, dz / len]);
+    }
+    return minHit < boundedMax ? Math.max(0, minHit - wallMargin) : boundedMax;
+  };
+  const adjustCeiling = (pos, minY) => {
+    const upHit = raycast(pos, [0, 1, 0], ceilingMargin);
+    if (upHit && upHit.distanceMeters < ceilingMargin) {
+      return [pos[0], Math.max(minY, pos[1] - (ceilingMargin - upHit.distanceMeters)), pos[2]];
+    }
+    return pos;
+  };
+  const clearSight = (from, to) => {
+    const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < 0.05) return true;
+    return raycast(from, [dx / dist, dy / dist, dz / dist], dist - 0.12) === null;
+  };
+
+  const pvX = defaultPos[0] - pivot[0], pvY = defaultPos[1] - pivot[1], pvZ = defaultPos[2] - pivot[2];
+  const primaryLen = Math.hypot(pvX, pvY, pvZ);
+  const primaryDir = norm(pvX, pvY, pvZ);
+  const primaryClear = clearDist(pivot, primaryDir, primaryLen, upperFloorInterior);
+
+  if (!indoors && primaryClear >= primaryLen - 0.01) {
+    return { pos: defaultPos, yaw: lookingYaw, pitch: basePitch + pointerPitch };
+  }
+  if (primaryClear >= 0.78) {
+    return {
+      pos: adjustCeiling([
+        pivot[0] + primaryDir[0] * primaryClear,
+        pivot[1] + primaryDir[1] * primaryClear,
+        pivot[2] + primaryDir[2] * primaryClear,
+      ], player.y + 0.45),
+      yaw: lookingYaw,
+      pitch: basePitch + pointerPitch,
+    };
+  }
+
+  const lateralAngles = [0.55, -0.55, 1.00, -1.00, 1.45, -1.45, 1.85, -1.85, 2.25, -2.25];
+  const playerEye = [player.x, player.y + 0.25, player.z];
+  let bestScore = -Infinity;
+  let bestPos = null;
+  for (const offsetAngle of lateralAngles) {
+    const ca = Math.cos(offsetAngle), sa = Math.sin(offsetAngle);
+    const dir = norm(backX * ca + rightX * sa, 0.26, backZ * ca + rightZ * sa);
+    const clear = clearDist(pivot, dir, 1.48, interiorBounds);
+    if (clear < 0.65) continue;
+    let candidate = adjustCeiling([
+      pivot[0] + dir[0] * clear,
+      pivot[1] + dir[1] * clear,
+      pivot[2] + dir[2] * clear,
+    ], player.y + 0.48);
+    const wallBackHit = raycast(candidate, [backX, 0, backZ], 0.28);
+    if (wallBackHit && wallBackHit.distanceMeters < 0.28) {
+      const nudge = 0.28 - wallBackHit.distanceMeters;
+      const nudged = [candidate[0] - backX * nudge, candidate[1], candidate[2] - backZ * nudge];
+      if (clearSight(pivot, nudged)) candidate = nudged;
+    }
+    if (!clearSight(candidate, playerEye)) continue;
+    const score = Math.min(clear, 1.48) * 2.2 + ca * 0.45;
+    if (score > bestScore) {
+      bestScore = score;
+      bestPos = candidate;
+    }
+  }
+
+  if (bestPos) {
+    const toX = (player.x - backX * 0.45) - bestPos[0];
+    const toY = (player.y + 0.08) - bestPos[1];
+    const toZ = (player.z - backZ * 0.45) - bestPos[2];
+    const horiz = Math.hypot(toX, toZ) || 1;
+    const yaw = Math.atan2(-toX, -toZ);
+    const pitch = Math.max(-0.82, Math.min(0.45, Math.atan2(toY, horiz) + pointerPitch * 0.65));
+    return { pos: bestPos, yaw, pitch };
+  }
+
+  const fallbackDist = Math.max(0.28, primaryClear);
+  return {
+    pos: adjustCeiling([
+      pivot[0] + primaryDir[0] * fallbackDist,
+      pivot[1] + primaryDir[1] * fallbackDist,
+      pivot[2] + primaryDir[2] * fallbackDist,
+    ], player.y + 0.45),
+    yaw: lookingYaw,
+    pitch: basePitch + pointerPitch,
+  };
 }
