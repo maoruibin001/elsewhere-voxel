@@ -75,7 +75,19 @@ export async function measureTextEdits(page: Page, origin: string) {
       if (!active) return;
       const row = active;
       const submittedAt = started;
+      const recordFinalReply = (node: HTMLElement) => {
+        if ((node.dataset.kind === 'mimi' || node.dataset.kind === 'error') &&
+            node.dataset.replyState !== 'pending' && row.readyMs === undefined) {
+          row.readyMs = performance.now() - submittedAt;
+          row.observation = window.elsewhereObservation;
+          row.reply = node.textContent ?? '';
+        }
+      };
       for (const record of records) {
+        if (record.type === 'attributes' && record.target instanceof HTMLElement) {
+          recordFinalReply(record.target);
+          continue;
+        }
         for (const node of record.addedNodes) {
           if (!(node instanceof HTMLElement)) continue;
           if (node.dataset.kind === 'player' && node.textContent === row.input) {
@@ -88,14 +100,10 @@ export async function measureTextEdits(page: Page, origin: string) {
               }
             }));
           }
-          if (node.dataset.kind === 'mimi' || node.dataset.kind === 'error') {
-            row.readyMs = performance.now() - submittedAt;
-            row.observation = window.elsewhereObservation;
-            row.reply = node.textContent ?? '';
-          }
+          recordFinalReply(node);
         }
       }
-    }).observe(messages, { childList: true });
+    }).observe(messages, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-reply-state'] });
   });
 
   const planned = 200;
