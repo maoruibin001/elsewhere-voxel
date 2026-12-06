@@ -20,11 +20,41 @@ export interface ModelStructureAnchor {
   readonly z: number;
 }
 
+export const aircraftAltitudeMeters = 6.5;
+export const aircraftOrbitRadiusMeters = 5.5;
+export const aircraftOrbitPeriodTicks = 360;
+
+export function aircraftCorridorBounds(initialBounds: Aabb): Aabb {
+  const cx = (initialBounds.min[0] + initialBounds.max[0]) * 0.5;
+  const cz = (initialBounds.min[2] + initialBounds.max[2]) * 0.5;
+  const halfDiag = Math.hypot(
+    (initialBounds.max[0] - initialBounds.min[0]) * 0.5,
+    (initialBounds.max[2] - initialBounds.min[2]) * 0.5,
+  );
+  const h = aircraftOrbitRadiusMeters + halfDiag;
+  return {
+    min: [cx - h - aircraftOrbitRadiusMeters, initialBounds.min[1] - 0.25, cz - h],
+    max: [cx + h, initialBounds.max[1] + 0.25, cz + h],
+  };
+}
+
 export interface ModelStructurePlacementContext {
   readonly compiler: LggCompiler;
   readonly allowedMaterials: ReadonlySet<MaterialId>;
   /** Conservative bounds of the player's live collider, in world-space metres. */
   readonly playerBoundsMeters: Aabb;
+  /** Optional player-facing quarter-turn orientation (0..3). */
+  readonly yawQuarter?: 0 | 1 | 2 | 3;
+  /** Optional unit horizontal forward direction in X/Z order. */
+  readonly lookForwardXZ?: readonly [number, number];
+  /** Optional live player origin in metres for candidate anchor search. */
+  readonly playerOriginMeters?: Vec3;
+  /** Optional live obstacle bounds in metres to avoid during placement. */
+  readonly obstaclesMeters?: readonly Aabb[];
+  /** Optional playable world bounds in metres. */
+  readonly worldBoundsMeters?: Aabb;
+  /** Optional ground height sampler in metres; returns null when out of bounds. */
+  readonly sampleGroundHeight?: (xMeters: number, zMeters: number) => number | null;
 }
 
 export interface ModelStructurePreviewModule {
@@ -40,6 +70,8 @@ export interface ModelStructurePreview {
   readonly plan: LggPlan;
   /** Frozen boxes from the same compiled patch, listed in plan declaration order. */
   readonly modules: readonly ModelStructurePreviewModule[];
+  /** Optional list of module IDs reconciled via bounded overlap trimming. */
+  readonly reconciledModuleIds?: readonly string[];
 }
 
 export type ModelStructurePlacementPlan =

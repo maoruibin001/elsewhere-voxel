@@ -1,3 +1,4 @@
+import { validateAutonomousMotionIntent } from '../contracts/autonomous-motion.ts';
 import type {
   BrowserWorldState, StoredCellFill, StoredEditReceipt, StoredLevelBase, StoredStructure, StoredStructureEditUndo,
   StoredStructureFill, StoredStructureMutation, StoredStructureScaleFactor, StoredStructureState,
@@ -178,8 +179,14 @@ function inspectStructure(value: unknown, revision: number, undoDepth: number, u
   const keys = ['id', 'houseUndoDepth', 'ops'];
   const withPose = !!value && typeof value === 'object' && Object.hasOwn(value, 'pose');
   const withName = !!value && typeof value === 'object' && Object.hasOwn(value, 'name');
+  const withMobility = !!value && typeof value === 'object' && Object.hasOwn(value, 'mobility');
+  const withMassKg = !!value && typeof value === 'object' && Object.hasOwn(value, 'massKg');
+  const withMotionIntent = !!value && typeof value === 'object' && Object.hasOwn(value, 'motionIntent');
   if (withPose) keys.push('pose');
   if (withName) keys.push('name');
+  if (withMobility) keys.push('mobility');
+  if (withMassKg) keys.push('massKg');
+  if (withMotionIntent) keys.push('motionIntent');
   if (!record(value, keys) || typeof value.id !== 'string' || !isStructureRevision(value.houseUndoDepth) ||
       value.houseUndoDepth > undoDepth) invalid();
   const id = structureIdPattern.exec(value.id);
@@ -188,6 +195,9 @@ function inspectStructure(value: unknown, revision: number, undoDepth: number, u
   if (withName && !isStoredStructureName(value.name)) invalid();
   if (withPose && (!record(value.pose, ['pivotCells', 'yawQuarter']) || !isStructurePivot(value.pose.pivotCells) ||
       !isStructureRevision(value.pose.yawQuarter) || value.pose.yawQuarter > 3)) invalid();
+  if (withMobility && value.mobility !== 'static' && value.mobility !== 'pushable' && value.mobility !== 'flying') invalid();
+  if (withMassKg && (typeof value.massKg !== 'number' || !Number.isFinite(value.massKg) || value.massKg <= 0 || value.massKg > 500)) invalid();
+  if (withMotionIntent && !validateAutonomousMotionIntent(value.motionIntent).ok) invalid();
   measureBoxes(value.ops, usage);
   return value as unknown as StoredStructure;
 }
@@ -264,6 +274,26 @@ export function inspectStoredStructureLayer(value: unknown): {
     lastDepth = structure.houseUndoDepth;
   }
   if (keys.length === 3) inspectEdits(structureState.edits, structures, revision, undo.length);
+  return { ops, touchedChunks: [...usage.chunks].sort() };
+}
+
+export function inspectStaticStructureLayer(value: unknown): {
+  readonly ops: readonly StoredCellFill[];
+  readonly touchedChunks: readonly ChunkKey[];
+} {
+  inspectStoredStructureLayer(value);
+  const state = value as BrowserWorldState;
+  const usage: Usage = { boxes: 0, cellWrites: 0, chunks: new Set() };
+  const ops: StoredCellFill[] = [];
+  if (state.levelBase) {
+    measureBoxes(state.levelBase.ops, usage, true);
+    ops.push(...state.levelBase.ops);
+  }
+  for (const entry of state.structureState?.structures ?? []) {
+    if (entry.mobility === 'pushable' || entry.mobility === 'flying' || (entry.motionIntent && entry.motionIntent.kind !== 'static')) continue;
+    measureBoxes(entry.ops, usage);
+    ops.push(...entry.ops);
+  }
   return { ops, touchedChunks: [...usage.chunks].sort() };
 }
 
@@ -383,7 +413,8 @@ export function validStoredStructureTransition(before: BrowserWorldState, after:
     const added = later.at(-1);
     return !!added && receipt.structureId === added.id && added.id === `structure-${after.revision}` &&
       added.houseUndoDepth === before.undo.length && later.length === earlier.length + 1 &&
-      (!added.pose || added.pose.yawQuarter === 0) && sameEdits && same(earlier, later.slice(0, -1)) && sameLegacy(before, after);
+      (!added.pose || (isStructureRevision(added.pose.yawQuarter) && added.pose.yawQuarter <= 3)) &&
+      sameEdits && same(earlier, later.slice(0, -1)) && sameLegacy(before, after);
   }
   if (receipt.type === 'undo-structure' || receipt.type === 'undo-structure-edit') {
     const expected = undoStoredStructure(before);

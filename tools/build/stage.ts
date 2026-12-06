@@ -4,6 +4,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { createImportMap } from './import-map.ts';
+import { preparePrairieShaderPrograms } from './prairie-shader-programs.ts';
 import { project, sdkRoot, sha256, verifySdk } from './verify-sdk.ts';
 
 export async function stageGame(archiveOverride?: string): Promise<string> {
@@ -17,10 +18,12 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
 
   try {
     const { buildEngineShaderTemplateManifest } = await import('@forgeax/engine/vite-plugin-shader');
-    const shaders = await buildEngineShaderTemplateManifest({ hdrpSsao: true });
+    const importMap = createImportMap();
+    const engineShaders = await buildEngineShaderTemplateManifest({ hdrpSsao: true });
+    const shaders = await preparePrairieShaderPrograms(engineShaders, identity.sdkDigest, importMap.imports);
     mkdirSync(join(stage, 'shaders'));
     writeJson('shaders/manifest.json', shaders);
-    writeJson('import-map.json', createImportMap());
+    writeJson('import-map.json', importMap);
     writeJson('mounts.json', { sdkRoot, modulesRoot });
 
     const files = [
@@ -92,7 +95,7 @@ export async function stageGame(archiveOverride?: string): Promise<string> {
       trackedClean: gitStatus.status === 0 ? gitStatus.stdout.trim() === '' : null,
       nodeVersion: process.version,
       browserBackend: 'unverified',
-      shaderProducer: 'buildEngineShaderTemplateManifest({ hdrpSsao: true })',
+      shaderProducer: 'buildEngineShaderTemplateManifest({ hdrpSsao: true }) + preparePrairieShaderPrograms',
       shaderDigest: sha256(join(stage, 'shaders/manifest.json')),
       importMapDigest: sha256(join(stage, 'import-map.json')),
       packDigests: { '/doorway.meshbin': sha256(join(stage, 'doorway.meshbin')) },

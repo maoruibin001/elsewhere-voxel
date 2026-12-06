@@ -13,11 +13,13 @@ export {
 } from './world-edit-episode.ts';
 export { createStoredWorldEpisodeRecorder, replayStoredWorldEpisode, type StoredWorldEpisodeRecorder } from './stored-world-episode.ts';
 export {
-  defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
+  defaultStoredStructureName, inspectStaticStructureLayer, inspectStoredLevelBase, inspectStoredStructure,
+  inspectStoredStructureLayer, isStoredStructureName,
   isStoredStructureSnapshot, isStructurePivot,
   isStructureRevision, measureStructureBoxes, sameStoredLevelBase, sameStoredStructure, StructureDataError, structureMutationReceipts,
   undoStoredStructure, validStoredStructureTransition, withStoredStructureLayer,
 } from './stored-structure-data.ts';
+export { carryForwardDynamicPropsArchive, normalizeStoredDynamicPropsArchive } from './stored-dynamic-props.ts';
 export { resolveStoredStructurePose, samePivot, sameStructureGeometry, transformStoredStructure } from './structure-pose.ts';
 export { normalizeStructureScale, scaleStoredStructure } from './structure-scale.ts';
 export { environmentFogDensityAtZero, environmentFogFalloff, normalizeEnvironmentState } from './environment-state.ts';

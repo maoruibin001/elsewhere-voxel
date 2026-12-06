@@ -1,3 +1,4 @@
+import { validateAutonomousMotionIntent } from '../../contracts/autonomous-motion.ts';
 import type { ErrorCode, LggModule, LggPlan } from '../../contracts/command.ts';
 import type { Aabb, Vec3 } from '../../contracts/world.ts';
 import { isRecord } from './json.ts';
@@ -87,8 +88,42 @@ function rejectDependencyCycles(modules: LggPlan['modules']): void {
 }
 
 function readPlan(value: unknown): LggPlan {
-  const plan = object(value, 'plan', ['planId', 'bounds', 'modules']);
+  if (!isRecord(value)) reject('plan', 'Unexpected object fields');
+  const allowedKeys = new Set(['planId', 'title', 'mobility', 'massKg', 'motionIntent', 'bounds', 'modules']);
+  if (!Object.hasOwn(value, 'planId') || !Object.hasOwn(value, 'bounds') || !Object.hasOwn(value, 'modules') ||
+      Object.keys(value).some(key => !allowedKeys.has(key))) {
+    reject('plan', 'Unexpected object fields');
+  }
+  const plan = value;
   const planId = readId(plan.planId, 'plan.planId');
+  let title: string | undefined;
+  if (Object.hasOwn(plan, 'title') && plan.title !== null && plan.title !== undefined) {
+    if (typeof plan.title !== 'string' || !plan.title.trim() || plan.title.length > 80 ||
+        /[\u0000-\u001f\u007f\u2028\u2029]/u.test(plan.title)) {
+      reject('plan.title', 'Expected a concise display title');
+    }
+    title = plan.title.trim();
+  }
+  let mobility: LggPlan['mobility'];
+  if (Object.hasOwn(plan, 'mobility') && plan.mobility !== null && plan.mobility !== undefined) {
+    if (plan.mobility !== 'static' && plan.mobility !== 'pushable' && plan.mobility !== 'flying') {
+      reject('plan.mobility', 'Expected static, pushable or flying mobility');
+    }
+    mobility = plan.mobility;
+  }
+  let massKg: number | undefined;
+  if (Object.hasOwn(plan, 'massKg') && plan.massKg !== null && plan.massKg !== undefined) {
+    if (typeof plan.massKg !== 'number' || !Number.isFinite(plan.massKg) || plan.massKg <= 0 || plan.massKg > 500) {
+      reject('plan.massKg', 'Expected a positive mass in kg up to 500');
+    }
+    massKg = plan.massKg;
+  }
+  let motionIntent: LggPlan['motionIntent'];
+  if (Object.hasOwn(plan, 'motionIntent') && plan.motionIntent !== null && plan.motionIntent !== undefined) {
+    const checked = validateAutonomousMotionIntent(plan.motionIntent);
+    if (!checked.ok) reject('plan.motionIntent', checked.message);
+    motionIntent = checked.intent;
+  }
   const bounds = box(plan.bounds, 'plan.bounds');
   const ids = new Set<string>();
   const modules = list(plan.modules, 'plan.modules', 1, maxModules).map((value, index) => {
@@ -110,7 +145,15 @@ function readPlan(value: unknown): LggPlan {
     }
   }
   rejectDependencyCycles(modules);
-  return { planId, bounds, modules };
+  return {
+    planId,
+    ...(title ? { title } : {}),
+    ...(mobility ? { mobility } : {}),
+    ...(massKg !== undefined ? { massKg } : {}),
+    ...(motionIntent ? { motionIntent } : {}),
+    bounds,
+    modules,
+  };
 }
 
 const maxCutoutsPerModule = 24;

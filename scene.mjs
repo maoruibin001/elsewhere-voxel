@@ -7,17 +7,31 @@ import {
   CharacterController, Collider, ColliderShapeValue, PhysicsWorldResource, RigidBody, RigidBodyTypeValue,
 } from '@forgeax/engine/physics';
 import { createRapier3DPhysicsWorld, loadRapier3D, registerPhysicsSystems } from '@forgeax/engine/physics-rapier3d';
-import { Camera, DirectionalLight, Materials, MeshFilter, MeshRenderer } from '@forgeax/engine/render';
+import {
+  Camera, DirectionalLight, DirectionalShadowFilterValue, Materials, MeshFilter, MeshRenderer, ShadowParticipation,
+} from '@forgeax/engine/render';
 import { ChildOf, Transform, propagateTransforms, scenePlugin } from '@forgeax/engine/scene';
 import { err, ok } from '@forgeax/engine/types';
 import { drawReadyFrame } from './ready-render-frame.mjs';
+import { createPrairieRoomLighting } from './runtime/prairie-room-lighting.js';
+import { propellerQuaternion, splitAircraftPropeller } from './runtime/aircraft-propeller.js';
+import { createAutonomousMotionHost } from './runtime/autonomous-motion-host.js';
+import { birdCorridorBounds } from './src/contracts/autonomous-motion.js';
+import {
+  computePushableImpulse, PUSHABLE_AWAKE_SPEED_EPSILON, PUSHABLE_SETTLE_DISPLACEMENT_EPSILON, pushableBodyTuning,
+} from './runtime/pushable-prop.js';
+import { aircraftCorridorBounds, aircraftOrbitPeriodTicks, aircraftOrbitRadiusMeters } from './src/contracts/services/stored-structures.js';
 
 const cell = 0.25;
 const floorCells = 9;
+const defaultSunIntensity = 3.3;
 const start = [0.125, 0.54, 6.5];
 const playerCapsule = { radiusMeters: 0.23, halfSegmentMeters: 0.26 };
 const followFov = Math.PI / 3.15;
 const placeholder = [[-1, -100, -1, 0, -99, 0]];
+const prairieTrees = [
+  [-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35],
+];
 const houseWalls = [
   { id: 'wall-north', name: '北墙', regions: [0] },
   { id: 'wall-west', name: '西墙', regions: [1] },
@@ -103,34 +117,117 @@ function boundsForRegions(regions, house) {
   return { min, max };
 }
 
+function boundsForStructureOps(ops) {
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (const op of ops) {
+    minX = Math.min(minX, op.aabb.min[0] * cell);
+    minY = Math.min(minY, op.aabb.min[1] * cell);
+    minZ = Math.min(minZ, op.aabb.min[2] * cell);
+    maxX = Math.max(maxX, op.aabb.max[0] * cell);
+    maxY = Math.max(maxY, op.aabb.max[1] * cell);
+    maxZ = Math.max(maxZ, op.aabb.max[2] * cell);
+  }
+  return { min: [minX, minY, minZ], max: [maxX, maxY, maxZ] };
+}
+
 const pitch = angle => [Math.sin(angle / 2), 0, 0, Math.cos(angle / 2)];
+const yawQuat = angle => [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)];
+function wrapAngleDiff(target, current) {
+  let diff = (target - current) % (Math.PI * 2);
+  if (diff > Math.PI) diff -= Math.PI * 2;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return diff;
+}
 const doorCenter = [0.125, 0, 2.66];
 function cameraRotation(angle, yaw) {
   const half = angle / 2, cos = Math.cos(yaw / 2), sin = Math.sin(yaw / 2);
   return [Math.sin(half) * cos, Math.cos(half) * sin, -Math.sin(half) * sin, Math.cos(half) * cos];
 }
 
-export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase,
-  environmentService, surfaceRenderService) {
-  const response = await fetch('/doorway.meshbin');
-  if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
-  if (digest !== '61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774')
-    throw new Error('Modeling 门框版本不匹配');
-  const doorwayGeometry = unpackMeshBin(bytes, 'mesh/doorway').unwrap();
-  const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
-  const renderer = (await createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
+let doorwayGeometryPromise;
+function loadDoorwayGeometry() {
+  doorwayGeometryPromise ??= (async () => {
+    const response = await fetch('/doorway.meshbin');
+    if (!response.ok) throw new Error('固定 Modeling 门框资产未找到');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+    if (digest !== '61294e53caaaa35a29c11099db4e3d83be7b9a567b29af12c64045fde2d33774')
+      throw new Error('Modeling 门框版本不匹配');
+    return unpackMeshBin(bytes, 'mesh/doorway').unwrap();
+  })();
+  return doorwayGeometryPromise;
+}
+
+let rapierPromise;
+function loadRapierModule() {
+  rapierPromise ??= loadRapier3D().then(loaded => {
+    if ('code' in loaded) throw loaded;
+    return loaded;
+  });
+  return rapierPromise;
+}
+
+function createPrairieRenderer(canvas, attachmentCapture) {
+  return createRenderer(canvas, { renderBackend: 'webgpu', ...attachmentCapture?.rendererOptions }, {
     shaderManifestUrl: '/shaders/manifest.json',
-  })).unwrap();
+  }).then(result => result.unwrap());
+}
+
+export function preloadPrairieResources(canvas, { preloadRenderer = false } = {}) {
+  const doorway = loadDoorwayGeometry();
+  const rapier = loadRapierModule();
+  const renderer = preloadRenderer ? createPrairieRenderer(canvas) : undefined;
+  doorway.catch(() => {});
+  rapier.catch(() => {});
+  renderer?.catch(() => {});
+  let consumed = false;
+  return {
+    consume() {
+      if (consumed) return undefined;
+      consumed = true;
+      return { doorway, rapier, renderer };
+    },
+    dispose() {
+      if (consumed || !renderer) return;
+      consumed = true;
+      void renderer.then(instance => {
+        try { instance.dispose(); }
+        catch (error) { console.error('清理预加载草原渲染器失败', error); }
+      }, () => {});
+    },
+  };
+}
+
+export async function createPrairieScene(canvas, createCaptureSource, fullCaptureHost, structureHost, previewService, levelBase,
+  environmentService, surfaceRenderService, preloaded, motionService, motionOptions) {
+  const attachmentCapture = fullCaptureHost?.createAttachments({ width: canvas.width, height: canvas.height });
+  const reused = preloaded?.consume();
+  let rendererPromise;
+  if (reused?.renderer) {
+    if (attachmentCapture) {
+      void reused.renderer.then(instance => {
+        try { instance.dispose(); }
+        catch (error) { console.error('清理未使用的预加载渲染器失败', error); }
+      }, () => {});
+      rendererPromise = createPrairieRenderer(canvas, attachmentCapture);
+    } else {
+      rendererPromise = reused.renderer;
+    }
+  } else {
+    rendererPromise = createPrairieRenderer(canvas, attachmentCapture);
+  }
+  const [doorwayGeometry, renderer, rapier] = await Promise.all([
+    reused?.doorway ?? loadDoorwayGeometry(),
+    rendererPromise,
+    reused?.rapier ?? loadRapierModule(),
+  ]);
   const world = new World();
   const worldContext = await createWorldContext(world, [scenePlugin()]);
   const assets = new AssetRegistry();
   for (const { kind, decoder } of defaultAssetDecoderContributions) assets.installDecoder(kind, decoder);
   world.bindAssets(assets).unwrap();
 
-  const rapier = await loadRapier3D();
-  if ('code' in rapier) throw rapier;
   const physics = createRapier3DPhysicsWorld(rapier);
   world.insertResource(PhysicsWorldResource, physics);
   const releasePhysics = registerPhysicsSystems(world);
@@ -182,39 +279,129 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return entity;
   }
   const fixedBody = { component: RigidBody, data: { type: RigidBodyTypeValue.static } };
+  const receiveShadowOnly = { component: ShadowParticipation, data: { cast: false, receive: true } };
   const groundTop = levelBase ? -0.75 : 0;
   const terrain = spawnVisual(box(128, 0.25, 128), [dirt], [0, groundTop - 0.125, 0], [
     fixedBody,
+    receiveShadowOnly,
     { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [64, 0.125, 64] } },
   ], 'prairie/ground', 'prairie/ground/surface', 'terrain/soil');
   if (!levelBase) {
     const turf = box(44, 0.02, 58);
-    spawnVisual(turf, [grass], [-23, 0.001, -17], [], 'prairie/west-lawn', 'prairie/west-lawn/surface', 'terrain/grass');
-    spawnVisual(turf, [grass], [23, 0.001, -17], [], 'prairie/east-lawn', 'prairie/east-lawn/surface', 'terrain/grass');
-    spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1], [], 'prairie/trail', 'prairie/trail/surface', 'terrain/path');
+    spawnVisual(turf, [grass], [-23, 0.001, -17], [receiveShadowOnly], 'prairie/west-lawn', 'prairie/west-lawn/surface', 'terrain/grass');
+    spawnVisual(turf, [grass], [23, 0.001, -17], [receiveShadowOnly], 'prairie/east-lawn', 'prairie/east-lawn/surface', 'terrain/grass');
+    spawnVisual(box(1.65, 0.019, 35), [trail], [0.125, 0.002, 13.1], [receiveShadowOnly], 'prairie/trail', 'prairie/trail/surface', 'terrain/path');
     const woodShape = box(0.35, 1.6, 0.35);
     const leavesShape = box(1.34, 1.12, 1.34);
-    for (const [x, z, height] of [[-5.5, 1, 1.2], [6, -1, 0.8], [-8, -6, 1.4], [7, -9, 1.2], [11, -13, 1], [-12, -15, 1.35]]) {
+    for (const [x, z, height] of prairieTrees) {
       const tree = `prairie/tree/${x},${z}`;
-      spawnVisual(woodShape, [trunk], [x, 0.79, z], [], tree, `${tree}/trunk`, 'vegetation/trunk');
+      spawnVisual(woodShape, [trunk], [x, 0.79, z], [
+        fixedBody,
+        { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [0.18, 0.8, 0.18] } },
+      ], tree, `${tree}/trunk`, 'vegetation/trunk');
       spawnVisual(leavesShape, [foliage], [x, 1.2 + height, z], [], tree, `${tree}/crown`, 'vegetation/leaves');
       spawnVisual(leavesShape, [foliage], [x + 0.28, 0.65 + height, z - 0.2], [], tree, `${tree}/branch`, 'vegetation/leaves');
     }
   }
-  const player = spawnVisual(box(0.38, 0.88, 0.32), [clothes], start, [
+  const doorway = shape({ kind: 'mesh', ...doorwayGeometry });
+  const hidden = shape(surfaceMesh(placeholder));
+
+  // Authoritative Rapier KCC capsule body + 14-part articulated shadow-casting voxel humanoid
+  const player = world.spawn(
+    { component: Transform, data: { pos: [...start] } },
+    { component: MeshFilter, data: { assetHandle: hidden } },
+    { component: MeshRenderer, data: { materials: [clothes] } },
+    { component: ShadowParticipation, data: { cast: false, receive: false } },
     { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
     { component: Collider, data: { shape: ColliderShapeValue.capsule,
       radius: playerCapsule.radiusMeters, halfHeight: playerCapsule.halfSegmentMeters } },
     { component: CharacterController, data: {} },
-  ], 'prairie/player', 'prairie/player/body', 'player/body');
+  ).unwrap();
+
+  const skinMat = material([0.93, 0.76, 0.62, 1], 0.72);
+  const hairMat = material([0.23, 0.14, 0.09, 1], 0.82);
+  const eyeMat = material([0.10, 0.13, 0.18, 1], 0.35);
+  const jacketMat = material([0.17, 0.46, 0.79, 1], 0.68);
+  const packMat = material([0.72, 0.44, 0.19, 1], 0.74);
+  const bedrollMat = material([0.89, 0.82, 0.64, 1], 0.86);
+  const beltMat = material([0.26, 0.17, 0.11, 1], 0.65);
+  const pantsMat = material([0.20, 0.26, 0.36, 1], 0.80);
+  const bootMat = material([0.32, 0.19, 0.10, 1], 0.70);
+  const playerFootOffset = -(playerCapsule.radiusMeters + playerCapsule.halfSegmentMeters);
+  const playerRig = world.spawn(
+    { component: Transform, data: { pos: [0, playerFootOffset, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: player } },
+  ).unwrap();
+  function spawnHumanoidPart(parent, dims, mat, pos, partName) {
+    return spawnVisual(box(dims[0], dims[1], dims[2]), [mat], pos, [
+      { component: ChildOf, data: { parent } },
+    ], 'prairie/player', `prairie/player/${partName}`, 'player/body');
+  }
+  spawnHumanoidPart(playerRig, [0.30, 0.33, 0.18], jacketMat, [0, 0.545, 0], 'torso');
+  spawnHumanoidPart(playerRig, [0.31, 0.05, 0.19], beltMat, [0, 0.37, 0], 'belt');
+  spawnHumanoidPart(playerRig, [0.23, 0.25, 0.10], packMat, [0, 0.56, 0.135], 'backpack');
+  spawnHumanoidPart(playerRig, [0.25, 0.07, 0.08], bedrollMat, [0, 0.705, 0.135], 'bedroll');
+  spawnHumanoidPart(playerRig, [0.11, 0.06, 0.11], skinMat, [0, 0.73, 0], 'neck');
+  const playerHeadPivot = world.spawn(
+    { component: Transform, data: { pos: [0, 0.865, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: playerRig } },
+  ).unwrap();
+  spawnHumanoidPart(playerHeadPivot, [0.24, 0.23, 0.23], skinMat, [0, 0, 0], 'head');
+  spawnHumanoidPart(playerHeadPivot, [0.26, 0.08, 0.26], hairMat, [0, 0.115, 0.01], 'cap');
+  spawnHumanoidPart(playerHeadPivot, [0.22, 0.035, 0.09], hairMat, [0, 0.085, -0.14], 'visor');
+  spawnHumanoidPart(playerHeadPivot, [0.042, 0.042, 0.02], eyeMat, [-0.055, 0.015, -0.118], 'eye-left');
+  spawnHumanoidPart(playerHeadPivot, [0.042, 0.042, 0.02], eyeMat, [0.055, 0.015, -0.118], 'eye-right');
+  const leftArmPivot = world.spawn(
+    { component: Transform, data: { pos: [-0.205, 0.685, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: playerRig } },
+  ).unwrap();
+  spawnHumanoidPart(leftArmPivot, [0.095, 0.23, 0.095], jacketMat, [0, -0.115, 0], 'arm-left');
+  spawnHumanoidPart(leftArmPivot, [0.085, 0.08, 0.085], skinMat, [0, -0.26, 0], 'hand-left');
+  const rightArmPivot = world.spawn(
+    { component: Transform, data: { pos: [0.205, 0.685, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: playerRig } },
+  ).unwrap();
+  spawnHumanoidPart(rightArmPivot, [0.095, 0.23, 0.095], jacketMat, [0, -0.115, 0], 'arm-right');
+  spawnHumanoidPart(rightArmPivot, [0.085, 0.08, 0.085], skinMat, [0, -0.26, 0], 'hand-right');
+  const leftLegPivot = world.spawn(
+    { component: Transform, data: { pos: [-0.082, 0.35, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: playerRig } },
+  ).unwrap();
+  spawnHumanoidPart(leftLegPivot, [0.112, 0.24, 0.115], pantsMat, [0, -0.12, 0], 'leg-left');
+  spawnHumanoidPart(leftLegPivot, [0.122, 0.10, 0.155], bootMat, [0, -0.29, -0.015], 'boot-left');
+  const rightLegPivot = world.spawn(
+    { component: Transform, data: { pos: [0.082, 0.35, 0], quat: [0, 0, 0, 1] } },
+    { component: ChildOf, data: { parent: playerRig } },
+  ).unwrap();
+  spawnHumanoidPart(rightLegPivot, [0.112, 0.24, 0.115], pantsMat, [0, -0.12, 0], 'leg-right');
+  spawnHumanoidPart(rightLegPivot, [0.122, 0.10, 0.155], bootMat, [0, -0.29, -0.015], 'boot-right');
+  const humanoidPartCount = 14;
+
   const cameraSettings = { fov: followFov, aspect: canvas.width / canvas.height,
     near: 0.065, far: 140, clearColor: [0.38, 0.57, 0.68, 1] };
   const camera = world.spawn(
     { component: Transform, data: { pos: [0.125, 2.55, 10.3], quat: pitch(-0.23) } },
     { component: Camera, data: cameraSettings },
   ).unwrap();
-  const sun = world.spawn({ component: DirectionalLight, data: { direction: [-0.52, -0.84, -0.43], intensity: 3.3 } }).unwrap();
-  world.spawn({ component: DirectionalLight, data: { direction: [0.6, -0.48, 0.68], intensity: 0.9 } }).unwrap();
+  const sunShadowConfig = {
+    castShadow: true,
+    cascadeCount: 3,
+    splitLambda: 0.52,
+    cascadeBlend: 0.2,
+    mapSize: 2048,
+    shadowDistance: 72,
+    shadowFilter: DirectionalShadowFilterValue.pcfVogel,
+    contactShadowLength: 0.14,
+  };
+  const sun = world.spawn({
+    component: DirectionalLight,
+    data: { direction: [-0.52, -0.84, -0.43], color: [1, 0.98, 0.94], intensity: defaultSunIntensity, ...sunShadowConfig },
+  }).unwrap();
+  world.spawn({
+    component: DirectionalLight,
+    data: { direction: [0.6, -0.48, 0.68], color: [0.82, 0.90, 1.0], intensity: 0.72, castShadow: false },
+  }).unwrap();
+  const roomLighting = createPrairieRoomLighting(world);
   const indoorFillA = world.spawn({ component: DirectionalLight, data: {
     direction: [-0.55, -0.42, -0.72], color: [1.0, 0.95, 0.88], intensity: 0, castShadow: false,
   } }).unwrap();
@@ -262,9 +449,6 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     syncEnvironment(undefined);
     return { ok: true, snapshot: readEnvironment() };
   }
-
-  const doorway = shape({ kind: 'mesh', ...doorwayGeometry });
-  const hidden = shape(surfaceMesh(placeholder));
   const source = renderer.attach(world).unwrap();
   const handles = new Map();
   const structureEntities = new Map();
@@ -283,49 +467,99 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let structureBounds = [];
   let hasPresented = false;
   let stone;
+  let characterYaw = 0;
+  let walkPhase = 0;
+  let locomotionState = 'idle';
+  let lastHorizontalSpeedMps = 0;
+  let wasGrounded = true;
+  let landingTicksRemaining = 0;
+  function updatePlayerRig(dx, dz, grounded, vSpeed) {
+    const moveMag = Math.hypot(dx, dz);
+    lastHorizontalSpeedMps = moveMag * 60;
+    if (!wasGrounded && grounded) landingTicksRemaining = 8;
+    else if (landingTicksRemaining > 0) landingTicksRemaining--;
+    wasGrounded = grounded;
+    if (!grounded) {
+      locomotionState = vSpeed > 0.6 ? 'jump-takeoff' : 'airborne';
+    } else if (landingTicksRemaining > 0) {
+      locomotionState = 'landing';
+    } else if (moveMag > 1e-4) {
+      locomotionState = 'walk';
+    } else {
+      locomotionState = 'idle';
+    }
+    if (moveMag > 1e-4) {
+      const targetYaw = Math.atan2(-dx, -dz);
+      characterYaw += wrapAngleDiff(targetYaw, characterYaw) * 0.28;
+      walkPhase = (walkPhase + moveMag * 5.2) % (Math.PI * 2);
+    } else {
+      characterYaw += wrapAngleDiff(lookingYaw, characterYaw) * 0.16;
+      walkPhase *= 0.78;
+    }
+    const landingDip = landingTicksRemaining > 0 ? -0.032 * (landingTicksRemaining / 8) : 0;
+    const swing = !grounded ? 0.42 : (moveMag > 1e-4 ? Math.sin(walkPhase) * 0.62 : 0);
+    const armLift = !grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : -swing * 0.85);
+    const rightArmAngle = !grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : swing * 0.85);
+    const leftLegAngle = !grounded ? 0.36 : (landingTicksRemaining > 0 ? 0.16 : swing);
+    const rightLegAngle = !grounded ? -0.28 : (landingTicksRemaining > 0 ? -0.16 : -swing);
+    const bounce = (grounded && moveMag > 1e-4 ? Math.abs(Math.sin(walkPhase)) * 0.022 : 0) + landingDip;
+    const headYawDelta = Math.max(-0.45, Math.min(0.45, wrapAngleDiff(lookingYaw, characterYaw) * 0.55));
+    world.set(playerRig, Transform, { pos: [0, playerFootOffset + bounce, 0], quat: yawQuat(characterYaw) }).unwrap();
+    world.set(playerHeadPivot, Transform, { pos: [0, 0.865, 0], quat: cameraRotation(pointerPitch * 0.45, headYawDelta) }).unwrap();
+    world.set(leftArmPivot, Transform, { pos: [-0.205, 0.685, 0], quat: pitch(armLift) }).unwrap();
+    world.set(rightArmPivot, Transform, { pos: [0.205, 0.685, 0], quat: pitch(rightArmAngle) }).unwrap();
+    world.set(leftLegPivot, Transform, { pos: [-0.082, 0.35, 0], quat: pitch(leftLegAngle) }).unwrap();
+    world.set(rightLegPivot, Transform, { pos: [0.082, 0.35, 0], quat: pitch(rightLegAngle) }).unwrap();
+  }
+  function resolveVoxelMaterial(id) {
+    const specs = {
+      stone: [[0.56, 0.54, 0.49, 1], 0.88],
+      limestone: [[0.72, 0.68, 0.58, 1], 0.82],
+      brick: [[0.64, 0.29, 0.22, 1], 0.84],
+      wood: [[0.52, 0.36, 0.22, 1], 0.78],
+      metal: [[0.48, 0.52, 0.56, 1], 0.34],
+      steel: [[0.55, 0.58, 0.62, 1], 0.28],
+      bronze: [[0.68, 0.47, 0.22, 1], 0.36],
+      brass: [[0.78, 0.60, 0.20, 1], 0.32],
+      plaster: [[0.84, 0.81, 0.75, 1], 0.90],
+      sandstone: [[0.76, 0.64, 0.44, 1], 0.86],
+      terracotta: [[0.70, 0.38, 0.25, 1], 0.80],
+      slate: [[0.30, 0.33, 0.37, 1], 0.76],
+      clay: [[0.62, 0.44, 0.34, 1], 0.88],
+      glass: [[0.62, 0.78, 0.86, 0.85], 0.14],
+      'blue-stone': [[0.10, 0.28, 0.76, 1], 0.74],
+      'blue-glass': [[0.06, 0.30, 0.84, 0.85], 0.14],
+      granite: [[0.46, 0.44, 0.43, 1], 0.84],
+      marble: [[0.88, 0.87, 0.85, 1], 0.42],
+      copper: [[0.72, 0.42, 0.28, 1], 0.34],
+      iron: [[0.36, 0.38, 0.41, 1], 0.36],
+      oak: [[0.58, 0.41, 0.24, 1], 0.76],
+      pine: [[0.72, 0.56, 0.34, 1], 0.78],
+      grass: [[0.29, 0.49, 0.26, 1], 0.92],
+      water: [[0.10, 0.38, 0.56, 0.92], 0.18],
+      soil: [[0.38, 0.30, 0.22, 1], 0.94],
+      concrete: [[0.52, 0.53, 0.54, 1], 0.86],
+      armor: [[0.34, 0.39, 0.44, 1], 0.40],
+      emissive: [[0.95, 0.68, 0.22, 1], 0.25],
+      fabric: [[0.66, 0.28, 0.30, 1], 0.92],
+    };
+    const entry = specs[id];
+    if (!entry) throw new Error('未知的结构材质：' + id);
+    stone ??= new Map();
+    if (!stone.has(id)) stone.set(id, material(entry[0], entry[1]));
+    return stone.get(id);
+  }
+  const physicalStructureHandles = new Map();
+  let dynamicPropsDirty = false;
+  let dynamicPropsDirtyTicks = 0;
+  let hadAwakePushable = false;
+  let committedStructures = [];
   const constructionPreview = previewService?.create({ world, assets });
   let constructionCapture;
   const structures = structureHost?.attach({
     world, renderer, assets, step,
     hasBody: entity => physics.hasBody(entity),
-    resolveMaterial(id) {
-      const specs = {
-        stone: [[0.56, 0.54, 0.49, 1], 0.88],
-        limestone: [[0.72, 0.68, 0.58, 1], 0.82],
-        brick: [[0.64, 0.29, 0.22, 1], 0.84],
-        wood: [[0.52, 0.36, 0.22, 1], 0.78],
-        metal: [[0.48, 0.52, 0.56, 1], 0.34],
-        steel: [[0.55, 0.58, 0.62, 1], 0.28],
-        bronze: [[0.68, 0.47, 0.22, 1], 0.36],
-        brass: [[0.78, 0.60, 0.20, 1], 0.32],
-        plaster: [[0.84, 0.81, 0.75, 1], 0.90],
-        sandstone: [[0.76, 0.64, 0.44, 1], 0.86],
-        terracotta: [[0.70, 0.38, 0.25, 1], 0.80],
-        slate: [[0.30, 0.33, 0.37, 1], 0.76],
-        clay: [[0.62, 0.44, 0.34, 1], 0.88],
-        glass: [[0.62, 0.78, 0.86, 0.85], 0.14],
-        'blue-stone': [[0.10, 0.28, 0.76, 1], 0.74],
-        'blue-glass': [[0.06, 0.30, 0.84, 0.85], 0.14],
-        granite: [[0.46, 0.44, 0.43, 1], 0.84],
-        marble: [[0.88, 0.87, 0.85, 1], 0.42],
-        copper: [[0.72, 0.42, 0.28, 1], 0.34],
-        iron: [[0.36, 0.38, 0.41, 1], 0.36],
-        oak: [[0.58, 0.41, 0.24, 1], 0.76],
-        pine: [[0.72, 0.56, 0.34, 1], 0.78],
-        grass: [[0.29, 0.49, 0.26, 1], 0.92],
-        water: [[0.10, 0.38, 0.56, 0.92], 0.18],
-        soil: [[0.38, 0.30, 0.22, 1], 0.94],
-        concrete: [[0.52, 0.53, 0.54, 1], 0.86],
-        armor: [[0.34, 0.39, 0.44, 1], 0.40],
-        emissive: [[0.95, 0.68, 0.22, 1], 0.25],
-        fabric: [[0.66, 0.28, 0.30, 1], 0.92],
-      };
-      const entry = specs[id];
-      if (!entry) throw new Error('未知的结构材质：' + id);
-      stone ??= new Map();
-      if (!stone.has(id)) stone.set(id, material(entry[0], entry[1]));
-      return stone.get(id);
-    },
+    resolveMaterial: resolveVoxelMaterial,
     paintPreparation,
     async ensurePreparationView(onReceipt) {
       if (!hasPresented) await paintPreparation(onReceipt);
@@ -431,6 +665,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   function updateCamera() {
     if (playerCamera?.readOverview(overviewPose)) {
       syncIndoorLighting(false);
+      roomLighting.hide();
       const { x, y, z, pitchRadians, yawRadians, horizontalFovRadians } = overviewPose;
       setCameraFov(2 * Math.atan(Math.tan(horizontalFovRadians / 2) / cameraSettings.aspect));
       world.set(camera, Transform, { pos: [x, y, z], quat: cameraRotation(pitchRadians, yawRadians) }).unwrap();
@@ -438,8 +673,19 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     }
     setCameraFov(followFov);
     const point = position();
+    const { x, y, z } = point;
+    const interior = houses.find(house => withinHouse({ x, z }, house));
     const activeStructureBounds = structureBounds.find(bounds => withinStructureInterior(point, bounds)) ?? null;
-    const indoors = houses.some(house => withinHouse(point, house)) || activeStructureBounds !== null;
+    const indoors = Boolean(interior) || activeStructureBounds !== null;
+    const feetY = y + playerFootOffset;
+    const floorHeight = cell * floorCells;
+    if (interior && feetY >= -0.04 && feetY < floorHeight * interior.floors) {
+      const floor = Math.min(interior.floors - 1, Math.floor(Math.max(0, feetY + 0.025) / floorHeight));
+      const sunIntensity = environmentSession?.read().visible?.sunIntensity ?? baselineEnvironment?.sunIntensity ?? defaultSunIntensity;
+      roomLighting.show(interior.x, floor * floorHeight + 1.24, interior.z, sunIntensity);
+    } else {
+      roomLighting.hide();
+    }
     syncIndoorLighting(indoors);
     const pose = resolveSceneFollowCamera(point, lookingYaw, pointerPitch, indoors, cameraRaycast, activeStructureBounds);
     world.set(camera, Transform, {
@@ -467,13 +713,227 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return handles.get(house.id);
   }
 
+  function buildPushablePropMesh(ops, centerMeters) {
+    const byMaterial = new Map();
+    for (const op of ops) {
+      let list = byMaterial.get(op.materialId);
+      if (!list) {
+        list = [];
+        byMaterial.set(op.materialId, list);
+      }
+      list.push(op.aabb);
+    }
+    const materialIds = [...byMaterial.keys()];
+    const materialSlots = materialIds.map(id => ({ sourceKey: id, slotName: id }));
+    const sections = materialIds.map((id, materialSlot) => {
+      const posArr = [], normArr = [], uvArr = [], indices = [];
+      for (const aabb of byMaterial.get(id)) {
+        const dims = [
+          (aabb.max[0] - aabb.min[0]) * cell,
+          (aabb.max[1] - aabb.min[1]) * cell,
+          (aabb.max[2] - aabb.min[2]) * cell,
+        ];
+        const localCenter = [
+          ((aabb.min[0] + aabb.max[0]) * cell) * 0.5 - centerMeters[0],
+          ((aabb.min[1] + aabb.max[1]) * cell) * 0.5 - centerMeters[1],
+          ((aabb.min[2] + aabb.max[2]) * cell) * 0.5 - centerMeters[2],
+        ];
+        const offset = posArr.length / 3;
+        const geom = createBoxGeometry(dims[0], dims[1], dims[2]).unwrap();
+        for (const [idx, val] of geom.attributes.position.entries()) {
+          posArr.push(val + localCenter[idx % 3]);
+        }
+        normArr.push(...geom.attributes.normal);
+        uvArr.push(...geom.attributes.uv);
+        for (const index of geom.indices) indices.push(index + offset);
+      }
+      return {
+        materialSlot,
+        indices,
+        attributes: {
+          position: Float32Array.from(posArr),
+          normal: Float32Array.from(normArr),
+          uv: Float32Array.from(uvArr),
+        },
+      };
+    });
+    const built = createMeshBuilder({ sections, materialSlots }).build().unwrap();
+    return {
+      meshHandle: shape(built),
+      materials: materialIds.map(id => resolveVoxelMaterial(id)),
+    };
+  }
+
+  function despawnPhysicalStructure(id) {
+    const rec = physicalStructureHandles.get(id);
+    if (!rec) return;
+    if (surfaceLabels) {
+      surfaceLabels.delete(rec.body);
+      if (rec.propellerEntity !== undefined) surfaceLabels.delete(rec.propellerEntity);
+      surfaceSnapshot = undefined;
+    }
+    if (rec.propellerEntity !== undefined) try { world.despawn(rec.propellerEntity).unwrap(); } catch {}
+    if (rec.propellerMeshHandle !== undefined) try { assets.release(rec.propellerMeshHandle).unwrap(); } catch {}
+    try { world.despawn(rec.body).unwrap(); } catch {}
+    try { assets.release(rec.meshHandle).unwrap(); } catch {}
+    physicalStructureHandles.delete(id);
+  }
+
+  const autonomousMotionHost = motionService ? createAutonomousMotionHost({
+    service: motionService,
+    worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
+    sampleGroundHeight: readTerrainOnlyHeight,
+    sweepCuboid(origin, motion, halfExtents, excludeBody, kind) {
+      const isGround = kind === 'ground-gait';
+      const queryOrigin = isGround ? [origin[0], origin[1] + 0.03, origin[2]] : [...origin];
+      const queryHalfExtents = isGround
+        ? [halfExtents[0], Math.max(0.05, halfExtents[1] - 0.02), halfExtents[2]]
+        : [...halfExtents];
+      const swept = physics.sweepShape({
+        origin: queryOrigin, motion: [...motion], maxHits: isGround ? 8 : 1, excludeEntities: [excludeBody],
+        includeSensors: false, shape: { kind: 'cuboid', halfExtents: queryHalfExtents },
+      });
+      if (!swept.ok || swept.value.truncated) return { ok: swept.ok, blocked: true };
+      const blocking = isGround
+        ? swept.value.hits.some(hit => !(hit.entity === terrain && hit.fraction === 0 && hit.normal[1] > 0.85))
+        : swept.value.hits.length > 0;
+      return { ok: true, blocked: blocking };
+    },
+    hasBody: body => physics.hasBody(body),
+    readBodyPos: body => { const m = physics.getBodyMotion(body); return m.ok ? [...m.value.position] : null; },
+    spawnBody(ops, center, halfExtents, id, semantic) {
+      const { meshHandle, materials } = buildPushablePropMesh(ops, center);
+      const body = spawnVisual(meshHandle, materials, [...center], [
+        { component: RigidBody, data: { type: RigidBodyTypeValue.kinematic } },
+        { component: Collider, data: { shape: ColliderShapeValue.cuboid, halfExtents: [...halfExtents], friction: 0.42, restitution: 0.02 } },
+      ], `prairie/${id}`, `prairie/${id}/body`, semantic);
+      return { body, meshHandle };
+    },
+    spawnPart(parentBody, ops, pivot, localOffset, id, partId, semantic) {
+      const { meshHandle, materials } = buildPushablePropMesh(ops, pivot);
+      const entity = spawnVisual(meshHandle, materials, [...localOffset], [
+        { component: ChildOf, data: { parent: parentBody } },
+      ], `prairie/${id}`, `prairie/${id}/${partId}`, semantic);
+      return { entity, meshHandle };
+    },
+    setTransform: (entity, pos, quat) => world.set(entity, Transform, { pos: [...pos], quat: [...quat] }).unwrap(),
+    setLocalQuat: (entity, quat) => world.set(entity, Transform, { quat: [...quat] }).unwrap(),
+    despawnEntity(entity, meshHandle) {
+      surfaceLabels?.delete(entity);
+      try { world.despawn(entity).unwrap(); } catch {}
+      try { assets.release(meshHandle).unwrap(); } catch {}
+    },
+  }, { autoBind: motionOptions?.activateMotionHost !== false }) : undefined;
+
+  function applyPhysicalStructures(after) {
+    const nextList = (after.structureState?.structures ?? []).filter(entry =>
+      !(entry.motionIntent && entry.motionIntent.kind !== 'static') &&
+      (entry.mobility === 'pushable' || entry.mobility === 'flying'));
+    const nextMap = new Map(nextList.map(entry => [entry.id, entry]));
+    let changed = false;
+    for (const [id, rec] of [...physicalStructureHandles.entries()]) {
+      const next = nextMap.get(id);
+      if (!next || JSON.stringify(next.ops) !== rec.opsKey || next.mobility !== rec.mobility || (next.massKg ?? 22) !== rec.massKg) {
+        despawnPhysicalStructure(id);
+        changed = true;
+      }
+    }
+    for (const entry of nextList) {
+      const existing = physicalStructureHandles.get(entry.id);
+      if (existing) {
+        existing.name = entry.name ?? entry.id;
+        continue;
+      }
+      const bounds = boundsForStructureOps(entry.ops);
+      const halfExtents = [
+        Math.max(0.05, (bounds.max[0] - bounds.min[0]) * 0.5),
+        Math.max(0.05, (bounds.max[1] - bounds.min[1]) * 0.5),
+        Math.max(0.05, (bounds.max[2] - bounds.min[2]) * 0.5),
+      ];
+      const centerMeters = [
+        (bounds.min[0] + bounds.max[0]) * 0.5,
+        (bounds.min[1] + bounds.max[1]) * 0.5,
+        (bounds.min[2] + bounds.max[2]) * 0.5,
+      ];
+      const propeller = splitAircraftPropeller(entry);
+      const { meshHandle, materials } = buildPushablePropMesh(propeller?.airframe ?? entry.ops, centerMeters);
+      const massKg = entry.massKg ?? 22;
+      const flying = entry.mobility === 'flying';
+      const tuning = pushableBodyTuning();
+      const body = spawnVisual(meshHandle, materials, [...centerMeters], [
+        {
+          component: RigidBody,
+          data: flying ? { type: RigidBodyTypeValue.kinematic } : {
+            type: RigidBodyTypeValue.dynamic,
+            mass: massKg,
+            linearDamping: tuning.linearDamping,
+            angularDamping: tuning.angularDamping,
+            lockRotation: tuning.lockRotation,
+            canSleep: tuning.canSleep,
+            ccdEnabled: tuning.ccdEnabled,
+          },
+        },
+        {
+          component: Collider,
+          data: {
+            shape: ColliderShapeValue.cuboid,
+            halfExtents,
+            friction: flying ? 0.42 : tuning.friction,
+            restitution: tuning.restitution,
+          },
+        },
+      ], `prairie/${entry.id}`, `prairie/${entry.id}/body`, flying ? 'prop/aircraft' : 'prop/pushable');
+      const horizontalRadius = Math.hypot(halfExtents[0], halfExtents[2]);
+      const record = {
+        mobility: entry.mobility,
+        ...(flying && {
+          flightTick: 0,
+          flightBlocked: false,
+          flightShape: { kind: 'cuboid', halfExtents: [horizontalRadius, halfExtents[1], horizontalRadius] },
+          sweepExclusions: [body],
+          yawQuarter: entry.pose?.yawQuarter ?? 0,
+        }),
+        id: entry.id,
+        name: entry.name ?? entry.id,
+        body,
+        meshHandle,
+        halfExtents,
+        massKg,
+        initialPos: [...centerMeters],
+        lastSavedPos: [...centerMeters],
+        opsKey: JSON.stringify(entry.ops),
+      };
+      physicalStructureHandles.set(entry.id, record);
+      if (propeller) {
+        try {
+          const rotor = buildPushablePropMesh(propeller.propeller, propeller.hubMeters);
+          record.propellerMeshHandle = rotor.meshHandle;
+          record.propeller = propeller;
+          const localHub = propeller.hubMeters.map((value, axis) => value - centerMeters[axis]);
+          record.propellerEntity = spawnVisual(rotor.meshHandle, rotor.materials, localHub,
+            [{ component: ChildOf, data: { parent: body } }],
+            `prairie/${entry.id}`, `prairie/${entry.id}/propeller`, 'prop/aircraft');
+          world.set(record.propellerEntity, Transform, { pos: localHub, scale: propeller.scale }).unwrap();
+        } catch (error) {
+          despawnPhysicalStructure(entry.id);
+          throw error;
+        }
+      }
+      changed = true;
+    }
+    if (changed) step();
+  }
+
   async function apply(before, after, onNativeReady) {
     let finalizeStructures;
     if (before.levelBase || after.levelBase || before.structureState || after.structureState) {
       if (!structures) throw new Error('此入口无法打开带结构的存档。请使用正式游戏构建。');
       finalizeStructures = await structures.stage(before, after);
     }
+    applyPhysicalStructures(after);
+    if (autonomousMotionHost?.syncStructures(after.structureState?.structures ?? [])) step();
     await applyHouses(before, after);
+    committedStructures = (after.structureState?.structures ?? []).slice();
     if (onNativeReady) await onNativeReady();
     finalizeStructures?.();
     structureBounds = computeStructureBoundsMeters(after.structureState?.structures);
@@ -578,12 +1038,168 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     };
   }
 
+  function advanceAircraft() {
+    let hasAircraft = false;
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'flying' || !physics.hasBody(rec.body)) continue;
+      hasAircraft = true;
+      const nextTick = (rec.flightTick + 1) % aircraftOrbitPeriodTicks;
+      const angle = nextTick * 2 * Math.PI / aircraftOrbitPeriodTicks;
+      const [x, y, z] = rec.initialPos;
+      const pos = [x + aircraftOrbitRadiusMeters * (Math.cos(angle) - 1), y,
+        z + aircraftOrbitRadiusMeters * Math.sin(angle)];
+      const current = world.get(rec.body, Transform).unwrap().pos;
+      const swept = physics.sweepShape({ origin: [...current],
+        motion: [pos[0] - current[0], pos[1] - current[1], pos[2] - current[2]],
+        maxHits: 1, excludeEntities: rec.sweepExclusions, includeSensors: false, shape: rec.flightShape });
+      rec.flightBlocked = !swept.ok || swept.value.truncated || swept.value.hits.length > 0;
+      if (rec.flightBlocked) continue;
+      const heading = -angle - rec.yawQuarter * Math.PI / 2;
+      world.set(rec.body, Transform, { pos, quat: yawQuat(heading) }).unwrap();
+      if (rec.propellerEntity !== undefined) {
+        world.set(rec.propellerEntity, Transform, { quat: propellerQuaternion(rec.propeller.axis, nextTick) }).unwrap();
+      }
+      rec.flightTick = nextTick;
+    }
+    return hasAircraft;
+  }
+
+  function snapshotDynamicProps(worldRevision) {
+    const props = [];
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+      const motion = physics.getBodyMotion?.(rec.body);
+      const transform = world.get(rec.body, Transform).unwrap();
+      const pos = motion?.ok ? motion.value.position : transform.pos;
+      const rot = motion?.ok ? motion.value.rotation : transform.quat;
+      props.push({
+        id: rec.id,
+        opsKey: rec.opsKey,
+        position: [Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0],
+        rotation: [Number(rot[0]) || 0, Number(rot[1]) || 0, Number(rot[2]) || 0, Number(rot[3]) || 1],
+      });
+    }
+    if (!props.length) return undefined;
+    props.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return { schemaVersion: 1, worldRevision, props };
+  }
+
+  function markDynamicPropsSaved() {
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+      const motion = physics.getBodyMotion?.(rec.body);
+      const pos = motion?.ok ? motion.value.position : world.get(rec.body, Transform).unwrap().pos;
+      rec.lastSavedPos = [Number(pos[0]) || 0, Number(pos[1]) || 0, Number(pos[2]) || 0];
+    }
+  }
+
+  function restoreDynamicProps(archive) {
+    const byId = new Map((archive?.props ?? []).map(entry => [entry.id, entry]));
+    let restoredAny = false;
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+      const saved = byId.get(rec.id);
+      let targetPos;
+      let targetRot;
+      if (saved && saved.opsKey === rec.opsKey) {
+        targetPos = [saved.position[0], saved.position[1], saved.position[2]];
+        targetRot = [saved.rotation[0], saved.rotation[1], saved.rotation[2], saved.rotation[3]];
+      } else if (archive === null) {
+        targetPos = [...rec.initialPos];
+        targetRot = [0, 0, 0, 1];
+      } else {
+        continue;
+      }
+      physics.setBodyMotion?.(rec.body, {
+        position: targetPos,
+        rotation: targetRot,
+        linearVelocity: [0, 0, 0],
+        angularVelocity: [0, 0, 0],
+      });
+      world.set(rec.body, Transform, { pos: [...targetPos], quat: [...targetRot] }).unwrap();
+      rec.lastSavedPos = [...targetPos];
+      restoredAny = true;
+    }
+    if (restoredAny) propagateTransforms(world).unwrap();
+    dynamicPropsDirty = false;
+    dynamicPropsDirtyTicks = 0;
+    hadAwakePushable = false;
+    return restoredAny;
+  }
+
+  function consumeDynamicPropsDirty() {
+    if (!dynamicPropsDirty) return false;
+    dynamicPropsDirty = false;
+    return true;
+  }
+
+  function hasUnsavedDynamicProps() {
+    if (dynamicPropsDirty) return true;
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+      const motion = physics.getBodyMotion?.(rec.body);
+      const pos = motion?.ok ? motion.value.position : world.get(rec.body, Transform).unwrap().pos;
+      const saved = rec.lastSavedPos ?? rec.initialPos;
+      if (Math.hypot(pos[0] - saved[0], pos[1] - saved[1], pos[2] - saved[2]) >= PUSHABLE_SETTLE_DISPLACEMENT_EPSILON) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function trackDynamicPropsAfterStep() {
+    let stillMoving = false;
+    let displacedSinceSave = false;
+    for (const rec of physicalStructureHandles.values()) {
+      if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+      const motion = physics.getBodyMotion?.(rec.body);
+      if (!motion?.ok) continue;
+      const speed3d = Math.hypot(...motion.value.linearVelocity);
+      if (!motion.value.sleeping && speed3d > PUSHABLE_AWAKE_SPEED_EPSILON) stillMoving = true;
+      const saved = rec.lastSavedPos ?? rec.initialPos;
+      if (Math.hypot(motion.value.position[0] - saved[0], motion.value.position[1] - saved[1], motion.value.position[2] - saved[2]) >=
+          PUSHABLE_SETTLE_DISPLACEMENT_EPSILON) {
+        displacedSinceSave = true;
+      }
+    }
+    if (stillMoving) {
+      hadAwakePushable = true;
+      if (displacedSinceSave && ++dynamicPropsDirtyTicks >= 30) {
+        dynamicPropsDirty = true;
+        dynamicPropsDirtyTicks = 0;
+      }
+    } else if (hadAwakePushable) {
+      hadAwakePushable = false;
+      if (displacedSinceSave) dynamicPropsDirty = true;
+      dynamicPropsDirtyTicks = 0;
+    }
+    return stillMoving;
+  }
+
   function move(keys, horizontalSpeedScale = 1) {
     if (pending || renderError) return;
     const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
     const lateral = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const magnitude = Math.max(1, Math.hypot(forward, lateral));
-    if (!forward && !lateral && !verticalSpeed && !keys.has('Space')) return false;
+    const hasAircraft = advanceAircraft();
+    if (!forward && !lateral && !verticalSpeed && !keys.has('Space')) {
+      const groundedIdle = world.get(player, CharacterController).unwrap().grounded;
+      updatePlayerRig(0, 0, groundedIdle, 0);
+      if (hasAircraft || hadAwakePushable || autonomousMotionHost?.hasActiveActors()) {
+        step();
+        const stillMoving = trackDynamicPropsAfterStep();
+        return Boolean(hasAircraft || stillMoving || autonomousMotionHost?.hasActiveActors());
+      }
+      for (const rec of physicalStructureHandles.values()) {
+        const motion = physics.getBodyMotion?.(rec.body);
+        if (motion?.ok && Math.hypot(...motion.value.linearVelocity) > 0.008) {
+          step();
+          trackDynamicPropsAfterStep();
+          return true;
+        }
+      }
+      return false;
+    }
     const grounded = world.get(player, CharacterController).unwrap().grounded;
     if (keys.has('Space') && grounded) verticalSpeed = 4.3;
     verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
@@ -592,9 +1208,39 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const speed = (slowing ? 0.051 * 0.24 : 0.051) * horizontalSpeedScale / magnitude;
     const dx = (lateral * Math.cos(lookingYaw) - forward * Math.sin(lookingYaw)) * speed;
     const dz = (-forward * Math.cos(lookingYaw) - lateral * Math.sin(lookingYaw)) * speed;
-    physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz));
+    physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz), { applyImpulsesToDynamicBodies: true });
+    const desiredHoriz = Math.hypot(dx, dz);
+    if (desiredHoriz > 1e-4 && physicalStructureHandles.size > 0 && physics.applyBodyImpulse) {
+      const pAfter = position();
+      const playerPos = [pAfter.x, pAfter.y, pAfter.z];
+      for (const rec of physicalStructureHandles.values()) {
+        if (rec.mobility !== 'pushable' || !physics.hasBody(rec.body)) continue;
+        const motion = physics.getBodyMotion?.(rec.body);
+        const propPos = motion?.ok ? motion.value.position : world.get(rec.body, Transform).unwrap().pos;
+        const propVel = motion?.ok ? motion.value.linearVelocity : [0, 0, 0];
+        const push = computePushableImpulse({
+          playerPos,
+          playerRadius: playerCapsule.radiusMeters,
+          playerHalfHeight: playerCapsule.halfSegmentMeters,
+          moveDx: dx,
+          moveDz: dz,
+          propPos,
+          propHalfExtents: rec.halfExtents,
+          propMassKg: rec.massKg,
+          propLinearVelocity: propVel,
+        });
+        if (push.shouldPush) {
+          physics.wakeBody?.(rec.body);
+          const applied = physics.applyBodyImpulse(rec.body, push.impulse);
+          if (applied?.ok) hadAwakePushable = true;
+        }
+      }
+    }
     step();
-    if (world.get(player, CharacterController).unwrap().grounded) verticalSpeed = 0;
+    trackDynamicPropsAfterStep();
+    const groundedAfter = world.get(player, CharacterController).unwrap().grounded;
+    if (groundedAfter) verticalSpeed = 0;
+    updatePlayerRig(dx, dz, groundedAfter, verticalSpeed);
     return true;
   }
 
@@ -734,11 +1380,74 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
 
   function readGroundHeight(xMeters, zMeters) {
+    if (Math.abs(xMeters) > 63.5 || Math.abs(zMeters) > 63.5) return null;
+    const exclude = [player, ...[...physicalStructureHandles.values()].map(rec => rec.body)];
     const origin = vec3.create(xMeters, 8193, zMeters);
     const hit = physics.raycast(origin, vec3.create(0, -1, 0), 16386, undefined, {
-      excludeEntities: [player], includeSensors: false,
+      excludeEntities: exclude, includeSensors: false,
     });
     return hit && Number.isFinite(hit.point[1]) ? hit.point[1] : null;
+  }
+
+  function readTerrainOnlyHeight(xMeters, zMeters) {
+    if (Math.abs(xMeters) > 63.5 || Math.abs(zMeters) > 63.5) return null;
+    const origin = vec3.create(xMeters, 8193, zMeters);
+    const hit = physics.raycast(origin, vec3.create(0, -1, 0), 16386, undefined, {
+      excludeEntities: [player, ...[...physicalStructureHandles.values()].map(rec => rec.body), ...[...handles.values()].map(h => h.body)],
+      includeSensors: false,
+    });
+    if (!hit || !Number.isFinite(hit.point[1])) return null;
+    return hit.entity === terrain ? hit.point[1] : (levelBase ? hit.point[1] : 0);
+  }
+
+  function collectPlacementContext() {
+    const pPos = position();
+    const obstaclesMeters = [];
+    for (const house of houses) {
+      obstaclesMeters.push(boundsForRegions(regionsForHouse(house.floors), house));
+    }
+    for (const st of committedStructures) {
+      if (st.motionIntent?.kind === 'low-flight') {
+        obstaclesMeters.push(birdCorridorBounds(boundsForStructureOps(st.ops), st.motionIntent));
+        continue;
+      }
+      if (st.motionIntent?.kind === 'ground-gait') {
+        const live = autonomousMotionHost?.observe().find(item => item.id === st.id);
+        if (live?.nativePos) {
+          const b = boundsForStructureOps(st.ops);
+          const hx = (b.max[0] - b.min[0]) * 0.5, hy = (b.max[1] - b.min[1]) * 0.5, hz = (b.max[2] - b.min[2]) * 0.5;
+          obstaclesMeters.push({
+            min: [live.nativePos[0] - hx, live.nativePos[1] - hy, live.nativePos[2] - hz],
+            max: [live.nativePos[0] + hx, live.nativePos[1] + hy, live.nativePos[2] + hz],
+          });
+          continue;
+        }
+      }
+      if (st.mobility === 'flying') {
+        obstaclesMeters.push(aircraftCorridorBounds(boundsForStructureOps(st.ops)));
+        continue;
+      }
+      if (st.mobility === 'pushable') {
+        const rec = physicalStructureHandles.get(st.id);
+        if (rec) {
+          const pos = world.get(rec.body, Transform).unwrap().pos;
+          const [hx, hy, hz] = rec.halfExtents;
+          obstaclesMeters.push({ min: [pos[0] - hx, pos[1] - hy, pos[2] - hz], max: [pos[0] + hx, pos[1] + hy, pos[2] + hz] });
+          continue;
+        }
+      }
+      obstaclesMeters.push(boundsForStructureOps(st.ops));
+    }
+    const normalizedYaw = ((lookingYaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const yawQuarter = (Math.round(normalizedYaw / (Math.PI / 2)) % 4);
+    return {
+      yawQuarter,
+      lookForwardXZ: [-Math.sin(lookingYaw), -Math.cos(lookingYaw)],
+      playerOriginMeters: [pPos.x, pPos.y, pPos.z],
+      obstaclesMeters,
+      worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
+      sampleGroundHeight: readTerrainOnlyHeight,
+    };
   }
 
   function readWaterColumn(region, cellX, cellZ) {
@@ -877,6 +1586,17 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
   return {
     apply,
+    activateAutonomousMotion() {
+      const token = autonomousMotionHost?.activate() ?? 0;
+      if (token > 0 && autonomousMotionHost?.hasActiveActors()) step();
+      return token;
+    },
+    snapshotDynamicProps,
+    restoreDynamicProps,
+    consumeDynamicPropsDirty,
+    hasUnsavedDynamicProps,
+    markDynamicPropsSaved,
+    collectPlacementContext,
     syncGameplayActors,
     readLookAngles() { return { yawRadians: lookingYaw, pitchRadians: pointerPitch }; },
     constructionPreview,
@@ -956,9 +1676,78 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     },
     observe() {
       const overview = playerCamera?.readOverview(overviewPose) ? { ...overviewPose } : undefined;
-      return { tick: world.getResource(FixedTime).tick, renderError: renderError ?? null,
-        pendingCandidates: liveChanges.length, structureSurfaces: structureEntities.size,
-        viewMode: overview ? 'overview' : 'player', overview };
+      const sunData = world.get(sun, DirectionalLight).unwrap();
+      const grounded = world.get(player, CharacterController).unwrap().grounded;
+      const pushableProps = [...physicalStructureHandles.values()].filter(rec => rec.mobility === 'pushable').map(rec => {
+        const pos = [...world.get(rec.body, Transform).unwrap().pos];
+        const motion = physics.getBodyMotion?.(rec.body);
+        const nativePos = motion?.ok ? [...motion.value.position] : null;
+        const vel = motion?.ok ? [...motion.value.linearVelocity] : [0, 0, 0];
+        const horizSpeed = Math.hypot(vel[0], vel[2]);
+        const disp = Math.hypot(pos[0] - rec.initialPos[0], pos[2] - rec.initialPos[2]);
+        const syncErr = nativePos ? Math.hypot(pos[0] - nativePos[0], pos[1] - nativePos[1], pos[2] - nativePos[2]) : 0;
+        return {
+          id: rec.id,
+          name: rec.name,
+          massKg: rec.massKg,
+          pos,
+          renderPos: pos,
+          nativePos,
+          syncErrorMeters: Math.round(syncErr * 10000) / 10000,
+          sleeping: motion?.ok ? Boolean(motion.value.sleeping) : false,
+          initialPos: rec.initialPos,
+          halfExtents: rec.halfExtents,
+          displacementMeters: Math.round(disp * 1000) / 1000,
+          horizontalSpeedMps: Math.round(horizSpeed * 1000) / 1000,
+          hasNativeBody: physics.hasBody(rec.body),
+        };
+      });
+      const flyingAircraft = [...physicalStructureHandles.values()].filter(rec => rec.mobility === 'flying').map(rec => {
+        const motion = physics.getBodyMotion(rec.body);
+        return { id: rec.id, name: rec.name, hasNativeBody: physics.hasBody(rec.body), flightTick: rec.flightTick, blocked: rec.flightBlocked,
+          initialPos: [...rec.initialPos], renderPos: [...world.get(rec.body, Transform).unwrap().pos],
+          nativePos: motion.ok ? [...motion.value.position] : null,
+          propellerRotation: rec.propellerEntity === undefined ? null
+            : [...world.get(rec.propellerEntity, Transform).unwrap().quat] };
+      });
+      const staticStructures = committedStructures.filter(st => st.mobility !== 'pushable' && st.mobility !== 'flying' && !(st.motionIntent && st.motionIntent.kind !== 'static')).map(st => ({
+        id: st.id,
+        name: st.name ?? st.id,
+        bounds: boundsForStructureOps(st.ops),
+        boxCount: st.ops.length,
+      }));
+      return {
+        tick: world.getResource(FixedTime).tick,
+        renderError: renderError ?? null,
+        pendingCandidates: liveChanges.length,
+        structureSurfaces: structureEntities.size,
+        viewMode: overview ? 'overview' : 'player',
+        overview,
+        shadow: {
+          castShadow: Boolean(sunData.castShadow),
+          cascadeCount: sunData.cascadeCount,
+          mapSize: sunData.mapSize,
+          shadowDistance: sunData.shadowDistance,
+          contactShadowLength: sunData.contactShadowLength,
+          direction: [...sunData.direction],
+          intensity: sunData.intensity,
+        },
+        humanoid: {
+          partCount: humanoidPartCount,
+          locomotionState,
+          horizontalSpeedMps: Math.round(lastHorizontalSpeedMps * 1000) / 1000,
+          characterYaw: Math.round(characterYaw * 1000) / 1000,
+          walkPhase: Math.round(walkPhase * 1000) / 1000,
+          grounded,
+          verticalSpeed: Math.round(verticalSpeed * 1000) / 1000,
+        },
+        physicsInteraction: {
+          pushableProps,
+          flyingAircraft,
+          autonomousActors: autonomousMotionHost?.observe() ?? [],
+          staticStructures,
+        },
+      };
     },
     close() {
       try {
@@ -966,7 +1755,12 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         finally { constructionPreview?.dispose(); }
       }
       finally {
-        try { structures?.close(); }
+        try {
+          autonomousMotionHost?.dispose();
+          for (const id of [...physicalStructureHandles.keys()]) despawnPhysicalStructure(id);
+          roomLighting.hide();
+          structures?.close();
+        }
         finally {
           try {
             try { waterSurface?.dispose(); }

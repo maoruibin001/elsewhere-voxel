@@ -1,11 +1,12 @@
 import type {
-  BrowserWorldState, BrowserWorldStore, CheckpointPlan, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
+  BrowserWorldState, BrowserWorldStore, CheckpointPlan, DynamicPropsArchive, OpenWorldOptions, StoredWorldHead, WorldStoreCommit,
 } from '../../contracts/services/world.ts';
 import type { FireWeatherArchive } from '../../contracts/services/fire-weather.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import {
+  carryForwardDynamicPropsArchive,
   isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
-  normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive, sameStoredLevelBase,
+  normalizeStoredDynamicPropsArchive, normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive, sameStoredLevelBase,
   validStoredEnvironmentTransition, validStoredFireWeatherTransition, validStoredStructureTransition,
   validStoredSurfaceTransition, validStoredWaterTransition,
 } from '../../kernel/index.ts';
@@ -14,7 +15,7 @@ import {
 } from './database.ts';
 import {
   type CheckpointRecord, type LogRecord, type WorldRecord, checkHead, checkWorld, fail, isRecord, mapStorageFailure,
-  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledFireWeather, readSettledWater, unsigned, validateState,
+  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledDynamicProps, readSettledFireWeather, readSettledWater, unsigned, validateState,
 } from './records.ts';
 
 type PlayerPosition = Parameters<BrowserWorldStore['planUndoCheckpointRestore']>[0];
@@ -28,10 +29,10 @@ function checkpointName(name: unknown): string {
 }
 
 function restorePlan(
-  state: BrowserWorldState, target: Pick<WorldRecord, 'state' | 'settledWater' | 'settledFireWeather'>,
+  state: BrowserWorldState, target: Pick<WorldRecord, 'state' | 'settledWater' | 'settledFireWeather' | 'settledDynamicProps'>,
   type: string, player: PlayerPosition, name?: string,
 ): CheckpointPlan {
-  const { state: snapshot, settledWater, settledFireWeather } = target;
+  const { state: snapshot, settledWater, settledFireWeather, settledDynamicProps } = target;
   if (!sameStoredLevelBase(state, snapshot)) {
     return fail('CORRUPT_CHECKPOINT', '检查点的关卡底图与当前存档不同。原档已保留。');
   }
@@ -64,6 +65,7 @@ function restorePlan(
     receipt: { type, houseId: snapshot.lastHouseId, revision, ...(name ? { checkpointName: name } : {}) },
     ...(settledWater ? { restoredWater: { ...settledWater, worldRevision: revision } } : {}),
     ...(settledFireWeather ? { restoredFireWeather: { ...settledFireWeather, worldRevision: revision } } : {}),
+    ...(settledDynamicProps ? { restoredDynamicProps: { ...settledDynamicProps, worldRevision: revision } } : {}),
   };
 }
 
@@ -105,6 +107,15 @@ function requireCurrentFireWeather(world: WorldRecord, input?: FireWeatherArchiv
     throw storageError('FIRE_WEATHER_SNAPSHOT_REQUIRED', '请先等火场应用当前世界变更，再保存运行状态。');
   }
   return undefined;
+}
+
+function currentDynamicProps(world: WorldRecord, input?: DynamicPropsArchive): DynamicPropsArchive | undefined {
+  const previous = world.settledDynamicProps?.worldRevision === world.state.revision
+    ? readSettledDynamicProps(world.settledDynamicProps, world.state) : undefined;
+  if (!input) return previous;
+  const archive = normalizeStoredDynamicPropsArchive(input, world.state);
+  if (!archive) throw storageError('DYNAMIC_PROPS_SNAPSHOT_MISMATCH', '动态物体快照与当前已保存的世界不匹配。');
+  return archive;
 }
 
 async function claimWorld(
@@ -168,7 +179,7 @@ function createWorldStore(
   db.onversionchange = () => { void close().catch(() => {}); };
 
   async function write(request: WorldStoreCommit) {
-    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt, waterBeforeRestore, fireWeatherBeforeRestore } = request;
+    const { requestId, fingerprint, expectedRevision, nextState, admittedTick, receipt, waterBeforeRestore, fireWeatherBeforeRestore, dynamicPropsBeforeRestore } = request;
     return transact(db, [...ownedStores, REQUESTS, LOG, CHECKPOINTS], 'readwrite', async transaction => {
       const { world, head } = await readOwnedWorld(transaction, slot, epoch, validate);
       const requests = transaction.objectStore(REQUESTS);
@@ -196,22 +207,29 @@ function createWorldStore(
       if (fireWeatherBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
         return fail('INVALID_FIRE_WEATHER_SNAPSHOT', '恢复前的火场快照只随恢复检查点提交。');
       }
+      if (dynamicPropsBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
+        return fail('INVALID_DYNAMIC_PROPS_SNAPSHOT', '恢复前的动态物体快照只随恢复检查点提交。');
+      }
 
       let checkpointId = head.checkpointId;
       let restoreBefore: LogRecord['restoreBefore'];
       let targetState: BrowserWorldState | undefined;
       let targetWater: WaterWorldArchive | undefined;
       let targetFireWeather: FireWeatherArchive | undefined;
+      let targetDynamicProps: DynamicPropsArchive | undefined;
       if (accepted.type === 'restore-checkpoint') {
         const name = checkpointName(accepted.checkpointName);
         const target = await readCheckpoint(transaction, slot, name, validate);
         targetState = target.state;
         targetWater = target.settledWater;
         targetFireWeather = target.settledFireWeather;
+        targetDynamicProps = target.settledDynamicProps;
         const settledWater = requireCurrentWater(world, waterBeforeRestore);
         const settledFireWeather = requireCurrentFireWeather(world, fireWeatherBeforeRestore);
+        const settledDynamicProps = currentDynamicProps(world, dynamicPropsBeforeRestore);
         restoreBefore = { state: world.state, checkpointId,
-          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
+          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+          ...(settledDynamicProps ? { settledDynamicProps } : {}) };
         checkpointId = name;
       } else if (accepted.type === 'undo-checkpoint-restore') {
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
@@ -219,6 +237,7 @@ function createWorldStore(
         targetState = previous.state;
         targetWater = previous.settledWater;
         targetFireWeather = previous.settledFireWeather;
+        targetDynamicProps = previous.settledDynamicProps;
         checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
           accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface' ||
@@ -236,11 +255,15 @@ function createWorldStore(
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
       }
 
-      const { settledWater: previousWater, settledFireWeather: previousFireWeather, ...worldRecord } = world;
+      const { settledWater: previousWater, settledFireWeather: previousFireWeather, settledDynamicProps: previousDynamicProps, ...worldRecord } = world;
       const nextWater = targetState ? targetWater && { ...targetWater, worldRevision: nextState.revision } : previousWater;
       const nextFireWeather = targetState ? targetFireWeather && { ...targetFireWeather, worldRevision: nextState.revision } : previousFireWeather;
+      const nextDynamicProps = targetState
+        ? targetDynamicProps && { ...targetDynamicProps, worldRevision: nextState.revision }
+        : carryForwardDynamicPropsArchive(previousDynamicProps, nextState);
       const savedWorld: WorldRecord = { ...worldRecord, state: nextState,
-        ...(nextWater ? { settledWater: nextWater } : {}), ...(nextFireWeather ? { settledFireWeather: nextFireWeather } : {}) };
+        ...(nextWater ? { settledWater: nextWater } : {}), ...(nextFireWeather ? { settledFireWeather: nextFireWeather } : {}),
+        ...(nextDynamicProps ? { settledDynamicProps: nextDynamicProps } : {}) };
       await requestResult(transaction.objectStore(WORLDS).put(savedWorld, slot));
       await requestResult(requests.add({ requestId, fingerprint, revision: nextState.revision, receipt: accepted }, key));
       const log: LogRecord = { revision: nextState.revision, requestId, admittedTick: admittedTick ?? null,
@@ -325,11 +348,13 @@ function createWorldStore(
       }));
     },
 
-    saveCheckpoint(name, water, fireWeather) {
+    saveCheckpoint(name, water, fireWeather, dynamicProps) {
       const detached = water === undefined ? undefined : normalizeStoredWaterArchive(water);
       if (detached === null) return Promise.resolve(fail('INVALID_WATER_SNAPSHOT', '水场快照无效。'));
       const detachedFireWeather = fireWeather === undefined ? undefined : normalizeStoredFireWeatherArchive(fireWeather);
       if (detachedFireWeather === null) return Promise.resolve(fail('INVALID_FIRE_WEATHER_SNAPSHOT', '火场快照无效。'));
+      const detachedDynamicProps = dynamicProps === undefined ? undefined : normalizeStoredDynamicPropsArchive(dynamicProps);
+      if (detachedDynamicProps === null) return Promise.resolve(fail('INVALID_DYNAMIC_PROPS_SNAPSHOT', '动态物体快照无效。'));
       return enqueue(() => transact(db, [...ownedStores, CHECKPOINTS], 'readwrite', async transaction => {
         const normal = checkpointName(name);
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
@@ -340,10 +365,18 @@ function createWorldStore(
         }
         const settledWater = requireCurrentWater(world, detached);
         const settledFireWeather = requireCurrentFireWeather(world, detachedFireWeather);
+        const settledDynamicProps = currentDynamicProps(world, detachedDynamicProps);
         const checkpoint: CheckpointRecord = { name: normal, state: world.state,
-          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
+          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+          ...(settledDynamicProps ? { settledDynamicProps } : {}) };
         await requestResult(rows.add(checkpoint, key));
-        if (settledFireWeather) await requestResult(transaction.objectStore(WORLDS).put({ ...world, settledFireWeather }, slot));
+        if (settledFireWeather || settledDynamicProps) {
+          await requestResult(transaction.objectStore(WORLDS).put({
+            ...world,
+            ...(settledFireWeather ? { settledFireWeather } : {}),
+            ...(settledDynamicProps ? { settledDynamicProps } : {}),
+          }, slot));
+        }
         return { ok: true as const, checkpoint: { name: normal, revision: world.state.revision } };
       })).catch(mapStorageFailure);
     },
@@ -404,6 +437,28 @@ function createWorldStore(
         if (!world.settledFireWeather) return { status: 'missing', worldRevision } as const;
         const stale = world.settledFireWeather.worldRevision !== worldRevision;
         const archive = readSettledFireWeather(world.settledFireWeather, stale ? undefined : world.state)!;
+        return { status: stale ? 'stale' : 'settled', worldRevision, archive };
+      }));
+    },
+
+    saveSettledDynamicProps(archive) {
+      const detached = normalizeStoredDynamicPropsArchive(archive);
+      if (!detached) return Promise.resolve(fail('INVALID_DYNAMIC_PROPS_SNAPSHOT', '动态物体快照无效。'));
+      return enqueue(() => transact(db, ownedStores, 'readwrite', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const settledDynamicProps = currentDynamicProps(world, detached)!;
+        await requestResult(transaction.objectStore(WORLDS).put({ ...world, settledDynamicProps }, slot));
+        return { ok: true as const };
+      })).catch(mapStorageFailure);
+    },
+
+    loadSettledDynamicProps() {
+      return enqueue(() => transact(db, ownedStores, 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const worldRevision = world.state.revision;
+        if (!world.settledDynamicProps) return { status: 'missing', worldRevision } as const;
+        const stale = world.settledDynamicProps.worldRevision !== worldRevision;
+        const archive = readSettledDynamicProps(world.settledDynamicProps, stale ? undefined : world.state)!;
         return { status: stale ? 'stale' : 'settled', worldRevision, archive };
       }));
     },

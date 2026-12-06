@@ -6,6 +6,7 @@ import { readModelFireWeather } from './fire-weather-candidate.ts';
 import { isRecord } from './json.ts';
 import { readModelEntityQuery } from './query-candidate.ts';
 import { maxGridCandidateBytes, readGridBoxCandidate } from './structure-candidate.ts';
+import { expandStructureTemplate } from './structure-templates.ts';
 import { readModelEditContext, readModelStructureEdit } from './structure-edit-candidate.ts';
 import { readModelSurface } from './surface-candidate.ts';
 import { readModelTeleport } from './teleport-candidate.ts';
@@ -22,9 +23,9 @@ export const structureCapability = 'structure-v1';
 export const structureEditCapability = 'structure-edit-v1';
 export const structureMaterial = 'stone';
 export const openCreationMaterials = [
-  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',
-  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',
-  'granite', 'marble', 'copper', 'iron', 'oak', 'pine', 'glass',
+  'stone', 'limestone', 'brick', 'wood', 'metal', 'steel', 'bronze', 'brass',
+  'plaster', 'sandstone', 'terracotta', 'slate', 'clay', 'glass', 'grass',
+  'water', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
   'blue-stone', 'blue-glass',
 ] as const;
 export const allowedOpenCreationMaterials: ReadonlySet<string> = new Set<string>(openCreationMaterials);
@@ -139,7 +140,7 @@ export function readModelResult(
   }
   if (value.kind === 'structure') {
     if (format === false || Object.keys(value).length !== 3) return undefined;
-    return readStructure({ plan: value.plan, modules: value.modules });
+    return readStructure({ plan: value.plan, modules: value.modules }, imageMode);
   }
   if (value.kind === 'clarification') {
     if ((queryMode || hasWorldAction) && Object.keys(value).length !== 2) return undefined;
@@ -161,10 +162,14 @@ export function readModelResult(
   return undefined;
 }
 
-function readStructure(value: unknown): ModelResult | undefined {
-  const candidate = readGridBoxCandidate(value);
+function readStructure(value: unknown, imageMode?: ModelImageMode): ModelResult | undefined {
+  const expanded = expandStructureTemplate(value);
+  const candidate = readGridBoxCandidate(expanded ?? value);
   if (!candidate.ok || candidate.modules.some(module =>
       typeof module.description.materialId !== 'string' || !allowedOpenCreationMaterials.has(module.description.materialId))) {
+    return undefined;
+  }
+  if (imageMode === 'author' && (candidate.plan.mobility === 'flying' || candidate.plan.motionIntent?.kind === 'low-flight')) {
     return undefined;
   }
   return { kind: 'structure', plan: candidate.plan, modules: candidate.modules };
@@ -266,7 +271,7 @@ export function parseModelOutput(
   }
   if (format !== false) {
     if (value.action === 'structure' && value.color === null && value.message === null) {
-      return readStructure(value.structure);
+      return readStructure(value.structure, imageMode);
     }
     if (value.structure !== null) return undefined;
   }

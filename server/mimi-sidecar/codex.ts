@@ -14,6 +14,7 @@ import {
 import {
   createStructureStreamParser, defaultAllowedStreamMaterials, type ModelPlanStageEvent,
 } from '../../src/command/planner/structure-stream.ts';
+import { expandStructureTemplate } from '../../src/command/planner/structure-templates.ts';
 import { readModelSurfaceContext, surfaceAuthorizationFailure, surfacePlayerRequest } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import type { CodexConfig } from './config.ts';
@@ -566,6 +567,7 @@ async function runPrivateTurn(
     const streamParser = (onCoarsePlan || onModuleReady || onProgress) && format !== false
       ? createStructureStreamParser({
           allowTemplatePreview,
+          expandTemplate: expandStructureTemplate,
           allowedMaterials: defaultAllowedStreamMaterials,
           onCoarsePlan(plan) {
             totalModules = plan.modules.length;

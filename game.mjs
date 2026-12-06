@@ -1,5 +1,6 @@
+import { createDynamicPropsPersistenceCoordinator } from './runtime/dynamic-props-session.js';
 import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';
-import { createPrairieScene } from './scene.mjs';
+import { createPrairieScene, preloadPrairieResources } from './scene.mjs';
 import { startVoiceCapture } from './voice.mjs';
 import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';
 import { openWorldStore } from './world-store.mjs';
@@ -16,6 +17,8 @@ const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
 const modelRetry = $('model-retry');
 const modelSettings = $('model-settings');
+const modelQuickSettings = $('model-quick-settings');
+const modelConnection = $('model-connection');
 const modelChoice = $('model-choice');
 const modelEffort = $('model-effort');
 const modelSpeed = $('model-speed');
@@ -156,6 +159,8 @@ const ALL_STRUCTURE_MATERIALS = new Set([
   'blue-stone', 'blue-glass',
   'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
 ]);
+let autonomousMotionService;
+let preloadedPrairie = canvas ? preloadPrairieResources(canvas) : undefined;
 let environmentPaint;
 let environmentDrawQueued = false;
 let reviewCaptureBusy = false;
@@ -973,7 +978,14 @@ function updateModelEffort(preferred = modelEffort.value) {
   modelEffort.value = choices.includes(preferred) ? preferred : selectedModel?.defaultReasoningEffort ?? '';
 }
 
-modelSettings.addEventListener('toggle', () => { if (modelSettings.open && !modelChoice.options.length) void refreshModelChoices(); });
+modelSettings.addEventListener('toggle', () => { if (modelSettings.open && !selectableModels.size) void refreshModelChoices(); });
+modelQuickSettings?.addEventListener('toggle', () => { if (modelQuickSettings.open && !selectableModels.size) void refreshModelChoices(); });
+modelQuickSettings?.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.isComposing || !modelQuickSettings.open) return;
+  event.preventDefault();
+  modelQuickSettings.open = false;
+  modelQuickSettings.querySelector('summary')?.focus();
+});
 modelRefresh.addEventListener('click', refreshModelChoices);
 modelChoice.addEventListener('change', () => {
   selectedModel = selectableModels.get(modelChoice.value);
@@ -984,14 +996,16 @@ modelChoice.addEventListener('change', () => {
   controls();
 });
 
-async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
+async function openPrairieScene(renderCanvas = canvas, state = store?.state, motionOptions) {
   const structureHost = createPrairieStructureHost
     ? await createPrairieStructureHost(moduleRuntime, { live: () => renderCanvas === canvas && lastFrameTime !== undefined && !document.hidden })
     : undefined;
+  const preload = renderCanvas === canvas ? preloadedPrairie : undefined;
+  if (preload) preloadedPrairie = undefined;
   let opened;
   try {
     opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer,
-      state?.levelBase, environmentRenderer, surfaceRenderer);
+      state?.levelBase, environmentRenderer, surfaceRenderer, preload, autonomousMotionService, motionOptions);
     if (state?.environmentState) opened.syncEnvironment(state.environmentState.current);
     if (renderCanvas === canvas) playerCamera = bindPrairiePlayerCamera?.(moduleRuntime, opened);
     return opened;
@@ -999,6 +1013,110 @@ async function openPrairieScene(renderCanvas = canvas, state = store?.state) {
     if (opened) opened.close();
     else structureHost?.close();
     throw error;
+  }
+}
+
+function autonomousMotionStorageKey(slot = worldSlot) {
+  return 'elsewhere.autonomous-motion.v1:' + String(slot);
+}
+
+function activeAutonomousDescriptors(state) {
+  return (state?.structureState?.structures ?? [])
+    .filter(entry => entry.motionIntent && entry.motionIntent.kind !== 'static')
+    .map(entry => `${entry.id}:${entry.motionIntent.kind}`)
+    .sort();
+}
+
+function snapshotMatchesSlotState(snapshot, state) {
+  if (!snapshot || !Array.isArray(snapshot.actors)) return false;
+  const expected = activeAutonomousDescriptors(state);
+  if (snapshot.actors.length !== expected.length) return false;
+  const actual = snapshot.actors.map(actor => `${actor?.structureId}:${actor?.kind}`).sort();
+  return expected.every((desc, idx) => actual[idx] === desc);
+}
+
+function persistAutonomousMotionCache(slot = worldSlot, rev = store?.state.revision) {
+  if (!autonomousMotionService || rev === undefined) return;
+  const key = autonomousMotionStorageKey(slot);
+  try {
+    const snap = autonomousMotionService.exportSnapshot();
+    if (!snap.actors.length) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify({ slot: String(slot), revision: rev, snapshot: snap }));
+  } catch {}
+}
+
+function restoreAutonomousMotionCache(state, slot = worldSlot) {
+  if (!autonomousMotionService) return;
+  const key = autonomousMotionStorageKey(slot);
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.slot === String(slot) && parsed?.revision === state?.revision &&
+          snapshotMatchesSlotState(parsed.snapshot, state) &&
+          autonomousMotionService.restoreSnapshot(parsed.snapshot).ok) return;
+    }
+  } catch {}
+  if (state?.autonomousMotionState && snapshotMatchesSlotState(state.autonomousMotionState, state) &&
+      autonomousMotionService.restoreSnapshot(state.autonomousMotionState).ok) return;
+  autonomousMotionService.restoreSnapshot({ schemaVersion: 1, lastSimTick: 0, actors: [] });
+}
+
+const dynamicPropsPersistence = createDynamicPropsPersistenceCoordinator();
+function saveActiveDynamicProps(currentStore = store, currentScene = scene, options = {}) {
+  const expectedSlot = options.slot ?? worldSlot;
+  const expectedEpoch = options.writerEpoch ?? activeWriterEpoch;
+  return dynamicPropsPersistence.save({
+    store: currentStore,
+    scene: currentScene,
+    slot: expectedSlot,
+    writerEpoch: expectedEpoch,
+    allowDuringSwitch: Boolean(options.allowDuringSwitch),
+    isCurrent: () => running && scene === currentScene && store === currentStore &&
+      worldSlot === expectedSlot && activeWriterEpoch === expectedEpoch,
+  });
+}
+
+function flushFinalDynamicProps(currentStore = store, currentScene = scene) {
+  const expectedSlot = worldSlot;
+  const expectedEpoch = activeWriterEpoch;
+  return dynamicPropsPersistence.flushFinal({
+    store: currentStore,
+    scene: currentScene,
+    slot: expectedSlot,
+    writerEpoch: expectedEpoch,
+    isCurrent: () => running && scene === currentScene && store === currentStore &&
+      worldSlot === expectedSlot && activeWriterEpoch === expectedEpoch,
+  });
+}
+
+async function restoreActiveDynamicProps(exactArchive) {
+  const currentScene = scene;
+  const currentStore = store;
+  const currentSlot = worldSlot;
+  const currentEpoch = activeWriterEpoch;
+  if (!currentScene?.restoreDynamicProps) return;
+  if (exactArchive !== undefined) {
+    dynamicPropsPersistence.clearHandoff(currentSlot);
+    currentScene.restoreDynamicProps(exactArchive);
+    return;
+  }
+  const handoff = dynamicPropsPersistence.consumeHandoff({
+    slot: currentSlot,
+    currentWriterEpoch: currentEpoch,
+    worldState: currentStore.state,
+  });
+  if (handoff) {
+    currentScene.restoreDynamicProps(handoff);
+    void saveActiveDynamicProps(currentStore, currentScene, { slot: currentSlot, writerEpoch: currentEpoch });
+    return;
+  }
+  if (!currentStore?.loadSettledDynamicProps) return;
+  const saved = await currentStore.loadSettledDynamicProps();
+  if (!running || scene !== currentScene || store !== currentStore ||
+      worldSlot !== currentSlot || activeWriterEpoch !== currentEpoch) return;
+  if (saved?.status === 'settled' && saved.worldRevision === currentStore.state.revision) {
+    currentScene.restoreDynamicProps(saved.archive);
   }
 }
 
@@ -1113,11 +1231,16 @@ async function enterSelectedLevel() {
   switchingLevel = true;
   setChanging(true);
   try {
-    await Promise.all([saveActiveWater(oldStore), saveActiveFireWeather(oldStore)]);
+    await Promise.all([
+      saveActiveWater(oldStore),
+      saveActiveFireWeather(oldStore),
+      saveActiveDynamicProps(oldStore, oldScene, { slot: worldSlot, writerEpoch: activeWriterEpoch, allowDuringSwitch: true }),
+    ]);
+    dynamicPropsPersistence.invalidate();
     prepared = await levelHost.prepare(option.selection);
     if (!running) return;
     const nextCanvas = canvas.cloneNode(false);
-    nextScene = await openPrairieScene(nextCanvas, prepared.state);
+    nextScene = await openPrairieScene(nextCanvas, prepared.state, { activateMotionHost: false });
     nextScene.setPending(true);
     await nextScene.apply(initialWorldState(), prepared.state);
     restorePrairiePlayerSpawn(moduleRuntime, nextScene, prepared.state);
@@ -1130,11 +1253,14 @@ async function enterSelectedLevel() {
       playerCamera.resetForScene();
       bindPrairiePlayerCamera(moduleRuntime, nextScene);
       teleportHost?.close();
+      persistAutonomousMotionCache(worldSlot, oldStore?.state.revision);
       canvas.replaceWith(nextCanvas);
       canvas = nextCanvas;
       scene = nextScene;
       store = prepared.store;
       worldSlot = prepared.candidate.target.storageSlot;
+      restoreAutonomousMotionCache(prepared.state, worldSlot);
+      nextScene.activateAutonomousMotion?.();
       activeWriterEpoch = prepared.head.writerEpoch;
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
@@ -1153,6 +1279,7 @@ async function enterSelectedLevel() {
     refreshSurfaceTargets();
     await restoreActiveWater();
     await restoreActiveFireWeather();
+    await restoreActiveDynamicProps();
     levelTitle.textContent = receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
     syncGameplayPanelsForLevel(receipt.active.level.id, receipt.active.slotId);
@@ -1659,7 +1786,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     else if (waterEdit) plan = waterContext.plan(waterEdit, requestId);
     else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
     else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
-      { compiler: lggCompiler, allowedMaterials: ALL_STRUCTURE_MATERIALS, playerBoundsMeters });
+      { compiler: lggCompiler, allowedMaterials: ALL_STRUCTURE_MATERIALS, ...(scene.collectPlacementContext?.() ?? {}), playerBoundsMeters });
     else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? fireUndo ?? surfaceUndo ?? structureUndo ??
       planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
@@ -1822,6 +1949,8 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     const waterBeforeRestore = plan.receipt?.type === 'restore-checkpoint' ? waterHost?.snapshot() : undefined;
     const fireWeatherBeforeRestore = plan.receipt?.type === 'restore-checkpoint' && before.fireWeatherState
       ? fireWeatherHost?.snapshot() : undefined;
+    const dynamicPropsBeforeRestore = plan.receipt?.type === 'restore-checkpoint'
+      ? scene.snapshotDynamicProps?.(before.revision) : undefined;
     await scene.apply(before, plan.nextState, async () => {
       const waterChange = restoring ? undefined : waterHost?.prepare(before, plan.nextState);
       const fireChange = restoring ? undefined : fireWeatherHost?.prepare(scene, before, plan.nextState,
@@ -1831,11 +1960,13 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
         receipt: plan.receipt, admittedTick: scene.observe().tick,
         ...(waterBeforeRestore && { waterBeforeRestore }),
         ...(fireWeatherBeforeRestore && { fireWeatherBeforeRestore }),
+        ...(dynamicPropsBeforeRestore && { dynamicPropsBeforeRestore }),
       });
       if (!committed.ok) throw new Error(committed.message);
       if (restoring) {
         await restoreActiveWater();
         await restoreActiveFireWeather(plan.restoredFireWeather);
+        await restoreActiveDynamicProps(plan.restoredDynamicProps ?? null);
       }
       if ((waterChange || fireChange) && !committed.duplicate) {
         await moduleRuntime.structureAdmissionClock.schedule(tick => {
@@ -1870,6 +2001,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     surfaceHost?.cancel();
     syncSurfaces(scene, committed.state, surfaceStamp(committed.state));
     bindActiveFireWeatherSurface();
+    persistAutonomousMotionCache(worldSlot, committed.state.revision);
     latestFrame = await scene.renderCommitted();
     refresh();
     refreshSurfaceTargets();
@@ -1880,6 +2012,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     return committed;
   } catch (error) {
     if (!running) return null;
+    dynamicPropsPersistence.invalidate();
     const authoritative = store.state;
     try {
       try { scene?.close(); }
@@ -1892,6 +2025,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       await scene.apply(initialWorldState(), authoritative);
       await restoreActiveWater();
       await restoreActiveFireWeather();
+      await restoreActiveDynamicProps();
       restorePrairiePlayerSpawn?.(moduleRuntime, scene, authoritative);
       surfaceHost?.cancel();
       syncSurfaces(scene, authoritative, surfaceStamp(authoritative));
@@ -1923,7 +2057,8 @@ $('checkpoint-form').addEventListener('submit', async event => {
   setChanging(true);
   try {
     const saved = await store.saveCheckpoint(checkpointName.value, waterHost?.snapshot() ?? undefined,
-      store.state.fireWeatherState ? fireWeatherHost?.snapshot() ?? undefined : undefined);
+      store.state.fireWeatherState ? fireWeatherHost?.snapshot() ?? undefined : undefined,
+      scene.snapshotDynamicProps?.(store.state.revision));
     if (saved.ok) {
       logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCheckpoint({ admittedTick, requestId: crypto.randomUUID(), checkpoint: saved.checkpoint });
@@ -2628,15 +2763,29 @@ function animate(timestamp) {
       }
       if (!capturePreparation && !activeCapture && !reviewCaptureBusy && !constructionTurns?.active?.paint) scene.presentMotion();
       if (moved) refresh();
+      if (scene.consumeDynamicPropsDirty?.()) void saveActiveDynamicProps();
     }
   } else if (scene && !worldPausedForEdit && scene.move(keys)) {
     scene.presentMotion();
     refresh();
+    if (scene.consumeDynamicPropsDirty?.()) void saveActiveDynamicProps();
   }
   requestAnimationFrame(animate);
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && running && (scene?.consumeDynamicPropsDirty?.() || scene?.hasUnsavedDynamicProps?.())) {
+    void saveActiveDynamicProps();
+  }
+});
 window.addEventListener('pagehide', () => {
+  if (running && (scene?.consumeDynamicPropsDirty?.() || scene?.hasUnsavedDynamicProps?.())) {
+    void flushFinalDynamicProps(store, scene);
+  } else {
+    dynamicPropsPersistence.invalidate();
+  }
+  preloadedPrairie?.dispose();
+  preloadedPrairie = undefined;
   running = false;
   companionHost?.close();
   sceneReview?.close();
@@ -2653,6 +2802,7 @@ window.addEventListener('pagehide', () => {
   fireWeatherHost?.close();
   waterHost?.close();
   teleportHost?.close();
+  persistAutonomousMotionCache();
   moduleRuntime?.dispose();
   scene?.close();
   void store?.close();
@@ -2762,6 +2912,7 @@ try {
     });
     storeService = moduleRuntime.read(StoreService);
     modelSettings.hidden = false;
+    if (modelQuickSettings) modelQuickSettings.hidden = false;
     localCommandRouter = moduleRuntime.read(RouterService);
     cachedPlannerService = moduleRuntime.read(PlannerService);
     createPrairieStructureHost = createStructureHost;
@@ -2781,6 +2932,8 @@ try {
     const fireWeather = moduleRuntime.tryRead(FireWeatherService);
     const storedFireWeather = moduleRuntime.tryRead(StoredFireWeatherService);
     translateFireWeatherProposal = translateModelFireWeatherProposal;
+    const { AutonomousMotionService } = await import('./src/contracts/autonomous-motion.js');
+    autonomousMotionService = moduleRuntime.tryRead(AutonomousMotionService);
     gameplayHost = createGameplayRuntimeHost(moduleRuntime);
     window.elsewhereGameplayHost = gameplayHost;
     window.elsewhereModelAuditLog = () => modelAuditLog.slice();
@@ -2867,10 +3020,10 @@ try {
     window.elsewhereInputLog = () => playerInput.readInputLog();
   }
   scene = await openPrairieScene();
+  restoreAutonomousMotionCache(store.state, worldSlot);
   await scene.apply(initialWorldState(), store.state);
   await restoreActiveWater();
   await restoreActiveFireWeather();
-  restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   if (createLevelHost && playerCamera?.resetForScene) {
     const head = await storeService.head(worldSlot);
     activeWriterEpoch = head.writerEpoch;
@@ -2880,6 +3033,8 @@ try {
       levelChoice.value = 'prairie@1/default';
     }
   }
+  await restoreActiveDynamicProps();
+  restorePrairiePlayerSpawn?.(moduleRuntime, scene, store.state);
   syncSurfaces(scene, store.state, surfaceStamp());
   latestFrame = await scene.renderCommitted();
   refreshSurfaceTargets();
