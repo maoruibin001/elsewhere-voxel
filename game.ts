@@ -36,7 +36,14 @@ export { createPrairieStructureHost, describeStructureSurfaces } from './game-st
 export { capturePrairieEditContext } from './game-structure-edit-host.ts';
 export { createPrairieConstructionEpisode } from './game-construction-episode.ts';
 export { encodePrairieReviewFrame, mountPrairieReview } from './game-review-host.ts';
-export { bindPrairieConstructionParts } from './game-construction-host.ts';
+export {
+  bindPrairieConstructionParts,
+  planConstructionPresentationTiming,
+  resolveStreamedModulePreviewBoxes,
+  trackVisibleConstructionParts,
+  verifyCompiledStructureClearance,
+} from './game-construction-host.ts';
+export { createConstructionTurnController } from './game-construction-turn.ts';
 export { createPrairieLevelConversation, createPrairieLevelHost } from './game-level-host.ts';
 export { createPrairieWaterHost } from './game-water-host.ts';
 export { createPrairieTeleportHost } from './game-teleport-host.ts';

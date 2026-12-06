@@ -1,7 +1,7 @@
 import type {
   ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
-import { doorColors, structureMaterial, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
+import { doorColors, openCreationMaterials, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
 
 const actions = ['build', 'add-floor', 'paint-door', 'undo', 'clarify'];
 const text = { type: 'string' };
@@ -24,12 +24,18 @@ const plan = objectOf({
 });
 const material = {
   kind: { type: 'string', enum: ['grid-box-v1'] },
-  materialId: { type: 'string', enum: [structureMaterial] },
+  materialId: { type: 'string', enum: [...openCreationMaterials] },
 };
 const modules = arrayOf(objectOf({
   moduleId: text,
   revision: integer,
-  description: { anyOf: [objectOf(material), objectOf({ ...material, cutout: bounds })] },
+  description: {
+    anyOf: [
+      objectOf(material),
+      objectOf({ ...material, cutout: bounds }),
+      objectOf({ ...material, cutouts: arrayOf(bounds) }),
+    ],
+  },
 }));
 const structure = { anyOf: [nil, objectOf({ plan, modules })] };
 
@@ -66,8 +72,8 @@ const structureInstructions = [
   'Use compact positive-size boxes above the placement surface, and fit every module inside the overall plan bounds.',
   'Use at most 64 modules with distinct lowercase letter/digit/hyphen identifiers starting with a letter.',
   'Declare dependencies by module ID without cycles. Each detail uses revision 1 and kind grid-box-v1.',
-  'The only available structure material is ' + structureMaterial + '. Supply no other material.',
-  'When a module needs an opening, optionally add a half-open cutout inside its bounds; leave some part of the module solid.',
+  'Available structure materials are: ' + openCreationMaterials.join(', ') + '. Supply no other material.',
+  'When a module needs one opening add cutout, or for multiple openings (such as door and windows) add cutouts (up to 24); leave some part solid.',
   'Use non-overlapping solid modules. Propose boxes and openings only, with no cell lists, executable code or world metadata.',
 ];
 

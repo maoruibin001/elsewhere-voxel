@@ -3,6 +3,7 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
+import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type {
   ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
@@ -10,6 +11,9 @@ import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '..
 import {
   isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
+import {
+  createStructureStreamParser, defaultAllowedStreamMaterials, type ModelPlanStageEvent,
+} from '../../src/command/planner/structure-stream.ts';
 import { readModelSurfaceContext, surfaceAuthorizationFailure, surfacePlayerRequest } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import type { CodexConfig } from './config.ts';
@@ -77,10 +81,128 @@ interface ImageTurn {
   readonly references: readonly ReferenceImage[];
 }
 
+export const DEFAULT_IDLE_PROGRESS_TIMEOUT_MS = 27_000;
+export const DEFAULT_MAX_TOTAL_TIMEOUT_MS = 120_000;
+
+export interface CodexProgressWatchdogOptions {
+  readonly idleTimeoutMs?: number;
+  readonly maxTotalTimeoutMs?: number;
+}
+
+export interface PlanTaskProgress {
+  readonly requestId: string;
+  readonly phase: 'initializing' | 'reasoning' | 'drafting' | 'coarse-ready' | 'modules-streaming' | 'finalizing';
+  readonly completedModules: number;
+  readonly totalModules?: number;
+  readonly elapsedMs: number;
+  readonly idleTimeoutMs: number;
+  readonly maxTotalTimeoutMs: number;
+}
+
+interface BoundedProgressDeadline {
+  readonly signal: AbortSignal;
+  readonly startedAtMs: number;
+  readonly idleTimeoutMs: number;
+  readonly maxTotalTimeoutMs: number;
+  touchProgress(): void;
+  isCancelled(): boolean;
+  dispose(): void;
+}
+
+/**
+ * Replaces a flat wall-clock kill with a bounded progress watchdog:
+ * - Any stall longer than `idleTimeoutMs` aborts with timeout.
+ * - Verified progress resets the idle window, strictly capped by `maxTotalTimeoutMs`.
+ * - Caller `cancellation` always takes precedence and aborts immediately.
+ */
+export function createBoundedProgressDeadline(
+  options: CodexProgressWatchdogOptions & { readonly cancellation?: AbortSignal } = {},
+): BoundedProgressDeadline {
+  const idleTimeoutMs = Math.max(1, options.idleTimeoutMs ?? DEFAULT_IDLE_PROGRESS_TIMEOUT_MS);
+  const maxTotalTimeoutMs = Math.max(idleTimeoutMs, options.maxTotalTimeoutMs ?? DEFAULT_MAX_TOTAL_TIMEOUT_MS);
+  const cancellation = options.cancellation;
+  const startedAtMs = performance.now();
+  const controller = new AbortController();
+  let cancelledByCaller = false;
+  let disposed = false;
+  let idleSignal: AbortSignal | undefined;
+  let idleHandler: (() => void) | undefined;
+
+  const hardCap = AbortSignal.timeout(maxTotalTimeoutMs);
+  const onHardCap = () => {
+    if (!controller.signal.aborted) controller.abort(hardCap.reason);
+  };
+  hardCap.addEventListener('abort', onHardCap, { once: true });
+
+  const onCancel = () => {
+    cancelledByCaller = true;
+    if (!controller.signal.aborted) controller.abort(cancellation?.reason);
+  };
+  if (cancellation) {
+    if (cancellation.aborted) {
+      cancelledByCaller = true;
+      controller.abort(cancellation.reason);
+    } else {
+      cancellation.addEventListener('abort', onCancel, { once: true });
+    }
+  }
+
+  function clearIdle(): void {
+    if (idleSignal && idleHandler) {
+      idleSignal.removeEventListener('abort', idleHandler);
+    }
+    idleSignal = undefined;
+    idleHandler = undefined;
+  }
+
+  function armIdle(): void {
+    clearIdle();
+    if (disposed || controller.signal.aborted) return;
+    const elapsed = performance.now() - startedAtMs;
+    const remainingTotal = Math.max(1, Math.ceil(maxTotalTimeoutMs - elapsed));
+    const windowMs = Math.min(idleTimeoutMs, remainingTotal);
+    const nextIdle = AbortSignal.timeout(windowMs);
+    const handler = () => {
+      if (!controller.signal.aborted) controller.abort(nextIdle.reason);
+    };
+    idleSignal = nextIdle;
+    idleHandler = handler;
+    nextIdle.addEventListener('abort', handler, { once: true });
+  }
+
+  armIdle();
+
+  return {
+    signal: controller.signal,
+    startedAtMs,
+    idleTimeoutMs,
+    maxTotalTimeoutMs,
+    touchProgress() {
+      if (disposed || controller.signal.aborted) return;
+      armIdle();
+    },
+    isCancelled() {
+      return cancelledByCaller || Boolean(cancellation?.aborted);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      clearIdle();
+      hardCap.removeEventListener('abort', onHardCap);
+      cancellation?.removeEventListener('abort', onCancel);
+    },
+  };
+}
+
 export interface RunCodexPlanOptions {
   readonly serviceTier?: ModelServiceTier;
   readonly reasoningEffort?: ModelReasoningEffort;
   readonly onTurnDispatch?: (threadId?: string) => void | Promise<void>;
+  readonly onPlanStage?: (event: ModelPlanStageEvent) => void;
+  readonly onCoarsePlan?: (plan: LggPlan) => void;
+  readonly onModuleReady?: (module: LggModule) => void;
+  readonly onProgress?: (progress: PlanTaskProgress) => void;
+  readonly watchdogOptions?: CodexProgressWatchdogOptions;
 }
 
 export async function runCodexPlan(
@@ -113,13 +235,19 @@ export async function runCodexPlan(
   const useOwnerDefaults = model === config.model;
   const serviceTier: ModelServiceTier = options?.serviceTier ?? (useOwnerDefaults ? config.defaultServiceTier : undefined) ?? 'default';
   const reasoningEffort = options?.reasoningEffort ?? (useOwnerDefaults ? config.defaultReasoningEffort : undefined);
-  const deadline = AbortSignal.timeout(27_000);
-  const signal = cancellation ? AbortSignal.any([cancellation, deadline]) : deadline;
+  const watchdog = createBoundedProgressDeadline({
+    ...options?.watchdogOptions,
+    cancellation,
+  });
+  const signal = watchdog.signal;
   function aborted(): PlanningError {
-    if (cancellation?.aborted && signal.reason === cancellation.reason) return planCancelled();
+    if (watchdog.isCancelled()) return planCancelled();
     return new PlanningError('MODEL_PLAN_TIMEOUT', 504, '真实模型规划超时。');
   }
-  if (signal.aborted) throw aborted();
+  if (signal.aborted) {
+    watchdog.dispose();
+    throw aborted();
+  }
   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-'));
   let dispatchFailed = false;
   try {
@@ -148,6 +276,11 @@ export async function runCodexPlan(
             }
           }
         : undefined,
+      options?.onPlanStage,
+      options?.onCoarsePlan,
+      options?.onModuleReady,
+      options?.onProgress,
+      watchdog,
     );
     if (signal.aborted) throw aborted();
     return receipt;
@@ -157,6 +290,7 @@ export async function runCodexPlan(
     if (error instanceof PlanningError) throw error;
     throw providerFailed();
   } finally {
+    watchdog.dispose();
     await rm(directory, { recursive: true, force: true });
   }
 }
@@ -168,7 +302,7 @@ interface CodexProtocol {
 }
 
 async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv, cwd: string, signal: AbortSignal,
-  action: (protocol: CodexProtocol) => Promise<T>): Promise<T> {
+  action: (protocol: CodexProtocol) => Promise<T>, onHandshakeProgress?: () => void): Promise<T> {
   const child = spawn(config.binary, launchFlags, {
     cwd, signal, killSignal: 'SIGKILL', stdio: ['pipe', 'pipe', 'ignore'],
     env: {
@@ -213,12 +347,14 @@ async function withCodexProtocol<T>(config: CodexConfig, env: NodeJS.ProcessEnv,
       clientInfo: { name: 'elsewhere_voxel_mimi', title: 'Elsewhere Voxel', version: '0.5' },
       capabilities: null,
     });
+    onHandshakeProgress?.();
     write({ method: 'initialized' });
 
     const { account } = await rpc('account/read', { refreshToken: false });
     if (!isRecord(account) || account.type !== 'chatgpt') {
       throw new PlanningError('MODEL_PLAN_LOGIN_REQUIRED', 503, '请先在已授权的 MIMI 会话中登录 Codex。');
     }
+    onHandshakeProgress?.();
     return await action({ rpc, read, captureEvents() { return turnEvents = []; } });
   } finally {
     turnEvents = undefined;
@@ -320,6 +456,11 @@ async function runPrivateTurn(
   serviceTier: ModelServiceTier,
   reasoningEffort?: ModelReasoningEffort,
   onTurnDispatch?: (threadId?: string) => void | Promise<void>,
+  onPlanStage?: (event: ModelPlanStageEvent) => void,
+  onCoarsePlan?: (plan: LggPlan) => void,
+  onModuleReady?: (module: LggModule) => void,
+  onProgress?: (progress: PlanTaskProgress) => void,
+  watchdog?: BoundedProgressDeadline,
 ): Promise<CodexPlanReceipt> {
   const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
@@ -335,7 +476,30 @@ async function runPrivateTurn(
           })
         : userText;
 
+  let completedModules = 0;
+  let totalModules: number | undefined;
+  const emitStage = (event: ModelPlanStageEvent) => {
+    if (!onPlanStage || signal.aborted) return;
+    try { onPlanStage(event); } catch {}
+  };
+  const reportProgress = (phase: PlanTaskProgress['phase'], emit = true) => {
+    watchdog?.touchProgress();
+    if (!emit || !onProgress || signal.aborted) return;
+    try {
+      onProgress({
+        requestId,
+        phase,
+        completedModules,
+        ...(totalModules !== undefined && { totalModules }),
+        elapsedMs: Math.max(0, Math.round(performance.now() - (watchdog?.startedAtMs ?? performance.now()))),
+        idleTimeoutMs: watchdog?.idleTimeoutMs ?? DEFAULT_IDLE_PROGRESS_TIMEOUT_MS,
+        maxTotalTimeoutMs: watchdog?.maxTotalTimeoutMs ?? DEFAULT_MAX_TOTAL_TIMEOUT_MS,
+      });
+    } catch {}
+  };
+
   return withCodexProtocol(config, env, cwd, signal, async ({ rpc, read, captureEvents }) => {
+    reportProgress('initializing', false);
     let effort: ModelReasoningEffort | undefined = reasoningEffort ?? 'low';
     if (checkCatalogCapabilities) {
       const models = await readCodexModels(rpc, new Set([model]));
@@ -373,6 +537,7 @@ async function runPrivateTurn(
     const verifiedThreadServiceTier: ModelServiceTier | undefined =
       started.serviceTier === 'priority' || started.serviceTier === 'default' ? started.serviceTier : undefined;
     const threadId = started.thread.id;
+    watchdog?.touchProgress();
     if (onTurnDispatch) {
       await onTurnDispatch(threadId);
       signal.throwIfAborted();
@@ -386,7 +551,34 @@ async function runPrivateTurn(
     verifyTurnRoute(turn, model, serviceTier, reasoningEffort);
     let verifiedTurnServiceTier = readEchoedServiceTier(turn);
     const turnId = turn.id;
+    emitStage({
+      stage: 'turn-started',
+      model: started.model,
+      ...(started.serviceTier === 'priority' && { serviceTier: 'priority' as const }),
+      ...(reasoningEffort && { requestedReasoningEffort: reasoningEffort }),
+    });
+    reportProgress('initializing', true);
     let output: string | undefined;
+    let reasoningEmitted = false;
+    let draftingEmitted = false;
+    let lastDeltaProgressAtMs = performance.now();
+    const allowTemplatePreview = !imageMode && query !== 'only' && !teleport && !surface && !fireWeather;
+    const streamParser = (onCoarsePlan || onModuleReady || onProgress) && format !== false
+      ? createStructureStreamParser({
+          allowTemplatePreview,
+          allowedMaterials: defaultAllowedStreamMaterials,
+          onCoarsePlan(plan) {
+            totalModules = plan.modules.length;
+            reportProgress('coarse-ready', true);
+            onCoarsePlan?.(plan);
+          },
+          onModuleReady(mod) {
+            completedModules++;
+            reportProgress('modules-streaming', true);
+            onModuleReady?.(mod);
+          },
+        })
+      : undefined;
     let cursor = 0;
 
     for (;;) {
@@ -394,13 +586,39 @@ async function runPrivateTurn(
       const { method, params } = packet;
       if (!isRecord(params) || params.threadId !== threadId) continue;
       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
+      if (method === 'item/agentMessage/delta' && params.turnId === turnId && typeof params.delta === 'string') {
+        if (params.delta.length > 0) {
+          watchdog?.touchProgress();
+          const now = performance.now();
+          if (!draftingEmitted) {
+            draftingEmitted = true;
+            emitStage({ stage: 'drafting' });
+            reportProgress('drafting', true);
+            lastDeltaProgressAtMs = now;
+            signal.throwIfAborted();
+          } else if (now - lastDeltaProgressAtMs >= 4_000) {
+            lastDeltaProgressAtMs = now;
+            reportProgress(totalModules !== undefined ? 'modules-streaming' : 'drafting', true);
+          }
+          if (streamParser) {
+            streamParser.push(params.delta);
+            signal.throwIfAborted();
+          }
+        }
+      }
       if ((method === 'item/started' || method === 'item/completed') && params.turnId === turnId) {
         if (!isRecord(params.item)) throw providerFailed();
         const { type, text, phase } = params.item;
         if (type !== 'agentMessage' && type !== 'reasoning' && type !== 'userMessage') throw providerFailed();
+        if (method === 'item/started' && type === 'reasoning' && !reasoningEmitted) {
+          reasoningEmitted = true;
+          emitStage({ stage: 'reasoning' });
+          reportProgress('reasoning', true);
+        }
         if (method === 'item/completed' && type === 'agentMessage' &&
             (phase === null || phase === 'final_answer') && typeof text === 'string') {
           output = text;
+          reportProgress('finalizing', true);
         }
       }
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
@@ -428,5 +646,5 @@ async function runPrivateTurn(
         };
       }
     }
-  });
+  }, () => watchdog?.touchProgress());
 }

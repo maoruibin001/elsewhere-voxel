@@ -1,10 +1,14 @@
+import type { LggPlan } from '../../contracts/command.ts';
 import type { ModelCatalogStatus, ModelReasoningEffort } from '../../contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from './fire-weather-candidate.ts';
 import {
   isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
-  type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
+  type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
+import {
+  defaultAllowedStreamMaterials, parseStreamCoarsePlan, parseStreamModule, readPlanStageEvent, type ModelPlanStreamOptions,
+} from './structure-stream.ts';
 import { readModelSurfaceContext, surfaceAuthorizationFailure } from './surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from './teleport-candidate.ts';
 import { readModelWaterContext } from './water-candidate.ts';
@@ -99,7 +103,108 @@ export async function getModelCatalog(): Promise<ModelCatalogStatus> {
   }
 }
 
-export async function requestModelPlan(requestId: string, input: string, options?: ModelPlanOptions): Promise<ModelPlanResponse> {
+export interface PlannerClientTiming {
+  readonly idleTimeoutMs: number;
+  readonly maxTotalTimeoutMs: number;
+  readonly maxResumes: number;
+  readonly resumeBackoffMs: number;
+}
+
+const defaultClientTiming: PlannerClientTiming = {
+  idleTimeoutMs: 31_000,
+  maxTotalTimeoutMs: 135_000,
+  maxResumes: 3,
+  resumeBackoffMs: 150,
+};
+
+let activeClientTiming: PlannerClientTiming = defaultClientTiming;
+
+export function configurePlannerClientTimingForTest(overrides: Partial<PlannerClientTiming>): () => void {
+  const previous = activeClientTiming;
+  activeClientTiming = { ...previous, ...overrides };
+  return () => { activeClientTiming = previous; };
+}
+
+function createClientProgressWatchdog(timing: PlannerClientTiming, cancellation?: AbortSignal) {
+  const idleMs = Math.max(1, timing.idleTimeoutMs);
+  const maxTotalMs = Math.max(idleMs, timing.maxTotalTimeoutMs);
+  const startedAt = performance.now();
+  const controller = new AbortController();
+  let timedOut = false;
+  let disposed = false;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const totalTimer = setTimeout(() => {
+    if (disposed || controller.signal.aborted) return;
+    timedOut = true;
+    controller.abort(new DOMException('Planner total timeout', 'TimeoutError'));
+  }, maxTotalMs);
+
+  const onCancel = () => {
+    if (!controller.signal.aborted) controller.abort(cancellation?.reason);
+  };
+  if (cancellation) {
+    if (cancellation.aborted) controller.abort(cancellation.reason);
+    else cancellation.addEventListener('abort', onCancel, { once: true });
+  }
+
+  function armIdle(): void {
+    if (idleTimer !== undefined) clearTimeout(idleTimer);
+    if (disposed || controller.signal.aborted) return;
+    const remaining = Math.max(1, Math.ceil(maxTotalMs - (performance.now() - startedAt)));
+    idleTimer = setTimeout(() => {
+      if (disposed || controller.signal.aborted) return;
+      timedOut = true;
+      controller.abort(new DOMException('Planner idle timeout', 'TimeoutError'));
+    }, Math.min(idleMs, remaining));
+  }
+
+  armIdle();
+
+  return {
+    signal: controller.signal,
+    touchProgress() {
+      if (!disposed && !controller.signal.aborted) armIdle();
+    },
+    isTimedOut() {
+      return timedOut;
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (idleTimer !== undefined) clearTimeout(idleTimer);
+      clearTimeout(totalTimer);
+      cancellation?.removeEventListener('abort', onCancel);
+    },
+  };
+}
+
+function waitAbortable(ms: number, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false);
+  if (ms <= 0) return Promise.resolve(true);
+  return new Promise(resolve => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(true);
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+function isValidTaskProgress(value: unknown, requestId: string): boolean {
+  if (!isRecord(value) || value.requestId !== requestId) return false;
+  if (typeof value.phase !== 'string' || typeof value.completedModules !== 'number' ||
+      !Number.isSafeInteger(value.completedModules) || value.completedModules < 0) return false;
+  if (value.totalModules !== undefined && (typeof value.totalModules !== 'number' ||
+      !Number.isSafeInteger(value.totalModules) || value.totalModules < 1)) return false;
+  return true;
+}
+
+export async function requestModelPlan(requestId: string, input: string, options?: ModelPlanStreamOptions): Promise<ModelPlanResponse> {
   const failure = { ok: false, requestId, code: 'MODEL_PLAN_UNAVAILABLE', message: '未能取得真实模型规划。' } as const;
   const cancelled = { ok: false, requestId, code: 'MODEL_PLAN_CANCELLED', message: '已取消本次模型规划。' } as const;
   const cancellation = options?.signal;
@@ -151,23 +256,244 @@ export async function requestModelPlan(requestId: string, input: string, options
   } else {
     body = JSON.stringify(plan);
   }
-  const timeout = AbortSignal.timeout(31_000);
-  const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout;
-  try {
-    const response = await fetch('/api/model-plan', {
+  const timing = activeClientTiming;
+  const watchdog = createClientProgressWatchdog(timing, cancellation);
+  const signal = watchdog.signal;
+  const onCoarsePlan = options?.onCoarsePlan;
+  const onModuleReady = options?.onModuleReady;
+  const onPlanStage = options?.onPlanStage;
+  const wantsStream = Boolean(onCoarsePlan || onModuleReady || onPlanStage);
+  let sentResumableRequest = false;
+  let cancelNotified = false;
+  const notifyServerCancel = () => {
+    if (!sentResumableRequest || cancelNotified) return;
+    cancelNotified = true;
+    void fetch('/api/model-plan/cancel', {
       method: 'POST',
-      headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
-      body,
-      signal,
-    });
-    if (cancellation?.aborted) return cancelled;
-    const data = await readPlanResponse(response);
-    if (cancellation?.aborted) return cancelled;
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestId }),
+      keepalive: true,
+    }).catch(() => {});
+  };
+  const onCancellationAbort = () => { notifyServerCancel(); };
+  cancellation?.addEventListener('abort', onCancellationAbort, { once: true });
+
+  let httpOk = false;
+  let data: unknown;
+  let streamProtocol: 'legacy' | 'resumable' | undefined;
+  let boundTaskId: string | undefined;
+  let lastSeq = 0;
+  let deliveredCoarsePlan: LggPlan | undefined;
+  const deliveredModuleIds = new Set<string>();
+  const maxAttempts = wantsStream ? 1 + Math.max(0, timing.maxResumes) : 1;
+
+  try {
+    let gotFinal = false;
+    for (let attempt = 0; attempt < maxAttempts && !gotFinal; attempt++) {
+      if (cancellation?.aborted) {
+        notifyServerCancel();
+        return cancelled;
+      }
+      if (signal.aborted) break;
+      const headers: Record<string, string> = {};
+      if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+      if (wantsStream) {
+        headers['Accept'] = 'application/x-ndjson';
+        headers['X-Elsewhere-Task-Resume'] = '1';
+        headers['X-Elsewhere-After-Seq'] = String(lastSeq);
+        sentResumableRequest = true;
+      }
+      let response: Response;
+      try {
+        response = await fetch('/api/model-plan', {
+          method: 'POST',
+          ...(Object.keys(headers).length ? { headers } : {}),
+          body,
+          signal,
+        });
+      } catch {
+        if (cancellation?.aborted) {
+          notifyServerCancel();
+          return cancelled;
+        }
+        if (watchdog.isTimedOut()) return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+        if (wantsStream && attempt + 1 < maxAttempts) {
+          const waited = await waitAbortable(timing.resumeBackoffMs, signal);
+          if (waited) continue;
+          if (cancellation?.aborted) {
+            notifyServerCancel();
+            return cancelled;
+          }
+          if (watchdog.isTimedOut()) return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+        }
+        return failure;
+      }
+      if (cancellation?.aborted) {
+        notifyServerCancel();
+        return cancelled;
+      }
+      httpOk = response.ok;
+      if (wantsStream && response.headers.get('content-type')?.includes('application/x-ndjson') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8', { fatal: true });
+        let total = 0;
+        let rest = '';
+        let streamErrored = false;
+        try {
+          for (;;) {
+            let chunk: ReadableStreamReadResult<Uint8Array>;
+            try {
+              chunk = await reader.read();
+            } catch {
+              streamErrored = true;
+              break;
+            }
+            if (signal.aborted) {
+              if (cancellation?.aborted) {
+                notifyServerCancel();
+                return cancelled;
+              }
+              return watchdog.isTimedOut()
+                ? { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' }
+                : failure;
+            }
+            if (chunk.done) {
+              rest += decoder.decode();
+            } else {
+              total += chunk.value.byteLength;
+              if (total > maxHttpReplyBytes) {
+                await reader.cancel();
+                return failure;
+              }
+              rest += decoder.decode(chunk.value, { stream: true });
+            }
+            for (let nl = rest.indexOf('\n'); nl >= 0; nl = rest.indexOf('\n')) {
+              if (signal.aborted) {
+                if (cancellation?.aborted) {
+                  notifyServerCancel();
+                  return cancelled;
+                }
+                return watchdog.isTimedOut()
+                  ? { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' }
+                  : failure;
+              }
+              const line = rest.slice(0, nl).trim();
+              rest = rest.slice(nl + 1);
+              if (line) {
+                let packet: unknown;
+                try { packet = JSON.parse(line); } catch { return failure; }
+                if (!isRecord(packet)) continue;
+                const hasSeq = packet.seq !== undefined;
+                const hasTaskId = packet.taskId !== undefined;
+                let packetSeq: number | undefined;
+                let packetTaskId: string | undefined;
+                if (hasSeq || hasTaskId) {
+                  if (streamProtocol === 'legacy') continue;
+                  if (!hasSeq || !hasTaskId || packet.requestId !== requestId) continue;
+                  if (typeof packet.taskId !== 'string' || !packet.taskId) continue;
+                  if (boundTaskId !== undefined && packet.taskId !== boundTaskId) continue;
+                  if (typeof packet.seq !== 'number' || !Number.isSafeInteger(packet.seq) || packet.seq <= 0) continue;
+                  if (packet.seq <= lastSeq) continue;
+                  packetSeq = packet.seq;
+                  packetTaskId = packet.taskId;
+                } else {
+                  if (streamProtocol === 'resumable') continue;
+                  if (packet.requestId !== undefined && packet.requestId !== requestId) continue;
+                }
+                const commitAcceptedPacket = () => {
+                  if (packetTaskId !== undefined && packetSeq !== undefined) {
+                    streamProtocol = 'resumable';
+                    if (boundTaskId === undefined) boundTaskId = packetTaskId;
+                    lastSeq = packetSeq;
+                  } else {
+                    streamProtocol = 'legacy';
+                  }
+                  watchdog.touchProgress();
+                };
+                if (packet.kind === 'task-progress') {
+                  if (packetSeq !== undefined && packetTaskId !== undefined && isValidTaskProgress(packet.progress, requestId)) {
+                    commitAcceptedPacket();
+                  }
+                } else if (packet.kind === 'plan-stage' && packet.requestId === requestId) {
+                  const validStage = readPlanStageEvent(packet.event);
+                  if (validStage) {
+                    commitAcceptedPacket();
+                    if (onPlanStage) { try { onPlanStage(validStage); } catch {} }
+                  }
+                } else if (packet.kind === 'coarse-plan' && packet.requestId === requestId && !deliveredCoarsePlan) {
+                  try {
+                    const validCoarse = parseStreamCoarsePlan(packet.plan);
+                    deliveredCoarsePlan = validCoarse;
+                    commitAcceptedPacket();
+                    if (onCoarsePlan) { try { onCoarsePlan(validCoarse); } catch {} }
+                  } catch {}
+                } else if (packet.kind === 'module-ready' && packet.requestId === requestId && deliveredCoarsePlan) {
+                  try {
+                    const validModule = parseStreamModule(packet.module, deliveredCoarsePlan, defaultAllowedStreamMaterials);
+                    if (!deliveredModuleIds.has(validModule.moduleId)) {
+                      deliveredModuleIds.add(validModule.moduleId);
+                      commitAcceptedPacket();
+                      if (onModuleReady) { try { onModuleReady(validModule); } catch {} }
+                    }
+                  } catch {}
+                } else if (
+                  packet.kind === 'final' &&
+                  typeof packet.status === 'number' &&
+                  Number.isInteger(packet.status) &&
+                  packet.status >= 100 &&
+                  packet.status <= 599 &&
+                  isRecord(packet.body) &&
+                  typeof packet.body.ok === 'boolean' &&
+                  (packet.body.requestId === undefined || packet.body.requestId === requestId)
+                ) {
+                  commitAcceptedPacket();
+                  httpOk = packet.status === 200;
+                  data = packet.body;
+                  gotFinal = true;
+                }
+              }
+            }
+            if (chunk.done || gotFinal) break;
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        if (cancellation?.aborted) {
+          notifyServerCancel();
+          return cancelled;
+        }
+        if (watchdog.isTimedOut()) {
+          return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+        }
+        if (!gotFinal) {
+          if (attempt + 1 < maxAttempts) {
+            const waited = await waitAbortable(timing.resumeBackoffMs, signal);
+            if (waited) continue;
+            if (cancellation?.aborted) {
+              notifyServerCancel();
+              return cancelled;
+            }
+            if (watchdog.isTimedOut()) {
+              return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+            }
+          }
+          if (streamErrored) return failure;
+        }
+      } else {
+        data = await readPlanResponse(response);
+        gotFinal = true;
+      }
+    }
+    if (cancellation?.aborted) {
+      notifyServerCancel();
+      return cancelled;
+    }
+    if (watchdog.isTimedOut()) return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
     if (!isRecord(data) || (data.requestId !== undefined && data.requestId !== requestId)) return failure;
-    if (!response.ok && data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
+    if (!httpOk && data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
       return { ok: false, requestId, code: data.code, message: data.message };
     }
-    if (!response.ok || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
+    if (!httpOk || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }
@@ -190,6 +516,14 @@ export async function requestModelPlan(requestId: string, input: string, options
     return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport, surface, fireWeather)
       ? { ...success, rawOutput: data.rawOutput } : failure;
   } catch {
-    return cancellation?.aborted ? cancelled : failure;
+    if (cancellation?.aborted) {
+      notifyServerCancel();
+      return cancelled;
+    }
+    if (watchdog.isTimedOut()) return { ok: false, requestId, code: 'MODEL_PLAN_TIMEOUT', message: '等待真实模型响应超时。' };
+    return failure;
+  } finally {
+    cancellation?.removeEventListener('abort', onCancellationAbort);
+    watchdog.dispose();
   }
 }

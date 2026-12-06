@@ -113,37 +113,91 @@ function readPlan(value: unknown): LggPlan {
   return { planId, bounds, modules };
 }
 
+const maxCutoutsPerModule = 24;
+
+function readDetailedModule(value: unknown, path: string, expectedBounds: Aabb): LggModule {
+  const module = object(value, path, ['moduleId', 'revision', 'description']);
+  const moduleId = readId(module.moduleId, path + '.moduleId');
+  const revision = module.revision;
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) {
+    reject(path + '.revision', 'Expected a positive module revision');
+  }
+  const descriptionPath = path + '.description';
+  if (!isRecord(module.description)) reject(descriptionPath, 'Unexpected object fields');
+  const descKeys = Object.keys(module.description);
+  if (!Object.hasOwn(module.description, 'kind') || !Object.hasOwn(module.description, 'materialId') ||
+      descKeys.some(key => key !== 'kind' && key !== 'materialId' && key !== 'cutout' && key !== 'cutouts')) {
+    reject(descriptionPath, 'Unexpected object fields');
+  }
+  const hasCutout = Object.hasOwn(module.description, 'cutout');
+  const hasCutouts = Object.hasOwn(module.description, 'cutouts');
+  if (hasCutout && hasCutouts) reject(descriptionPath, 'Cannot specify both cutout and cutouts');
+  const { kind, materialId } = module.description;
+  if (kind !== 'grid-box-v1') reject(descriptionPath + '.kind', 'Unknown structure description');
+  if (typeof materialId !== 'string' || materialId.trim().length === 0 || materialId.length > 128) {
+    reject(descriptionPath + '.materialId', 'Expected a material identifier');
+  }
+  if (!hasCutout && !hasCutouts) return { moduleId, revision, description: { kind, materialId } };
+  if (hasCutout) {
+    const cutoutPath = descriptionPath + '.cutout';
+    const { min, max } = box(module.description.cutout, cutoutPath, expectedBounds);
+    if (axes.every(axis => min[axis] === expectedBounds.min[axis] && max[axis] === expectedBounds.max[axis])) {
+      reject(cutoutPath, 'Cutout removes the entire module');
+    }
+    return { moduleId, revision, description: { kind, materialId, cutout: { min, max } } };
+  }
+  const cutoutsPath = descriptionPath + '.cutouts';
+  const rawCutouts = list(module.description.cutouts, cutoutsPath, 1, maxCutoutsPerModule);
+  const parsedCutouts = rawCutouts.map((raw, idx) => {
+    const itemPath = `${cutoutsPath}[${idx}]`;
+    const { min, max } = box(raw, itemPath, expectedBounds);
+    if (axes.every(axis => min[axis] === expectedBounds.min[axis] && max[axis] === expectedBounds.max[axis])) {
+      reject(itemPath, 'Cutout removes the entire module');
+    }
+    return { min, max };
+  });
+  return { moduleId, revision, description: { kind, materialId, cutouts: parsedCutouts } };
+}
+
 function readModules(value: unknown, plan: LggPlan): readonly LggModule[] {
   const remaining = new Map(plan.modules.map(module => [module.moduleId, module.bounds]));
   const inputs = list(value, 'modules', 1, maxModules);
   if (inputs.length !== remaining.size) reject('modules', 'Each coarse module needs one detailed module');
   return inputs.map((value, index): LggModule => {
     const path = 'modules[' + index + ']';
-    const module = object(value, path, ['moduleId', 'revision', 'description']);
-    const moduleId = readId(module.moduleId, path + '.moduleId');
+    const moduleObj = object(value, path, ['moduleId', 'revision', 'description']);
+    const moduleId = readId(moduleObj.moduleId, path + '.moduleId');
     const bounds = remaining.get(moduleId);
     if (!bounds) reject(path + '.moduleId', 'Unknown or duplicate detailed module');
     remaining.delete(moduleId);
-
-    const revision = module.revision;
-    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 1) {
-      reject(path + '.revision', 'Expected a positive module revision');
-    }
-    const descriptionPath = path + '.description';
-    const description = object(module.description, descriptionPath, ['kind', 'materialId'], 'cutout');
-    const { kind, materialId } = description;
-    if (kind !== 'grid-box-v1') reject(descriptionPath + '.kind', 'Unknown structure description');
-    if (typeof materialId !== 'string' || materialId.trim().length === 0 || materialId.length > 128) {
-      reject(descriptionPath + '.materialId', 'Expected a material identifier');
-    }
-    if (!Object.hasOwn(description, 'cutout')) return { moduleId, revision, description: { kind, materialId } };
-    const cutoutPath = descriptionPath + '.cutout';
-    const { min, max } = box(description.cutout, cutoutPath, bounds);
-    if (axes.every(axis => min[axis] === bounds.min[axis] && max[axis] === bounds.max[axis])) {
-      reject(cutoutPath, 'Cutout removes the entire module');
-    }
-    return { moduleId, revision, description: { kind, materialId, cutout: { min, max } } };
+    return readDetailedModule(value, path, bounds);
   });
+}
+
+/** Validate a streamed coarse plan using the exact same rules as final candidate parsing. */
+export function readLggCoarsePlan(value: unknown): { readonly ok: true; readonly plan: LggPlan }
+  | { readonly ok: false; readonly code: CandidateError; readonly path: string; readonly message: string } {
+  try {
+    return { ok: true, plan: readPlan(value) };
+  } catch (error) {
+    if (!(error instanceof InvalidCandidate)) throw error;
+    return { ok: false, code: error.code, path: error.path, message: error.message };
+  }
+}
+
+/** Validate one streamed detailed module against its declared coarse plan bounds. */
+export function readLggModule(value: unknown, plan: LggPlan): { readonly ok: true; readonly module: LggModule }
+  | { readonly ok: false; readonly code: CandidateError; readonly path: string; readonly message: string } {
+  try {
+    const moduleObj = object(value, 'module', ['moduleId', 'revision', 'description']);
+    const moduleId = readId(moduleObj.moduleId, 'module.moduleId');
+    const coarse = plan.modules.find(item => item.moduleId === moduleId);
+    if (!coarse) reject('module.moduleId', 'Unknown detailed module');
+    return { ok: true, module: readDetailedModule(value, 'module', coarse.bounds) };
+  } catch (error) {
+    if (!(error instanceof InvalidCandidate)) throw error;
+    return { ok: false, code: error.code, path: error.path, message: error.message };
+  }
 }
 
 /** Parse a provisional wire candidate. The content compiler must still validate the geometry and catalog. */

@@ -146,6 +146,32 @@ function cutBox(bounds: Aabb, cutout: Aabb): Aabb[] {
   return pieces;
 }
 
+const maxCutoutsPerModule = 24;
+
+function subtractBoxes(pieces: readonly Aabb[], cutout: Aabb): Aabb[] {
+  const next: Aabb[] = [];
+  for (const piece of pieces) {
+    if (!intersects(piece, cutout)) {
+      next.push(piece);
+      continue;
+    }
+    const overlap: Aabb = {
+      min: [
+        Math.max(piece.min[0], cutout.min[0]),
+        Math.max(piece.min[1], cutout.min[1]),
+        Math.max(piece.min[2], cutout.min[2]),
+      ],
+      max: [
+        Math.min(piece.max[0], cutout.max[0]),
+        Math.min(piece.max[1], cutout.max[1]),
+        Math.min(piece.max[2], cutout.max[2]),
+      ],
+    };
+    for (const part of cutBox(piece, overlap)) next.push(part);
+  }
+  return next;
+}
+
 function readDetails(values: unknown, modules: ReadonlyMap<string, CoarseModule>,
   allowedMaterials: ReadonlySet<MaterialId>): Map<string, readonly FillBox[]> {
   if (!Array.isArray(values)) invalid('modules', 'Expected the detailed module list');
@@ -162,19 +188,37 @@ function readDetails(values: unknown, modules: ReadonlyMap<string, CoarseModule>
     if (typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) || input.revision < 1) {
       invalid(`${path}.revision`, 'Expected a positive module revision');
     }
-    const description = record(input.description, `${path}.description`, ['kind', 'materialId', 'cutout']);
+    const description = record(input.description, `${path}.description`, ['kind', 'materialId', 'cutout', 'cutouts']);
     if (description.kind !== 'grid-box-v1') invalid(`${path}.description.kind`, 'Unknown structure description');
     const { materialId } = description;
     if (typeof materialId !== 'string' || materialId.length === 0 || materialId.length > 128 || !allowedMaterials.has(materialId)) {
       invalid(`${path}.description.materialId`, 'Expected a material from the active catalog');
     }
+    const hasCutout = Object.hasOwn(description, 'cutout');
+    const hasCutouts = Object.hasOwn(description, 'cutouts');
+    if (hasCutout && hasCutouts) invalid(`${path}.description`, 'Cannot specify both cutout and cutouts');
     let pieces: Aabb[] = [coarse.bounds];
-    if (Object.hasOwn(description, 'cutout')) {
+    if (hasCutout) {
       const cutoutPath = `${path}.description.cutout`;
       const cutout = box(description.cutout, cutoutPath);
       if (!contains(coarse.bounds, cutout)) invalid(cutoutPath, 'Cutout extends outside its module');
       pieces = cutBox(coarse.bounds, cutout);
       if (pieces.length === 0) invalid(cutoutPath, 'Cutout removes the whole module');
+    } else if (hasCutouts) {
+      const cutoutsPath = `${path}.description.cutouts`;
+      if (!Array.isArray(description.cutouts) || description.cutouts.length === 0) {
+        invalid(cutoutsPath, 'Expected a non-empty list of cutouts');
+      }
+      if (description.cutouts.length > maxCutoutsPerModule) {
+        limit(cutoutsPath, 'Too many cutouts on a single module');
+      }
+      for (const [cutIndex, rawCut] of description.cutouts.entries()) {
+        const itemPath = `${cutoutsPath}[${cutIndex}]`;
+        const cutout = box(rawCut, itemPath);
+        if (!contains(coarse.bounds, cutout)) invalid(itemPath, 'Cutout extends outside its module');
+        pieces = subtractBoxes(pieces, cutout);
+        if (pieces.length === 0) invalid(itemPath, 'Cutouts remove the whole module');
+      }
     }
     details.set(moduleId, pieces.map(aabb => ({ type: 'fillBox', aabb, materialId })));
   }

@@ -7,6 +7,7 @@ type ModelPlanHandler = (request: IncomingMessage, response: ServerResponse) => 
 
 const planPath = '/api/model-plan';
 const statusPath = '/api/model-plan/status';
+const cancelPath = '/api/model-plan/cancel';
 
 function json(response: ServerResponse, status: number, body: object, headers?: Record<string, string>) {
   response.writeHead(status, {
@@ -33,7 +34,7 @@ export async function loadModelPlanRoute(stage: string) {
   }
 
   return (pathname: string): ModelPlanHandler | undefined => {
-    if (pathname !== planPath && pathname !== statusPath) return undefined;
+    if (pathname !== planPath && pathname !== statusPath && pathname !== cancelPath) return undefined;
 
     return async (request, response) => {
       const isStatus = pathname === statusPath;

@@ -52,9 +52,20 @@ function translatedBox(bounds: Aabb, offset: Vec3): Aabb {
 function translatedModule(module: LggModule, offset: Vec3): LggModule {
   const description = module?.description;
   if (!description || description.kind !== 'grid-box-v1') invalid('结构模块需要 grid-box-v1 格点盒。');
-  if (!Object.hasOwn(description, 'cutout')) return { ...module, description: { ...description } };
-  const cutout = translatedBox(description.cutout as unknown as Aabb, offset);
-  return { ...module, description: { ...description, cutout: { ...cutout } } };
+  const hasCutout = Object.hasOwn(description, 'cutout');
+  const hasCutouts = Object.hasOwn(description, 'cutouts');
+  if (hasCutout && hasCutouts) invalid('结构模块不能同时指定 cutout 与 cutouts。');
+  if (!hasCutout && !hasCutouts) return { ...module, description: { ...description } };
+  if (hasCutout) {
+    const cutout = translatedBox(description.cutout as unknown as Aabb, offset);
+    return { ...module, description: { ...description, cutout: { ...cutout } } };
+  }
+  const rawCutouts = description.cutouts;
+  if (!Array.isArray(rawCutouts) || rawCutouts.length === 0 || rawCutouts.length > 24) {
+    invalid('结构模块 cutouts 数量无效。');
+  }
+  const cutouts = rawCutouts.map(item => ({ ...translatedBox(item as unknown as Aabb, offset) }));
+  return { ...module, description: { ...description, cutouts } };
 }
 
 function placement(result: ModelStructureResult, offset: Vec3): { plan: LggPlan; modules: readonly LggModule[] } {

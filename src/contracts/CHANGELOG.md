@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.79 · 2026-12-06
+
+- `construction-presentation` 升级支持 `schemaVersion: 2`（完整兼容读取旧 `schemaVersion: 1` 档案）：单一 `requestId` 下的 `ConstructionPresentationRun` 新增不可变 `segments[]`（`tentative` / `early-coarse` / `authoritative`）与每行 `segmentIndex`，保留重绑前的早粗框锚点、包围盒与模块名册，支持跨重绑改变锚点、模块数量、ID 与顺序且单调继承 `skipped`，同时维持同一 `requestId` 唯一提交与 `checkCommittedGeometry` 对最终权威段的严格校验。
+
 ## v1.78 · 2026-12-04
 
 - `presenter@1` 补充 `ReceiptBannerService`（`receipt-banner@1`），支持普通玩家入口展示暗色回执阶段、模型路由、世界版本与时延。

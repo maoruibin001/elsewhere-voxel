@@ -68,8 +68,8 @@ assert.match(
 );
 assert.match(
   gameJs,
-  /if \(!capturePreparation && !activeCapture && !reviewCaptureBusy && !activeConstruction\?\.paint\) scene\.presentMotion\(\);/,
-  'animate presentMotion must avoid colliding with activeConstruction.paint',
+  /if \(!capturePreparation && !activeCapture && !reviewCaptureBusy && !(?:activeConstruction|constructionTurns\?\.active)\?\.paint\) scene\.presentMotion\(\);/,
+  'animate presentMotion must avoid colliding with active construction paint',
 );
 assert.match(
   gameJs,
@@ -103,13 +103,13 @@ assert.match(
 );
 assert.match(
   gameJs,
-  /setChanging\(true\);\s*\n\s*const livePlacement = await storedStructures\.placeModelStructure\(before, structure, anchor,[\s\S]{0,160}playerBoundsMeters: playerBounds\(scene\.position\(\)\)/,
-  'commit after construction wait must acquire exclusive pause and re-validate live playerBoundsMeters',
+  /setChanging\(true\);[\s\S]{0,240}verifyAdmissionClearance\([\s\S]{0,160}playerBounds\(scene\.position\(\)\)/,
+  'commit after construction wait must acquire exclusive pause and re-validate live playerBounds without double placement',
 );
 assert.match(
   gameJs,
-  /if \(activeConstruction && activeConstruction\.requestId === activePlanningRequestId\) \{\s*\n\s*activeConstruction\.handle\.requestCancel\(\);/,
-  'cancelModelPlanning must cancel matching activeConstruction',
+  /if \(constructionTurns\?\.active && constructionTurns\.active\.requestId === activePlanningRequestId\) \{\s*\n\s*constructionTurns\.requestCancel\(/,
+  'cancelModelPlanning must cancel matching active construction turn through ConstructionTurnController',
 );
 
 // ---------- 2. 合成运行态闭环测试（0 真实模型） ----------

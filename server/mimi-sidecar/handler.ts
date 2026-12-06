@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type {
   ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
@@ -9,11 +10,14 @@ import {
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
+import type { ModelPlanStageEvent } from '../../src/command/planner/structure-stream.ts';
 import { maxSurfaceRequestCharacters, readModelSurfaceContext, surfaceAuthorizationFailure } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import { readModelWaterContext } from '../../src/command/planner/water-candidate.ts';
 import { readCodexConfig, type CodexConfig } from './config.ts';
-import { runCodexCatalog, runCodexPlan } from './codex.ts';
+import {
+  runCodexCatalog, runCodexPlan, type CodexProgressWatchdogOptions, type PlanTaskProgress,
+} from './codex.ts';
 import { unapprovedModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import {
@@ -33,6 +37,9 @@ import { readReferenceImages, type ReferenceImage } from './reference-images.ts'
 const MAX_REQUEST_BYTES = 4_096;
 const MAX_WORLD_ACTION_REQUEST_BYTES = 24_576;
 const MAX_IMAGE_REQUEST_BYTES = maxReferenceImages * maxReferenceImageBytes + 16_384;
+const DEFAULT_DETACH_GRACE_MS = 15_000;
+const MAX_TASK_PROGRESS_EVENTS = 64;
+const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const requestFields = new Set([
   'requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model',
   'serviceTier', 'reasoningEffort', 'water', 'teleport', 'surface', 'fireWeather',
@@ -58,6 +65,11 @@ export interface ModelPlanRunOptions {
   readonly serviceTier?: ModelServiceTier;
   readonly reasoningEffort?: ModelReasoningEffort;
   readonly onTurnDispatch?: (threadId?: string) => void | Promise<void>;
+  readonly onPlanStage?: (event: ModelPlanStageEvent) => void;
+  readonly onCoarsePlan?: (plan: LggPlan) => void;
+  readonly onModuleReady?: (module: LggModule) => void;
+  readonly onProgress?: (progress: PlanTaskProgress) => void;
+  readonly watchdogOptions?: CodexProgressWatchdogOptions;
 }
 
 export interface ModelPlanReceipt {
@@ -92,22 +104,45 @@ export interface ModelPlanHandlerDependencies {
   readonly runCatalog?: typeof runCodexCatalog;
 }
 
+export interface ModelPlanHandlerOptions extends ModelPlanHandlerDependencies, CodexProgressWatchdogOptions {
+  readonly detachGraceMs?: number;
+}
+
 interface Reply {
   status: number;
   body: ModelPlanResponse;
 }
 
+type StreamedTaskEvent =
+  | { readonly seq: number; readonly requestId: string; readonly taskId: string; readonly kind: 'plan-stage'; readonly event: ModelPlanStageEvent }
+  | { readonly seq: number; readonly requestId: string; readonly taskId: string; readonly kind: 'task-progress'; readonly progress: PlanTaskProgress; readonly resumable: true }
+  | { readonly seq: number; readonly requestId: string; readonly taskId: string; readonly kind: 'coarse-plan'; readonly plan: LggPlan }
+  | { readonly seq: number; readonly requestId: string; readonly taskId: string; readonly kind: 'module-ready'; readonly module: LggModule };
+
 interface SharedPlan {
+  readonly requestId: string;
+  readonly taskId: string;
   readonly input: string;
   readonly model: string;
   readonly formatKey: string;
   readonly controller: AbortController;
   reply: Promise<Reply>;
+  coarsePlan?: LggPlan;
+  readonly readyModuleIds: Set<string>;
+  stageCount: number;
+  progressCount: number;
+  nextSeq: number;
+  finalSeq?: number;
+  readonly events: StreamedTaskEvent[];
+  readonly eventListeners: Set<(event: StreamedTaskEvent) => void>;
   readers: number;
   settled: boolean;
+  resumable: boolean;
+  explicitlyCancelled: boolean;
+  detachTimer?: ReturnType<typeof setTimeout>;
 }
 
-function send(res: ServerResponse, status: number, body: ModelPlanStatus | ModelPlanResponse | ModelCatalogStatus): void {
+function send(res: ServerResponse, status: number, body: object): void {
   if (res.destroyed) return;
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -115,19 +150,99 @@ function send(res: ServerResponse, status: number, body: ModelPlanStatus | Model
   }).end(JSON.stringify(body));
 }
 
-async function deliverPlan(res: ServerResponse, call: SharedPlan): Promise<void> {
+function clearDetachTimer(call: SharedPlan): void {
+  if (call.detachTimer !== undefined) {
+    clearTimeout(call.detachTimer);
+    call.detachTimer = undefined;
+  }
+}
+
+async function deliverPlan(
+  res: ServerResponse,
+  call: SharedPlan,
+  streamNdjson: boolean,
+  resumable: boolean,
+  afterSeq: number,
+  detachGraceMs: number,
+): Promise<void> {
+  if (resumable) call.resumable = true;
+  clearDetachTimer(call);
   call.readers++;
   let attached = true;
+  let eventListener: ((event: StreamedTaskEvent) => void) | undefined;
+  let resolveClosed!: () => void;
+  const closed = new Promise<void>(resolve => { resolveClosed = resolve; });
   function detach() {
     if (!attached) return;
     attached = false;
+    if (eventListener) call.eventListeners.delete(eventListener);
     call.readers--;
-    if (call.readers === 0 && !call.settled) call.controller.abort();
+    resolveClosed();
+    if (call.readers === 0 && !call.settled) {
+      if (!call.resumable || call.explicitlyCancelled || detachGraceMs <= 0) {
+        call.controller.abort();
+      } else {
+        clearDetachTimer(call);
+        const timer = setTimeout(() => {
+          if (call.detachTimer === timer) call.detachTimer = undefined;
+          if (call.readers === 0 && !call.settled) call.controller.abort();
+        }, detachGraceMs);
+        timer.unref?.();
+        call.detachTimer = timer;
+      }
+    }
   }
   res.once('close', detach);
   try {
-    const { status, body } = await call.reply;
-    send(res, status, body);
+    if (!streamNdjson) {
+      const { status, body } = await call.reply;
+      send(res, status, body);
+      return;
+    }
+    if (!res.destroyed) {
+      res.writeHead(200, {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no',
+      });
+    }
+    let lastSentSeq = afterSeq;
+    const writeChunk = (payload: object) => {
+      if (!res.destroyed) res.write(JSON.stringify(payload) + '\n');
+    };
+    const writeEvent = (event: StreamedTaskEvent) => {
+      if (res.destroyed || event.seq <= lastSentSeq) return;
+      lastSentSeq = event.seq;
+      writeChunk(event);
+    };
+    for (const event of call.events) {
+      writeEvent(event);
+    }
+    if (!call.settled && !res.destroyed) {
+      eventListener = writeEvent;
+      call.eventListeners.add(eventListener);
+    }
+    const settledReply = res.destroyed
+      ? undefined
+      : await Promise.race([call.reply, closed.then(() => undefined)]);
+    if (eventListener) {
+      call.eventListeners.delete(eventListener);
+      eventListener = undefined;
+    }
+    if (!settledReply || res.destroyed) return;
+    for (const event of call.events) {
+      writeEvent(event);
+    }
+    const finalSeq = call.finalSeq ?? (call.finalSeq = ++call.nextSeq);
+    writeChunk({
+      kind: 'final',
+      seq: finalSeq,
+      requestId: call.requestId,
+      taskId: call.taskId,
+      status: settledReply.status,
+      body: settledReply.body,
+    });
+    if (!res.destroyed) res.end();
   } finally {
     res.off('close', detach);
     detach();
@@ -197,7 +312,7 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
     throw requestTooLarge();
   }
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
-      typeof data.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(data.requestId) ||
+      typeof data.requestId !== 'string' || !requestIdPattern.test(data.requestId) ||
       typeof data.input !== 'string' || data.input.length > maxSurfaceRequestCharacters) throw invalidRequest();
   const { requestId, imageMode, query, model, serviceTier, reasoningEffort } = data;
   const input = data.input.trim();
@@ -234,14 +349,41 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   return { requestId, input, format, formatKey, model, serviceTier, reasoningEffort, image: { mode: imageMode, references } };
 }
 
+async function readCancelRequestId(req: IncomingMessage): Promise<string> {
+  const contentType = req.headers['content-type'] ?? '';
+  const type = contentType.split(';', 1)[0]!.trim().toLowerCase();
+  if (type !== 'application/json') throw invalidRequest();
+  const bytes = await readRequestBytes(req, MAX_REQUEST_BYTES);
+  let data: unknown;
+  try { data = JSON.parse(bytes.toString('utf8')); } catch { throw invalidRequest(); }
+  if (!isRecord(data) || Object.keys(data).length !== 1 || typeof data.requestId !== 'string' ||
+      !requestIdPattern.test(data.requestId)) {
+    throw invalidRequest();
+  }
+  return data.requestId;
+}
+
+function readAfterSeqHeader(req: IncomingMessage): number {
+  const raw = req.headers['x-elsewhere-after-seq'];
+  if (raw === undefined) return 0;
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string' || !/^\d{1,6}$/.test(value)) throw invalidRequest();
+  return Number(value);
+}
+
 export function createModelPlanHandler(
   env: NodeJS.ProcessEnv = process.env,
-  deps: ModelPlanHandlerDependencies = {},
+  options: ModelPlanHandlerOptions = {},
 ) {
-  const loadConfig = deps.readConfig ?? readCodexConfig;
-  const loadLedgerConfig = deps.readLedgerConfig ?? readLedgerConfig;
-  const runPlan: RunModelPlanFn = deps.runPlan ?? runCodexPlan;
-  const runCatalog = deps.runCatalog ?? runCodexCatalog;
+  const loadConfig = options.readConfig ?? readCodexConfig;
+  const loadLedgerConfig = options.readLedgerConfig ?? readLedgerConfig;
+  const runPlan: RunModelPlanFn = options.runPlan ?? runCodexPlan;
+  const runCatalog = options.runCatalog ?? runCodexCatalog;
+  const detachGraceMs = options.detachGraceMs ?? DEFAULT_DETACH_GRACE_MS;
+  const watchdogOptions: CodexProgressWatchdogOptions | undefined =
+    options.idleTimeoutMs !== undefined || options.maxTotalTimeoutMs !== undefined
+      ? { idleTimeoutMs: options.idleTimeoutMs, maxTotalTimeoutMs: options.maxTotalTimeoutMs }
+      : undefined;
 
   let config: CodexConfig | undefined;
   let ledgerConfig: LedgerConfig | undefined;
@@ -285,7 +427,9 @@ export function createModelPlanHandler(
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
     const [pathname, params] = (req.url ?? '').split('?', 2);
-    if (pathname !== '/api/model-plan' && pathname !== '/api/model-plan/status') return false;
+    if (pathname !== '/api/model-plan' && pathname !== '/api/model-plan/status' && pathname !== '/api/model-plan/cancel') {
+      return false;
+    }
     if (pathname === '/api/model-plan/status' && req.method === 'GET') {
       if (params === 'models=1') {
         const reply = await readCatalog();
@@ -296,11 +440,40 @@ export function createModelPlanHandler(
       return true;
     }
 
+    if (pathname === '/api/model-plan/cancel') {
+      let cancelRequestId: string | undefined;
+      try {
+        if (req.method !== 'POST') {
+          throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 405, '该取消地址不支持此方法。');
+        }
+        cancelRequestId = await readCancelRequestId(req);
+        const call = calls.get(cancelRequestId);
+        if (call && !call.settled) {
+          const alreadyCancelled = call.explicitlyCancelled;
+          clearDetachTimer(call);
+          call.explicitlyCancelled = true;
+          call.controller.abort();
+          await call.reply;
+          send(res, 200, { ok: true, requestId: cancelRequestId, taskId: call.taskId, cancelled: !alreadyCancelled });
+        } else {
+          send(res, 200, { ok: true, requestId: cancelRequestId, ...(call && { taskId: call.taskId }), cancelled: false });
+        }
+      } catch (error) {
+        const { status, body } = replyError(error, cancelRequestId);
+        req.resume();
+        send(res, status, body);
+      }
+      return true;
+    }
+
     let requestId: string | undefined;
     try {
       if (req.method !== 'POST' || pathname !== '/api/model-plan') {
         throw new PlanningError('MODEL_PLAN_INVALID_REQUEST', 405, '该规划地址不支持此方法。');
       }
+      const afterSeq = readAfterSeqHeader(req);
+      const streamNdjson = Boolean(req.headers.accept?.includes('application/x-ndjson'));
+      const resumable = streamNdjson && req.headers['x-elsewhere-task-resume'] === '1';
       const plan = await readPlanRequest(req);
       if (res.destroyed || req.socket.destroyed) return true;
       requestId = plan.requestId;
@@ -315,6 +488,7 @@ export function createModelPlanHandler(
         if (!config.useSubscriptionCatalog && !config.approvedModels.has(model)) throw unapprovedModel();
         if (active) throw new PlanningError('MODEL_PLAN_BUSY', 503, '正在处理另一条真实模型指令。');
         const id = plan.requestId;
+        const taskId = `task-${randomUUID()}`;
         const activeConfig = config;
         const activeLedger = ledgerConfig;
         const useOwnerDefaults = model === activeConfig.model;
@@ -328,7 +502,32 @@ export function createModelPlanHandler(
 
         active = true;
         const controller = new AbortController();
+        const readyModuleIds = new Set<string>();
+        const events: StreamedTaskEvent[] = [];
+        const eventListeners = new Set<(event: StreamedTaskEvent) => void>();
         let shouldRetainCall = false;
+
+        const recordEvent = (
+          entry: SharedPlan,
+          payload:
+            | { readonly kind: 'plan-stage'; readonly event: ModelPlanStageEvent }
+            | { readonly kind: 'task-progress'; readonly progress: PlanTaskProgress; readonly resumable: true }
+            | { readonly kind: 'coarse-plan'; readonly plan: LggPlan }
+            | { readonly kind: 'module-ready'; readonly module: LggModule },
+        ) => {
+          if (entry.settled || controller.signal.aborted) return;
+          const stamped: StreamedTaskEvent = {
+            ...payload,
+            seq: ++entry.nextSeq,
+            requestId: id,
+            taskId,
+          };
+          events.push(stamped);
+          for (const fn of eventListeners) {
+            try { fn(stamped); } catch {}
+          }
+        };
+
         const runSharedPlan = async (entry: SharedPlan): Promise<Reply> => {
           let ledgerReservation: LedgerReservation | undefined;
           let turnDispatched = false;
@@ -430,6 +629,28 @@ export function createModelPlanHandler(
                     turnDispatched = true;
                   }
                 },
+                onPlanStage: stageEvent => {
+                  if (entry.settled || controller.signal.aborted || entry.stageCount >= 8) return;
+                  entry.stageCount++;
+                  recordEvent(entry, { kind: 'plan-stage', event: stageEvent });
+                },
+                onCoarsePlan: earlyPlan => {
+                  if (entry.settled || controller.signal.aborted || entry.coarsePlan) return;
+                  entry.coarsePlan = earlyPlan;
+                  recordEvent(entry, { kind: 'coarse-plan', plan: earlyPlan });
+                },
+                onModuleReady: readyModule => {
+                  if (entry.settled || controller.signal.aborted || !entry.coarsePlan || readyModuleIds.size >= 64) return;
+                  if (readyModuleIds.has(readyModule.moduleId)) return;
+                  readyModuleIds.add(readyModule.moduleId);
+                  recordEvent(entry, { kind: 'module-ready', module: readyModule });
+                },
+                onProgress: progress => {
+                  if (entry.settled || controller.signal.aborted || entry.progressCount >= MAX_TASK_PROGRESS_EVENTS) return;
+                  entry.progressCount++;
+                  recordEvent(entry, { kind: 'task-progress', progress, resumable: true });
+                },
+                watchdogOptions,
               },
             );
 
@@ -487,7 +708,9 @@ export function createModelPlanHandler(
             }
             return replyError(fault, id);
           } finally {
+            clearDetachTimer(entry);
             entry.settled = true;
+            entry.finalSeq ??= ++entry.nextSeq;
             active = false;
             if (!shouldRetainCall && calls.get(id) === entry) {
               calls.delete(id);
@@ -495,12 +718,22 @@ export function createModelPlanHandler(
           }
         };
         const started: SharedPlan = {
+          requestId: id,
+          taskId,
           input: plan.input,
           model,
           formatKey: plan.formatKey,
           controller,
+          readyModuleIds,
+          stageCount: 0,
+          progressCount: 0,
+          nextSeq: 0,
+          events,
+          eventListeners,
           readers: 0,
           settled: false,
+          resumable,
+          explicitlyCancelled: false,
           reply: Promise.resolve({
             status: 503,
             body: { ok: false, requestId: id, code: 'MODEL_PLAN_LEDGER_ERROR', message: '持久账本未初始化。' },
@@ -511,7 +744,7 @@ export function createModelPlanHandler(
         started.reply = runSharedPlan(started);
       }
 
-      await deliverPlan(res, call);
+      await deliverPlan(res, call, streamNdjson, resumable, afterSeq, detachGraceMs);
     } catch (error) {
       const { status, body } = replyError(error, requestId);
       req.resume();

@@ -192,3 +192,194 @@ test('online plus two replay records compare clean eight channels and separate c
     ...frame, channelSha256: { ...frame.channelSha256, rgb: sha('bad rollback') }, constructionRgbSha256: sha('bad rollback'),
   } : frame) })), expected), /rollback changed the reference RGB/);
 });
+
+test('construction trace v2 preserves pre-rebind anchor/width/roster and transitions atomically under one requestId', () => {
+  const earlyBounds = { min: [0, 0, 0], max: [4, 4, 4] } as const;
+  const authBounds = { min: [0, 0, 0], max: [12, 8, 8] } as const;
+  const authModA = { min: [0, 0, 0], max: [6, 8, 8] } as const;
+  const authModB = { min: [6, 0, 0], max: [12, 8, 8] } as const;
+  const worldV2After: BrowserWorldState = {
+    ...original,
+    revision: 1,
+    structureState: {
+      schemaVersion: 1,
+      structures: [{
+        id: 'structure-2',
+        houseUndoDepth: 0,
+        ops: [
+          { type: 'fillBox', materialId: 'stone', aabb: { min: [16, 0, 32], max: [22, 8, 40] } },
+          { type: 'fillBox', materialId: 'wood', aabb: { min: [22, 0, 32], max: [28, 8, 40] } },
+        ],
+      }],
+    },
+  };
+  const worldV2: StoredWorldEpisode = {
+    ...world,
+    metadata: { ...world.metadata, firstTick: 1, endTick: 10 },
+    transactions: [{
+      kind: 'commit', requestId: 'rebind-turn', sequence: 0, baseRevision: 0, worldRevision: 1, admittedTick: 6,
+      payload: { origin: 'fixture', receipt: { revision: 1, type: 'build-structure', structureId: 'structure-2' }, state: worldV2After },
+    }],
+  };
+  const reboundRun: ConstructionPresentationRun = {
+    requestId: 'rebind-turn',
+    planId: 'inn-repaired',
+    anchorMeters: [4, 0, 8],
+    bounds: authBounds,
+    modules: [
+      { moduleId: 'stair-tread-2', bounds: authModB },
+      { moduleId: 'stair-tread-1', bounds: authModA },
+    ],
+    startTick: 1,
+    endTick: 6,
+    segments: [
+      {
+        segmentIndex: 0,
+        kind: 'early-coarse',
+        planId: 'inn-coarse',
+        anchorMeters: [0, 0, 8],
+        bounds: earlyBounds,
+        modules: [{ moduleId: 'stair-step-1', bounds: earlyBounds }],
+        startTick: 1,
+        endTick: 2,
+      },
+      {
+        segmentIndex: 1,
+        kind: 'authoritative',
+        planId: 'inn-repaired',
+        anchorMeters: [4, 0, 8],
+        bounds: authBounds,
+        modules: [
+          { moduleId: 'stair-tread-2', bounds: authModB },
+          { moduleId: 'stair-tread-1', bounds: authModA },
+        ],
+        startTick: 2,
+        endTick: 6,
+      },
+    ],
+    geometry: {
+      availableTick: 3,
+      modules: [
+        { moduleId: 'stair-tread-2', occupiedLocalCells: [authModB] },
+        { moduleId: 'stair-tread-1', occupiedLocalCells: [authModA] },
+      ],
+    },
+    rows: [
+      { simTick: 1, segmentIndex: 0, phase: 'preview', skipped: true, progress: [0] },
+      { simTick: 2, segmentIndex: 1, phase: 'preview', skipped: true, progress: [0, 0] },
+      { simTick: 3, segmentIndex: 1, phase: 'building', skipped: true, progress: [0.5, 0] },
+      { simTick: 4, segmentIndex: 1, phase: 'building', skipped: true, progress: [1, 0.5] },
+      { simTick: 5, segmentIndex: 1, phase: 'completed', skipped: true, progress: [1, 1] },
+    ],
+    outcome: { kind: 'committed', worldRevision: 1, admittedTick: 6 },
+  };
+  const preRebindCancelled: ConstructionPresentationRun = {
+    requestId: 'cancelled-pre-rebind',
+    planId: 'early-cancel',
+    anchorMeters: [0, 0, 8],
+    bounds: earlyBounds,
+    modules: [{ moduleId: 'rough-mass', bounds: earlyBounds }],
+    startTick: 7,
+    endTick: 9,
+    segments: [{
+      segmentIndex: 0,
+      kind: 'early-coarse',
+      planId: 'early-cancel',
+      anchorMeters: [0, 0, 8],
+      bounds: earlyBounds,
+      modules: [{ moduleId: 'rough-mass', bounds: earlyBounds }],
+      startTick: 7,
+      endTick: 9,
+    }],
+    rows: [
+      { simTick: 7, segmentIndex: 0, phase: 'preview', skipped: false, progress: [0] },
+      { simTick: 8, segmentIndex: 0, phase: 'preview', skipped: false, progress: [0] },
+    ],
+    outcome: { kind: 'cancelled', reason: 'player-cancelled-before-rebind' },
+  };
+  const traceV2: ConstructionPresentationTrace = {
+    schemaVersion: 2,
+    kind: 'construction-presentation-trace',
+    candidateId,
+    sourceWorldSha256: worldSha256,
+    initialTick: 0,
+    endTick: 10,
+    tickRateHz: 60,
+    presentations: [reboundRun, preRebindCancelled],
+  };
+
+  const decoded = decode(traceV2, worldV2);
+  assert.equal(decoded.schemaVersion, 2);
+  assert.equal(decoded.presentations.length, 2);
+
+  // Offline replay MUST present tick 1 with [0,0,8] width 4, and tick 2+ with [4,0,8] width 12 + new module roster.
+  const snapshots: Array<{ tick: number; anchor: readonly number[]; width: number; modules: string[] }> = [];
+  const events: string[] = [];
+  const replay = createConstructionPresentationReplay(decoded, {
+    open(view, anchorMeters) {
+      events.push(`open:${view.planId}@${anchorMeters.join(',')}:w${view.bounds.max[0] - view.bounds.min[0]}`);
+      return {
+        setModuleBoxes(id, boxes) { events.push(`boxes:${id}:${boxes.length}`); },
+        sync() {
+          snapshots.push({
+            tick: view.tick,
+            anchor: [...anchorMeters],
+            width: view.bounds.max[0] - view.bounds.min[0],
+            modules: view.modules.map(m => m.moduleId),
+          });
+          return true;
+        },
+        close() { events.push(`close:${view.planId}`); },
+      };
+    },
+  });
+
+  for (let t = 0; t <= 10; t++) replay.renderAt(t);
+  replay.close();
+
+  assert.deepEqual(snapshots[0], { tick: 1, anchor: [0, 0, 8], width: 4, modules: ['stair-step-1'] });
+  assert.deepEqual(snapshots[1], { tick: 2, anchor: [4, 0, 8], width: 12, modules: ['stair-tread-2', 'stair-tread-1'] });
+  assert.deepEqual(snapshots[5], { tick: 7, anchor: [0, 0, 8], width: 4, modules: ['rough-mass'] });
+  assert.deepEqual(snapshots[6], { tick: 8, anchor: [0, 0, 8], width: 4, modules: ['rough-mass'] });
+  assert.deepEqual(events, [
+    'open:inn-coarse@0,0,8:w4',
+    'close:inn-coarse',
+    'open:inn-repaired@4,0,8:w12',
+    'boxes:stair-tread-2:1',
+    'boxes:stair-tread-1:1',
+    'close:inn-repaired',
+    'open:early-cancel@0,0,8:w4',
+    'close:early-cancel',
+  ]);
+
+  // Negative validations on malformed v2 traces
+  assert.throws(() => decode({ ...trace, presentations: [{ ...placed, segments: reboundRun.segments }] }, world), /v1 must not include/);
+  assert.throws(() => decode({
+    ...traceV2,
+    presentations: [{
+      ...reboundRun,
+      segments: [
+        { ...reboundRun.segments![0]!, endTick: 3 },
+        { ...reboundRun.segments![1]!, startTick: 2 },
+      ],
+    }],
+  }, worldV2), /non-contiguous/);
+  assert.throws(() => decode({
+    ...traceV2,
+    presentations: [{
+      ...reboundRun,
+      geometry: { ...reboundRun.geometry!, availableTick: 1 },
+    }],
+  }, worldV2), /geometry availability/);
+  assert.throws(() => decode({
+    ...traceV2,
+    presentations: [{
+      ...reboundRun,
+      rows: [
+        { simTick: 1, segmentIndex: 0, phase: 'preview', skipped: true, progress: [0] },
+        { simTick: 2, segmentIndex: 1, phase: 'preview', skipped: false, progress: [0, 0] },
+        ...reboundRun.rows.slice(2),
+      ],
+    }],
+  }, worldV2), /Invalid construction presentation tick, phase or module roster/);
+});
