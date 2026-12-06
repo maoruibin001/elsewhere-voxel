@@ -9,69 +9,57 @@
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <p class="series">ELSEWHERE</p>
-      <h1 id="level-title">草原</h1>
+    <h1 id="level-title">草原</h1>
+    <div class="topbar-actions">
+      <div class="save" id="save-status" role="status">正在打开存档</div>
+      <button id="scene-settings-toggle" type="button" popovertarget="scene-settings">场景设置</button>
     </div>
-    <div class="save" id="save-status" role="status">正在打开存档</div>
   </header>
   <main class="layout">
     <section class="view" aria-label="体素草原">
       <canvas id="world" tabindex="0" width="1104" height="654" aria-label="草原游戏画面"></canvas>
       <div class="world-hud">
         <span id="location">正在进入草原</span>
-        <span>WASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景</span>
       </div>
     </section>
     <aside class="console" aria-labelledby="console-title">
-      <div>
-        <p class="series">MIMI</p>
-        <h2 id="console-title">说一句，改世界</h2>
-      </div>
-      <div class="property" id="property">草原里还没有小屋</div>
-      <div id="level-controls" hidden>
-        <label for="level-choice">场景与存档槽</label>
-        <select id="level-choice" disabled></select>
-        <output id="level-status" aria-live="polite"></output>
-      </div>
+      <h2 id="console-title">MIMI</h2>
       <div class="dialogue">
         <details data-chat-panel open>
-          <summary>对话</summary>
+          <summary class="chat-toggle" aria-label="切换对话" title="展开或收起对话"></summary>
           <div class="dialogue-content">
             <div id="messages" class="messages" role="log" aria-label="游戏对话" aria-live="polite"></div>
             <div class="command-controls">
-              <div class="model-route">
-                <label for="command-route">指令处理</label>
-                <select id="command-route" disabled>
-                  <option value="codex" selected>真实模型</option>
-                  <option value="local">本地快道</option>
-                </select>
-              </div>
+              <div class="chat-images" data-chat-images></div>
               <form id="command-form">
                 <label class="sr-only" for="command">世界指令</label>
-                <textarea id="command" rows="1" placeholder="例如，造一间小屋" autocomplete="off" required disabled></textarea>
+                <textarea id="command" rows="1" placeholder="说说你想创造什么" autocomplete="off" required disabled></textarea>
                 <button id="send" type="submit" disabled>发送</button>
               </form>
-              <div class="chat-images" data-chat-images></div>
+              <details id="model-quick-settings" class="model-quick-settings" hidden>
+                <summary aria-label="模型设置">模型</summary>
+                <div class="model-quick-options" aria-label="下一条指令的模型设置">
+                  <label>模型<select id="model-choice" aria-label="可用模型" disabled><option>正在读取</option></select></label>
+                  <label>思考强度<select id="model-effort" aria-label="思考强度" disabled><option value="">默认</option></select></label>
+                  <label class="model-fast"><input id="model-speed" type="checkbox" disabled>Fast</label>
+                  <output id="model-connection"></output>
+                </div>
+              </details>
             </div>
           </div>
         </details>
-        <div id="receipt-banner" class="receipt-banner" data-receipt-banner hidden aria-live="polite"></div>
-        <output id="model-status" aria-live="polite" hidden></output>
-        <button id="model-cancel" type="button" hidden>取消规划</button>
-        <button id="model-retry" type="button" hidden>再试</button>
-        <details id="model-settings" hidden>
-          <summary>模型设置</summary>
-          <label for="model-choice">可用模型</label>
-          <select id="model-choice" disabled></select>
-          <label for="model-effort">思考强度</label>
-          <select id="model-effort" disabled></select>
-          <label class="model-speed-toggle"><input id="model-speed" type="checkbox" disabled> Fast</label>
-          <button id="model-refresh" type="button">刷新模型</button>
-          <output id="model-list-status" aria-live="polite"></output>
-          <a id="model-audit-download" download="mimi-model-audit.jsonl" hidden>下载真模型调用审计日志（JSONL）</a>
-        </details>
-        <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
+        <div class="model-feedback">
+          <output id="model-status" aria-live="polite" hidden></output>
+          <button id="model-cancel" type="button" hidden>取消</button>
+          <button id="model-retry" type="button" hidden>再试</button>
+          <button id="view-aircraft" type="button" hidden>看飞机</button>
+          <button id="model-place-again" type="button" hidden>朝当前方向重新放置</button>
+          <div id="construction-controls" hidden>
+            <output id="construction-status" aria-live="polite"></output>
+            <button id="construction-skip" type="button" title="Esc">跳过演出</button>
+            <button id="construction-cancel" type="button">取消建造</button>
+          </div>
+        </div>
         <dialog id="structure-delete" aria-labelledby="structure-delete-title">
           <h2 id="structure-delete-title">删除结构</h2>
           <p>确定删除 <strong id="structure-delete-name"></strong>？</p>
@@ -80,12 +68,30 @@
             <button value="delete">确认删除</button>
           </form>
         </dialog>
-        <div id="construction-controls" hidden>
-          <output id="construction-status" aria-live="polite"></output>
-          <button id="construction-skip" type="button" title="Esc">跳过演出</button>
-          <button id="construction-cancel" type="button">取消建造</button>
-        </div>
       </div>
+      <div id="scene-settings" class="console-tools" popover="auto" role="region" aria-labelledby="scene-settings-toggle">
+        <div class="property" id="property">草原里还没有小屋</div>
+        <p class="movement-help">WASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景</p>
+        <details id="model-settings" hidden>
+          <summary>高级模型设置</summary>
+          <div class="model-route">
+            <label for="command-route">指令处理</label>
+            <select id="command-route" disabled>
+              <option value="codex" selected>真实模型</option>
+              <option value="local">本地快道</option>
+            </select>
+          </div>
+          <button id="model-refresh" type="button">刷新模型目录</button>
+          <output id="model-list-status" aria-live="polite"></output>
+          <a id="model-audit-download" download="mimi-model-audit.jsonl" hidden>下载真模型调用审计日志（JSONL）</a>
+          <div id="receipt-banner" class="receipt-banner" data-receipt-banner hidden aria-live="polite"></div>
+        </details>
+        <a id="companion-link" href="/companion/index.html" target="_blank" rel="noopener" hidden>打开网页伙伴</a>
+        <div id="level-controls" hidden>
+          <label for="level-choice">场景与存档槽</label>
+          <select id="level-choice" disabled></select>
+          <output id="level-status" aria-live="polite"></output>
+        </div>
       <details id="structure-objects" hidden>
         <summary>结构对象</summary>
         <label for="structure-target">选中结构</label>
@@ -326,6 +332,7 @@
       </details>
       <button class="voice" id="microphone" type="button" disabled>开始说话</button>
       <p id="voice-status" class="voice-status" aria-live="polite">中文语音在本机识别</p>
+      </div>
     </aside>
   </main>
   <script type="importmap">@@IMPORTS@@</script>

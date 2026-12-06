@@ -82,7 +82,7 @@ function intersects(a: Aabb, b: Aabb): boolean {
 }
 
 function readPlan(planValue: unknown): Map<string, CoarseModule> {
-  const plan = record(planValue, 'plan', ['planId', 'bounds', 'modules']);
+  const plan = record(planValue, 'plan', ['planId', 'title', 'mobility', 'massKg', 'motionIntent', 'bounds', 'modules']);
   id(plan.planId, 'plan.planId');
   const bounds = box(plan.bounds, 'plan.bounds');
   if (!Array.isArray(plan.modules) || plan.modules.length === 0) invalid('plan.modules', 'Expected at least one module');

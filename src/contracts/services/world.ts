@@ -1,3 +1,4 @@
+import type { AutonomousMotionIntent, AutonomousMotionSnapshot } from '../autonomous-motion.ts';
 import type { CommandEnvelope, CommandReceipt, WorldOp } from '../command.ts';
 import { defineService } from '../kernel.ts';
 import type { Aabb, ChunkKey, ChunkRecord, EntityRecord, EntitySummary, EnvironmentState, Pose, RayHit, Ref, Vec3, WorldRead } from '../world.ts';
@@ -48,6 +49,8 @@ export interface BrowserWorldState {
   readonly surfaceState?: StoredSurfaceState;
   /** Versioned authored fire sources and weather. Absent from legacy or untouched saves. */
   readonly fireWeatherState?: StoredFireWeatherState;
+  /** Optional persisted autonomous motion snapshot for replay and same-slot reload. */
+  readonly autonomousMotionState?: AutonomousMotionSnapshot;
 }
 
 export interface StoredEnvironmentPreset {
@@ -92,6 +95,12 @@ export interface StoredStructure {
   readonly name?: string;
   /** Present for new model placements and after the first accepted pose edit of an older record. */
   readonly pose?: StoredStructurePose;
+  /** Physical mobility mode. Absent or static uses chunk voxel colliders; pushable and flying use separate rigidbodies. */
+  readonly mobility?: 'static' | 'pushable' | 'flying';
+  /** Mass in kg for pushable dynamic rigidbody props. */
+  readonly massKg?: number;
+  /** Constrained autonomous motion intent selected by the model; absent or static stays static. */
+  readonly motionIntent?: AutonomousMotionIntent;
 }
 
 export interface StoredStructurePose {
@@ -133,10 +142,22 @@ export interface StoredHouse {
   readonly doorColor: string;
 }
 
+export interface StructureCompileDiagnostic {
+  readonly code: string;
+  readonly path: string;
+  readonly rawMessage: string;
+  readonly overlappingModules?: readonly {
+    readonly moduleId: string;
+    readonly overlapsWith: string;
+    readonly overlapCells: Aabb;
+  }[];
+}
+
 export interface WorldStoreFailure {
   readonly ok: false;
   readonly reason: string;
   readonly message: string;
+  readonly diagnostic?: StructureCompileDiagnostic;
 }
 
 export interface StoredEditReceipt {
@@ -154,6 +175,19 @@ export interface StoredEditRequest {
   readonly receipt: StoredEditReceipt;
 }
 
+export interface StoredDynamicPropPose {
+  readonly id: StoredStructure['id'];
+  readonly opsKey: string;
+  readonly position: readonly [number, number, number];
+  readonly rotation: readonly [number, number, number, number];
+}
+
+export interface DynamicPropsArchive {
+  readonly schemaVersion: 1;
+  readonly worldRevision: number;
+  readonly props: readonly StoredDynamicPropPose[];
+}
+
 export interface WorldStoreCommit {
   readonly requestId: string;
   readonly fingerprint: string;
@@ -165,6 +199,8 @@ export interface WorldStoreCommit {
   readonly waterBeforeRestore?: WaterWorldArchive;
   /** Required for restoring away from an authored fire/weather world. Export immediately before the restore. */
   readonly fireWeatherBeforeRestore?: FireWeatherArchive;
+  /** Optional exact pre-restore settled dynamic prop poses used when undoing this checkpoint restore. */
+  readonly dynamicPropsBeforeRestore?: DynamicPropsArchive;
 }
 
 export interface CheckpointInfo {
@@ -188,7 +224,8 @@ export interface AuthoritativeReplayBase {
 export type CheckpointPlan =
   | WorldStoreFailure
   | { readonly ok: true; readonly nextState: BrowserWorldState; readonly receipt: StoredEditReceipt;
-      readonly restoredWater?: WaterWorldArchive; readonly restoredFireWeather?: FireWeatherArchive };
+      readonly restoredWater?: WaterWorldArchive; readonly restoredFireWeather?: FireWeatherArchive;
+      readonly restoredDynamicProps?: DynamicPropsArchive };
 
 export type StoredWaterArchiveReadback =
   | { readonly status: 'missing'; readonly worldRevision: number }
@@ -197,6 +234,10 @@ export type StoredWaterArchiveReadback =
 export type StoredFireWeatherArchiveReadback =
   | { readonly status: 'missing'; readonly worldRevision: number }
   | { readonly status: 'stale' | 'settled'; readonly worldRevision: number; readonly archive: FireWeatherArchive };
+
+export type StoredDynamicPropsArchiveReadback =
+  | { readonly status: 'missing'; readonly worldRevision: number }
+  | { readonly status: 'stale' | 'settled'; readonly worldRevision: number; readonly archive: DynamicPropsArchive };
 
 export interface BrowserWorldStore {
   readonly state: BrowserWorldState;
@@ -211,7 +252,7 @@ export interface BrowserWorldStore {
   }>;
   listCheckpoints(): Promise<readonly CheckpointInfo[]>;
   /** Solver snapshots must reflect the committed revision. An authored fire/weather world requires a fresh export. */
-  saveCheckpoint(name: string, water?: WaterWorldArchive, fireWeather?: FireWeatherArchive):
+  saveCheckpoint(name: string, water?: WaterWorldArchive, fireWeather?: FireWeatherArchive, dynamicProps?: DynamicPropsArchive):
     Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
   planCheckpointRestore(name: string, player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan>;
   planUndoCheckpointRestore(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
@@ -221,6 +262,9 @@ export interface BrowserWorldStore {
   /** Persists a completed fixed step without advancing the authoritative revision. */
   saveSettledFireWeather?(archive: FireWeatherArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
   loadSettledFireWeather?(): Promise<StoredFireWeatherArchiveReadback>;
+  /** Persists settled native dynamic-prop poses without advancing the authoritative revision. */
+  saveSettledDynamicProps?(archive: DynamicPropsArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
+  loadSettledDynamicProps?(): Promise<StoredDynamicPropsArchiveReadback>;
   close(): Promise<void>;
 }
 

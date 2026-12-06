@@ -45,12 +45,18 @@ export function transformStoredStructure(before: StoredStructure, target: Vec3, 
     id: before.id, houseUndoDepth: before.houseUndoDepth,
     ops: before.ops.map(op => ({ ...op, aabb: transformBox(op.aabb, origin, pivotCells, turns) })),
     ...(before.name === undefined ? {} : { name: before.name }),
+    ...(before.mobility === undefined ? {} : { mobility: before.mobility }),
+    ...(before.massKg === undefined ? {} : { massKg: before.massKg }),
+    ...(before.motionIntent === undefined ? {} : { motionIntent: before.motionIntent }),
     pose: { pivotCells, yawQuarter: ((yawQuarter + turns + 4) % 4) as StoredStructurePose['yawQuarter'] },
   };
 }
 
 export function sameStructureGeometry(left: StoredStructure, right: StoredStructure): boolean {
-  return left.id === right.id && left.houseUndoDepth === right.houseUndoDepth && left.ops.length === right.ops.length &&
+  return left.id === right.id && left.houseUndoDepth === right.houseUndoDepth &&
+    left.mobility === right.mobility && left.massKg === right.massKg &&
+    JSON.stringify(left.motionIntent) === JSON.stringify(right.motionIntent) &&
+    left.ops.length === right.ops.length &&
     left.ops.every((op, index) => {
       const other = right.ops[index]!;
       return op.materialId === other.materialId && samePivot(op.aabb.min, other.aabb.min) && samePivot(op.aabb.max, other.aabb.max);
@@ -63,7 +69,8 @@ export function sameStructurePose(left: StoredStructure, right: StoredStructure)
 }
 
 export function matchesStoredStructureTransform(before: StoredStructure, after: StoredStructure): boolean {
-  if (!after.pose || before.name !== after.name) return false;
+  if (!after.pose || before.name !== after.name || before.mobility !== after.mobility || before.massKg !== after.massKg ||
+      JSON.stringify(before.motionIntent) !== JSON.stringify(after.motionIntent)) return false;
   const source = resolveStoredStructurePose(before);
   const { pivotCells: target, yawQuarter } = after.pose;
   const delta = (yawQuarter - source.yawQuarter + 4) % 4;

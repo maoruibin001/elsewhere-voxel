@@ -199,6 +199,8 @@ export function createStructureStreamParser(options: StructureStreamParserOption
   let actionValue: string | undefined;
   let currentKey: string | undefined;
   let coarsePlan: LggPlan | undefined;
+  let structObjectStart = -1;
+  let templateCapturesWholeStruct = false;
   const emittedModuleIds = new Set<string>();
 
   // Resumable string reader state
@@ -430,6 +432,7 @@ export function createStructureStreamParser(options: StructureStreamParserOption
           if (actionValue !== undefined && actionValue !== 'structure') { abort(); return; }
           if (buffer[pos] === 'n') { abort(); return; }
           if (buffer[pos] !== '{') { abort(); return; }
+          structObjectStart = pos;
           pos++;
           phase = 'struct-key';
         } else {
@@ -460,6 +463,15 @@ export function createStructureStreamParser(options: StructureStreamParserOption
         skipWs();
         if (pos >= buffer.length) return;
         if (currentKey === 'template' && options.allowTemplatePreview && options.expandTemplate) {
+          if (buffer[pos] === '{') {
+            templateCapturesWholeStruct = false;
+          } else if (structObjectStart >= 0) {
+            templateCapturesWholeStruct = true;
+            pos = structObjectStart;
+          } else {
+            abort();
+            return;
+          }
           phase = 'template-capture';
         } else if (currentKey === 'plan') {
           phase = 'plan-capture';
@@ -482,7 +494,7 @@ export function createStructureStreamParser(options: StructureStreamParserOption
               options.onModuleReady?.(mod);
             }
           }
-          phase = 'struct-comma';
+          phase = templateCapturesWholeStruct ? 'root-comma' : 'struct-comma';
         } catch {
           abort();
           return;

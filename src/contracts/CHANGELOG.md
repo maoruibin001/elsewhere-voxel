@@ -1,5 +1,10 @@
 # 契约变更记录
 
+## v1.80 · 2026-12-06
+
+- 新增 `autonomous-motion@1`（`src/contracts/autonomous-motion.ts`）与飞机模板几何契约（`src/contracts/aircraft.ts`），支持受约束地面四足步态（`ground-gait`）与低空飞行（`low-flight`）的固定步推进、跨刷新同槽快照绑定与静态负例零激活。
+- `command.ts`、`services/world.ts` 与 `services/stored-structures.ts` 增量补充可选 `mobility`（`static` / `pushable` / `flying`）、`massKg`、`motionIntent`、`DynamicPropsArchive`、`saveSettledDynamicProps` / `loadSettledDynamicProps`、检查点动态姿态结转以及飞机空域与放置障碍/地形采样上下文；所有既有字段与旧存档保持向后兼容（详见 `docs/contract-requests/WO3-01-autonomous-motion-and-dynamic-props.md`）。
+
 ## v1.79 · 2026-12-06
 
 - `construction-presentation` 升级支持 `schemaVersion: 2`（完整兼容读取旧 `schemaVersion: 1` 档案）：单一 `requestId` 下的 `ConstructionPresentationRun` 新增不可变 `segments[]`（`tentative` / `early-coarse` / `authoritative`）与每行 `segmentIndex`，保留重绑前的早粗框锚点、包围盒与模块名册，支持跨重绑改变锚点、模块数量、ID 与顺序且单调继承 `skipped`，同时维持同一 `requestId` 唯一提交与 `checkCommittedGeometry` 对最终权威段的严格校验。

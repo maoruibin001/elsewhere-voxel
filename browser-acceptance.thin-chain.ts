@@ -270,8 +270,10 @@ try {
 
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
   const initial = await waitRevision(page, 0);
-  await page.locator('#model-settings').getByText('模型设置', { exact: true }).click();
+  await page.locator('#scene-settings-toggle').click();
+  await page.locator('#model-settings > summary').click();
   await page.locator('#model-settings').getByText('已选择 GPT-6.2 Sol。', { exact: true }).waitFor();
+  await page.locator('#scene-settings-toggle').click();
 
   const field = page.getByLabel('世界指令');
   const send = page.getByRole('button', { name: '发送', exact: true });

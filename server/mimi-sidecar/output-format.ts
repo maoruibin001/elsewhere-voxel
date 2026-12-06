@@ -3,6 +3,8 @@ import type {
 } from '../../src/contracts/services/planner.ts';
 import { doorColors, openCreationMaterials, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
 
+import { aircraftTemplateId, birdMotionModes, birdTemplateId, ponyCoats, ponyMotionModes, ponySizes, ponyTemplateId, ponyV2TemplateId } from '../../src/command/planner/structure-templates.ts';
+
 const actions = ['build', 'add-floor', 'paint-door', 'undo', 'clarify'];
 const text = { type: 'string' };
 const integer = { type: 'integer' };
@@ -19,6 +21,9 @@ const message = { type: ['string', 'null'] };
 const bounds = objectOf({ min: arrayOf(integer), max: arrayOf(integer) });
 const plan = objectOf({
   planId: text,
+  title: message,
+  mobility: { type: ['string', 'null'], enum: ['static', 'pushable', null] },
+  massKg: { type: ['number', 'null'] },
   bounds,
   modules: arrayOf(objectOf({ moduleId: text, bounds, dependsOn: arrayOf(text) })),
 });
@@ -37,7 +42,14 @@ const modules = arrayOf(objectOf({
     ],
   },
 }));
-const structure = { anyOf: [nil, objectOf({ plan, modules })] };
+const gridStructure = objectOf({ plan, modules });
+const structure = { anyOf: [nil, gridStructure, objectOf({ template: action([aircraftTemplateId]) }), objectOf({
+  template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats),
+}), objectOf({
+  template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats), motion: action(ponyMotionModes),
+}), objectOf({
+  template: action([birdTemplateId]), motion: action(birdMotionModes),
+})] };
 
 const commandInstructions = [
   'build = place one default small house at the current placement point.',
@@ -62,26 +74,38 @@ const legacyFormat = {
 };
 
 const structureInstructions = [
-  'You plan one unambiguous player request in a voxel editor. Return only the provided schema.',
+  'You plan one unambiguous player request in a 3D voxel world. Return only the provided schema.',
   ...commandInstructions,
-  'For those exact supported house actions use the existing action and set structure to null.',
-  'For a new, standalone, static construction that can be expressed by a set of solid rectangular modules, use action structure.',
-  'Set color and message to null and provide a complete structure with a coarse plan and one detailed entry per coarse module.',
-  'Placement is controlled by the game. Give XYZ integer cell coordinates relative to the game-selected placement point.',
+  'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
+  'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
+  'For an unqualified request for a new airplane (e.g. 生成一个飞机), or a small propeller airplane requested to fly or circle ahead, choose action structure and structure { template: "aircraft-v1" }. It is a small propeller airplane that circles over clear ground ahead. Emit only the template object for that choice.',
+  'For an explicitly grounded or static display aircraft, use a normal ground structure. Preserve requested aircraft type, dimensions, details and location. If the requested flight, aircraft type or location is incompatible with the template, or the intended subject is unclear, use clarify and ask one short question or explain the limit. If the player asks for something that flies without naming it, ask whether they want the small propeller airplane.',
+  'For a new ordinary static pony, use structure { template: "pony-v2", size: "standard", coat: "chestnut" }; the game builds the sculpted pony geometry (slender legs with dark hooves, arched neck/mane, sloped muzzle and flowing tail) from these settings. Use size small for a requested miniature pony, dark for a dark coat, light for a pale coat. The standard pony is about 2.5 m long, 0.75 m wide, 1.25 m at the withers and 2.0 m to the ears; the small one is 2.0 m long, 0.75 m wide, 1.0 m at the withers and 1.75 m to the ears.',
+  'For supported open-ended 3D creation without a matching template, use action structure and provide a complete compositional voxel structure with a coarse plan and one detailed entry per coarse module.',
+  'For a freeform structure, emit the coarse plan first and keep plan.modules compact so the scene can display the placement preview immediately while detailed modules stream.',
+  'Match module count to subject complexity: use 1..6 modules for simple props (e.g. crates, boxes, stools, tables, barrels) and 4..16 modules for multi-part furniture, arches or figures; avoid unnecessary micro-parts so the coarse plan streams promptly.',
+  'Keep the base footprint centered around X=0, Z=0. Respect explicit sizes. For an unspecified object, choose a recognizable practical scale that a player can inspect nearby.',
+  'Set plan.title to a concise display name in the player’s language (e.g. "小马", "木长椅", "石拱门").',
+  'Set plan.mobility to "pushable" (and massKg between 12 and 80) for movable standalone props, furniture, benches, chairs, crates, or handcarts that a player could physically push across the ground. Set plan.mobility to "static" (and massKg to null) for buildings, gates, arches, monuments, trees, and static voxel animals/figures (such as "生成一个小马" when autonomous locomotion is not requested).',
+  'Placement, ground-snapping, player-facing rotation and obstacle avoidance are handled by the game. Give XYZ integer cell coordinates relative to [0, 0, 0] with the base resting on Y = 0 (min[1] = 0 for ground-touching legs/supports/walls) and +Z facing the player.',
   'One cell is 0.25 m. X and Z are horizontal; Y is up. Bounds are inclusive min and exclusive max.',
-  'Use compact positive-size boxes above the placement surface, and fit every module inside the overall plan bounds.',
-  'Use at most 64 modules with distinct lowercase letter/digit/hyphen identifiers starting with a letter.',
-  'Declare dependencies by module ID without cycles. Each detail uses revision 1 and kind grid-box-v1.',
-  'Available structure materials are: ' + openCreationMaterials.join(', ') + '. Supply no other material.',
-  'When a module needs one opening add cutout, or for multiple openings (such as door and windows) add cutouts (up to 24); leave some part solid.',
-  'Use non-overlapping solid modules. Propose boxes and openings only, with no cell lists, executable code or world metadata.',
+  'Player capsule clearance: the player is 0.46 m wide and 0.98 m tall (2x4 cells). For any walkable doorway, gate or archway (拱洞/石门/能走过去), leave a completely clear opening from Y = 0 to at least Y = 9 (2.25 m tall) and at least 6 cells (1.5 m) wide along X, open all the way through Z (via separate left/right pillar modules + lintel/arch modules, or a full-depth Z cutout).',
+  'Choose subject dimensions in metres before placing parts. Derive plan.bounds from the tight union of all part boxes. Check the longest axis agrees with the subject and the whole object fits the requested size before emitting plan.',
+  'Make the requested subject readable from front and side. Separate distinct supports and leave believable gaps. Keep materials coherent: use the main material on the body and legs, with contrasting accents only for distinct details.',
+  'Only choose the pony template if it expresses the full request. For explicit sizes or styles outside those choices, use the freeform plan and modules. Keep four separate grounded legs, a horizontal torso, raised neck, forward muzzle, distinct ears, mane and tail.',
+  'Contacting parts must meet at shared integer faces and must never share interior cells. For a bench, preserve separate legs, seat and backrest.',
+  'Fit every module inside plan.bounds using 1..32 non-overlapping solid modules (max 64) with lowercase letter/digit/hyphen IDs starting with a letter, acyclic dependsOn, revision 1, and kind grid-box-v1.',
+  'Available materials: ' + openCreationMaterials.join(', ') + '. Choose realistic materials per part. When the player requests a blue structure or specific blue parts, use "blue-stone" for opaque blue masonry/solid parts and "blue-glass" for blue glass/crystal parts; keep "glass" for clear or neutral glass.',
+  'When a module needs an opening, optionally add a half-open cutout inside its bounds; leave some part of the module solid, and ensure final solid pieces never overlap each other.',
+  'For a pony requested to walk or trot autonomously on the ground, choose { template: "pony-v2", size: "small" | "standard", coat: "chestnut" | "dark" | "light", motion: "walk" | "trot" }. When a pony is explicitly static or does not ask for movement, omit motion or set motion: "static".',
+  'For a small low-altitude flying bird that circles or flies in a figure-8 while flapping its wings, choose { template: "bird-v1", motion: "orbit" | "figure8" } (or motion: "static" for a static bird). Never emit arbitrary scripts or unsupported AI behaviors—for other unsupported self-propelled creatures, return clarify.',
 ];
 
 const structureFormat = {
   outputSchema: objectOf({ action: action([...actions, 'structure']), color, message, structure }),
   instructions: [
     ...structureInstructions,
-    'For unclear relative placement, missing details, unsupported materials, animation, changes to another existing object,',
+    'For genuinely ambiguous targets, missing edit anchors, self-propelled AI animation, or requests combining incompatible operations,',
     'or requests combining multiple actions, use clarify, set structure and color to null, and ask one concise question or state',
     'one limitation in the player’s language. Do not choose arbitrary targets or ignore an unsupported requested capability.',
     inputBoundary,
@@ -138,7 +162,7 @@ const imageAnalysisFormat = {
 };
 
 function imageAuthorFormat(format: ModelWireFormat) {
-  const commonFields = { action: action(['structure', 'clarify']), color: nil, message, structure };
+  const commonFields = { action: action(['structure', 'clarify']), color: nil, message, structure: { anyOf: [nil, gridStructure] } };
   return {
     outputSchema: objectOf(typeof format === 'object' ? { ...commonFields, edit: nil } : commonFields),
     instructions: [
@@ -146,7 +170,7 @@ function imageAuthorFormat(format: ModelWireFormat) {
       'Produce only a new structure or a short clarification. For a structure set color and message to null; for clarification set structure to null.',
       'Placement is controlled by the game. One cell is 0.25 m, X and Z are horizontal and Y is up.',
       'Use half-open anchor-relative integer bounds. Produce one detail per coarse module, at most 64 modules.',
-      'Use distinct lowercase module IDs, no dependency cycles, only revision 1, kind grid-box-v1 and material stone.',
+      'Use distinct lowercase module IDs, no dependency cycles, only revision 1, kind grid-box-v1 and materials from: ' + openCreationMaterials.join(', ') + '.',
       'An optional half-open cutout can make an opening. Keep solid boxes within overall bounds and prevent solid overlaps.',
       'If editable requirements or important missing measurements need clarification, say so instead of guessing.',
       ...imageBoundary,

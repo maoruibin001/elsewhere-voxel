@@ -1,4 +1,5 @@
 import { module as behaviorModule } from './src/behavior/index.ts';
+import { module as motionModule } from './src/motion/index.ts';
 import { module as captureModule } from './src/capture/index.ts';
 import { module as localCommandModule } from './src/command/local/index.ts';
 import { module as plannerModule } from './src/command/planner/index.ts';
@@ -59,6 +60,11 @@ export { encodePlayerInputEpisode } from './src/kernel/index.ts';
 export { defaultStoredStructureName } from './src/kernel/index.ts';
 export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
 export { capturePlayerTeleportPlanning } from './src/kernel/index.ts';
+export {
+  orientLocalPlanAndModules,
+  reconcileModuleOverlapsBounded,
+  resolveCandidateAnchorOffset,
+} from './src/world/internal/model-structure-placement.ts';
 
 export const gameSeed = 0;
 
@@ -135,6 +141,7 @@ export async function startGameModules(source: SceneCaptureSource, record: (simT
   const entityViews = createPrairieEntityViewHost();
   const runtime = await bootstrap([
     ...domainModules,
+    motionModule,
     prairieCatalog,
     sceneCapture,
     structureAdmissionClock.module,

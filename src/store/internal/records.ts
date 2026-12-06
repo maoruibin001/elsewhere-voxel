@@ -1,10 +1,10 @@
 import type {
-  BrowserWorldState, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
+  BrowserWorldState, DynamicPropsArchive, OpenWorldOptions, StoredEditReceipt, StoredEditRequest, StoredWorldHead, WorldStoreFailure,
 } from '../../contracts/services/world.ts';
 import type { FireWeatherArchive } from '../../contracts/services/fire-weather.ts';
 import type { WaterWorldArchive } from '../../contracts/services/water-world.ts';
 import { isStoredEnvironmentSnapshot, isStoredFireWeatherSnapshot, isStoredStructureSnapshot, isStoredSurfaceSnapshot, isStoredWaterSnapshot,
-  normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive } from '../../kernel/index.ts';
+  normalizeStoredDynamicPropsArchive, normalizeStoredFireWeatherArchive, normalizeStoredWaterArchive } from '../../kernel/index.ts';
 import { CHECKPOINTS, HEADS, LOG, requestResult, storageError, WORLDS } from './database.ts';
 
 export interface WorldRecord {
@@ -12,6 +12,7 @@ export interface WorldRecord {
   readonly state: BrowserWorldState;
   readonly settledWater?: WaterWorldArchive;
   readonly settledFireWeather?: FireWeatherArchive;
+  readonly settledDynamicProps?: DynamicPropsArchive;
 }
 
 export interface CheckpointRecord {
@@ -19,6 +20,7 @@ export interface CheckpointRecord {
   readonly state: BrowserWorldState;
   readonly settledWater?: WaterWorldArchive;
   readonly settledFireWeather?: FireWeatherArchive;
+  readonly settledDynamicProps?: DynamicPropsArchive;
 }
 
 export interface LogRecord {
@@ -31,6 +33,7 @@ export interface LogRecord {
     readonly checkpointId: string | null;
     readonly settledWater?: WaterWorldArchive;
     readonly settledFireWeather?: FireWeatherArchive;
+    readonly settledDynamicProps?: DynamicPropsArchive;
   };
 }
 
@@ -91,6 +94,13 @@ export function checkWorld(value: unknown, validate: OpenWorldOptions['validateS
     }
     readSettledFireWeather(value.settledFireWeather, revision === state.revision ? state : undefined);
   }
+  if (value.settledDynamicProps !== undefined) {
+    const revision = isRecord(value.settledDynamicProps) ? value.settledDynamicProps.worldRevision : undefined;
+    if (!unsigned(revision) || revision > state.revision) {
+      throw storageError('CORRUPT_DYNAMIC_PROPS_SNAPSHOT', '动态物体快照与存档版本不一致。原档已保留。');
+    }
+    readSettledDynamicProps(value.settledDynamicProps, revision === state.revision ? state : undefined);
+  }
   return value as unknown as WorldRecord;
 }
 
@@ -139,7 +149,9 @@ export async function readCheckpoint(
   const state = validateState(checkpoint.state, validate, slot);
   const settledWater = readSettledWater(checkpoint.settledWater, state);
   const settledFireWeather = readCheckpointFireWeather(checkpoint.settledFireWeather, state);
-  return { name, state, ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
+  const settledDynamicProps = readSettledDynamicProps(checkpoint.settledDynamicProps, state);
+  return { name, state, ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+    ...(settledDynamicProps ? { settledDynamicProps } : {}) };
 }
 
 export function readSettledWater(value: unknown, state?: BrowserWorldState): WaterWorldArchive | undefined {
@@ -153,6 +165,13 @@ export function readSettledFireWeather(value: unknown, state?: BrowserWorldState
   if (value === undefined) return undefined;
   const archive = normalizeStoredFireWeatherArchive(value, state);
   if (!archive) throw storageError('CORRUPT_FIRE_WEATHER_SNAPSHOT', '火场快照损坏或与世界配置不匹配。原档已保留。');
+  return archive;
+}
+
+export function readSettledDynamicProps(value: unknown, state?: BrowserWorldState): DynamicPropsArchive | undefined {
+  if (value === undefined) return undefined;
+  const archive = normalizeStoredDynamicPropsArchive(value, state);
+  if (!archive) throw storageError('CORRUPT_DYNAMIC_PROPS_SNAPSHOT', '动态物体快照损坏或与世界配置不匹配。原档已保留。');
   return archive;
 }
 
@@ -183,6 +202,8 @@ export async function readLatestRestore(
   }
   const settledWater = readSettledWater(row.restoreBefore.settledWater, state);
   const settledFireWeather = readCheckpointFireWeather(row.restoreBefore.settledFireWeather, state);
+  const settledDynamicProps = readSettledDynamicProps(row.restoreBefore.settledDynamicProps, state);
   return { state, checkpointId: row.restoreBefore.checkpointId,
-    ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}) };
+    ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+    ...(settledDynamicProps ? { settledDynamicProps } : {}) };
 }
