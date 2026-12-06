@@ -555,7 +555,7 @@ export function createCodexWarmPool(): CodexWarmPool {
     onHandshakeProgress?: () => void,
   ): Promise<WarmWorker> {
     const ownedDir = explicitCwd ? undefined : await mkdtemp(join(tmpdir(), 'elsewhere-mimi-warm-'));
-    const workerCwd = explicitCwd ?? await realpath(ownedDir!);
+    const workerCwd = explicitCwd ?? ownedDir!;
     const child = spawn(config.binary, launchFlags, {
       cwd: workerCwd,
       killSignal: 'SIGKILL',

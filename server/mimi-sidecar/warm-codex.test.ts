@@ -190,13 +190,16 @@ test('WO-4 20-probe cold/warm Codex app-server pool: reuse, A2 version pin, A3 r
       continue;
     }
     if (i === 19) {
+      let dispatched = false;
       await assert.rejects(
         runCodexPlan(config, reqId, 'TRIGGER_STALL timeout test', env, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, {
           warmPool: pool,
-          watchdogOptions: { idleTimeoutMs: 250, maxTotalTimeoutMs: 500 },
+          onTurnDispatch() { dispatched = true; },
+          watchdogOptions: { idleTimeoutMs: 500, maxTotalTimeoutMs: 1_000 },
         }),
         (err: unknown) => (err as { code?: string })?.code === 'MODEL_PLAN_TIMEOUT',
       );
+      assert.equal(dispatched, true, 'probe 19 must dispatch turn on warm worker before timing out');
       continue;
     }
 
