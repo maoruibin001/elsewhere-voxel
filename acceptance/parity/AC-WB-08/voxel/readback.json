@@ -1,13 +1,59 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "WB-08",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
-  "file": "acceptance/parity/AC-WB-08/voxel/hud-free-flood-town-ab.webm",
-  "codec": "vp8",
-  "width": 320,
-  "height": 180,
-  "decodedFrames": 151,
-  "durationSeconds": 5.034
+  "phase": "M4",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#level-choice -> flood-town@1 与 #web-sandbox-panel 无 HUD WebM+JSONL 同次录制导出",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-wb08-clean.webm",
+    "b3-wb08-actions.jsonl"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 119959,
+      "sha256": "cda137e36dd15103dbc8ffcfbcd89dc2808ff488972470d524618e709174044a"
+    },
+    "b3-02-during.png": {
+      "bytes": 118171,
+      "sha256": "8779c1d639837ae9c5517793baab514c24cdc7b5ac055458a464fa797a6ed0a1"
+    },
+    "b3-03-after.png": {
+      "bytes": 108490,
+      "sha256": "bafb6e6f73928a8584388c8c939e60a920f0fbb087e672d88154b7a7c20eb2a8"
+    },
+    "b3-wb08-clean.webm": {
+      "bytes": 11857,
+      "sha256": "5e8f601bac2ac7b7442f632be9caac8fc81f6969dc72456dc507434cbfccbe70"
+    },
+    "b3-wb08-actions.jsonl": {
+      "bytes": 734,
+      "sha256": "e22ce503718c9829ae40acf6424eb2ee4367e254dc25b2930780a89a230ac3c8"
+    }
+  },
+  "observations": {
+    "floodTownKey": "flood-town@1/A",
+    "wb08Status": "无 HUD 录制完成：WebM 11.6 KB · 动作事件 6 条",
+    "ffprobeSummary": {
+      "streams": [
+        {
+          "codec_name": "vp8",
+          "width": 320,
+          "height": 180,
+          "nb_read_frames": "74"
+        }
+      ],
+      "format": {
+        "duration": "2.467000"
+      }
+    },
+    "pageErrors": []
+  }
 }

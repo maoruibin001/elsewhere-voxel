@@ -1,14 +1,192 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "PL-01",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "主画布（#world WASD 移动、空格跳跃、F6 全景、#mechanics-panel 移动平台乘骑）",
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "主画布 #world（草原出生点、丘陵地形与 WASD 移动）",
   "historicalLayoutAudit": "历史仅存诊断文件（spawn-derived-voxels-diagnostic.json、spawn-native-diagnostic.json）；现补齐当前候选 PlayerSpawnService 实测读回。",
   "preservedArtifacts": [
     "acceptance/parity/AC-PL-01/voxel/spawn-derived-voxels-diagnostic.json",
     "acceptance/parity/AC-PL-01/voxel/spawn-native-diagnostic.json"
   ],
-  "playerSpawnServiceType": "object",
-  "prairieSpawnGroundY": 0
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 81449,
+      "sha256": "823b25626c04861a31f9e7a2f3940eeefd53c18103fc507cda8d88c56b70d91a"
+    },
+    "b3-02-during.png": {
+      "bytes": 94272,
+      "sha256": "d803d7219c85372aae6eb5663ed858228007b159bdf034ff9998d685d704c524"
+    },
+    "b3-03-after.png": {
+      "bytes": 94464,
+      "sha256": "de61e055d7ad8fb41b63ba2c69d4d8c1992a5eb4f103103caa13c305ace82c9e"
+    }
+  },
+  "observations": {
+    "spawn": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "writerEpoch": 1,
+      "tick": 1,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": false,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "moved": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.12472577393054962,
+        "y": 0.5023888945579529,
+        "z": 4.766421794891357
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 39,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "walk",
+        "horizontalSpeedMps": 3.06,
+        "characterYaw": 0,
+        "walkPhase": 2.734,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "walkDistanceMeters": 1.734,
+    "pageErrors": []
+  }
 }

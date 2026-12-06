@@ -1,8 +1,37 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "TX-02",
-  "summary": "普通入口危险位置撤销被拒绝，回安全地后成功撤销。连续差分与其余分支待测。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/110120d/legacy-text-journey.json"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "本地快道撤销与普通浏览器刷新 IndexedDB 持久化恢复",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 125138,
+      "sha256": "61d712f2695f53a06289b123d2191831117c9a619b87a014b3ee154e5dfd9318"
+    },
+    "b3-02-during.png": {
+      "bytes": 125272,
+      "sha256": "33af29ab842a9586527bbe3c117d6f5e33b6c2ccb60bfaf90b9a2b2e99b61280"
+    },
+    "b3-03-after.png": {
+      "bytes": 97569,
+      "sha256": "2379f8e2594d07fda37d0631be911cf2f4a33188461d3544823a9641758d45ee"
+    }
+  },
+  "observations": {
+    "revBeforeUndo": 4,
+    "revAfterUndo": 5,
+    "revAfterReload": 5,
+    "pageErrors": []
+  }
 }

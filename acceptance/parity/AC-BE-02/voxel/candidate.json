@@ -1,11 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BE-02",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "contractVersion": "v1.78",
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
   "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
   "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
   "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
   "sdkVersion": "0.0.0-dev.aca315b7e93a",
-  "verificationMode": "player-entry-host-runtime-readback"
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "verificationMode": "ordinary-chrome-b3-batch"
 }

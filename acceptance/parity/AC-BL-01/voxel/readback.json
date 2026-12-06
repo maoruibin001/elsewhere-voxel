@@ -1,10 +1,222 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BL-01",
-  "summary": "普通文字入口可建小屋。石门廊的普通玩家路径实际显示施工粗框，规划回包来自本地夹具。大小两类真实模型方案与热配方粗框待验。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/110120d/legacy-text-journey.json",
-    "acceptance/infrastructure/b774ea8/preview-ui/01-coarse.png",
-    "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "首页对话面板 #command-form 受控流式早粗框 → 等待期移动 → 权威重绑单次提交（realModelCalls=0）",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 93529,
+      "sha256": "e760a3e14c5337801f070586ceb7ae7ed2832ba9f8d5a06fd1ced41e708ff4e6"
+    },
+    "b3-02-during.png": {
+      "bytes": 101907,
+      "sha256": "c58f91a97c189afbbacb5a979d723e8226c70b70f077344f245f8d5e2ec3efb8"
+    },
+    "b3-03-after.png": {
+      "bytes": 104074,
+      "sha256": "43d6ee9b32992368159031ca0008b25832a17162f2c0327b0e59f4a58f710f85"
+    }
+  },
+  "observations": {
+    "duringPending": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.12472577393054962,
+        "y": 0.5023888945579529,
+        "z": 4.766421794891357
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 86,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0.009,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "afterCommit": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.12462854385375977,
+        "y": 0.4988134205341339,
+        "z": 6.041503429412842
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "build-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "7e763c8e-b9ea-4860-a4bd-f240eb9f1395",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "wo5-b3-thread",
+          "turnId": "wo5-b3-turn-1",
+          "serviceTier": "priority",
+          "requestedReasoningEffort": "medium"
+        }
+      },
+      "frame": {
+        "frameId": 190,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 415,
+      "writerEpoch": 1,
+      "tick": 62,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "structure-1",
+            "bounds": {
+              "min": [
+                -1,
+                0,
+                -2.25
+              ],
+              "max": [
+                1,
+                2.5,
+                -1.75
+              ]
+            },
+            "boxCount": 7
+          }
+        ]
+      }
+    },
+    "pageErrors": []
+  }
 }

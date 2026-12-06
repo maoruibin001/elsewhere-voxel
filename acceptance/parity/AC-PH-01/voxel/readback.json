@@ -1,9 +1,274 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "PH-01",
-  "summary": "普通入口走入有实际开口的小屋。重开真实 Chrome 后，原生石墙保持碰撞，恢复空档便可通过。同一门洞与活动门扇分支待验。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/110120d/legacy-text-journey.json",
-    "acceptance/infrastructure/e2fbb61/structure-entry/02-blocked-after-reopen.png"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "主画布 Rapier3D 物理胶囊行走与建筑碰撞/门洞通行",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 112942,
+      "sha256": "b3b2f65f61ce423d1339bda44e14538757f3c5f2c1f79904505d980883591f97"
+    },
+    "b3-02-during.png": {
+      "bytes": 126271,
+      "sha256": "f201bf82328baaf1476cbcc31116afff9cc94980dfb616558c33f370d21106fe"
+    },
+    "b3-03-after.png": {
+      "bytes": 127103,
+      "sha256": "74f28ba88791f57b4bc8229a06cd7590155cabd908d618ad9bb3044485898a7c"
+    }
+  },
+  "observations": {
+    "before": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "house": {
+        "id": "house-2",
+        "x": 0,
+        "z": -0.5,
+        "floors": 2,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-2",
+          "x": 0,
+          "z": -0.5,
+          "floors": 2,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.12462854385375977,
+        "y": 0.4988134205341339,
+        "z": 6.041503429412842
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "add-floor",
+        "houseId": "house-2",
+        "revision": 3,
+        "requestId": "259f9ee7-6951-496f-a74d-1ba160423d41",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 193,
+        "geometry": [
+          193
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 536,
+      "writerEpoch": 1,
+      "tick": 67,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "structure-1",
+            "bounds": {
+              "min": [
+                -1,
+                0,
+                -2.25
+              ],
+              "max": [
+                1,
+                2.5,
+                -1.75
+              ]
+            },
+            "boxCount": 7
+          }
+        ]
+      }
+    },
+    "after": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "house": {
+        "id": "house-2",
+        "x": 0,
+        "z": -0.5,
+        "floors": 2,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-2",
+          "x": 0,
+          "z": -0.5,
+          "floors": 2,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.12426337599754333,
+        "y": 0.4975143074989319,
+        "z": 3.7468366622924805
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "add-floor",
+        "houseId": "house-2",
+        "revision": 3,
+        "requestId": "259f9ee7-6951-496f-a74d-1ba160423d41",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 193,
+        "geometry": [
+          193
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 686,
+      "writerEpoch": 1,
+      "tick": 112,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "walk",
+        "horizontalSpeedMps": 3.06,
+        "characterYaw": 0,
+        "walkPhase": 5.651,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "structure-1",
+            "bounds": {
+              "min": [
+                -1,
+                0,
+                -2.25
+              ],
+              "max": [
+                1,
+                2.5,
+                -1.75
+              ]
+            },
+            "boxCount": 7
+          }
+        ]
+      }
+    },
+    "pageErrors": []
+  }
 }

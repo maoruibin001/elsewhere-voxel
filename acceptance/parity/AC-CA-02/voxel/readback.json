@@ -1,27 +1,43 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "CA-02",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "选关切换「战术竞技场」（#level-choice -> combat-arena@1）与 #arena-panel 控制台",
-  "triggers": [
-    {
-      "event": "enter",
-      "zoneId": "west-track",
-      "actorId": "p1",
-      "simTick": 0
+  "phase": "M3",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#level-choice -> combat-arena@1 与 #arena-panel（步行/轮式/履带切换、推箱占区、射靶、重开）",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-04-motion.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 107728,
+      "sha256": "2b2bf189528813c4855d322e3ec6919e9c5f05368f04b247ff58154bfce4231e"
     },
-    {
-      "event": "enter",
-      "zoneId": "gantry-sensor",
-      "actorId": "p1",
-      "simTick": 0
+    "b3-02-during.png": {
+      "bytes": 119212,
+      "sha256": "d96b34b45084941d4c44d6b178f0c2e5045f54ab27522a73eaad416db2e196db"
     },
-    {
-      "event": "enter",
-      "zoneId": "south-trench",
-      "actorId": "t1",
-      "simTick": 0
+    "b3-03-after.png": {
+      "bytes": 119054,
+      "sha256": "d995ba84a1fe428f8fe300680d4fee2c3cc63bed2278d99e6a71d6fd41d3f600"
+    },
+    "b3-04-motion.png": {
+      "bytes": 61751,
+      "sha256": "2d32ac4869d2697c2470594a319662c030f988e1a4c2bf273d59310f47df3298"
     }
-  ]
+  },
+  "observations": {
+    "arenaKey": "combat-arena@1/A",
+    "caMid": "比分 蓝 0 : 红 0 · 占领 0% · 剩余靶位 3/3 · 状态 ongoing",
+    "caAfterFire": "比分 蓝 0 : 红 0 · 占领 0% · 剩余靶位 3/3 · 状态 ongoing",
+    "caAfterRestart": "比分 蓝 0 : 红 0 · 占领 0% · 剩余靶位 3/3 · 状态 ongoing",
+    "pageErrors": []
+  }
 }

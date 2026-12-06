@@ -1,13 +1,35 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BL-02",
-  "summary": "普通入口用真实 Chrome 验证渐进形体、预览中断网零写入、一次耐久提交和整件撤销。规划回执为本地夹具。逐模块草案修改、规划中断线及真实模型待验。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/e2fbb61/structure-entry/readback.json",
-    "acceptance/infrastructure/e2fbb61/structure-entry/01-built.png",
-    "acceptance/infrastructure/e2fbb61/structure-entry/03-undone.png",
-    "acceptance/infrastructure/e2fbb61/structure-episode/native-replay-readback.json",
-    "acceptance/infrastructure/e2fbb61/structure-episode/webdataset-readback.json",
-    "acceptance/infrastructure/b774ea8/preview-ui/readback.json"
-  ]
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "多模块流式施工草案、取消建造与零残影复位（realModelCalls=0）",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 81583,
+      "sha256": "531e98529a1dcde76f4c4439f93c25722daa7917d18e9214ebaed92ac2b3226c"
+    },
+    "b3-02-during.png": {
+      "bytes": 102409,
+      "sha256": "7a3082fdbedee13fa3ad4075177dca70783cb5d6e056a75c62f4e9d639f45bbc"
+    },
+    "b3-03-after.png": {
+      "bytes": 89716,
+      "sha256": "35e22be838b9903f33658ed2dd6b3f641c21c4cdc2da7906995ca9025f938664"
+    }
+  },
+  "observations": {
+    "revisionAfterCancel": 0,
+    "pageErrors": []
+  }
 }

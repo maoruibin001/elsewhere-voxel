@@ -1,13 +1,81 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "FX-05",
-  "summary": "普通环境面板实测黄昏、雾、曝光、非法值和取消。预览保持版本 0，取消像素完全恢复。命名保存、页面重开、应用夜景与撤销得到可复验帧。原版工程及配对待验。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/10c05b0/environment/readback.json",
-    "acceptance/infrastructure/e8205d0/strong-preview-readback.json",
-    "acceptance/infrastructure/c5c7254/environment-replay/readback.json",
-    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-online.png",
-    "acceptance/infrastructure/c5c7254/environment-replay/eighth-frame-offline.png",
-    "acceptance/infrastructure/f695c14/production-environment/production-readback.json"
-  ]
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#environment-panel 环境应用、#fire-weather-panel 脚下点火/雨风/停雨与水场视图",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-04-motion.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 124168,
+      "sha256": "1f24ed88e186b24766179bad9a2be770c7a7c763b009dae926ff3b1c578822d9"
+    },
+    "b3-02-during.png": {
+      "bytes": 135905,
+      "sha256": "2671dbcbaabc24f5ef9a55044f0060a7eb2c1d3f06fe57d37ab97646ff564e3a"
+    },
+    "b3-03-after.png": {
+      "bytes": 167482,
+      "sha256": "a5cf3d3d8940c238b78a3291544b531c1f9fde301d5ef6307824921ac2f5001c"
+    },
+    "b3-04-motion.png": {
+      "bytes": 189894,
+      "sha256": "1ce4157cf9d81677063beae5c0742f620952542e9b5c5a3150234fc048fbfe6c"
+    }
+  },
+  "observations": {
+    "envStatus": "已应用环境。",
+    "fwMid": {
+      "simTick": 39,
+      "worldRevision": 5,
+      "weather": {
+        "rainRate": 0.6,
+        "windSpeedMetersPerSecond": 8,
+        "windYawDegrees": 45
+      },
+      "sources": [
+        {
+          "id": "fire-81e3ebd7-5cda-4e9f-a0e7-99d8052fb180",
+          "ageTicks": 17,
+          "burningCells": 3,
+          "waterCoveredCells": 0,
+          "seedHasTerrain": true
+        }
+      ]
+    },
+    "fwAfter": {
+      "simTick": 63,
+      "worldRevision": 6,
+      "weather": {
+        "rainRate": 0,
+        "windSpeedMetersPerSecond": 8,
+        "windYawDegrees": 45
+      },
+      "sources": [
+        {
+          "id": "fire-81e3ebd7-5cda-4e9f-a0e7-99d8052fb180",
+          "ageTicks": 41,
+          "burningCells": 20,
+          "waterCoveredCells": 0,
+          "seedHasTerrain": true
+        }
+      ]
+    },
+    "waterView": {
+      "account": null,
+      "sources": [],
+      "surfaces": []
+    },
+    "pageErrors": []
+  }
 }

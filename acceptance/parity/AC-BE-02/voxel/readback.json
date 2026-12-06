@@ -1,33 +1,140 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BE-02",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "机关、受控脚本、规则与动态场面板（#mechanics-panel）及传送指令",
-  "followerPose": {
-    "positionMeters": [
-      3.787,
-      0,
-      1.246
-    ],
-    "velocityMetersPerSecond": [
-      3.399,
-      0,
-      1.159
-    ],
-    "headingRadians": 0.329
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#mechanics-panel 机关开关、受控行为脚本、故障隔离、丝带波池/软化壳体/寻的粒子/双槽召回/余辉与规则触发",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-04-motion.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 173341,
+      "sha256": "05f4baaa1e46aa50dd8e0e00e583749df6c1d621fb595122bd81b526dfc0b8c5"
+    },
+    "b3-02-during.png": {
+      "bytes": 181857,
+      "sha256": "f9998b976dd807c40c3db4cd2c86f916d7290fbd4ee155fe700d5d15962a1bf8"
+    },
+    "b3-03-after.png": {
+      "bytes": 181801,
+      "sha256": "51944e13e145f062a5604b6aec72b43a316a9e2afd7c870b5bd291d22bbd4caa"
+    },
+    "b3-04-motion.png": {
+      "bytes": 113340,
+      "sha256": "2b9d28bf3075463296fda9c72b97167d1d4d5382603e773ab74abcff9e8d7eac"
+    }
   },
-  "actuation": {
-    "entityId": "follower-bot",
-    "mode": "velocity_m_s",
-    "vector": [
-      3.399247449486086,
-      0,
-      1.1587335409139825
-    ],
-    "headingRadians": 0.329,
-    "jointAnglesRadians": [
-      0
-    ]
+  "observations": {
+    "mechMid": "行为运行 4 项 · 丝带波能 0.622 · 余辉 0 tick · 寻的粒子 37 · 规则触发 0 次",
+    "mechAfter": "行为运行 5 项 · 丝带波能 0.550 · 余辉 41 tick · 寻的粒子 36 · 规则触发 0 次",
+    "obs": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "house": {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      },
+      "houses": [
+        {
+          "id": "house-1",
+          "x": 0.25,
+          "z": 0,
+          "floors": 1,
+          "doorColor": "#995d39"
+        }
+      ],
+      "count": 1,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "edit-surface",
+        "revision": 2,
+        "requestId": "32484f42-0f65-4019-9319-5982378039aa",
+        "origin": "menu",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 12,
+        "geometry": [
+          12
+        ]
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 191,
+      "writerEpoch": 1,
+      "tick": 4,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "airborne",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": false,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "pageErrors": []
   }
 }

@@ -1,18 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BL-08",
-  "contractVersion": "v1.77",
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
   "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
   "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
   "sdkVersion": "0.0.0-dev.aca315b7e93a",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/8fe4b6b/structure-edit/readback.json",
-    "acceptance/infrastructure/8fe4b6b/structure-edit/01-before-move.png",
-    "acceptance/infrastructure/8fe4b6b/structure-edit/02-after-move.png",
-    "acceptance/infrastructure/8fe4b6b/structure-edit/03-restored-and-reopened.png",
-    "acceptance/infrastructure/4b0ea74/images-and-menu/readback.json",
-    "acceptance/infrastructure/4b0ea74/images-and-menu/03-named-and-reopened.png",
-    "acceptance/infrastructure/808d7eb/scale/readback.json",
-    "acceptance/infrastructure/808d7eb/scale/04-scaled-and-reopened.png"
-  ]
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "verificationMode": "ordinary-chrome-b3-batch"
 }

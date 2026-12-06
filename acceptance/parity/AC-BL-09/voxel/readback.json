@@ -1,9 +1,154 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BL-09",
-  "summary": "已有小屋门框改色子集。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/110120d/legacy-text-journey.json",
-    "acceptance/infrastructure/719fe62/text-latency/readback.json"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#structure-objects 选中结构、#view-select-lock 120s 视角令牌、局部改色与上下文观测",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 127103,
+      "sha256": "74f28ba88791f57b4bc8229a06cd7590155cabd908d618ad9bb3044485898a7c"
+    },
+    "b3-02-during.png": {
+      "bytes": 156527,
+      "sha256": "4b0052f5909a7763f59aef3cbc045104c0f6860bd1d0758cb896497d0cd9a2b3"
+    },
+    "b3-03-after.png": {
+      "bytes": 125138,
+      "sha256": "61d712f2695f53a06289b123d2191831117c9a619b87a014b3ee154e5dfd9318"
+    }
+  },
+  "observations": {
+    "viewSelectStatus": "已锁定 house-2 · 令牌 sel:3:727:1:hous…（有效期至 tick 7927）",
+    "afterPaint": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 4,
+      "house": {
+        "id": "house-2",
+        "x": 0,
+        "z": -0.5,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      },
+      "houses": [
+        {
+          "id": "house-2",
+          "x": 0,
+          "z": -0.5,
+          "floors": 2,
+          "doorColor": "#315ebf"
+        }
+      ],
+      "count": 1,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.12426337599754333,
+        "y": 0.4975143074989319,
+        "z": 3.7468366622924805
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "paint-door",
+        "houseId": "house-2",
+        "revision": 4,
+        "requestId": "cf27af2b-10d6-4b17-96b3-591fea5223a5",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 238,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 770,
+      "writerEpoch": 1,
+      "tick": 113,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "structure-1",
+            "bounds": {
+              "min": [
+                -1,
+                0,
+                -2.25
+              ],
+              "max": [
+                1,
+                2.5,
+                -1.75
+              ]
+            },
+            "boxCount": 7
+          }
+        ]
+      }
+    },
+    "property": "小屋 2 · 2 层 · 蓝色门框",
+    "pageErrors": []
+  }
 }

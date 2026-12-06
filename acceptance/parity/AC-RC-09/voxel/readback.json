@@ -1,13 +1,44 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "RC-09",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "选关切换「机体拼装与试驾场」（#level-choice -> robocraft-proving-ground@1）与 #robocraft-panel",
-  "presetId": "strider-mech",
-  "jointPhasesRadians": {
-    "leg-l": 3.315,
-    "leg-r": 3.485
+  "phase": "M3",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#level-choice -> robocraft-proving-ground@1 与 #robocraft-panel（生成校验、登舱、试驾地效、受创断离、离舱）",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-04-motion.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 130911,
+      "sha256": "077d2f9d4b58fcfd5e948bac0aeb5c748a21537e96b4b8a07b7a978eb272722a"
+    },
+    "b3-02-during.png": {
+      "bytes": 130581,
+      "sha256": "d8741c310b17be48291616818f68574c8b8ad3b9ba901c395a81d105bf61e07d"
+    },
+    "b3-03-after.png": {
+      "bytes": 130845,
+      "sha256": "7a4b20fe4b0678fdeafa9cb47cd39bbb871456261ffbcd2b34a68964fb2fe17b"
+    },
+    "b3-04-motion.png": {
+      "bytes": 56685,
+      "sha256": "02072295d78d1b1115c128902e56ee4a3f3880f1637d5ae2288a5ebd0d3b2bef"
+    }
   },
-  "yawRadians": 0
+  "observations": {
+    "rcKey": "robocraft-proving-ground@1/A",
+    "presetCount": 4,
+    "rcMid": "载具 scout-buggy · 驾驶=player · 存活部件 6 · 断离 0 · 地效 1.00 · 丧失能力: 无",
+    "rcAfterHit": "载具 scout-buggy · 驾驶=player · 存活部件 5 · 断离 1 · 地效 1.00 · 丧失能力: 无",
+    "rcAfterDismount": "载具 scout-buggy · 驾驶=未登舱 · 存活部件 5 · 断离 1 · 地效 1.00 · 丧失能力: 无",
+    "pageErrors": []
+  }
 }

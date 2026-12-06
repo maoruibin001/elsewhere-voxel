@@ -1,9 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AI-04",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "首页右侧对话面板（#command-route 选「真实模型」+ #model-settings + #command-form）",
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "首页模型快捷设置 #model-quick-settings 与参考图容器 [data-chat-images]（realModelCalls=0）",
   "historicalLayoutAudit": "历史夹具证据使用前缀命名（voxel/fixture-readback.json、fixture-candidate.json、fixture-*.png/.webm），未放顶层标准名；现保留原夹具并补齐当前候选标准读回索引。",
   "preservedArtifacts": [
     "acceptance/parity/AC-AI-04/voxel/fixture-01-entry.png",
@@ -13,9 +18,46 @@
     "acceptance/parity/AC-AI-04/voxel/fixture-model-selection.webm",
     "acceptance/parity/AC-AI-04/voxel/fixture-readback.json"
   ],
-  "plannerStatus": {
-    "configured": false,
-    "code": "MODEL_PLAN_UNAVAILABLE"
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 81449,
+      "sha256": "823b25626c04861a31f9e7a2f3940eeefd53c18103fc507cda8d88c56b70d91a"
+    },
+    "b3-02-during.png": {
+      "bytes": 87922,
+      "sha256": "722d46924015fa3cb7d67a883f13a25c72f55b6102a1c560f03376fcd7c814ba"
+    },
+    "b3-03-after.png": {
+      "bytes": 81583,
+      "sha256": "531e98529a1dcde76f4c4439f93c25722daa7917d18e9214ebaed92ac2b3226c"
+    }
   },
-  "localFallbackDisabledWhenCodexSelected": true
+  "observations": {
+    "modelCatalogState": {
+      "choice": "gpt-6.2-sol",
+      "effort": "medium",
+      "hasChatImagesContainer": true,
+      "live8chDeprecated": {
+        "deprecated": true,
+        "nonAuthoritativePseudoConstant": true,
+        "status": "disabled",
+        "reason": "已停用：伪常量原型（非真 8 通道交付，请使用离线 tools/batch/replay-world-to-webdataset.ts）",
+        "authoritativePipeline": "tools/batch/replay-world-to-webdataset.ts",
+        "manifest": {
+          "deprecated": true,
+          "nonAuthoritativePseudoConstant": true,
+          "status": "disabled",
+          "usagePolicy": "internal-evaluation-only",
+          "legalReview": "pending-D29",
+          "authoritativePipeline": "tools/batch/replay-world-to-webdataset.ts"
+        }
+      }
+    },
+    "pageErrors": []
+  }
 }

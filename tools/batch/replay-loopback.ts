@@ -61,7 +61,7 @@ export async function startReplayLoopback(options: {
     if (req.method === 'GET' && path === modulePath) {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' }).end(browserModule);
     } else if (req.method === 'GET' && (path === '/perf/runner/browser.html' ||
-        /^\/(?:chunks|sdk|modules|shaders|src)\//.test(path) || /^\/[a-z0-9-]+\.(?:js|mjs|meshbin)$/.test(path))) {
+        /^\/(?:chunks|sdk|modules|shaders|src|runtime)\//.test(path) || /^\/[a-z0-9-]+\.(?:js|mjs|meshbin)$/.test(path))) {
       serveStage(req, res);
     } else if (req.method === 'POST' && req.headers.origin === origin && expected && !expected.started &&
         path === `${uploadPath}/${expected.frameId}`) {

@@ -1,9 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "QS-02",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "查找场景对象面板（#entity-query）与 window.elsewhereChangeStreamPoll 双端游标流",
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#entity-query 对象检索、elsewhereChangeStreamPoll 游标流、#scene-review 视线检查与 #creation-help 创作帮助",
   "historicalLayoutAudit": "历史使用 fixture-* 与 model-fixture-* 前缀保存分页与只读查询截图/视频；现保留原夹具并补齐当前候选实测读回。",
   "preservedArtifacts": [
     "acceptance/parity/AC-QS-02/voxel/fixture-01-ordered-results.png",
@@ -16,48 +21,51 @@
     "acceptance/parity/AC-QS-02/voxel/model-fixture-candidate.json",
     "acceptance/parity/AC-QS-02/voxel/model-fixture-readback.json"
   ],
-  "turnContextSnapshot": {
-    "schemaVersion": 1,
-    "coordinateFrame": "meters-z-up",
-    "worldId": "prairie",
-    "worldRevision": 3,
-    "simTick": 120,
-    "playerFeetZUpMeters": [
-      0.125,
-      6.5,
-      0
-    ],
-    "headingDegrees": {
-      "yaw": 0,
-      "pitch": 0
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 134335,
+      "sha256": "ba8f0b1fb9e4c5c366182aefa10514bb7b320d70f730f96ce89effa034613abc"
     },
-    "waterDepthMeters": 0.25,
-    "environmentPreset": "prairie-day",
-    "nearbyEntities": [
-      {
-        "ref": {
-          "worldId": "prairie",
-          "entityId": "house-1"
-        },
-        "name": "民居小屋",
-        "role": "building",
-        "distanceMeters": 7.268,
-        "boundsZUpMeters": {
-          "min": [
-            -4.5,
-            -4,
-            0
-          ],
-          "max": [
-            4.5,
-            4,
-            6.5
-          ]
+    "b3-02-during.png": {
+      "bytes": 140051,
+      "sha256": "9fea8c329c423ea2cb070fc404038fb85b72c9f03b8e3ef64dc8bb9995892c6c"
+    },
+    "b3-03-after.png": {
+      "bytes": 192028,
+      "sha256": "ea6079edba54b1670d49628c1e674651cf17326ae6b4e831034600ff99dc3c57"
+    }
+  },
+  "observations": {
+    "queryText": "角色 区域 名称 排序 对象 ID距离每页 搜索对象上一页下一页重新同步",
+    "changeStream": {
+      "status": "ok",
+      "worldId": "prairie/default",
+      "sessionEpoch": 1,
+      "worldRevision": 1,
+      "events": [
+        {
+          "sequence": 1,
+          "worldRevision": 1,
+          "simTick": 136,
+          "kind": "entity-added",
+          "ref": {
+            "worldId": "prairie",
+            "entityId": "house-1"
+          },
+          "tags": [],
+          "summary": "小屋 1已经建好，沿小路穿过门洞就能进去。"
         }
-      }
-    ],
-    "truncatedCount": 0,
-    "utf8ByteLength": 442,
-    "json": "{\"schemaVersion\":1,\"coordinateFrame\":\"meters-z-up\",\"worldId\":\"prairie\",\"worldRevision\":3,\"simTick\":120,\"playerFeetZUpMeters\":[0.125,6.5,0],\"headingDegrees\":{\"yaw\":0,\"pitch\":0},\"waterDepthMeters\":0.25,\"environmentPreset\":\"prairie-day\",\"nearbyEntities\":[{\"ref\":{\"worldId\":\"prairie\",\"entityId\":\"house-1\"},\"name\":\"民居小屋\",\"role\":\"building\",\"distanceMeters\":7.268,\"boundsZUpMeters\":{\"min\":[-4.5,-4,0],\"max\":[4.5,4,6.5]}}],\"truncatedCount\":0}"
+      ],
+      "nextCursor": "cur:prairie/default:1:1",
+      "hasMore": false
+    },
+    "reviewLine": "有遮挡 · 7.000 m · 0.076, 2.000, 2.750",
+    "helpText": "检索主题 搜索帮助4 个帮助主题 · 3 个相关案例部件结构与几何规则用网格盒描述不同部件，给门洞和通道留空间。先给整体和每个部件写下 XYZ 整数格范围。每格 0.25 米，Y 向上。范围包含最小值，最大边界留给相邻部件。一个部件可由体素盒表达。门洞或窗口可在本部件盒内声明切口，切口至少要留下一部分实心结构，原有世界体素会保留。两个实心部件不要占同一格。部件范围和切口用于表达设计，通行还要通过游",
+    "pageErrors": []
   }
 }

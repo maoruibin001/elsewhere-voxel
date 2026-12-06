@@ -1,12 +1,36 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "WB-07",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
-  "mounted": {
-    "ok": true,
-    "mountedCount": 1
+  "phase": "M2",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#level-choice 切换 flood-lab 沙盒与对话面板入口",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 194729,
+      "sha256": "b2adeeaf06597bb19a175bc64ef2dae0c866802d78e33d76ed9997a8f3b43eab"
+    },
+    "b3-02-during.png": {
+      "bytes": 271370,
+      "sha256": "898432ac5c42631c2dbc5a17253a8e351c070132610c7d4e48f9971a162961be"
+    },
+    "b3-03-after.png": {
+      "bytes": 226086,
+      "sha256": "3cab698edb1f491815313aaad1bcc866a9c8ba920c07ed1af7b28cdad47bae16"
+    }
   },
-  "detached": true
+  "observations": {
+    "selectedFloodLab": "flood-lab@1/A",
+    "wb07Status": "已执行筑堤封口：结局=safe · 保护地标=prairie-spawn,courtyard-well",
+    "pageErrors": []
+  }
 }

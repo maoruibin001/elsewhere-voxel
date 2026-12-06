@@ -1,8 +1,37 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "BL-06",
-  "summary": "同一原件加层，进入二层后回到安全地面撤销。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/110120d/legacy-text-journey.json"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "本地快道建造小屋、加层与 #recipe-panel 配方保存/放置",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 103138,
+      "sha256": "dcc66a895d7ea81c2a9d16851fc65d77175f291c272668e3a55199f12d232f6d"
+    },
+    "b3-02-during.png": {
+      "bytes": 112942,
+      "sha256": "b3b2f65f61ce423d1339bda44e14538757f3c5f2c1f79904505d980883591f97"
+    },
+    "b3-03-after.png": {
+      "bytes": 112942,
+      "sha256": "b3b2f65f61ce423d1339bda44e14538757f3c5f2c1f79904505d980883591f97"
+    }
+  },
+  "observations": {
+    "revision": 3,
+    "recipeStatus": "这里离已有房屋太近，请换一处空地。",
+    "property": "小屋 2 · 2 层 · 棕色门框",
+    "pageErrors": []
+  }
 }

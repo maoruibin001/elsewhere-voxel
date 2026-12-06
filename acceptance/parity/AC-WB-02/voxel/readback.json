@@ -1,31 +1,45 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "WB-02",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "选关切换赤壁/洪水试验槽/防洪街区（#level-choice）与 #web-sandbox-panel（含无 HUD WebM+JSONL 录制）",
-  "fireSpreadEnding": {
-    "scenarioId": "red-cliff",
-    "outcome": "spread",
-    "floodedLandmarks": [],
-    "dryLandmarks": [
-      "fleet-camp",
-      "wind-altar",
-      "south-granary"
-    ],
-    "peakWaterDepthMeters": 0,
-    "worldRevision": 1
+  "phase": "M3",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "#level-choice -> red-cliff/flood-town 与 #web-sandbox-panel（S1 机位、预设、AB 分支、反事实预演取消/采纳）",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png",
+    "b3-04-motion.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 132089,
+      "sha256": "7df4dbef77135acdd6edc18ea7c6533c05c4114200a8e1c45e8d0104b672c1a3"
+    },
+    "b3-02-during.png": {
+      "bytes": 117342,
+      "sha256": "fe31f0442e58565f48e2b6d3c6f7290b713281450b838c37d6698b4c0b6972ec"
+    },
+    "b3-03-after.png": {
+      "bytes": 119720,
+      "sha256": "0d0495e915d8a1c9e5e670a828d2bd446aaa99571b61a4b065df6eda702c4ec8"
+    },
+    "b3-04-motion.png": {
+      "bytes": 55719,
+      "sha256": "396e4a7c804335b1b0b6304af4505b51fd77576093c90d021af532da359adf64"
+    }
   },
-  "stormExtinguishedEnding": {
-    "scenarioId": "red-cliff",
-    "outcome": "extinguished",
-    "floodedLandmarks": [],
-    "dryLandmarks": [
-      "fleet-camp",
-      "wind-altar",
-      "south-granary"
-    ],
-    "peakWaterDepthMeters": 0.15,
-    "worldRevision": 2
+  "observations": {
+    "redCliffKey": "red-cliff@1/A",
+    "redCliffStatus": "已执行暴雨/洪峰：结局=extinguished · 峰值水深=0.15m",
+    "floodTownKey": "flood-town@1/A",
+    "abStatus": "已恢复沙盒 A 档（v2）。",
+    "cfPreviewStatus": "反事实预演 cf-flood-town-1：预计结局=protected-by-levee（主世界仍锁定 v2）",
+    "cfCommitStatus": "已采纳反事实分支，世界推进至 v3。",
+    "pageErrors": []
   }
 }

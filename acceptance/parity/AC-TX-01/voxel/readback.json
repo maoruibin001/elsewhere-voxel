@@ -1,9 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "TX-01",
-  "gameSha": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
-  "verifiedAtSimTick": 60,
-  "ordinaryPlayerEntry": "顶部存档状态栏（#save-status）、#checkpoint-panel 检查点保存/恢复与跨重开 IndexedDB 持久化",
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "首页与 /companion/index.html 网页伙伴双端同步与版本一致验证",
   "historicalLayoutAudit": "多端幂等与并发竞态截图位于子目录（voxel/companion-race/）；现保留原件并补齐顶层标准读回。",
   "preservedArtifacts": [
     "acceptance/parity/AC-TX-01/voxel/companion-race/01-companion-same-house.png",
@@ -12,8 +17,29 @@
     "acceptance/parity/AC-TX-01/voxel/companion-race/candidate.json",
     "acceptance/parity/AC-TX-01/voxel/companion-race/readback.json"
   ],
-  "optimisticLockingEnabled": true,
-  "localRouterBuildSample": {
-    "type": "build"
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 97569,
+      "sha256": "2379f8e2594d07fda37d0631be911cf2f4a33188461d3544823a9641758d45ee"
+    },
+    "b3-02-during.png": {
+      "bytes": 26186,
+      "sha256": "61dfb5aef7e1711f714ec6b8ea422baf6e44d46f7dadd8f8eff4a75cc2f95396"
+    },
+    "b3-03-after.png": {
+      "bytes": 97569,
+      "sha256": "2379f8e2594d07fda37d0631be911cf2f4a33188461d3544823a9641758d45ee"
+    }
+  },
+  "observations": {
+    "companionTitle": "Elsewhere · 网页伴侣",
+    "companionPreview": "\n  \n    \n      \n        网页伴侣\n        已连接主游戏。\n        草原 · 世界版本 5\n      \n      打开主游戏\n    \n    已打开上次的草原。你可以继续修改原来的小屋。\n    \n      世界指令\n      \n        \n        发送\n      \n    \n    \n      \n      \n      \n   ",
+    "mainRevision": 5,
+    "pageErrors": []
   }
 }

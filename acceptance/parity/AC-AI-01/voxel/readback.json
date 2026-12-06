@@ -1,10 +1,37 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "capabilityId": "AI-01",
-  "summary": "从普通主游戏打开同源伙伴页，以同一个请求编号将首轮小屋加到二层，原件 ID 不变。取消在主游戏真实 HTTP 上中止且零写入，持久化后断开并重开主游戏，原编号只查询回执且不重发。规划使用本地回包夹具，真实模型与原版对照待验。",
-  "linkedArtifacts": [
-    "acceptance/infrastructure/252cf79/companion/readback.json",
-    "acceptance/infrastructure/252cf79/companion/01-companion-same-house.png",
-    "acceptance/infrastructure/252cf79/companion/02-reconnected-original-receipt.png"
-  ]
+  "phase": "M1",
+  "gameSha": "5f786281209102d51b0855a56f8ce81830de6f56",
+  "trackedClean": true,
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "chrome": "158.0.8127.108",
+  "verificationMode": "ordinary-chrome-b3-batch",
+  "ordinaryPlayerEntry": "首页与 /companion/index.html 网页伙伴双端同步与版本一致验证",
+  "media": [
+    "b3-01-before.png",
+    "b3-02-during.png",
+    "b3-03-after.png"
+  ],
+  "mediaDigests": {
+    "b3-01-before.png": {
+      "bytes": 97569,
+      "sha256": "2379f8e2594d07fda37d0631be911cf2f4a33188461d3544823a9641758d45ee"
+    },
+    "b3-02-during.png": {
+      "bytes": 26186,
+      "sha256": "61dfb5aef7e1711f714ec6b8ea422baf6e44d46f7dadd8f8eff4a75cc2f95396"
+    },
+    "b3-03-after.png": {
+      "bytes": 97569,
+      "sha256": "2379f8e2594d07fda37d0631be911cf2f4a33188461d3544823a9641758d45ee"
+    }
+  },
+  "observations": {
+    "companionTitle": "Elsewhere · 网页伴侣",
+    "companionPreview": "\n  \n    \n      \n        网页伴侣\n        已连接主游戏。\n        草原 · 世界版本 5\n      \n      打开主游戏\n    \n    已打开上次的草原。你可以继续修改原来的小屋。\n    \n      世界指令\n      \n        \n        发送\n      \n    \n    \n      \n      \n      \n   ",
+    "mainRevision": 5,
+    "pageErrors": []
+  }
 }
