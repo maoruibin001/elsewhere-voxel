@@ -18,7 +18,9 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .world-hud { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; color: #c5cfb9; font-size: 12px; }
 .console { position: relative; display: flex; flex-direction: column; gap: 9px; padding: 13px; background: #202a22; min-width: 0; overflow: visible; }
 .dialogue { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-[data-chat-panel] { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+[data-chat-panel] { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; }
+[data-chat-panel][open] { flex: 1; }
+[data-chat-panel][open]::details-content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .property { border-bottom: 1px solid #39453b; padding-bottom: 8px; color: #d4dec5; font-size: 13px; }
 [data-chat-panel] summary { cursor: pointer; color: #d4dec5; font-size: 13px; }
 .chat-toggle { position: absolute; top: 4px; right: 6px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 7px; }
@@ -27,7 +29,7 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .chat-toggle::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
 [data-chat-panel][open] > .chat-toggle::after { transform: rotate(225deg) translate(-2px, -2px); }
 .dialogue-content { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; }
-.messages { display: flex; flex-direction: column; flex: 1 1 auto; gap: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; min-height: 140px; max-height: 520px; padding-right: 4px; }
+.messages { display: flex; flex-direction: column; flex: 1 1 0; gap: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; min-height: 140px; padding-right: 4px; }
 .messages p { flex: none; margin: 0; padding: 7px 9px; border-radius: 7px; background: #2d3a30; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .messages p[data-kind="player"] { background: #374731; align-self: end; }
 .messages p[data-kind="error"] { color: #ffcdac; }
