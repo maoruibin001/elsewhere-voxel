@@ -273,6 +273,10 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
     if (!presenter) throw new Error('PresenterService is unavailable');
     const firstTick = ports.getSimTick() + 1;
     const timing = planConstructionPresentationTiming(nextPlan, firstTick, previewTicks);
+    ports.endNativeCapture(turn);
+    try { oldLease.close(); } finally { presenter.close(oldHandle); }
+    oldConfirm(null);
+
     const newHandle = presenter.open(nextPlan, timing);
     if (preservedSkip) newHandle.requestSkip();
 
@@ -282,10 +286,6 @@ export function createConstructionTurnController(ports: ConstructionTurnControll
       presenter.close(newHandle);
       throw error;
     }
-
-    ports.endNativeCapture(turn);
-    try { oldLease.close(); } finally { presenter.close(oldHandle); }
-    oldConfirm(null);
 
     let newLease: ConstructionPreviewLease | undefined;
     try {
