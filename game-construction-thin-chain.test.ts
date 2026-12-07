@@ -613,3 +613,38 @@ test('existing structure motion edit toggles static pony <-> walk/trot <-> stati
     assert.equal(undone.nextState.structureState?.structures[0]?.motionIntent?.kind, 'ground-gait');
   }
 });
+
+test('flying aircraft climbs to clear airspace above tall landmarks instead of failing when low sky is occupied', async () => {
+  const aircraftPlan: LggPlan = {
+    planId: 'aircraft-climb-test',
+    title: '飞机',
+    mobility: 'flying',
+    bounds: { min: [-6, 0, -5], max: [6, 3, 5] },
+    modules: [{ moduleId: 'fuselage', bounds: { min: [-6, 0, -5], max: [6, 3, 5] }, dependsOn: [] }],
+  };
+  const aircraftModules: LggModule[] = [
+    { moduleId: 'fuselage', revision: 1, description: { kind: 'grid-box-v1', materialId: 'steel' } },
+  ];
+  // Huge 10m-tall landmark (like 天安门) occupying the entire foreground low sky
+  const giantLandmark = { min: [-24, 0, -32] as [number, number, number], max: [24, 10, -2] as [number, number, number] };
+  const placed = await compileModelStructure(
+    1,
+    { kind: 'structure', plan: aircraftPlan, modules: aircraftModules },
+    { x: 0, z: -6.5 },
+    {
+      compiler: { compile: compileGridLgg },
+      allowedMaterials: allowedOpenCreationMaterials,
+      yawQuarter: 0,
+      lookForwardXZ: [0, -1],
+      playerOriginMeters: [0, 0.49, 6.5],
+      playerBoundsMeters: { min: [-0.23, 0, 6.27], max: [0.23, 0.98, 6.73] },
+      obstaclesMeters: [giantLandmark],
+      worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
+      sampleGroundHeight: () => 0,
+    },
+  );
+  assert.equal(placed.ok, true, 'aircraft must climb above tall landmarks instead of rejecting');
+  if (placed.ok && placed.preview) {
+    assert.ok(placed.preview.anchorMeters[1] > 10, `aircraft Y (${placed.preview.anchorMeters[1]}) must clear 10m landmark roof`);
+  }
+});

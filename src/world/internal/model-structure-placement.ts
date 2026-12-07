@@ -504,7 +504,7 @@ export function resolveCandidateAnchorOffset(
     depth <= (indoorBounds.max[2] - indoorBounds.min[2]) - 0.1,
   );
 
-  function checkCandidate(candX: number, candZ: number, restrictToIndoor = false): Vec3 | null {
+  function checkCandidate(candX: number, candZ: number, restrictToIndoor = false, extraAltitudeMeters = 0): Vec3 | null {
     let groundY = primaryAnchor.y ?? 0;
     if (sampleGround) {
       const centerGround = sampleGround(candX, candZ);
@@ -514,7 +514,8 @@ export function resolveCandidateAnchorOffset(
       }
       groundY = centerGround;
     }
-    const altitude = lowFlightIntent ? lowFlightIntent.altitudeMeters : (flying ? aircraftAltitudeMeters : 0);
+    const baseAltitude = lowFlightIntent ? lowFlightIntent.altitudeMeters : (flying ? aircraftAltitudeMeters : 0);
+    const altitude = baseAltitude + extraAltitudeMeters;
     const cellOffset: Vec3 = [metersToCell(candX), metersToCell(groundY + altitude), metersToCell(candZ)];
     if (!cellOffset.every(v => Math.abs(v) <= cellCoordinateLimit)) return null;
     const initialBounds = worldBoundsForCells(localPlanBounds, cellOffset);
@@ -610,16 +611,48 @@ export function resolveCandidateAnchorOffset(
     const [fx, fz] = context.lookForwardXZ;
     const rx = -fz;
     const rz = fx;
-    const minDist = Math.max(flying ? 10.5 : 2.5, Math.hypot(width, depth) * 0.5 + 1.25);
-    const distances = [minDist, minDist + 1.25, minDist + 2.5, minDist + 4, minDist + 5.5, minDist + 8, minDist + 12];
-    const side = Math.min(12, Math.max(4.5, Math.min(width, depth) * 0.5));
-    const laterals = [0, 1.5, -1.5, 3, -3, side, -side];
-    for (const dist of distances) {
-      for (const lat of laterals) {
-        const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
-        const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-        const found = checkCandidate(cx, cz, false);
-        if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+    if (flying) {
+      // First search preferred low-sky band (aircraftAltitudeMeters = 3.8 m) with wide lateral clearance;
+      // if tall landmarks (e.g. 天安门 / multi-storey buildings) or existing aircraft occupy low sky,
+      // automatically climb to higher clear airspace bands directly above the scene.
+      const altitudeOffsets = [0, 2.0, 4.5, 7.5, 11.0, 15.0, 20.0];
+      const lowDistances = [10.5, 11.75, 13.0, 14.5, 16.0, 18.5, 22.5, 7.5];
+      const climbDistances = [8.5, 10.5, 13.0, 16.0, 20.0, 5.0];
+      const flightLaterals = [0, 2, -2, 4.5, -4.5, 8, -8, 12, -12, 16, -16];
+      for (const extraAlt of altitudeOffsets) {
+        const dists = extraAlt === 0 ? lowDistances : climbDistances;
+        for (const dist of dists) {
+          for (const lat of flightLaterals) {
+            const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
+            const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
+            const found = checkCandidate(cx, cz, false, extraAlt);
+            if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+          }
+        }
+      }
+      // Last-resort rear airspace fallback when player stands at the map boundary facing outward
+      for (const extraAlt of [0, 4.5, 11.0]) {
+        for (const dist of [-6.0, -10.0]) {
+          for (const lat of [0, 4.5, -4.5, 9, -9]) {
+            const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
+            const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
+            const found = checkCandidate(cx, cz, false, extraAlt);
+            if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+          }
+        }
+      }
+    } else {
+      const minDist = Math.max(2.5, Math.hypot(width, depth) * 0.5 + 1.25);
+      const distances = [minDist, minDist + 1.25, minDist + 2.5, minDist + 4, minDist + 5.5, minDist + 8, minDist + 12];
+      const side = Math.min(12, Math.max(4.5, Math.min(width, depth) * 0.5));
+      const laterals = [0, 1.5, -1.5, 3, -3, side, -side];
+      for (const dist of distances) {
+        for (const lat of laterals) {
+          const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
+          const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
+          const found = checkCandidate(cx, cz, false);
+          if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+        }
       }
     }
   }
