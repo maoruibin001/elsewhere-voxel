@@ -5,6 +5,21 @@ body { margin: 0 auto; padding: 14px clamp(12px, 2vw, 32px); max-width: 1800px; 
 .topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 0; }
 .topbar-actions .save { text-align: end; overflow-wrap: anywhere; }
 #scene-settings-toggle { flex: none; min-height: 38px; padding: 6px 9px; border: 1px solid #637861; color: #edf1e4; background: #202a22; white-space: nowrap; font-size: 13px; }
+.tab-sessions { position: relative; flex: none; }
+.tab-sessions > summary { list-style: none; cursor: pointer; display: flex; align-items: center; min-height: 38px; padding: 6px 9px; border: 1px solid #637861; border-radius: 7px; color: #d4dec5; background: #202a22; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.tab-sessions > summary::-webkit-details-marker { display: none; }
+.tab-sessions > summary:hover { background: #2b382d; }
+.tab-sessions-menu { position: absolute; z-index: 30; inset-inline-end: 0; top: calc(100% + 6px); width: min(300px, calc(100vw - 24px)); display: grid; gap: 8px; padding: 10px; border: 1px solid #526757; border-radius: 10px; background: #202a22; color: #edf1e4; box-shadow: 0 8px 24px rgba(8, 14, 10, 0.85); font-size: 12px; }
+.tab-sessions-list { display: grid; gap: 5px; max-height: 180px; overflow-y: auto; }
+.tab-session-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 6px; background: #19251d; border: 1px solid #35453a; }
+.tab-session-row[data-self="true"] { border-color: #6c8a63; }
+.tab-session-badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: #2c3c31; color: #d4dec5; white-space: nowrap; }
+.tab-session-badge[data-status="active"] { background: #265139; color: #d7f6e4; }
+.tab-session-badge[data-status="queued"] { background: #5a4623; color: #fce3b1; }
+.tab-session-badge[data-status="disconnected"] { background: #4a2828; color: #f6c8c8; }
+.tab-sessions-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab-sessions-actions button { padding: 5px 8px; font-size: 12px; }
+#tab-disconnect-self, #tab-disconnect-all { background: transparent; border-color: #7c625a; color: #f2d2c7; }
 h1, h2 { margin: 0; font-weight: 640; }
 h1 { font-size: 24px; }
 h2 { font-size: 19px; }

@@ -1,5 +1,6 @@
 import { createDynamicPropsPersistenceCoordinator } from './runtime/dynamic-props-session.js';
 import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';
+import { createTabSessionQueue } from './runtime/tab-session-queue.js';
 import { createPrairieScene, preloadPrairieResources } from './scene.mjs';
 import { startVoiceCapture } from './voice.mjs';
 import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';
@@ -18,6 +19,15 @@ const modelCancel = $('model-cancel');
 const modelRetry = $('model-retry');
 const modelSwitchLocal = $('model-switch-local');
 const modelQuickSwitchLocal = $('model-quick-switch-local');
+const tabSessionsDetails = $('tab-sessions');
+const tabSessionsSummary = $('tab-sessions-summary');
+const tabSessionsList = $('tab-sessions-list');
+const tabDisconnectOthers = $('tab-disconnect-others');
+const tabDisconnectSelf = $('tab-disconnect-self');
+const tabDisconnectAll = $('tab-disconnect-all');
+const tabReconnect = $('tab-reconnect');
+const tabTakeoverInline = $('tab-takeover-inline');
+const tabReconnectInline = $('tab-reconnect-inline');
 const modelSettings = $('model-settings');
 const modelQuickSettings = $('model-quick-settings');
 const modelConnection = $('model-connection');
@@ -2891,6 +2901,7 @@ window.addEventListener('pagehide', () => {
   preloadedPrairie = undefined;
   running = false;
   startupLockAbort.abort();
+  tabSessionQueue?.dispose();
   void store?.close();
   companionHost?.close();
   sceneReview?.close();
@@ -2915,6 +2926,9 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) window.location.reload();
 });
 
+let tabSessionQueue;
+let disconnectedByPeer = false;
+
 controls();
 try {
   const worldLockName = `elsewhere-voxel-world:${worldSlot}`;
@@ -2922,10 +2936,111 @@ try {
     void navigator.locks.query().then(snapshot => {
       if (running && worldLockState === 'idle' && snapshot.held?.some(entry => entry.name === worldLockName)) {
         worldLockState = 'queued';
+        tabSessionQueue?.setStatus('queued');
         controls();
       }
     }).catch(() => {});
   }
+
+function renderTabSessionPeers(peers) {
+  if (!tabSessionsList || !tabSessionsSummary) return;
+  const connectedPeers = peers.filter(p => p.status !== 'disconnected');
+  const selfPeer = peers.find(p => p.isSelf);
+  const otherConnected = connectedPeers.filter(p => !p.isSelf);
+  const selfQueueIndex = connectedPeers.findIndex(p => p.isSelf);
+  if (selfPeer?.status === 'disconnected') {
+    tabSessionsSummary.textContent = `已断开 · ${connectedPeers.length} 活跃`;
+  } else if (selfPeer?.status === 'queued' && selfQueueIndex >= 0) {
+    tabSessionsSummary.textContent = `排队 ${selfQueueIndex + 1}/${connectedPeers.length}`;
+  } else {
+    tabSessionsSummary.textContent = `连接 · ${connectedPeers.length}`;
+  }
+  const statusLabels = { active: '活跃中', queued: '排队中', disconnected: '已断开' };
+  tabSessionsList.replaceChildren(...peers.map((peer, idx) => {
+    const row = document.createElement('div');
+    row.className = 'tab-session-row';
+    row.dataset.self = String(peer.isSelf);
+    const title = document.createElement('span');
+    const shortId = peer.tabId.slice(-4);
+    const queuePos = connectedPeers.findIndex(p => p.tabId === peer.tabId);
+    const label = peer.isSelf ? `本页 (#${shortId})` : `页面 ${idx + 1} (#${shortId})`;
+    title.textContent = peer.status === 'queued' && queuePos >= 0 ? `${label} · 队列 #${queuePos + 1}` : label;
+    const badge = document.createElement('span');
+    badge.className = 'tab-session-badge';
+    badge.dataset.status = peer.status;
+    badge.textContent = statusLabels[peer.status] ?? peer.status;
+    row.append(title, badge);
+    return row;
+  }));
+  if (tabDisconnectOthers) tabDisconnectOthers.disabled = otherConnected.length === 0;
+  if (tabDisconnectSelf) tabDisconnectSelf.disabled = selfPeer?.status === 'disconnected';
+  if (tabDisconnectAll) tabDisconnectAll.disabled = connectedPeers.length === 0;
+  if (tabReconnect) tabReconnect.hidden = selfPeer?.status !== 'disconnected';
+  if (tabReconnectInline) tabReconnectInline.hidden = selfPeer?.status !== 'disconnected';
+  if (tabTakeoverInline) tabTakeoverInline.hidden = selfPeer?.status !== 'queued' || otherConnected.length === 0;
+}
+
+async function handlePeerDisconnect({ scope }) {
+  if (disconnectedByPeer) return;
+  disconnectedByPeer = true;
+  running = false;
+  worldLockState = 'failed';
+  startupErrorMessage = scope === 'self'
+    ? '已主动断开当前页面连接。'
+    : scope === 'all'
+      ? '已断开全部页面连接。'
+      : '其他页面已接管存档，当前页面已断开连接。';
+  startupLockAbort.abort();
+  tabSessionQueue?.setStatus('disconnected');
+  if (tabSessionsDetails) tabSessionsDetails.open = false;
+  try {
+    if (scene?.consumeDynamicPropsDirty?.() || scene?.hasUnsavedDynamicProps?.()) {
+      await flushFinalDynamicProps(store, scene);
+    }
+  } catch {}
+  try { scene?.close(); } catch {}
+  try { await store?.close(); } catch {}
+  store = null;
+  $('save-status').textContent = '已断开连接';
+  $('location').textContent = startupErrorMessage + '点击「重新连接」可重新进入。';
+  if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+  if (tabTakeoverInline) tabTakeoverInline.hidden = true;
+  if (tabReconnectInline) tabReconnectInline.hidden = false;
+  if (tabReconnect) tabReconnect.hidden = false;
+  showComposerStatus('rejected', startupErrorMessage);
+  controls();
+}
+
+document.addEventListener('pointerdown', event => {
+  if (tabSessionsDetails?.open && !tabSessionsDetails.contains(event.target)) tabSessionsDetails.open = false;
+});
+tabSessionsDetails?.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !tabSessionsDetails.open) return;
+  event.preventDefault();
+  tabSessionsDetails.open = false;
+});
+tabDisconnectOthers?.addEventListener('click', () => {
+  tabSessionQueue?.disconnectOthers();
+  if (tabSessionsDetails) tabSessionsDetails.open = false;
+});
+tabTakeoverInline?.addEventListener('click', () => {
+  tabSessionQueue?.disconnectOthers();
+});
+tabDisconnectSelf?.addEventListener('click', () => {
+  tabSessionQueue?.disconnectSelf();
+});
+tabDisconnectAll?.addEventListener('click', () => {
+  tabSessionQueue?.disconnectAll();
+});
+const reconnectPage = () => { window.location.reload(); };
+tabReconnect?.addEventListener('click', reconnectPage);
+tabReconnectInline?.addEventListener('click', reconnectPage);
+
+  tabSessionQueue = createTabSessionQueue({
+    slot: worldSlot,
+    onPeersChanged: renderTabSessionPeers,
+    onDisconnectRequested: info => { void handlePeerDisconnect(info); },
+  });
   const options = { slot: worldSlot, initialState: initialWorldState(), validateState: validateWorldState };
   const openLockOptions = {
     ...options,
@@ -2934,6 +3049,7 @@ try {
     onLockWaiting() {
       if (running && worldLockState !== 'acquired') {
         worldLockState = 'queued';
+        tabSessionQueue?.setStatus('queued');
         controls();
       }
     },
@@ -2944,6 +3060,7 @@ try {
     commandRoute.value = 'local';
     store = await openWorldStore(openLockOptions);
     worldLockState = 'acquired';
+    tabSessionQueue?.setStatus('active');
     controls();
   } else {
     if (!manifest.ok) throw new Error('无法读取游戏候选信息。');
@@ -3159,6 +3276,7 @@ try {
       throw lockError;
     }
     worldLockState = 'acquired';
+    tabSessionQueue?.setStatus('active');
     controls();
     const prewarmedScene = await pendingScene;
     if (store.state.levelBase) {

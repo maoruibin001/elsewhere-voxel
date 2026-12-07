@@ -12,6 +12,18 @@
     <h1 id="level-title">草原</h1>
     <div class="topbar-actions">
       <div class="save" id="save-status" role="status">正在打开存档</div>
+      <details id="tab-sessions" class="tab-sessions">
+        <summary id="tab-sessions-summary" aria-label="页面连接队列">连接 · 1</summary>
+        <div class="tab-sessions-menu" role="region" aria-label="活跃页面与连接控制">
+          <div id="tab-sessions-list" class="tab-sessions-list"></div>
+          <div class="tab-sessions-actions">
+            <button id="tab-disconnect-others" type="button" disabled>断开其他页面</button>
+            <button id="tab-disconnect-self" type="button">断开自己</button>
+            <button id="tab-disconnect-all" type="button">断开全部</button>
+            <button id="tab-reconnect" type="button" hidden>重新连接</button>
+          </div>
+        </div>
+      </details>
       <button id="scene-settings-toggle" type="button" popovertarget="scene-settings">场景设置</button>
     </div>
   </header>
@@ -54,6 +66,8 @@
           <button id="model-cancel" type="button" hidden>取消</button>
           <button id="model-retry" type="button" hidden>再试</button>
           <button id="model-switch-local" type="button" hidden>切到本地快道试玩</button>
+          <button id="tab-takeover-inline" type="button" hidden>断开其他页面并进入</button>
+          <button id="tab-reconnect-inline" type="button" hidden>重新连接</button>
           <button id="view-aircraft" type="button" hidden>看飞机</button>
           <button id="model-place-again" type="button" hidden>朝当前方向重新放置</button>
           <div id="construction-controls" hidden>
