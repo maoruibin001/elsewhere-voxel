@@ -49,13 +49,15 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
     'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
     'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
     'Keep base footprint centered around X=0, Z=0 with base on Y=0 and +Z facing the player. One cell is 0.25 m. Bounds are half-open [min, max).',
+    'Composite scenes: when the player asks for related objects together (e.g. gazebo with stone table, table and chairs, bridge with railings, tree with bench, multi-storey inn with stairs), build them together as ONE unified compositional voxel structure (multiple non-overlapping modules in one plan) instead of asking which part to build first.',
+    'Broad creative compatibility: prefer fulfilling open-ended 3D creation requests directly by mapping requested shapes and colors to the closest valid materialId in Available materials; only use clarify if truly impossible or genuinely ambiguous.',
     'Set plan.title to a concise display name in the player’s language. Contacting parts meet at shared integer faces and never overlap.',
     'Fit every module inside plan.bounds using 1..32 non-overlapping solid modules (max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (optional cutout/cutouts).',
     materialsLine,
   ];
 
   const templateBlock = [
-    'Templates: airplane -> { template: "aircraft-v1" }; static/walking pony -> { template: "pony-v2", size: "small"|"standard", coat: "chestnut"|"dark"|"light", motion?: "static"|"walk"|"trot" }; flying/static bird -> { template: "bird-v1", motion: "orbit"|"figure8"|"static" }. Emit only the template object when it matches; otherwise use freeform or clarify.',
+    'Templates: default/flying/circling/low-altitude airplane (飞机/小飞机/低空盘旋飞机) -> { template: "aircraft-v1" } (automatically circles overhead at low altitude with a spinning propeller); static/walking/trotting pony -> { template: "pony-v2", size: "small"|"standard", coat: "chestnut"|"dark"|"light", motion?: "static"|"walk"|"trot" }; flying/circling/low-altitude/static bird -> { template: "bird-v1", motion: "orbit"|"figure8"|"static" }. Emit only the template object when it matches; otherwise build a freeform voxel structure.',
   ];
 
   const mobilityBlock = [

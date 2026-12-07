@@ -1384,6 +1384,7 @@ function ensureConstructionTurns() {
       constructionControls.hidden = !update.controlsVisible;
       constructionSkip.disabled = update.skipDisabled;
       constructionCancel.disabled = update.cancelDisabled;
+      constructionCancel.hidden = Boolean(activePlanning);
       constructionStatus.textContent = update.statusText;
       if (update.segmentKind) constructionStatus.dataset.segmentKind = update.segmentKind;
       else if (!update.controlsVisible) delete constructionStatus.dataset.segmentKind;
@@ -3233,38 +3234,49 @@ try {
 }
 
 async function checkInitialModelRouteStatus() {
-  try {
-    if (sessionStorage.getItem('elsewhere:command-route') === 'local' && !localRouteOption?.disabled) {
-      commandRoute.value = 'local';
-      if (modelSwitchLocal) modelSwitchLocal.hidden = true;
-      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
-      modelStatus.hidden = true;
-      return;
-    }
-  } catch {}
   if (commandRoute.value !== 'codex') return;
   modelStatus.hidden = false;
   try {
     const planner = await planningService();
     const st = await planner.status();
     if (st.configured) {
+      try { sessionStorage.removeItem('elsewhere:command-route'); } catch {}
+      commandRoute.value = 'codex';
       modelStatus.textContent = '已就绪 · 真实模型 ' + st.model;
       if (modelConnection) modelConnection.textContent = '已就绪 · ' + st.model;
       if (modelSwitchLocal) modelSwitchLocal.hidden = true;
       if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
       void refreshModelChoices();
-    } else {
-      const msg = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验建屋与互动';
-      modelStatus.textContent = msg;
-      if (!selectableModels.size) {
-        modelChoice.replaceChildren(new Option('未配置模型', ''));
-        modelChoice.value = '';
-      }
-      if (modelConnection) modelConnection.textContent = msg;
-      if (modelSwitchLocal) modelSwitchLocal.hidden = false;
-      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
+      return;
     }
+    try {
+      if (sessionStorage.getItem('elsewhere:command-route') === 'local' && !localRouteOption?.disabled) {
+        commandRoute.value = 'local';
+        if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+        if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
+        modelStatus.hidden = true;
+        return;
+      }
+    } catch {}
+    const msg = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验建屋与互动';
+    modelStatus.textContent = msg;
+    if (!selectableModels.size) {
+      modelChoice.replaceChildren(new Option('未配置模型', ''));
+      modelChoice.value = '';
+    }
+    if (modelConnection) modelConnection.textContent = msg;
+    if (modelSwitchLocal) modelSwitchLocal.hidden = false;
+    if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
   } catch {
+    try {
+      if (sessionStorage.getItem('elsewhere:command-route') === 'local' && !localRouteOption?.disabled) {
+        commandRoute.value = 'local';
+        if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+        if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
+        modelStatus.hidden = true;
+        return;
+      }
+    } catch {}
     const msg = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验';
     modelStatus.textContent = msg;
     if (!selectableModels.size) {
