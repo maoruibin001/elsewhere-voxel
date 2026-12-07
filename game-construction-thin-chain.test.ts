@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { LggModule, LggPlan } from './src/contracts/command.ts';
 import type { StoredWorldEpisode } from './src/contracts/stored-world-episode.ts';
 import type { BrowserWorldState } from './src/contracts/services/world.ts';
+import { aircraftAltitudeMeters, aircraftOrbitRadiusMeters } from './src/contracts/services/stored-structures.ts';
 import { createConstructionTimeline } from './src/presentation/internal/construction-timeline.ts';
 import { compileGridLgg } from './src/content/internal/grid-lgg.ts';
 import { allowedOpenCreationMaterials, openCreationMaterials, parseModelOutput } from './src/command/planner/protocol.ts';
@@ -357,4 +358,15 @@ test('thin-chain governance invariants: zero dead coordinator, single placeModel
       `scene.mjs resolveMaterial specs must include ${mat}`,
     );
   }
+  assert.ok(
+    aircraftAltitudeMeters >= 3.2 && aircraftAltitudeMeters <= 4.5,
+    `aircraftAltitudeMeters (${aircraftAltitudeMeters}) must stay in default follow-camera visible low-sky band above trees`,
+  );
+  assert.ok(
+    aircraftOrbitRadiusMeters >= 2.0 && aircraftOrbitRadiusMeters <= 4.0,
+    `aircraftOrbitRadiusMeters (${aircraftOrbitRadiusMeters}) must stay in visible orbit radius`,
+  );
+  assert.equal(gameSource.includes('function syncGameplayVisualActors()'), true, 'prairie must gate mechanics debug boxes behind #mechanics-panel');
+  assert.equal(gameSource.includes("const viewAircraft = $('view-aircraft')"), true, 'view-aircraft button must be wired in game.mjs');
+  assert.equal(sceneSource.includes('setAircraftView(id)'), true, 'scene.mjs must expose setAircraftView(id)');
 });

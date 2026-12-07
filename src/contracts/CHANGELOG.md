@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.82 · 2026-12-07
+
+- 调整 `services/stored-structures.ts` 中 `aircraftAltitudeMeters`（`6.5 → 3.8`）与 `aircraftOrbitRadiusMeters`（`5.5 → 3.2`），使玩家在默认第三人称镜头下即可直接看到低空盘旋的飞机（仍高于草原最高树冠 `3.16 m` 与玩家身高 `1.8 m`），详见 `docs/contract-requests/WO5-01-aircraft-low-sky-visibility.md`。
+
 ## v1.81 · 2026-12-06
 
 - `services/world.ts` 的 `OpenWorldOptions` 增量补充可选 Web Locks 可中止排队字段 `signal`、`onLockWaiting`、`lockWaitNoticeMs` 与 `lockWaitTimeoutMs`，支撑双标签排他锁排队等待与超时/取消退出；所有既有字段与调用保持向后兼容（详见 `docs/contract-requests/WO4-01-world-store-lock-queue.md`）。

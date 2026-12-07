@@ -20,8 +20,8 @@ export interface ModelStructureAnchor {
   readonly z: number;
 }
 
-export const aircraftAltitudeMeters = 6.5;
-export const aircraftOrbitRadiusMeters = 5.5;
+export const aircraftAltitudeMeters = 3.8;
+export const aircraftOrbitRadiusMeters = 3.2;
 export const aircraftOrbitPeriodTicks = 360;
 
 export function aircraftCorridorBounds(initialBounds: Aabb): Aabb {

@@ -459,6 +459,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let lookingYaw = 0;
   let pointerPitch = 0;
   let playerCamera;
+  let aircraftViewId;
   let currentFov = followFov;
   const overviewPose = { x: 0, y: 0, z: 0, yawRadians: 0, pitchRadians: 0, horizontalFovRadians: 0 };
   let pending = false;
@@ -671,6 +672,23 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       world.set(camera, Transform, { pos: [x, y, z], quat: cameraRotation(pitchRadians, yawRadians) }).unwrap();
       return;
     }
+    const trackedAircraft = physicalStructureHandles.get(aircraftViewId);
+    if (trackedAircraft) {
+      syncIndoorLighting(false);
+      roomLighting.hide();
+      const target = world.get(trackedAircraft.body, Transform).unwrap().pos;
+      const { x, y, z } = position();
+      const dy = target[1] - (y + 1.8);
+      const dx = target[0] - x;
+      const dz = target[2] - z;
+      const yaw = Math.hypot(dx, dz) > 0.05 ? Math.atan2(-dx, -dz) : lookingYaw;
+      const distance = 4;
+      const cameraPos = [x + Math.sin(yaw) * distance, y + 1.8, z + Math.cos(yaw) * distance];
+      const viewPitch = Math.atan2(dy, Math.hypot(target[0] - cameraPos[0], target[2] - cameraPos[2]));
+      setCameraFov(followFov);
+      world.set(camera, Transform, { pos: cameraPos, quat: cameraRotation(viewPitch, yaw) }).unwrap();
+      return;
+    }
     setCameraFov(followFov);
     const point = position();
     const { x, y, z } = point;
@@ -767,6 +785,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   function despawnPhysicalStructure(id) {
     const rec = physicalStructureHandles.get(id);
     if (!rec) return;
+    if (aircraftViewId === id) aircraftViewId = undefined;
     if (surfaceLabels) {
       surfaceLabels.delete(rec.body);
       if (rec.propellerEntity !== undefined) surfaceLabels.delete(rec.propellerEntity);
@@ -1654,6 +1673,12 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     position,
     prepareInitialPlayer,
     bindCamera(service) { playerCamera = service; },
+    setAircraftView(id) {
+      if (id !== undefined && physicalStructureHandles.get(id)?.mobility !== 'flying') return false;
+      if (aircraftViewId === id) return false;
+      aircraftViewId = id;
+      return true;
+    },
     readCameraAnchor,
     readPlayerKinematics,
     setPending(value) { pending = value; },
@@ -1721,7 +1746,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         renderError: renderError ?? null,
         pendingCandidates: liveChanges.length,
         structureSurfaces: structureEntities.size,
-        viewMode: overview ? 'overview' : 'player',
+        viewMode: !overview && physicalStructureHandles.has(aircraftViewId) ? 'aircraft' : overview ? 'overview' : 'player',
+        aircraftViewId: !overview && physicalStructureHandles.has(aircraftViewId) ? aircraftViewId : undefined,
         overview,
         shadow: {
           castShadow: Boolean(sunData.castShadow),

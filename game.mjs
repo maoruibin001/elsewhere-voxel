@@ -19,6 +19,7 @@ const modelCancel = $('model-cancel');
 const modelRetry = $('model-retry');
 const modelSwitchLocal = $('model-switch-local');
 const modelQuickSwitchLocal = $('model-quick-switch-local');
+const viewAircraft = $('view-aircraft');
 const tabSessionsDetails = $('tab-sessions');
 const tabSessionsSummary = $('tab-sessions-summary');
 const tabSessionsList = $('tab-sessions-list');
@@ -153,6 +154,7 @@ let lastWaterRefresh;
 let waterPreparing = false;
 let waterRedraw = false;
 let gameplayHost;
+let activeGameplayLevelId = 'prairie';
 let translateFireWeatherProposal;
 const modelAuditLog = [];
 let modelAuditBlobUrl;
@@ -513,6 +515,12 @@ function refresh() {
     : structures.length ? sceneName + '中的结构：' + structures.length : sceneName + '里还没有小屋';
   $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在' + sceneName;
   if (observation.viewMode === 'overview') $('location').textContent = '全景视图';
+  if (observation.viewMode === 'aircraft') $('location').textContent = '观察飞机';
+  if (viewAircraft) {
+    viewAircraft.hidden = !observation.physicsInteraction?.flyingAircraft?.length;
+    const aircraftViewLabel = observation.aircraftViewId ? '退出观察' : '看飞机';
+    if (viewAircraft.textContent !== aircraftViewLabel) viewAircraft.textContent = aircraftViewLabel;
+  }
   $('save-status').textContent = state.revision ? '已保存 · 版本 ' + state.revision : '本地新档';
   window.elsewhereObservation = Object.freeze({
     engineSha: 'aca315b7e93a50ce3266c2432e82171bde1073e0',
@@ -2871,7 +2879,7 @@ function animate(timestamp) {
         const steer = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
         const lift = keys.has('Space') ? 1 : (keys.has('ShiftLeft') ? -1 : 0);
         gameplayHost.syncPlayerTick(pPos, 0, { drive, steer, lift });
-        scene.syncGameplayActors?.(gameplayHost.buildVisualActors());
+        syncGameplayVisualActors();
         refreshGameplayPanelOutputs();
       }
       if (!capturePreparation && !activeCapture && !reviewCaptureBusy && !constructionTurns?.active?.paint) scene.presentMotion();
@@ -3407,8 +3415,36 @@ async function checkInitialModelRouteStatus() {
   }
 }
 
+function syncGameplayVisualActors() {
+  if (!gameplayHost || !scene?.syncGameplayActors) return;
+  const isDedicatedMode = activeGameplayLevelId === 'combat-arena' || activeGameplayLevelId === 'robocraft-proving-ground';
+  const showPrairieMechanics = Boolean($('mechanics-panel')?.open);
+  scene.syncGameplayActors(isDedicatedMode || showPrairieMechanics ? gameplayHost.buildVisualActors() : []);
+}
+
+function stopAircraftView() {
+  if (!scene?.setAircraftView?.(undefined)) return false;
+  if (!worldPausedForEdit && !constructionTurns?.active?.paint && !capturePreparation && !activeCapture && !reviewCaptureBusy) {
+    scene.presentMotion();
+  }
+  refresh();
+  return true;
+}
+
+viewAircraft?.addEventListener('click', () => {
+  if (!scene || changing || activeCapture || activeInputEpisode || capturePreparation || reviewCaptureBusy) return;
+  if (!stopAircraftView()) {
+    const aircraft = scene.observe().physicsInteraction?.flyingAircraft?.at(-1);
+    if (!aircraft || !scene.setAircraftView?.(aircraft.id)) return;
+    scene.presentMotion();
+    refresh();
+  }
+  canvas.focus();
+});
+
 function syncGameplayPanelsForLevel(levelId, slotId) {
   if (!gameplayHost || !store) return;
+  activeGameplayLevelId = levelId || 'prairie';
   gameplayHost.onLevelActivated(levelId, slotId, activeWriterEpoch, store.state.revision);
   const arenaPanel = $('arena-panel');
   const rcPanel = $('robocraft-panel');
@@ -3429,7 +3465,7 @@ function syncGameplayPanelsForLevel(levelId, slotId) {
   if (mechPanel) {
     mechPanel.hidden = false;
   }
-  scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+  syncGameplayVisualActors();
   refreshGameplayPanelOutputs();
 }
 
@@ -3590,13 +3626,19 @@ function mountGameplayPanelsAndLive8Ch() {
   });
 
   // Mechanics & Dynamics controls
+  $('mechanics-panel')?.addEventListener('toggle', () => {
+    syncGameplayVisualActors();
+    refreshGameplayPanelOutputs();
+    if (scene && !worldPausedForEdit && !constructionTurns?.active?.paint) scene.presentMotion();
+  });
   $('mech-switch')?.addEventListener('click', () => {
     gameplayHost.triggerInteractiveSwitch();
+    syncGameplayVisualActors();
     refreshGameplayPanelOutputs();
   });
   $('mech-ribbon')?.addEventListener('click', () => {
     gameplayHost.pluckRibbonWave(0.95);
-    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    syncGameplayVisualActors();
     refreshGameplayPanelOutputs();
   });
   let shellSoft = false;
@@ -3607,7 +3649,7 @@ function mountGameplayPanelsAndLive8Ch() {
   });
   $('mech-emit-particles')?.addEventListener('click', () => {
     gameplayHost.fireSeekingParticles();
-    scene?.syncGameplayActors?.(gameplayHost.buildVisualActors());
+    syncGameplayVisualActors();
     refreshGameplayPanelOutputs();
   });
   $('mech-recall-1')?.addEventListener('click', () => {
