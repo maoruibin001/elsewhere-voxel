@@ -114,6 +114,45 @@ export interface StoredStructureScale {
   readonly playerBoundsMeters: Aabb;
 }
 
+export interface StoredStructurePatchRecolor {
+  /** Target material ID to replace, or '*' to replace all non-water materials. */
+  readonly fromMaterialId?: MaterialId | '*';
+  readonly toMaterialId: MaterialId;
+}
+
+export type StoredStructurePatchDestination =
+  | { readonly kind: 'absolute'; readonly positionMeters: Vec3 }
+  | { readonly kind: 'player-relative'; readonly forwardMeters: number; readonly rightMeters: number }
+  | {
+      readonly kind: 'view-side';
+      readonly anchorMeters: Vec3;
+      readonly side: 'left' | 'right';
+      readonly distanceMeters: number;
+      readonly viewRightXZ: readonly [number, number];
+    };
+
+export interface StoredStructurePatchRequest {
+  readonly expectedRevision: number;
+  readonly structureId: StoredStructure['id'];
+  readonly mobility?: 'static' | 'pushable' | 'flying';
+  readonly motion?: 'static' | 'walk' | 'trot' | 'orbit' | 'figure8';
+  readonly snapToGround?: boolean;
+  readonly altitudeMeters?: number;
+  readonly quarterTurns?: -1 | 0 | 1;
+  readonly destination?: StoredStructurePatchDestination;
+  readonly scaleFactor?: number;
+  readonly recolor?: StoredStructurePatchRecolor;
+  readonly rename?: string;
+  readonly allowedMaterials?: ReadonlySet<MaterialId>;
+  readonly playerBoundsMeters?: Aabb;
+  readonly playerOriginMeters?: Vec3;
+  readonly lookForwardXZ?: readonly [number, number];
+  readonly obstaclesMeters?: readonly Aabb[];
+  readonly worldBoundsMeters?: Aabb;
+  readonly indoorBoundsMeters?: Aabb;
+  readonly sampleGroundHeight?: (xMeters: number, zMeters: number) => number | null;
+}
+
 export type StructureEditSelection = { readonly kind: 'exact'; readonly id: string }
   | { readonly kind: 'matches'; readonly ids: readonly string[] };
 
@@ -178,6 +217,8 @@ export interface StoredStructureService {
   planRename?(state: BrowserWorldState, request: StoredStructureRename): CheckpointPlan;
   /** Uniform scaling about the saved pivot. Every new face must land on an integer world cell. */
   planScale?(state: BrowserWorldState, request: StoredStructureScale): CheckpointPlan;
+  /** Unified component patch for any stored structure (pose, scale, ground snap, altitude, mobility, motion, recolor, rename). */
+  planPatch?(state: BrowserWorldState, request: StoredStructurePatchRequest): CheckpointPlan;
   /** Null delegates undo to the legacy house planner. Undo of a checkpoint restore has priority. */
   planUndo(state: BrowserWorldState): CheckpointPlan | null;
   /**

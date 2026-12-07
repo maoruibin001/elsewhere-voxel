@@ -1,6 +1,6 @@
 import type {
   DoorColor, ModelDialogueTurn, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelIndoorContext, ModelPlanOptions, ModelReasoningEffort,
-  ModelResult, ModelRoute, ModelSceneContext, ModelSceneObjectSummary, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelResult, ModelRoute, ModelSceneContext, ModelSceneObjectSummary, ModelServiceTier, ModelStructureMotionMode, ModelStructureResult, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
 import { readModelFireWeather } from './fire-weather-candidate.ts';
 import { isRecord } from './json.ts';
@@ -11,6 +11,7 @@ import { readModelEditContext, readModelStructureEdit } from './structure-edit-c
 import { readModelSurface } from './surface-candidate.ts';
 import { readModelTeleport } from './teleport-candidate.ts';
 import { readModelWaterIntent } from './water-candidate.ts';
+import { readModelWorldBatch } from './world-batch-candidate.ts';
 
 export { isRecord } from './json.ts';
 export type {
@@ -101,8 +102,21 @@ export function readModelSceneContext(value: unknown): ModelSceneContext | undef
     if (!isRecord(item) || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 80) return undefined;
     const nums = [item.forwardMeters, item.rightMeters, item.widthMeters, item.heightMeters, item.depthMeters];
     if (nums.some(n => typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > 128)) return undefined;
+    const ref = typeof item.ref === 'string' && /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/u.test(item.ref) ? item.ref : undefined;
+    const mobility = item.mobility === 'static' || item.mobility === 'pushable' || item.mobility === 'flying'
+      ? item.mobility : undefined;
+    const motion = item.motion === 'static' || item.motion === 'walk' || item.motion === 'trot' ||
+      item.motion === 'orbit' || item.motion === 'figure8'
+      ? item.motion as ModelStructureMotionMode : undefined;
+    const altitudeMeters = typeof item.altitudeMeters === 'number' && Number.isFinite(item.altitudeMeters) &&
+      Math.abs(item.altitudeMeters) <= 64
+      ? Math.round(item.altitudeMeters * 4) / 4 : undefined;
     existingStructures.push({
       title: item.title.trim(),
+      ...(ref !== undefined ? { ref } : {}),
+      ...(mobility !== undefined ? { mobility } : {}),
+      ...(motion !== undefined ? { motion } : {}),
+      ...(altitudeMeters !== undefined ? { altitudeMeters } : {}),
       forwardMeters: Math.round((item.forwardMeters as number) * 4) / 4,
       rightMeters: Math.round((item.rightMeters as number) * 4) / 4,
       widthMeters: Math.round((item.widthMeters as number) * 4) / 4,
@@ -210,6 +224,13 @@ export function readModelResult(
     return teleport ? { kind: 'teleport', teleport } : undefined;
   }
   if (queryMode === 'only' && value.kind !== 'clarification') return undefined;
+  if (value.kind === 'world-batch') {
+    if (format === false || imageMode || Object.keys(value).length !== 2) return undefined;
+    const editContext = typeof format === 'object' ? format.editContext : undefined;
+    const operations = readModelWorldBatch(value.operations, editContext, allowedOpenCreationMaterials,
+      raw => readStructure(raw, imageMode));
+    return operations ? { kind: 'world-batch', operations } : undefined;
+  }
   if (value.kind === 'edit') {
     if (typeof format !== 'object' || Object.keys(value).length !== 2) return undefined;
     const edit = readModelStructureEdit(value.edit, format.editContext);
@@ -239,7 +260,7 @@ export function readModelResult(
   return undefined;
 }
 
-function readStructure(value: unknown, imageMode?: ModelImageMode): ModelResult | undefined {
+function readStructure(value: unknown, imageMode?: ModelImageMode): ModelStructureResult | undefined {
   const expanded = expandStructureTemplate(value);
   const candidate = readGridBoxCandidate(expanded ?? value);
   if (!candidate.ok || candidate.modules.some(module =>
@@ -341,6 +362,11 @@ export function parseModelOutput(
   }
   if (editNegotiated) {
     if (value.action === 'edit' && value.color === null && value.message === null && value.structure === null) {
+      if (isRecord(value.edit) && value.edit.operation === 'patch-world' && Object.keys(value.edit).length === 2) {
+        const operations = readModelWorldBatch(value.edit.operations, format.editContext, allowedOpenCreationMaterials,
+          raw => readStructure(raw, imageMode));
+        return operations ? { kind: 'world-batch', operations } : undefined;
+      }
       const edit = readModelStructureEdit(value.edit, format.editContext);
       return edit ? { kind: 'edit', edit } : undefined;
     }
@@ -348,6 +374,12 @@ export function parseModelOutput(
   }
   if (format !== false) {
     if (value.action === 'structure' && value.color === null && value.message === null) {
+      if (!imageMode && isRecord(value.structure) && value.structure.batch === true && Object.keys(value.structure).length === 2) {
+        const editContext = typeof format === 'object' ? format.editContext : undefined;
+        const operations = readModelWorldBatch(value.structure.operations, editContext, allowedOpenCreationMaterials,
+          raw => readStructure(raw, imageMode));
+        return operations ? { kind: 'world-batch', operations } : undefined;
+      }
       return readStructure(value.structure, imageMode);
     }
     if (value.structure !== null) return undefined;
@@ -390,6 +422,9 @@ export function isModelOutputFor(
       JSON.stringify(parsed.modules) === JSON.stringify(result.modules);
   }
   if (parsed.kind === 'edit') return result.kind === 'edit' && JSON.stringify(parsed.edit) === JSON.stringify(result.edit);
+  if (parsed.kind === 'world-batch') {
+    return result.kind === 'world-batch' && JSON.stringify(parsed.operations) === JSON.stringify(result.operations);
+  }
   if (parsed.kind === 'image-analysis') return result.kind === 'image-analysis' && parsed.message === result.message;
   if (parsed.kind === 'query') return result.kind === 'query' && JSON.stringify(parsed.query) === JSON.stringify(result.query);
   if (parsed.kind === 'water') return result.kind === 'water' && JSON.stringify(parsed.water) === JSON.stringify(result.water);

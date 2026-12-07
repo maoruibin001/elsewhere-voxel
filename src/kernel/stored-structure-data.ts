@@ -20,7 +20,7 @@ const levelIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const structureMutationReceipts = Object.freeze({
   pose: 'edit-structure-pose', delete: 'delete-structure', rename: 'rename-structure', scale: 'scale-structure',
-  motion: 'edit-structure-motion',
+  motion: 'edit-structure-motion', patch: 'patch-structure',
 } as const);
 const mutationReceiptTypes = new Set<string>(Object.values(structureMutationReceipts));
 
@@ -174,6 +174,10 @@ function matchesStoredStructureMotion(before: StoredStructure, after: StoredStru
   return sameStructureGeometry(beforeRest, afterRest);
 }
 
+function matchesStoredStructurePatch(before: StoredStructure, after: StoredStructure): boolean {
+  return before.id === after.id && before.houseUndoDepth === after.houseUndoDepth && !sameStoredStructure(before, after);
+}
+
 function matchesMutation(mutation: StoredStructureMutation, before: StoredStructure, after: StoredStructure | undefined): boolean {
   if (mutation.kind === 'delete') return after === undefined;
   if (!after) return false;
@@ -182,6 +186,7 @@ function matchesMutation(mutation: StoredStructureMutation, before: StoredStruct
     case 'pose': return matchesStoredStructureTransform(before, after);
     case 'scale': return matchesStoredStructureScale(before, after, mutation.factor);
     case 'motion': return matchesStoredStructureMotion(before, after);
+    case 'patch': return matchesStoredStructurePatch(before, after);
   }
 }
 
@@ -235,7 +240,7 @@ function inspectEdits(edits: unknown, structures: readonly StoredStructure[], re
         !isStructureRevision(edit.houseUndoDepth) || edit.houseUndoDepth > newerDepth || edit.houseUndoDepth >= edit.revision) invalid();
     const kind = edit.kind;
     if ((kind === 'scale') !== withFactor ||
-        (kind !== 'scale' && kind !== 'pose' && kind !== 'delete' && kind !== 'rename' && kind !== 'motion')) invalid();
+        (kind !== 'scale' && kind !== 'pose' && kind !== 'delete' && kind !== 'rename' && kind !== 'motion' && kind !== 'patch')) invalid();
     const mutation: StoredStructureMutation = kind === 'scale' ? { kind, factor: inspectStoredFactor(edit.factor) } : { kind };
     const previous = inspectStoredStructure(edit.before, edit.revision - 1, edit.houseUndoDepth);
     boxes += previous.ops.length;

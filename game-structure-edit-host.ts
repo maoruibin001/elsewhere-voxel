@@ -42,8 +42,21 @@ export function capturePrairieEditContext(state: BrowserWorldState, scene: Scene
     objects.set(ref, { id, label });
   }
 
+  const idToRef = new Map<StoredStructure['id'], string>();
+  for (const [ref, entry] of objects.entries()) idToRef.set(entry.id, ref);
+
   return {
     context,
+    viewRightXZ,
+    resolveObjectId(ref: string): { id: StoredStructure['id']; label: string } | undefined {
+      return objects.get(ref);
+    },
+    resolveAnchor(ref: string): { position: Vec3; label: string } | undefined {
+      return anchors.get(ref);
+    },
+    refForStructureId(id: StoredStructure['id']): string | undefined {
+      return idToRef.get(id);
+    },
     resolve(edit: ModelStructureEdit, playerBoundsMeters: Aabb): { request: StructureEditRequest; label: string } | undefined {
       const selected = objects.get(edit.objectRef);
       if (!selected) return undefined;

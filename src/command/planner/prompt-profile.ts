@@ -10,7 +10,7 @@ export type PlannerPromptIntent =
 const TEMPLATE_CREATURE_PATTERN = /(?:小马|马|pony|horse|飞机|airplane|plane|aircraft|小鸟|鸟|bird)/iu;
 const SIMPLE_PROP_PATTERN = /(?:箱|木箱|盒|椅|长椅|凳|桌|茶几|沙发|床|书架|柜|桶|灯|花盆|盆栽|手推车|crate|box|chair|bench|stool|table|desk|sofa|couch|bed|shelf|cabinet|lamp|barrel)/iu;
 const WALKABLE_STRUCTURE_PATTERN = /(?:驿站|拱门|石门|大门|门洞|楼|小屋|木屋|房子|桥|亭|塔|泳池|游泳池|水池|池塘|喷泉|浴池|inn|arch|gate|doorway|house|cabin|bridge|tower|pool|pond|fountain)/iu;
-const EDIT_EXISTING_PATTERN = /(?:删除|删掉|移除|移动|挪到|旋转|转一下|转90|左移|右移|前移|后移|动起来|走起来|跑起来|飞起来|停下来|别动|静止|停止|delete|remove|move|rotate|walk|trot|fly|stop|animate)/iu;
+const EDIT_EXISTING_PATTERN = /(?:删除|删掉|移除|移动|挪到|旋转|转一下|转90|左移|右移|前移|后移|动起来|走起来|跑起来|飞起来|停下来|别动|静止|停止|停在地面|降落|着陆|落地|起飞|升空|变大|变小|放大|缩小|改色|改成|换色|换成|染色|变蓝|变红|重命名|改名|delete|remove|move|rotate|walk|trot|fly|stop|animate|land|takeoff|scale|resize|recolor|color|rename)/iu;
 
 /**
  * Classifies player input so the sidecar can send an intent-slimmed, coarse-outline-first

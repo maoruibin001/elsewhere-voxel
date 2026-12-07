@@ -1,5 +1,12 @@
 # 契约变更记录
 
+## v1.86 · 2026-12-07
+
+- 统一实体组件变更与可组合多原语批协议（v2.0 架构重构）：
+  - `services/world.ts` 的 `StoredStructureMutation` 增量支持 `'patch'`，`BrowserWorldStore` 增量支持可选 `planUndoWorldBatch?` 以一键原子撤销 `'world-batch'` 复合事务；
+  - `services/stored-structures.ts` 增量导出 `StoredStructurePatchRequest` / `StoredStructurePatchDestination` / `StoredStructurePatchRecolor` 及 `StoredStructureService.planPatch?`，统一支持对任意实体（含飞行器）组合修改位置、旋转、缩放、贴地降落（`snapToGround`）、升空高度（`altitudeMeters`）、物理模式（`static` / `pushable` / `flying`）、自主运动、染色与改名；
+  - `services/planner.ts` 扩展 `ModelSceneObjectSummary`（可选 `ref`、`mobility`、`motion`、`altitudeMeters`），并在 `ModelResult` 增量新增可组合 5 原语批结果 `ModelWorldBatchResult`（`spawn` / `patch` / `delete` / `water` / `environment`），全部旧动作与旧存档保持 100% 向后兼容（详见 `docs/contract-requests/WO6-01-unified-entity-patch-and-batch.md`）。
+
 ## v1.85 · 2026-12-07
 
 - 扩展既有结构编辑能力与多轮对话上下文：`services/planner.ts` 的 `ModelStructureEdit` 与 `services/stored-structures.ts` 的 `StructureEditRequest` / `StoredStructureEditCandidate` 增量支持 `motion` 操作（`static` / `walk` / `trot` / `orbit` / `figure8`），`services/world.ts` 的 `StoredStructureMutation` 增量支持 `'motion'`（沿原结构身份可撤销）；`ModelSceneContext` 增量补充可选 `recentDialogue?: readonly ModelDialogueTurn[]`，使模型能理解“让小马动起来”“新建一个”等多轮追问上下文（详见 `docs/contract-requests/WO5-04-motion-edit-and-dialogue-context.md`）。

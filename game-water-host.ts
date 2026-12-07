@@ -128,6 +128,60 @@ export function createPrairieWaterHost(world: WaterWorldService, stored: StoredW
         },
       };
     },
+    planSourceAtPoint(
+      scene: WaterScene,
+      state: BrowserWorldState,
+      worldSeed: number,
+      pointMeters: Vec3,
+      options: {
+        readonly requestId: string;
+        readonly mode: 'place' | 'remove';
+        readonly depthMeters?: number;
+        readonly inletMetersPerSecond?: number;
+      },
+      readColumnOverride?: (region: StoredWaterRegion, x: number, z: number) => WaterTerrainChange | null,
+    ) {
+      const activeRegion = active?.scene === scene ? active.region : undefined;
+      const storedField = state.waterState;
+      const context: WaterAuthoringContext = {
+        state,
+        worldSeed,
+        playerFeetMeters: pointMeters,
+        activeRegion,
+        authorizedSourceIds: (storedField?.sources ?? []).map(s => s.id),
+      };
+      let intent: WaterSourceIntent;
+      if (options.mode === 'place') {
+        const depthMeters = options.depthMeters !== undefined
+          ? Math.max(0.05, Math.min(2.0, options.depthMeters)) : undefined;
+        const inletMetersPerSecond = options.inletMetersPerSecond !== undefined
+          ? Math.max(0.6, Math.min(3.0, options.inletMetersPerSecond)) : undefined;
+        intent = {
+          kind: 'place-here',
+          requestId: options.requestId,
+          ...(depthMeters !== undefined ? { depthMeters } : {}),
+          ...(inletMetersPerSecond !== undefined ? { inletMetersPerSecond } : {}),
+        };
+      } else {
+        const sources = storedField?.sources ?? [];
+        if (sources.length === 0) {
+          return { ok: false as const, reason: 'NO_WATER_SOURCE', message: '当前场景中没有可移除的水源。' };
+        }
+        const scale = storedField!.region.metersPerCell;
+        const nearest = [...sources].sort((a, b) =>
+          Math.hypot((a.cellX + 0.5) * scale - pointMeters[0], (a.cellZ + 0.5) * scale - pointMeters[2]) -
+          Math.hypot((b.cellX + 0.5) * scale - pointMeters[0], (b.cellZ + 0.5) * scale - pointMeters[2]),
+        )[0]!;
+        intent = { kind: 'remove', sourceId: nearest.id };
+      }
+      const resolved = authoring.resolveRegion(context);
+      if (!resolved.ok) return resolved;
+      const readCol = (x: number, z: number) =>
+        readColumnOverride ? readColumnOverride(resolved.region, x, z) : scene.readWaterColumn(resolved.region, x, z);
+      const planned = authoring.planSource(intent, context, readCol);
+      if (!planned.ok) return planned;
+      return stored.planEdit(state, planned.request);
+    },
     planUndo: stored.planUndo,
     close,
     restore(scene: WaterScene, state: BrowserWorldState, readback?: StoredWaterArchiveReadback) {

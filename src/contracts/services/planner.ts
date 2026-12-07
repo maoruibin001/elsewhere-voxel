@@ -67,6 +67,10 @@ export interface ModelWaterContext {
 
 export interface ModelSceneObjectSummary {
   readonly title: string;
+  readonly ref?: string;
+  readonly mobility?: 'static' | 'pushable' | 'flying';
+  readonly motion?: ModelStructureMotionMode;
+  readonly altitudeMeters?: number;
   readonly forwardMeters: number;
   readonly rightMeters: number;
   readonly widthMeters: number;
@@ -185,8 +189,62 @@ export type ModelFireWeatherResult = {
 export type ModelReasoningEffort = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra';
 export type ModelServiceTier = 'default' | 'priority';
 
+export type ModelWorldBatchPatchDestination =
+  | { readonly kind: 'absolute'; readonly positionMeters: Vec3 }
+  | { readonly kind: 'player-relative'; readonly forwardMeters: number; readonly rightMeters: number }
+  | { readonly kind: 'view-relative'; readonly anchorRef: string; readonly side: 'left' | 'right'; readonly offsetMeters: number };
+
+export interface ModelWorldBatchRecolor {
+  readonly fromMaterialId?: string;
+  readonly toMaterialId: string;
+}
+
+export type ModelWorldBatchOp =
+  | {
+      readonly op: 'spawn';
+      readonly bindRef?: string;
+      readonly structure: ModelStructureResult;
+    }
+  | {
+      readonly op: 'patch';
+      readonly objectRef: string;
+      readonly mobility?: 'static' | 'pushable' | 'flying';
+      readonly motion?: ModelStructureMotionMode;
+      readonly snapToGround?: boolean;
+      readonly altitudeMeters?: number;
+      readonly quarterTurns?: -1 | 0 | 1;
+      readonly destination?: ModelWorldBatchPatchDestination;
+      readonly scaleFactor?: number;
+      readonly recolor?: ModelWorldBatchRecolor;
+      readonly rename?: string;
+    }
+  | {
+      readonly op: 'delete';
+      readonly objectRef: string;
+    }
+  | {
+      readonly op: 'water';
+      readonly mode: 'place' | 'remove';
+      readonly targetRef?: string;
+      readonly placement?: 'top' | 'center' | 'player-feet';
+      readonly depthMeters?: number;
+      readonly inletMetersPerSecond?: number;
+    }
+  | {
+      readonly op: 'environment';
+      readonly preset?: 'day' | 'dusk' | 'night' | 'fog';
+      readonly rain?: 'start' | 'stop';
+      readonly windToward?: ModelWindToward;
+    };
+
+export type ModelWorldBatchResult = {
+  readonly kind: 'world-batch';
+  readonly operations: readonly ModelWorldBatchOp[];
+};
+
 export type ModelResult = LegacyModelResult | ModelStructureResult | ModelEditResult | ModelImageAnalysisResult |
-  ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult | ModelFireWeatherResult;
+  ModelQueryResult | ModelWaterResult | ModelTeleportResult | ModelSurfaceResult | ModelFireWeatherResult |
+  ModelWorldBatchResult;
 
 export interface ModelRoute {
   readonly kind: 'codex';

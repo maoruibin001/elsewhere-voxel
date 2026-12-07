@@ -66,7 +66,8 @@ function validateCommit(payload: StoredWorldCommitPayload, before: BrowserWorldS
   }
   if (!sameStoredLevelBase(before, payload.state)) throw new RangeError('Durable commit changed the immutable level base');
   if (payload.receipt.type !== 'restore-checkpoint' && payload.receipt.type !== 'undo-checkpoint-restore' &&
-      payload.receipt.type !== 'clear-world') {
+      payload.receipt.type !== 'clear-world' && payload.receipt.type !== 'world-batch' &&
+      payload.receipt.type !== 'undo-world-batch') {
     if (!validStoredSurfaceTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored surface transition');
     if (!validStoredFireWeatherTransition(before, payload.state, payload.receipt)) throw new RangeError('Invalid stored fire and weather transition');
   }

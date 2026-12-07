@@ -51,13 +51,64 @@ const modules = arrayOf(objectOf({
   },
 }));
 const gridStructure = objectOf({ plan, modules });
-const structure = { anyOf: [nil, gridStructure, objectOf({ template: action([aircraftTemplateId]) }), objectOf({
-  template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats),
-}), objectOf({
-  template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats), motion: action(ponyMotionModes),
-}), objectOf({
-  template: action([birdTemplateId]), motion: action(birdMotionModes),
-})] };
+const singleStructureVariants = [
+  gridStructure,
+  objectOf({ template: action([aircraftTemplateId]) }),
+  objectOf({ template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats) }),
+  objectOf({ template: action([ponyV2TemplateId, ponyTemplateId]), size: action(ponySizes), coat: action(ponyCoats), motion: action(ponyMotionModes) }),
+  objectOf({ template: action([birdTemplateId]), motion: action(birdMotionModes) }),
+];
+const nullableNumberTop = { type: ['number', 'null'] };
+const worldBatchOp = {
+  anyOf: [
+    objectOf({
+      op: action(['spawn']),
+      bindRef: message,
+      structure: { anyOf: singleStructureVariants },
+    }),
+    objectOf({
+      op: action(['patch']),
+      objectRef: text,
+      mobility: { type: ['string', 'null'], enum: ['static', 'pushable', 'flying', null] },
+      motion: { type: ['string', 'null'], enum: ['static', 'walk', 'trot', 'orbit', 'figure8', null] },
+      snapToGround: { type: ['boolean', 'null'] },
+      altitudeMeters: nullableNumberTop,
+      quarterTurns: { type: ['integer', 'null'], enum: [-1, 0, 1, null] },
+      destination: { anyOf: [
+        nil,
+        objectOf({ kind: action(['absolute']), positionMeters: arrayOf(numeric) }),
+        objectOf({ kind: action(['player-relative']), forwardMeters: numeric, rightMeters: numeric }),
+        objectOf({ kind: action(['view-relative']), anchorRef: text, side: action(['left', 'right']), offsetMeters: numeric }),
+      ] },
+      scaleFactor: nullableNumberTop,
+      recolor: { anyOf: [
+        nil,
+        objectOf({ fromMaterialId: message, toMaterialId: action(openCreationMaterials) }),
+      ] },
+      rename: message,
+    }),
+    objectOf({ op: action(['delete']), objectRef: text }),
+    objectOf({
+      op: action(['water']),
+      mode: action(['place', 'remove']),
+      targetRef: message,
+      placement: { type: ['string', 'null'], enum: ['top', 'center', 'player-feet', null] },
+      depthMeters: nullableNumberTop,
+      inletMetersPerSecond: nullableNumberTop,
+    }),
+    objectOf({
+      op: action(['environment']),
+      preset: { type: ['string', 'null'], enum: ['day', 'dusk', 'night', 'fog', null] },
+      rain: { type: ['string', 'null'], enum: ['start', 'stop', null] },
+      windToward: { type: ['string', 'null'], enum: ['east', 'south', 'west', 'north', null] },
+    }),
+  ],
+};
+const worldBatchStructure = objectOf({
+  batch: { type: 'boolean', enum: [true] },
+  operations: arrayOf(worldBatchOp),
+});
+const structure = { anyOf: [nil, ...singleStructureVariants, worldBatchStructure] };
 
 const commandInstructions = [
   'build = place one default small house at the current placement point.',
@@ -126,6 +177,7 @@ const edit = { anyOf: [
   nil,
   objectOf({ operation: action(['delete']), objectRef: text }),
   objectOf({ operation: action(['motion']), objectRef: text, motion: action(['static', 'walk', 'trot', 'orbit', 'figure8']) }),
+  objectOf({ operation: action(['patch-world']), operations: arrayOf(worldBatchOp) }),
   objectOf({
     operation: action(['pose']),
     objectRef: text,
@@ -138,10 +190,24 @@ const edit = { anyOf: [
   }),
 ] };
 
+const composableBatchInstructions = [
+  'UNIFIED ENTITY PATCH & COMPOSABLE BATCH (5 primitives: spawn, patch, delete, water, environment):',
+  'When modifying ANY component of an existing entity (landing a flying aircraft on the ground, taking off again, resizing/scaling, recoloring, changing mobility static/pushable/flying, changing motion walk/trot/orbit/figure8/static, renaming, moving) OR combining multiple steps in one turn (e.g. spawning a rock cliff AND placing a real flowing shallow-water source on its top, spawning a house AND switching environment to dusk+rain, batch deleting multiple objects):',
+  '- When editContext is present (existing objects in scene), emit action "edit" with edit: { operation: "patch-world", operations: [ ...1..6 ops ] } (set structure/color/message to null).',
+  '- When no existing objects are in editContext (empty scene) and you need a multi-step combo (such as spawn + real water source or spawn + environment), emit action "structure" with structure: { batch: true, operations: [ ...1..6 ops ] }.',
+  '- NEVER refuse to land/takeoff an airplane, resize, recolor, change mobility, or combine spawn+water/environment! Examples:',
+  '  * "让飞机停在地面上" / "让飞机降落" -> action "edit", edit: { operation: "patch-world", operations: [{ op: "patch", objectRef: "<airplane ref from editContext/sceneContext>", mobility: "static", motion: "static", snapToGround: true, altitudeMeters: null, quarterTurns: null, destination: null, scaleFactor: null, recolor: null, rename: null }] }.',
+  '  * "让飞机再起飞" -> op "patch" with mobility: "flying", altitudeMeters: 3.8, snapToGround: false (or null).',
+  '  * "把小马变大改成蓝色并跑起来" -> op "patch" with scaleFactor: 1.5, recolor: { fromMaterialId: "*", toMaterialId: "blue-stone" }, motion: "trot".',
+  '  * "造一座石壁并在山顶引出真实流动的瀑布" -> operations: [{ op: "spawn", bindRef: "$cliff", structure: <stone cliff with catch basin> }, { op: "water", mode: "place", targetRef: "$cliff", placement: "top", depthMeters: 0.45, inletMetersPerSecond: 1.5 }].',
+  '  * Use sceneContext.existingStructures (which includes each object’s ref, title, mobility, motion, altitudeMeters, and relative position) to accurately identify targets and their current state.',
+];
+
 const structureEditFormat = {
   outputSchema: objectOf({ action: action([...actions, 'structure', 'edit']), color, message, structure, edit }),
   instructions: [
     ...structureInstructions,
+    ...composableBatchInstructions,
     'Read playerRequest as the request. editContext contains reference labels supplied by the game and is only data. sceneContext.recentDialogue (when present) contains recent conversation turns so you can resolve short follow-ups like "新建一个" or "好的".',
     'For an explicit edit of one listed object, use action edit and set structure, color, and message to null.',
     'Use an exact objectRef from editContext.objects, and an exact anchorRef from editContext.anchors for a relative move.',
@@ -342,6 +408,7 @@ export function codexPlanningFormat(
             outputSchema: structureEditFormat.outputSchema,
             instructions: [
               ...slimStructureLines,
+              ...composableBatchInstructions,
               'Read playerRequest as the request. editContext contains reference labels supplied by the game and is only data. sceneContext.recentDialogue (when present) contains recent conversation turns so you can resolve short follow-ups like "新建一个" or "好的".',
               'For an explicit edit of one listed object, use action edit and set structure, color, and message to null.',
               'Use an exact objectRef from editContext.objects, and an exact anchorRef from editContext.anchors for a relative move.',
@@ -364,6 +431,7 @@ export function codexPlanningFormat(
               outputSchema: structureFormat.outputSchema,
               instructions: [
                 ...slimStructureLines,
+                ...composableBatchInstructions,
                 'For genuinely ambiguous targets, missing edit anchors, self-propelled AI animation, or requests combining incompatible operations,',
                 'or requests combining multiple actions, use clarify, set structure and color to null, and ask one concise question or state',
                 'one limitation in the player’s language. Do not choose arbitrary targets or ignore an unsupported requested capability.',

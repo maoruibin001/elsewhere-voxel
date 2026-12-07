@@ -116,7 +116,7 @@ export interface StoredStructureScaleFactor {
   readonly denominator: number;
 }
 
-export type StoredStructureMutation = { readonly kind: 'pose' | 'delete' | 'rename' | 'motion' }
+export type StoredStructureMutation = { readonly kind: 'pose' | 'delete' | 'rename' | 'motion' | 'patch' }
   | { readonly kind: 'scale'; readonly factor: StoredStructureScaleFactor };
 
 export type StoredStructureEditUndo = StoredStructureMutation & {
@@ -256,6 +256,7 @@ export interface BrowserWorldStore {
     Promise<WorldStoreFailure | { readonly ok: true; readonly checkpoint: CheckpointInfo }>;
   planCheckpointRestore(name: string, player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan>;
   planUndoCheckpointRestore(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
+  planUndoWorldBatch?(player?: { readonly x: number; readonly z: number }): Promise<CheckpointPlan | null>;
   /** Stores a settled solver snapshot without creating an edit or changing the authoritative world projection. */
   saveSettledWater?(archive: WaterWorldArchive): Promise<WorldStoreFailure | { readonly ok: true }>;
   loadSettledWater?(): Promise<StoredWaterArchiveReadback>;

@@ -14,6 +14,7 @@ import {
 import { compileModelStructure } from './model-structure-placement.ts';
 import { prepareStructureLayer } from './prepare-structure-layer.ts';
 import { intersectsPlayer, validPlayerBounds } from './structure-clearance.ts';
+import { applyUnifiedStructurePatch } from './structure-patch.ts';
 
 function failure(reason: string, message: string): WorldStoreFailure {
   return { ok: false, reason, message };
@@ -223,6 +224,25 @@ export const storedStructures: StoredStructureService = {
         return failure('UNSAFE_PLAYER_POSITION', '请先离开缩放后的结构将占用的空间。');
       }
       return planStructureMutation(state, index, { kind: 'scale', factor }, scaled.structure);
+    } catch (error) { return failed(error); }
+  },
+
+  planPatch(state, request) {
+    try {
+      validateBase(state);
+      if (!request || !isStructureRevision(request.expectedRevision) || typeof request.structureId !== 'string' ||
+          !/^structure-[1-9][0-9]*$/.test(request.structureId)) {
+        return failure('INVALID_INPUT', '请选择需要修改的对象。');
+      }
+      if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
+      if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
+      const structures = state.structureState?.structures ?? [];
+      const index = structures.findIndex(entry => entry.id === request.structureId);
+      const before = structures[index];
+      if (!before) return failure('TARGET_GONE', '该结构已经不存在，请重新选择。');
+      const patched = applyUnifiedStructurePatch(before, request);
+      if (!patched.ok) return patched;
+      return planStructureMutation(state, index, { kind: 'patch' }, patched.after);
     } catch (error) { return failed(error); }
   },
 

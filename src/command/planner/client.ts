@@ -514,7 +514,7 @@ export async function requestModelPlan(requestId: string, input: string, options
     const success = { ok: true as const, requestId, route: data.route, result };
     if (!Object.hasOwn(data, 'rawOutput')) {
       return image || query || model || serviceTier || reasoningEffort || water || teleport || surface || fireWeather ||
-        result.kind === 'structure' || result.kind === 'edit' ? failure : success;
+        result.kind === 'structure' || result.kind === 'edit' || result.kind === 'world-batch' ? failure : success;
     }
     return isModelOutputFor(data.rawOutput, result, format, image?.mode, query, water, teleport, surface, fireWeather)
       ? { ...success, rawOutput: data.rawOutput } : failure;

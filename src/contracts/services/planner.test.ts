@@ -18,6 +18,8 @@ function describe(result: ModelResult): string {
       return result.fireWeather.kind === 'ignite-here'
         ? `ignite/${result.fireWeather.targetRef}`
         : `weather/${result.fireWeather.rain ?? '-'}/${result.fireWeather.windToward ?? '-'}`;
+    case 'world-batch':
+      return `world-batch/${result.operations.map(op => op.op).join(',')}`;
   }
 }
 

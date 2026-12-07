@@ -207,3 +207,28 @@ export async function readLatestRestore(
     ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
     ...(settledDynamicProps ? { settledDynamicProps } : {}) };
 }
+
+export async function readLatestBatch(
+  transaction: IDBTransaction, slot: string, revision: number, validate: OpenWorldOptions['validateState'],
+): Promise<LogRecord['restoreBefore']> {
+  const row: unknown = await requestResult(transaction.objectStore(LOG).get([slot, revision]));
+  if (row === undefined) return undefined;
+  if (!isRecord(row) || row.revision !== revision || !isRecord(row.receipt)) {
+    throw storageError('CORRUPT_SAVE', '编辑日志损坏。原档已保留。');
+  }
+  if (row.receipt.type !== 'world-batch') return undefined;
+  if (!isRecord(row.restoreBefore) ||
+      (row.restoreBefore.checkpointId !== null && typeof row.restoreBefore.checkpointId !== 'string')) {
+    throw storageError('CORRUPT_SAVE', '复合编辑前的快照缺失。原档已保留。');
+  }
+  const state = validateState(row.restoreBefore.state, validate, slot);
+  if (state.revision !== revision - 1) {
+    throw storageError('CORRUPT_SAVE', '复合编辑前的快照版本有误。原档已保留。');
+  }
+  const settledWater = readSettledWater(row.restoreBefore.settledWater, state);
+  const settledFireWeather = readSettledFireWeather(row.restoreBefore.settledFireWeather, state);
+  const settledDynamicProps = readSettledDynamicProps(row.restoreBefore.settledDynamicProps, state);
+  return { state, checkpointId: row.restoreBefore.checkpointId,
+    ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+    ...(settledDynamicProps ? { settledDynamicProps } : {}) };
+}

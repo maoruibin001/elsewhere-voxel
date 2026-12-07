@@ -1715,7 +1715,7 @@ function setChanging(value, { keepWorldRunning = false } = {}) {
   controls();
 }
 
-function captureTurnSpatialBasis(currentScene, currentState) {
+function captureTurnSpatialBasis(currentScene, currentState, currentEditContext) {
   const pos = currentScene.position();
   const yaw = currentScene.readLookAngles?.().yawRadians ?? 0;
   const forwardXZ = [-Math.sin(yaw), -Math.cos(yaw)];
@@ -1739,8 +1739,21 @@ function captureTurnSpatialBasis(currentScene, currentState) {
     const cz = (minZ + maxZ) * 0.125;
     const dx = cx - pos.x;
     const dz = cz - pos.z;
+    const ref = currentEditContext?.refForStructureId?.(st.id);
+    const mobility = st.mobility ?? 'static';
+    const motion = st.motionIntent
+      ? (st.motionIntent.kind === 'ground-gait'
+          ? st.motionIntent.gaitStyle
+          : st.motionIntent.kind === 'low-flight'
+            ? st.motionIntent.pattern
+            : 'static')
+      : 'static';
     existingStructures.push({
       title: String(st.name || st.id).slice(0, 60),
+      ...(ref ? { ref } : {}),
+      mobility,
+      motion,
+      altitudeMeters: snapQuarter(minY * 0.25),
       forwardMeters: snapQuarter(dx * forwardXZ[0] + dz * forwardXZ[1]),
       rightMeters: snapQuarter(dx * rightXZ[0] + dz * rightXZ[1]),
       widthMeters: snapQuarter((maxX - minX) * 0.25),
@@ -1904,14 +1917,15 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
   const submitStartedMs = performance.now();
   if (!submissionOptions?.alreadyLoggedPlayer) message('player', input || '分析参考图');
-  const spatialBasis = captureTurnSpatialBasis(scene, store.state);
+  let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, worldBatch, planning;
+  if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
+  const spatialBasis = captureTurnSpatialBasis(scene, store.state, editContext);
   recordDialogueTurn('player', input || '分析参考图');
   const preSubmitAnchor = scene.buildAnchor();
   let modelEstimatedAnchor = preSubmitAnchor;
   let streamedModuleCount = 0;
   let streamedModuleTotal = 0;
   const traceStep = (summary, detail) => replyBubble?._trace?.addStep(summary, detail);
-  let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, planning;
   let earlyConstruction;
   const remoteSignal = companionRequest?.signal;
   let requestId = submissionOptions?.requestId ?? companionRequest?.requestId;
@@ -1930,7 +1944,6 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     try {
       const queryPosition = imageInput ? null : readQueryPosition();
       const queryStamp = queryPosition ? queryService?.readStamp() : null;
-      if (structureEditService && playerCamera) editContext = capturePrairieEditContext(store.state, scene, playerCamera);
       if (waterHost && !imageInput) waterContext = {
         ...waterHost.captureText(scene, store.state, simulationSeed),
         scene, slot: worldSlot, writerEpoch: activeWriterEpoch, revision: store.state.revision,
@@ -2114,6 +2127,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         return commandReceipt('rejected', feedback);
       }
       if (plan.result.kind === 'structure') structure = plan.result;
+      else if (plan.result.kind === 'world-batch') worldBatch = plan.result.operations;
       else if (plan.result.kind === 'edit') edit = plan.result.edit;
       else if (plan.result.kind === 'water') waterEdit = plan.result.water;
       else if (plan.result.kind === 'fire-weather' && translateFireWeatherProposal && fireWeatherHost && scene) {
@@ -2172,7 +2186,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   } else {
     command = localCommandRouter ? localCommandRouter.parseLocal(input) : interpret(input);
   }
-  if (!command && !structure && !edit && !waterEdit && !fireWeatherEdit) {
+  if (!command && !structure && !edit && !waterEdit && !fireWeatherEdit && !worldBatch) {
     const failure = '我还没有听懂。可以说“造一间小屋”“给刚才那间加一层”“把门刷成蓝色”或“撤销刚才的操作”。';
     reply('error', failure, 'error');
     return commandReceipt('rejected', failure);
@@ -2192,6 +2206,8 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     const before = store.state;
     const checkpointUndo = command?.type === 'undo'
       ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
+    const batchUndo = !checkpointUndo && command?.type === 'undo'
+      ? await store.planUndoWorldBatch?.(scene.position()) : null;
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     const player = scene.position();
     const resolvedStructureAnchor = structure && useModel
@@ -2208,11 +2224,11 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       traceStep('已确定摆放位置与轮廓', formatPlacementStep(structure.plan, resolvedStructureAnchor));
     }
     const playerBoundsMeters = playerBounds(player);
-    const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
-    const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
-    const fireUndo = !checkpointUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? fireWeatherHost?.planUndo(before) : null;
-    const surfaceUndo = !checkpointUndo && !environmentUndo && !waterUndo && !fireUndo && command?.type === 'undo' ? surfaceHost?.planUndo(before) : null;
-    const structureUndo = !checkpointUndo && !environmentUndo && !waterUndo && !fireUndo && !surfaceUndo && command?.type === 'undo'
+    const environmentUndo = !checkpointUndo && !batchUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
+    const waterUndo = !checkpointUndo && !batchUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
+    const fireUndo = !checkpointUndo && !batchUndo && !environmentUndo && !waterUndo && command?.type === 'undo' ? fireWeatherHost?.planUndo(before) : null;
+    const surfaceUndo = !checkpointUndo && !batchUndo && !environmentUndo && !waterUndo && !fireUndo && command?.type === 'undo' ? surfaceHost?.planUndo(before) : null;
+    const structureUndo = !checkpointUndo && !batchUndo && !environmentUndo && !waterUndo && !fireUndo && !surfaceUndo && command?.type === 'undo'
       ? storedStructures?.planUndo(before) : null;
     const selectedEdit = edit ? editContext?.resolve(edit, playerBoundsMeters) : undefined;
     if (waterEdit && (!waterContext || scene !== waterContext.scene || worldSlot !== waterContext.slot ||
@@ -2237,12 +2253,14 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     }
     // Single-authority placement: compile & place ONCE so preview, recording, and commit share one immutable bundle.
     let plan;
-    if (fireWeatherEdit) plan = fireWeatherHost.planEdit(before, fireWeatherEdit);
+    if (worldBatch) plan = await executeWorldBatch(before, worldBatch, {
+      requestId: requestId ?? crypto.randomUUID(), anchor, playerBoundsMeters, spatialBasis, editContext, traceStep,
+    });
+    else if (fireWeatherEdit) plan = fireWeatherHost.planEdit(before, fireWeatherEdit);
     else if (waterEdit) plan = waterContext.plan(waterEdit, requestId);
     else if (selectedEdit) plan = structureEditService.prepare(before, selectedEdit.request);
-    else if (structure) plan = await storedStructures.placeModelStructure(before, structure, anchor,
-      { compiler: lggCompiler, allowedMaterials: ALL_STRUCTURE_MATERIALS, ...(scene.collectPlacementContext?.() ?? {}), playerBoundsMeters });
-    else plan = checkpointUndo ?? environmentUndo ?? waterUndo ?? fireUndo ?? surfaceUndo ?? structureUndo ??
+    else if (structure) plan = await placeSingleModelStructure(before, structure, anchor, playerBoundsMeters);
+    else plan = checkpointUndo ?? batchUndo ?? environmentUndo ?? waterUndo ?? fireUndo ?? surfaceUndo ?? structureUndo ??
       planWorldCommand(before, command, { anchor, player, houseGeometry: geometry });
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', construction ? '已取消建造。' : '已取消操作。');
     if (construction?.error) throw construction.error;
@@ -2335,7 +2353,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
     }
     const committed = await commitWorldPlan(before, plan, {
       requestId: requestId ?? crypto.randomUUID(), origin, planning,
-      fingerprint: JSON.stringify({ command, structure, edit, waterEdit, revision: before.revision }),
+      fingerprint: JSON.stringify({ command, structure, edit, waterEdit, worldBatch, revision: before.revision }),
       onSaved: construction ? (admittedTick, worldRevision) => {
         constructionTurns?.terminate(construction, { kind: 'committed', admittedTick, worldRevision });
       } : undefined,
@@ -2354,9 +2372,11 @@ async function submit(text, origin, companionRequest, submissionOptions) {
             ? `已建好${structTitle}。`
             : '结构已经建好。';
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
+        : batchUndo ? '已撤销刚才的复合操作。'
         : environmentUndo ? '已撤销刚才的环境修改。'
         : waterUndo ? '已撤销刚才的水场修改。' : fireUndo ? '已撤销刚才的火源与天气。'
           : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
+        : worldBatch ? (plan.batchFeedback || '已完成复合世界操作。')
         : selectedEdit ? (
             selectedEdit.request.kind === 'delete'
               ? '已删除' + selectedEdit.label + '。'
@@ -2420,21 +2440,318 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
 }
 
+function placeSingleModelStructure(state, structureResult, anchorPoint, playerBoundsMeters) {
+  return storedStructures.placeModelStructure(state, structureResult, anchorPoint, {
+    compiler: lggCompiler,
+    allowedMaterials: ALL_STRUCTURE_MATERIALS,
+    ...(scene.collectPlacementContext?.() ?? {}),
+    playerBoundsMeters,
+  });
+}
+
+function formatPatchSummary(label, op) {
+  if (op.snapToGround) return `让「${label}」安全降落并停在地面上`;
+  if (op.mobility === 'flying') return `让「${label}」起飞并在低空盘旋`;
+  const parts = [];
+  if (op.scaleFactor !== undefined && Math.abs(op.scaleFactor - 1) > 1e-3) {
+    parts.push(op.scaleFactor > 1 ? `放大至 ${op.scaleFactor} 倍` : `缩小至 ${op.scaleFactor} 倍`);
+  }
+  if (op.recolor) parts.push(`更换材质为 ${op.recolor.toMaterialId}`);
+  if (op.mobility === 'pushable') parts.push('改为可推动');
+  else if (op.mobility === 'static') parts.push('改为静止固定');
+  if (op.motion === 'static') parts.push('停止运动');
+  else if (op.motion === 'walk') parts.push('开始自主行走');
+  else if (op.motion === 'trot') parts.push('开始小跑');
+  else if (op.motion === 'orbit' || op.motion === 'figure8') parts.push('开始低空盘旋');
+  if (op.destination || (op.quarterTurns && op.quarterTurns !== 0)) parts.push('调整位置与朝向');
+  if (op.rename) parts.push(`改名为「${op.rename}」`);
+  return parts.length ? `将「${label}」${parts.join('、')}` : `调整「${label}」`;
+}
+
+async function executeWorldBatch(before, operations, { requestId, anchor, playerBoundsMeters, spatialBasis, editContext, traceStep }) {
+  const targetRevision = before.revision + 1;
+  let workingStructures = (before.structureState?.structures ?? []).map(s => structuredClone(s));
+  let workingEdits = (before.structureState?.edits ?? []).map(e => structuredClone(e));
+  let workingWaterState = before.waterState ? structuredClone(before.waterState) : undefined;
+  let workingEnvState = before.environmentState ? structuredClone(before.environmentState) : undefined;
+  let workingFireWeatherState = before.fireWeatherState ? structuredClone(before.fireWeatherState) : undefined;
+  let structureMutationCount = 0;
+  let spawnedCount = 0;
+  const summaryParts = [];
+  const boundIds = new Map();
+  for (const obj of editContext?.context?.objects ?? []) {
+    const resolved = editContext.resolveObjectId?.(obj.ref);
+    if (resolved) boundIds.set(obj.ref, resolved.id);
+  }
+
+  function buildWorkingSnapshot(revOverride = before.revision, includeEdits = true) {
+    const { structureState: _s, waterState: _w, environmentState: _e, fireWeatherState: _f, ...base } = before;
+    const next = { ...base, revision: revOverride };
+    const editsToKeep = includeEdits ? workingEdits : [];
+    if (workingStructures.length > 0 || editsToKeep.length > 0) {
+      next.structureState = editsToKeep.length > 0
+        ? { schemaVersion: 1, structures: workingStructures, edits: editsToKeep }
+        : { schemaVersion: 1, structures: workingStructures };
+    }
+    if (workingWaterState) next.waterState = workingWaterState;
+    if (workingEnvState) next.environmentState = workingEnvState;
+    if (workingFireWeatherState) next.fireWeatherState = workingFireWeatherState;
+    return next;
+  }
+
+  function structureCreatedRev(id) {
+    return Number(String(id).slice('structure-'.length));
+  }
+
+  function findFreeStructureId() {
+    const used = new Set(workingStructures.map(s => structureCreatedRev(s.id)));
+    for (let rev = targetRevision; rev >= 1; rev--) {
+      if (!used.has(rev)) return `structure-${rev}`;
+    }
+    return null;
+  }
+
+  for (let opIndex = 0; opIndex < operations.length; opIndex++) {
+    const op = operations[opIndex];
+    if (op.op === 'spawn') {
+      const estimated = resolveEstimatedAnchor(spatialBasis, op.structure.plan, anchor);
+      const spawnAnchor = {
+        x: estimated.x,
+        ...(estimated.y !== undefined && { y: estimated.y }),
+        z: estimated.z,
+      };
+      const spawnBase = buildWorkingSnapshot(before.revision, false);
+      const placed = await placeSingleModelStructure(spawnBase, op.structure, spawnAnchor, playerBoundsMeters);
+      if (!placed.ok) return placed;
+      let added = structuredClone(placed.nextState.structureState.structures.at(-1));
+      if (spawnedCount > 0) {
+        const freeId = findFreeStructureId();
+        if (freeId) {
+          added = { ...added, id: freeId };
+          workingStructures = [...workingStructures, added].sort((a, b) => structureCreatedRev(a.id) - structureCreatedRev(b.id));
+        } else if (workingStructures.length > 0) {
+          // Revision 0→1 multi-spawn edge case: merge into first spawned structure so revision stays strictly valid
+          const prev = workingStructures[workingStructures.length - 1];
+          workingStructures[workingStructures.length - 1] = { ...prev, ops: [...prev.ops, ...added.ops] };
+          added = workingStructures[workingStructures.length - 1];
+        }
+      } else {
+        workingStructures = [...workingStructures, added];
+      }
+      spawnedCount++;
+      structureMutationCount++;
+      if (op.bindRef) boundIds.set(op.bindRef, added.id);
+      traceStep?.(`批处理：建好「${added.name ?? added.id}」`, `op #${opIndex + 1}: spawn ${added.id}`);
+      summaryParts.push(`建好「${added.name ?? added.id}」`);
+      continue;
+    }
+
+    if (op.op === 'patch') {
+      const targetId = boundIds.get(op.objectRef);
+      const targetBefore = targetId ? workingStructures.find(s => s.id === targetId) : undefined;
+      if (!targetBefore) {
+        return { ok: false, reason: 'TARGET_GONE', message: `场景中找不到对象 ${op.objectRef}。` };
+      }
+      let destination;
+      if (op.destination?.kind === 'absolute' || op.destination?.kind === 'player-relative') {
+        destination = op.destination;
+      } else if (op.destination?.kind === 'view-relative') {
+        const anchorEntry = editContext?.resolveAnchor?.(op.destination.anchorRef);
+        if (!anchorEntry || !editContext?.viewRightXZ) {
+          return { ok: false, reason: 'INVALID_INPUT', message: '无法解析相对位置锚点。' };
+        }
+        destination = {
+          kind: 'view-side',
+          anchorMeters: anchorEntry.position,
+          side: op.destination.side,
+          distanceMeters: op.destination.offsetMeters,
+          viewRightXZ: editContext.viewRightXZ,
+        };
+      }
+      const livePlacement = scene.collectPlacementContext?.() ?? {};
+      const patchBase = buildWorkingSnapshot(before.revision, structureMutationCount === 0);
+      const patched = storedStructures.planPatch?.(patchBase, {
+        expectedRevision: before.revision,
+        structureId: targetBefore.id,
+        ...(op.mobility !== undefined ? { mobility: op.mobility } : {}),
+        ...(op.motion !== undefined ? { motion: op.motion } : {}),
+        ...(op.snapToGround !== undefined ? { snapToGround: op.snapToGround } : {}),
+        ...(op.altitudeMeters !== undefined ? { altitudeMeters: op.altitudeMeters } : {}),
+        ...(op.quarterTurns !== undefined ? { quarterTurns: op.quarterTurns } : {}),
+        ...(destination !== undefined ? { destination } : {}),
+        ...(op.scaleFactor !== undefined ? { scaleFactor: op.scaleFactor } : {}),
+        ...(op.recolor !== undefined ? { recolor: op.recolor } : {}),
+        ...(op.rename !== undefined ? { rename: op.rename } : {}),
+        allowedMaterials: ALL_STRUCTURE_MATERIALS,
+        playerBoundsMeters,
+        ...livePlacement,
+      });
+      if (!patched?.ok) return patched ?? { ok: false, reason: 'UNSUPPORTED', message: '当前版本不支持统一组件编辑。' };
+      workingStructures = patched.nextState.structureState.structures.map(s => structuredClone(s));
+      if (structureMutationCount === 0 && patched.nextState.structureState.edits) {
+        workingEdits = patched.nextState.structureState.edits.map(e => structuredClone(e));
+      } else {
+        workingEdits = [];
+      }
+      structureMutationCount++;
+      const label = targetBefore.name ?? targetBefore.id;
+      const desc = formatPatchSummary(label, op);
+      traceStep?.(`批处理：${desc}`, `op #${opIndex + 1}: patch ${targetBefore.id}`);
+      summaryParts.push(desc);
+      continue;
+    }
+
+    if (op.op === 'delete') {
+      const targetId = boundIds.get(op.objectRef);
+      const idx = targetId ? workingStructures.findIndex(s => s.id === targetId) : -1;
+      if (idx < 0) {
+        return { ok: false, reason: 'TARGET_GONE', message: `场景中找不到要删除的对象 ${op.objectRef}。` };
+      }
+      const removed = workingStructures[idx];
+      workingStructures = [...workingStructures.slice(0, idx), ...workingStructures.slice(idx + 1)];
+      workingEdits = [];
+      structureMutationCount++;
+      const label = removed.name ?? removed.id;
+      traceStep?.(`批处理：删除「${label}」`, `op #${opIndex + 1}: delete ${removed.id}`);
+      summaryParts.push(`删除「${label}」`);
+      continue;
+    }
+
+    if (op.op === 'water') {
+      if (!waterHost?.planSourceAtPoint) {
+        return { ok: false, reason: 'UNSUPPORTED', message: '当前场景尚未启用水场。' };
+      }
+      let pointMeters = scene.readPlayerFeet();
+      if (op.targetRef) {
+        const targetId = boundIds.get(op.targetRef);
+        const targetStruct = targetId ? workingStructures.find(s => s.id === targetId) : undefined;
+        if (!targetStruct || !targetStruct.ops?.length) {
+          return { ok: false, reason: 'TARGET_GONE', message: `场景中找不到注水目标 ${op.targetRef}。` };
+        }
+        const solidOps = targetStruct.ops.filter(item => item.materialId !== 'water');
+        const opsToScan = solidOps.length ? solidOps : targetStruct.ops;
+        let maxTopY = -Infinity;
+        let minY = Infinity;
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const item of opsToScan) {
+          if (item.aabb.max[1] > maxTopY) maxTopY = item.aabb.max[1];
+          if (item.aabb.min[1] < minY) minY = item.aabb.min[1];
+          if (item.aabb.min[0] < minX) minX = item.aabb.min[0];
+          if (item.aabb.max[0] > maxX) maxX = item.aabb.max[0];
+          if (item.aabb.min[2] < minZ) minZ = item.aabb.min[2];
+          if (item.aabb.max[2] > maxZ) maxZ = item.aabb.max[2];
+        }
+        if ((op.placement ?? 'top') === 'top') {
+          const crestOps = opsToScan.filter(item => item.aabb.max[1] === maxTopY);
+          const crest = crestOps[0] ?? opsToScan[0];
+          pointMeters = [
+            (crest.aabb.min[0] + crest.aabb.max[0]) * 0.125,
+            maxTopY * 0.25,
+            (crest.aabb.min[2] + crest.aabb.max[2]) * 0.125,
+          ];
+        } else {
+          pointMeters = [(minX + maxX) * 0.125, minY * 0.25, (minZ + maxZ) * 0.125];
+        }
+      }
+      const readColumnOverride = (region, cellX, cellZ) => {
+        const baseCol = scene.readWaterColumn(region, cellX, cellZ);
+        if (!baseCol) return null;
+        let maxMeters = baseCol.floorUnits * region.metersPerHeightUnit;
+        const scale = region.metersPerCell;
+        const cxMin = cellX * scale;
+        const cxMax = (cellX + 1) * scale;
+        const czMin = cellZ * scale;
+        const czMax = (cellZ + 1) * scale;
+        for (const st of workingStructures) {
+          if (st.mobility === 'flying' || st.mobility === 'pushable' || (st.motionIntent && st.motionIntent.kind !== 'static')) continue;
+          for (const box of st.ops) {
+            if (box.materialId === 'water') continue;
+            if (box.aabb.min[0] * 0.25 < cxMax && box.aabb.max[0] * 0.25 > cxMin &&
+                box.aabb.min[2] * 0.25 < czMax && box.aabb.max[2] * 0.25 > czMin) {
+              const topMeters = box.aabb.max[1] * 0.25;
+              if (topMeters > maxMeters) maxMeters = topMeters;
+            }
+          }
+        }
+        return { cellX, cellZ, floorUnits: Math.round(maxMeters / region.metersPerHeightUnit), blocked: false };
+      };
+      const waterBase = buildWorkingSnapshot(before.revision, false);
+      const waterPlan = waterHost.planSourceAtPoint(scene, waterBase, simulationSeed, pointMeters, {
+        requestId: `${String(requestId).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 48) || 'wb'}-${opIndex}`,
+        mode: op.mode,
+        ...(op.depthMeters !== undefined ? { depthMeters: op.depthMeters } : {}),
+        ...(op.inletMetersPerSecond !== undefined ? { inletMetersPerSecond: op.inletMetersPerSecond } : {}),
+      }, readColumnOverride);
+      if (!waterPlan.ok) return waterPlan;
+      workingWaterState = structuredClone(waterPlan.nextState.waterState);
+      traceStep?.(op.mode === 'place' ? '批处理：注入真实流动水源' : '批处理：移除水源',
+        `op #${opIndex + 1}: water ${op.mode} at (${pointMeters[0].toFixed(1)}, ${pointMeters[1].toFixed(1)}, ${pointMeters[2].toFixed(1)})`);
+      summaryParts.push(op.mode === 'place' ? '注入真实流动水源' : '移除水源');
+      continue;
+    }
+
+    if (op.op === 'environment') {
+      if (op.preset && environmentStore && environmentRenderer) {
+        const presetMap = { day: 'daylight', dusk: 'golden-hour', night: 'night', fog: 'dense-fog' };
+        const presetId = presetMap[op.preset] ?? op.preset;
+        const found = environmentRenderer.presets().find(p => p.id === presetId);
+        if (found) {
+          const envPlan = environmentStore.planEdit(buildWorkingSnapshot(before.revision, false), {
+            expectedRevision: before.revision, kind: 'apply', environment: found.environment,
+          });
+          if (envPlan.ok) {
+            workingEnvState = structuredClone(envPlan.nextState.environmentState);
+            summaryParts.push(`切换环境为「${found.name}」`);
+          }
+        }
+      }
+      if ((op.rain || op.windToward) && fireWeatherHost && translateFireWeatherProposal) {
+        const translated = translateFireWeatherProposal({
+          kind: 'weather',
+          ...(op.rain ? { rain: op.rain } : {}),
+          ...(op.windToward ? { windToward: op.windToward } : {}),
+        }, before.revision, null);
+        if (translated.ok) {
+          const fwPlan = fireWeatherHost.planEdit(buildWorkingSnapshot(before.revision, false), translated.edit);
+          if (fwPlan.ok) {
+            workingFireWeatherState = structuredClone(fwPlan.nextState.fireWeatherState);
+            summaryParts.push(op.rain === 'start' ? '开启降雨天气' : op.rain === 'stop' ? '停止降雨' : '调整风向');
+          }
+        }
+      }
+      continue;
+    }
+  }
+
+  const preserveEdits = structureMutationCount <= 1 && operations.length === 1;
+  const finalState = buildWorkingSnapshot(targetRevision, preserveEdits);
+  return {
+    ok: true,
+    nextState: finalState,
+    receipt: { type: 'world-batch', revision: targetRevision, houseId: finalState.lastHouseId },
+    batchFeedback: summaryParts.length ? `已${summaryParts.join('，')}。` : '已完成复合世界操作。',
+  };
+}
+
 async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, planning, onSaved }) {
   try {
     let committed;
     let waterTick;
     let fireTick;
     let admittedFieldTick;
-    const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore' || plan.receipt?.type === 'clear-world';
-    const waterBeforeRestore = plan.receipt?.type === 'restore-checkpoint' ? waterHost?.snapshot() : undefined;
-    const fireWeatherBeforeRestore = plan.receipt?.type === 'restore-checkpoint' && before.fireWeatherState
+    const isBatchCommit = plan.receipt?.type === 'world-batch';
+    const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore' ||
+      plan.receipt?.type === 'clear-world' || plan.receipt?.type === 'undo-world-batch';
+    const batchRefreshWater = isBatchCommit && JSON.stringify(before.waterState ?? null) !== JSON.stringify(plan.nextState.waterState ?? null);
+    const batchRefreshFireWeather = isBatchCommit && JSON.stringify(before.fireWeatherState ?? null) !== JSON.stringify(plan.nextState.fireWeatherState ?? null);
+    const waterBeforeRestore = (plan.receipt?.type === 'restore-checkpoint' || isBatchCommit) ? waterHost?.snapshot() : undefined;
+    const fireWeatherBeforeRestore = (plan.receipt?.type === 'restore-checkpoint' || isBatchCommit) && before.fireWeatherState
       ? fireWeatherHost?.snapshot() : undefined;
-    const dynamicPropsBeforeRestore = plan.receipt?.type === 'restore-checkpoint'
+    const dynamicPropsBeforeRestore = (plan.receipt?.type === 'restore-checkpoint' || isBatchCommit)
       ? scene.snapshotDynamicProps?.(before.revision) : undefined;
     await scene.apply(before, plan.nextState, async () => {
-      const waterChange = restoring ? undefined : waterHost?.prepare(before, plan.nextState);
-      const fireChange = restoring ? undefined : fireWeatherHost?.prepare(scene, before, plan.nextState,
+      const waterChange = (restoring || batchRefreshWater) ? undefined : waterHost?.prepare(before, plan.nextState);
+      const fireChange = (restoring || batchRefreshFireWeather) ? undefined : fireWeatherHost?.prepare(scene, before, plan.nextState,
         changedFireTerrain(before, plan.nextState));
       committed = await store.commit({
         requestId, fingerprint, expectedRevision: before.revision, nextState: plan.nextState,
@@ -2464,7 +2781,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       }
       const priorEnvironment = before.environmentState?.current;
       const newEnvironment = committed.state.environmentState?.current;
-      const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore', 'clear-world'].includes(committed.receipt.type);
+      const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore', 'clear-world', 'world-batch', 'undo-world-batch'].includes(committed.receipt.type);
       if (resetPreview || JSON.stringify(priorEnvironment) !== JSON.stringify(newEnvironment)) scene.syncEnvironment(newEnvironment);
       const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
@@ -2473,6 +2790,12 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       if (planning) lastReceipt.modelRoute = planning.route;
       onSaved?.(recordedTick ?? (moduleRuntime?.simTick ?? 0) + 1, committed.state.revision);
     });
+    if (batchRefreshWater) {
+      await restoreActiveWater();
+    }
+    if (batchRefreshFireWeather) {
+      await restoreActiveFireWeather();
+    }
     if (waterTick !== undefined || fireTick !== undefined) {
       // Both solvers can export the revision after the fixed simulation phase completes.
       await moduleRuntime.structureAdmissionClock.schedule(() => {});

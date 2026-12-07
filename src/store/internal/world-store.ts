@@ -15,7 +15,7 @@ import {
 } from './database.ts';
 import {
   type CheckpointRecord, type LogRecord, type WorldRecord, checkHead, checkWorld, fail, isRecord, mapStorageFailure,
-  readCheckpoint, readLatestRestore, readOwnedWorld, readRequest, readSettledDynamicProps, readSettledFireWeather, readSettledWater, unsigned, validateState,
+  readCheckpoint, readLatestBatch, readLatestRestore, readOwnedWorld, readRequest, readSettledDynamicProps, readSettledFireWeather, readSettledWater, unsigned, validateState,
 } from './records.ts';
 
 type PlayerPosition = Parameters<BrowserWorldStore['planUndoCheckpointRestore']>[0];
@@ -201,14 +201,15 @@ function createWorldStore(
       if (!isRecord(accepted) || accepted.revision !== nextState.revision) {
         return fail('INVALID_RECEIPT', '提交回执与世界版本不匹配。');
       }
-      if (waterBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
-        return fail('INVALID_WATER_SNAPSHOT', '恢复前的水场快照只随恢复检查点提交。');
+      const allowsRestoreSnapshots = accepted.type === 'restore-checkpoint' || accepted.type === 'world-batch';
+      if (waterBeforeRestore !== undefined && !allowsRestoreSnapshots) {
+        return fail('INVALID_WATER_SNAPSHOT', '恢复前的水场快照只随恢复检查点或复合编辑提交。');
       }
-      if (fireWeatherBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
-        return fail('INVALID_FIRE_WEATHER_SNAPSHOT', '恢复前的火场快照只随恢复检查点提交。');
+      if (fireWeatherBeforeRestore !== undefined && !allowsRestoreSnapshots) {
+        return fail('INVALID_FIRE_WEATHER_SNAPSHOT', '恢复前的火场快照只随恢复检查点或复合编辑提交。');
       }
-      if (dynamicPropsBeforeRestore !== undefined && accepted.type !== 'restore-checkpoint') {
-        return fail('INVALID_DYNAMIC_PROPS_SNAPSHOT', '恢复前的动态物体快照只随恢复检查点提交。');
+      if (dynamicPropsBeforeRestore !== undefined && !allowsRestoreSnapshots) {
+        return fail('INVALID_DYNAMIC_PROPS_SNAPSHOT', '恢复前的动态物体快照只随恢复检查点或复合编辑提交。');
       }
 
       let checkpointId = head.checkpointId;
@@ -217,6 +218,7 @@ function createWorldStore(
       let targetWater: WaterWorldArchive | undefined;
       let targetFireWeather: FireWeatherArchive | undefined;
       let targetDynamicProps: DynamicPropsArchive | undefined;
+      let isWorldBatch = false;
       if (accepted.type === 'restore-checkpoint') {
         const name = checkpointName(accepted.checkpointName);
         const target = await readCheckpoint(transaction, slot, name, validate);
@@ -231,6 +233,17 @@ function createWorldStore(
           ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
           ...(settledDynamicProps ? { settledDynamicProps } : {}) };
         checkpointId = name;
+      } else if (accepted.type === 'world-batch') {
+        isWorldBatch = true;
+        const settledWater = currentWater(world, waterBeforeRestore);
+        const settledFireWeather = fireWeatherBeforeRestore !== undefined
+          ? currentFireWeather(world, fireWeatherBeforeRestore)
+          : (world.settledFireWeather?.worldRevision === world.state.revision
+              ? readSettledFireWeather(world.settledFireWeather, world.state) : undefined);
+        const settledDynamicProps = currentDynamicProps(world, dynamicPropsBeforeRestore);
+        restoreBefore = { state: world.state, checkpointId,
+          ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
+          ...(settledDynamicProps ? { settledDynamicProps } : {}) };
       } else if (accepted.type === 'clear-world') {
         targetState = {
           schemaVersion: 1,
@@ -249,17 +262,29 @@ function createWorldStore(
         targetFireWeather = previous.settledFireWeather;
         targetDynamicProps = previous.settledDynamicProps;
         checkpointId = previous.checkpointId;
+      } else if (accepted.type === 'undo-world-batch') {
+        const previous = await readLatestBatch(transaction, slot, world.state.revision, validate);
+        if (!previous) return fail('NO_WORLD_BATCH', '最近一次操作不是复合世界编辑。');
+        targetState = previous.state;
+        targetWater = previous.settledWater;
+        targetFireWeather = previous.settledFireWeather;
+        targetDynamicProps = previous.settledDynamicProps;
+        checkpointId = previous.checkpointId;
       } else if ((accepted.type === 'undo' || accepted.type === 'undo-structure' || accepted.type === 'undo-structure-edit' ||
           accepted.type === 'undo-environment' || accepted.type === 'undo-water' || accepted.type === 'undo-surface' ||
-          accepted.type === 'undo-fire-weather') &&
-          await readLatestRestore(transaction, slot, world.state.revision, validate)) {
-        return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
+          accepted.type === 'undo-fire-weather')) {
+        if (await readLatestRestore(transaction, slot, world.state.revision, validate)) {
+          return fail('UNDO_CHECKPOINT_RESTORE_FIRST', '请先撤销最近的检查点恢复。');
+        }
+        if (await readLatestBatch(transaction, slot, world.state.revision, validate)) {
+          return fail('UNDO_WORLD_BATCH_FIRST', '请先撤销最近的复合世界编辑。');
+        }
       }
       if (targetState && (JSON.stringify(nextState) !== JSON.stringify({ ...targetState, revision: nextState.revision }) ||
           accepted.houseId !== targetState.lastHouseId || accepted.structureId !== undefined)) {
         return fail('INVALID_STATE', '提交的世界与检查点不一致。');
       }
-      if (!targetState && (!validStoredStructureTransition(world.state, nextState, accepted) ||
+      if (!targetState && !isWorldBatch && (!validStoredStructureTransition(world.state, nextState, accepted) ||
           !validStoredEnvironmentTransition(world.state, nextState, accepted) || !validStoredWaterTransition(world.state, nextState, accepted) ||
           !validStoredSurfaceTransition(world.state, nextState, accepted) || !validStoredFireWeatherTransition(world.state, nextState, accepted))) {
         return fail('INVALID_STATE', '提交的世界变更与当前撤销顺序不一致。');
@@ -404,6 +429,14 @@ function createWorldStore(
         const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
         return previous ? restorePlan(world.state, previous, 'undo-checkpoint-restore', player) : null;
+      })).catch(mapStorageFailure);
+    },
+
+    planUndoWorldBatch(player) {
+      return enqueue(() => transact(db, [...ownedStores, LOG], 'readonly', async transaction => {
+        const { world } = await readOwnedWorld(transaction, slot, epoch, validate);
+        const previous = await readLatestBatch(transaction, slot, world.state.revision, validate);
+        return previous ? restorePlan(world.state, previous, 'undo-world-batch', player) : null;
       })).catch(mapStorageFailure);
     },
 
