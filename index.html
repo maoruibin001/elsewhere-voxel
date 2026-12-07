@@ -351,6 +351,8 @@
               status.textContent = '已有其他标签页打开此草原，正在排队等待（关闭原标签页后将自动进入）…';
             }
             if (save) save.textContent = '排队等待接管存档…';
+            var loc = document.getElementById('location');
+            if (loc) loc.textContent = '排队等待接管存档（关闭原标签页后将自动进入）…';
           }
         }).catch(function () {});
       }

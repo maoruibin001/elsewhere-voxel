@@ -523,6 +523,7 @@ function controls() {
     if (worldLockState === 'queued') {
       showComposerStatus('occupied', ui.startupStatusMessage);
       $('save-status').textContent = '排队等待接管存档…';
+      $('location').textContent = '排队等待接管存档（关闭原标签页后将自动进入）…';
     } else if (worldLockState === 'failed' || startupErrorMessage) {
       showComposerStatus('rejected', ui.startupStatusMessage);
     } else if (!modelStatus.dataset.stage || modelStatus.dataset.stage === 'idle' || modelStatus.dataset.stage === 'loading' || modelStatus.dataset.stage === 'occupied') {

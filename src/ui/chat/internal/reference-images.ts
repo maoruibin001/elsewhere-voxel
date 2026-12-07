@@ -25,7 +25,10 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
   picker.accept = 'image/png,image/jpeg,image/webp';
   picker.multiple = true;
   picker.hidden = true;
-  const add = button('添加参考图');
+  const add = button('+');
+  add.className = 'reference-image-add';
+  add.title = '添加参考图';
+  add.setAttribute('aria-label', add.title);
   const clear = button('清空参考图');
   const cancel = button('取消图片处理');
   const retry = button('重试图片处理');
@@ -40,7 +43,10 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
   preview.style.maxHeight = '78vh';
   const close = button('关闭预览');
   dialog.append(preview, close);
-  root.append(picker, add, clear, cancel, retry, status, list, dialog);
+  const actions = document.createElement('div');
+  actions.className = 'reference-image-actions';
+  actions.append(clear, cancel, retry, status, list);
+  root.append(picker, add, actions, dialog);
 
   let images: Prepared[] = [];
   let lastSources: readonly File[] = [];
@@ -66,7 +72,8 @@ export function connectReferenceImages(root: HTMLElement, form: HTMLFormElement)
     clear.hidden = images.length === 0 && !worker && !failed;
     cancel.hidden = !worker;
     retry.hidden = !failed || lastSources.length === 0;
-    status.textContent = message ?? (images.length ? `已添加 ${images.length} 张参考图。` : '可选取、拖入或粘贴参考图。');
+    status.textContent = message ?? (images.length ? `已添加 ${images.length} 张参考图。` : '');
+    actions.hidden = !status.textContent && clear.hidden && cancel.hidden && retry.hidden;
     list.replaceChildren(...images.map(({ url }, index) => {
       const item = document.createElement('span');
       const show = button(`放大参考图 ${index + 1}`);
