@@ -958,12 +958,17 @@ async function refreshModelChoices() {
   loadingModels = true;
   controls();
   modelListStatus.textContent = '正在核对可用模型。';
+  if (modelConnection) modelConnection.textContent = '正在读取可用模型…';
   try {
     const service = await planningService();
     const result = await service.models?.();
     if (!running) return;
     if (!result?.ok) {
-      modelListStatus.textContent = result?.message ?? '当前规划服务不提供模型列表。';
+      const msg = result?.message ?? '当前规划服务不提供模型列表。';
+      modelChoice.replaceChildren(new Option('未配置模型', ''));
+      modelChoice.value = '';
+      modelListStatus.textContent = msg;
+      if (modelConnection) modelConnection.textContent = msg;
       return;
     }
     selectableModels = new Map(result.models.map(item => [item.model, item]));
@@ -976,9 +981,16 @@ async function refreshModelChoices() {
     else if (!next?.supportsFast) modelSpeed.checked = false;
     modelChoice.replaceChildren(new Option('选择可用模型', ''), ...result.models.map(item => new Option(item.label, item.model)));
     modelChoice.value = next?.model ?? '';
-    modelListStatus.textContent = next ? '已选择 ' + next.label + '。' : '先前模型不可用，请明确选择一个可用模型。';
+    const statusText = next ? '已选择 ' + next.label + '。' : '先前模型不可用，请明确选择一个可用模型。';
+    modelListStatus.textContent = statusText;
+    if (modelConnection) modelConnection.textContent = statusText;
   } catch {
-    if (running) modelListStatus.textContent = '暂时无法读取模型列表。';
+    if (running) {
+      modelChoice.replaceChildren(new Option('读取失败', ''));
+      modelChoice.value = '';
+      modelListStatus.textContent = '暂时无法读取模型列表。';
+      if (modelConnection) modelConnection.textContent = '暂时无法读取模型列表。';
+    }
   } finally {
     loadingModels = false;
     if (running) controls();
@@ -998,6 +1010,9 @@ modelQuickSettings?.addEventListener('keydown', event => {
   event.preventDefault();
   modelQuickSettings.open = false;
   modelQuickSettings.querySelector('summary')?.focus();
+});
+document.addEventListener('pointerdown', event => {
+  if (modelQuickSettings?.open && !modelQuickSettings.contains(event.target)) modelQuickSettings.open = false;
 });
 modelRefresh.addEventListener('click', refreshModelChoices);
 modelChoice.addEventListener('change', () => {
@@ -3190,11 +3205,27 @@ async function checkInitialModelRouteStatus() {
   try {
     const planner = await planningService();
     const st = await planner.status();
-    modelStatus.textContent = st.configured
-      ? '已就绪 · 真实模型 ' + st.model
-      : '尚未配置真实模型（需设置 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL；可先切「本地快道」试玩）';
+    if (st.configured) {
+      modelStatus.textContent = '已就绪 · 真实模型 ' + st.model;
+      if (modelConnection) modelConnection.textContent = '已就绪 · ' + st.model;
+      void refreshModelChoices();
+    } else {
+      const msg = '尚未配置真实模型（需设置 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL；可先切「本地快道」试玩）';
+      modelStatus.textContent = msg;
+      if (!selectableModels.size) {
+        modelChoice.replaceChildren(new Option('未配置模型', ''));
+        modelChoice.value = '';
+      }
+      if (modelConnection) modelConnection.textContent = msg;
+    }
   } catch {
-    modelStatus.textContent = '尚未连接真实模型侧车（可切「本地快道」试玩）';
+    const msg = '尚未连接真实模型侧车（可切「本地快道」试玩）';
+    modelStatus.textContent = msg;
+    if (!selectableModels.size) {
+      modelChoice.replaceChildren(new Option('未连接', ''));
+      modelChoice.value = '';
+    }
+    if (modelConnection) modelConnection.textContent = msg;
   }
 }
 
