@@ -962,172 +962,185 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
 
   const structureWaterVolumes = [];
+  let structureWaterMeshHandle;
+  let structureWaterEntity;
   let structureWaterKey = '';
   let structureWaterMaterial;
-  let structureWaterShimmerMaterial;
   let structureWaterTick = 0;
   let externalWaterSurfaceSampler;
 
   function ensureStructureWaterMaterials() {
     structureWaterMaterial ??= assets.create(Materials.standard({
-      baseColor: [0.06, 0.50, 0.72, 0.58],
-      roughness: 0.045,
+      baseColor: [0.09, 0.56, 0.78, 0.68],
+      roughness: 0.08,
       metallic: 0.02,
-      transmission: 0.80,
-      ior: 1.333,
-      thickness: 1.15,
-      attenuationColor: [0.04, 0.44, 0.66],
+      transmission: 0.72,
+      ior: 1.03,
+      thickness: 0.22,
+      attenuationColor: [0.06, 0.48, 0.68],
       attenuationDistance: 2.2,
       clearcoat: 0.90,
-      clearcoatRoughness: 0.04,
-      renderState: { cullMode: 'none' },
-    })).unwrap();
-    structureWaterShimmerMaterial ??= assets.create(Materials.standard({
-      baseColor: [0.58, 0.88, 0.98, 0.22],
-      roughness: 0.03,
-      metallic: 0.04,
-      transmission: 0.88,
-      ior: 1.333,
-      thickness: 0.14,
-      attenuationColor: [0.45, 0.85, 0.96],
-      attenuationDistance: 1.8,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      renderState: { cullMode: 'none' },
+      clearcoatRoughness: 0.05,
     })).unwrap();
   }
 
-  function buildRippledWaterSurfaceMesh(widthMeters, depthMeters, heightMeters, includeSides, phaseOffset) {
-    const segX = Math.max(2, Math.min(20, Math.round(widthMeters / 0.35)));
-    const segZ = Math.max(2, Math.min(20, Math.round(depthMeters / 0.35)));
-    const topVerts = (segX + 1) * (segZ + 1);
-    const sideVerts = includeSides ? 16 : 0;
-    const verts = new Float32Array((topVerts + sideVerts) * 8);
-    const topQuads = segX * segZ;
-    const sideQuads = includeSides ? 4 : 0;
-    const indices = new Uint16Array((topQuads + sideQuads) * 6);
-    const halfW = widthMeters * 0.5;
-    const halfD = depthMeters * 0.5;
-    let vi = 0;
-    for (let iz = 0; iz <= segZ; iz++) {
-      const tz = iz / segZ;
-      const z = -halfD + tz * depthMeters;
-      for (let ix = 0; ix <= segX; ix++) {
-        const tx = ix / segX;
-        const x = -halfW + tx * widthMeters;
-        const w = Math.sin(x * 2.1 + phaseOffset) * Math.cos(z * 1.9 - phaseOffset * 0.7)
-          + 0.45 * Math.sin((x + z) * 3.1 - phaseOffset * 1.2);
-        const y = 0.011 * w;
-        const dwdx = 2.1 * Math.cos(x * 2.1 + phaseOffset) * Math.cos(z * 1.9 - phaseOffset * 0.7)
-          + 1.4 * Math.cos((x + z) * 3.1 - phaseOffset * 1.2);
-        const dwdz = -1.9 * Math.sin(x * 2.1 + phaseOffset) * Math.sin(z * 1.9 - phaseOffset * 0.7)
-          + 1.4 * Math.cos((x + z) * 3.1 - phaseOffset * 1.2);
-        const nx = -0.055 * dwdx;
-        const nz = -0.055 * dwdz;
-        const inv = 1 / Math.hypot(nx, 1, nz);
-        verts[vi++] = x; verts[vi++] = y; verts[vi++] = z;
-        verts[vi++] = nx * inv; verts[vi++] = inv; verts[vi++] = nz * inv;
-        verts[vi++] = tx * Math.max(1, widthMeters); verts[vi++] = tz * Math.max(1, depthMeters);
+  function buildMergedStructureWaterMesh(waterCellBoxes) {
+    // Deduplicate and merge all water cells into a single watertight, zero-Z-fighting surface mesh:
+    // - Only exposed top water surfaces (no water above) and exposed outer sides (no water neighbor) are emitted.
+    // - Slightly inset sides (0.008 m) and recessed top (0.045 m) prevent coplanar Z-fighting against pool walls/rims.
+    const occupied = new Set();
+    const cells = [];
+    const cellKey = (x, y, z) => `${x},${y},${z}`;
+    const maxWaterCells = 12_000;
+    for (const b of waterCellBoxes) {
+      for (let y = b.minY; y < b.maxY; y++) {
+        for (let z = b.minZ; z < b.maxZ; z++) {
+          for (let x = b.minX; x < b.maxX; x++) {
+            const k = cellKey(x, y, z);
+            if (occupied.has(k)) continue;
+            occupied.add(k);
+            cells.push([x, y, z]);
+            if (cells.length >= maxWaterCells) break;
+          }
+          if (cells.length >= maxWaterCells) break;
+        }
+        if (cells.length >= maxWaterCells) break;
       }
+      if (cells.length >= maxWaterCells) break;
     }
-    let ii = 0;
-    const stride = segX + 1;
-    for (let iz = 0; iz < segZ; iz++) {
-      for (let ix = 0; ix < segX; ix++) {
-        const a = iz * stride + ix;
-        const b = a + stride;
-        const c = b + 1;
-        const d = a + 1;
-        indices[ii++] = a; indices[ii++] = b; indices[ii++] = c;
-        indices[ii++] = a; indices[ii++] = c; indices[ii++] = d;
+    if (!cells.length) return null;
+
+    const verts = [];
+    const indices = [];
+    const pushVert = (x, y, z, nx, ny, nz, u, v) => {
+      const idx = verts.length / 8;
+      verts.push(x, y, z, nx, ny, nz, u, v);
+      return idx;
+    };
+    const surfaceRipple = (wx, wz) => {
+      const dy = 0.006 * Math.sin(wx * 1.65) * Math.cos(wz * 1.45) + 0.003 * Math.sin((wx + wz) * 2.4);
+      const dwdx = 0.006 * 1.65 * Math.cos(wx * 1.65) * Math.cos(wz * 1.45) + 0.003 * 2.4 * Math.cos((wx + wz) * 2.4);
+      const dwdz = -0.006 * 1.45 * Math.sin(wx * 1.65) * Math.sin(wz * 1.45) + 0.003 * 2.4 * Math.cos((wx + wz) * 2.4);
+      const nx = -dwdx * 4.0;
+      const nz = -dwdz * 4.0;
+      const inv = 1 / Math.hypot(nx, 1, nz);
+      return { dy, nx: nx * inv, ny: inv, nz: nz * inv };
+    };
+    const sideInset = 0.008;
+    const topRecess = 0.045;
+    const floorLift = 0.012;
+
+    for (const [cx, cy, cz] of cells) {
+      const hasUp = occupied.has(cellKey(cx, cy + 1, cz));
+      const hasDown = occupied.has(cellKey(cx, cy - 1, cz));
+      const hasNegX = occupied.has(cellKey(cx - 1, cy, cz));
+      const hasPosX = occupied.has(cellKey(cx + 1, cy, cz));
+      const hasNegZ = occupied.has(cellKey(cx, cy, cz - 1));
+      const hasPosZ = occupied.has(cellKey(cx, cy, cz + 1));
+
+      const x0 = cx * cell + (hasNegX ? 0 : sideInset);
+      const x1 = (cx + 1) * cell - (hasPosX ? 0 : sideInset);
+      const z0 = cz * cell + (hasNegZ ? 0 : sideInset);
+      const z1 = (cz + 1) * cell - (hasPosZ ? 0 : sideInset);
+      const yBot = cy * cell + (hasDown ? 0 : floorLift);
+      const yTop = (cy + 1) * cell - (hasUp ? 0 : topRecess);
+
+      if (!hasUp) {
+        // Exposed water top surface (+Y CCW winding) with shared continuous wave height & normal across adjacent cells
+        const r00 = surfaceRipple(x0, z0);
+        const r01 = surfaceRipple(x0, z1);
+        const r11 = surfaceRipple(x1, z1);
+        const r10 = surfaceRipple(x1, z0);
+        const a = pushVert(x0, yTop + r00.dy, z0, r00.nx, r00.ny, r00.nz, x0, z0);
+        const b = pushVert(x0, yTop + r01.dy, z1, r01.nx, r01.ny, r01.nz, x0, z1);
+        const c = pushVert(x1, yTop + r11.dy, z1, r11.nx, r11.ny, r11.nz, x1, z1);
+        const d = pushVert(x1, yTop + r10.dy, z0, r10.nx, r10.ny, r10.nz, x1, z0);
+        indices.push(a, b, c, a, c, d);
       }
-    }
-    if (includeSides && heightMeters > 0.02) {
-      const yBot = -heightMeters;
-      const pushSide = (x0, z0, x1, z1, nx, nz) => {
-        const base = vi / 8;
-        verts[vi++] = x0; verts[vi++] = 0; verts[vi++] = z0; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 0; verts[vi++] = 0;
-        verts[vi++] = x0; verts[vi++] = yBot; verts[vi++] = z0; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 0; verts[vi++] = 1;
-        verts[vi++] = x1; verts[vi++] = yBot; verts[vi++] = z1; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 1; verts[vi++] = 1;
-        verts[vi++] = x1; verts[vi++] = 0; verts[vi++] = z1; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 1; verts[vi++] = 0;
-        indices[ii++] = base; indices[ii++] = base + 1; indices[ii++] = base + 2;
-        indices[ii++] = base; indices[ii++] = base + 2; indices[ii++] = base + 3;
+
+      const emitSide = (ax, az, bx, bz, nx, nz) => {
+        const ra = hasUp ? 0 : surfaceRipple(ax, az).dy;
+        const rb = hasUp ? 0 : surfaceRipple(bx, bz).dy;
+        const v0 = pushVert(ax, yTop + ra, az, nx, 0, nz, 0, 0);
+        const v1 = pushVert(ax, yBot, az, nx, 0, nz, 0, 1);
+        const v2 = pushVert(bx, yBot, bz, nx, 0, nz, 1, 1);
+        const v3 = pushVert(bx, yTop + rb, bz, nx, 0, nz, 1, 0);
+        indices.push(v0, v1, v2, v0, v2, v3);
       };
-      pushSide(-halfW, halfD, halfW, halfD, 0, 1);
-      pushSide(halfW, -halfD, -halfW, -halfD, 0, -1);
-      pushSide(halfW, halfD, halfW, -halfD, 1, 0);
-      pushSide(-halfW, -halfD, -halfW, halfD, -1, 0);
+      if (!hasPosZ) emitSide(x0, z1, x1, z1, 0, 1);
+      if (!hasNegZ) emitSide(x1, z0, x0, z0, 0, -1);
+      if (!hasPosX) emitSide(x1, z1, x1, z0, 1, 0);
+      if (!hasNegX) emitSide(x0, z0, x0, z1, -1, 0);
     }
-    return shape(meshFromInterleaved(verts, indices).unwrap());
+
+    if (!indices.length) return null;
+    const indexArray = (verts.length / 8) > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    return shape(meshFromInterleaved(new Float32Array(verts), indexArray).unwrap());
   }
 
   function clearStructureWaterVolumes() {
-    for (const vol of structureWaterVolumes) {
-      try { world.despawn(vol.bodyEntity); } catch {}
-      try { world.despawn(vol.shimmerEntity); } catch {}
-      try { assets.release(vol.bodyMesh); } catch {}
-      try { assets.release(vol.shimmerMesh); } catch {}
+    if (structureWaterEntity !== undefined) {
+      try { world.despawn(structureWaterEntity); } catch {}
+      structureWaterEntity = undefined;
+    }
+    if (structureWaterMeshHandle !== undefined) {
+      try { assets.release(structureWaterMeshHandle); } catch {}
+      structureWaterMeshHandle = undefined;
     }
     structureWaterVolumes.length = 0;
     structureWaterKey = '';
   }
 
   function applyStructureWaterVolumes(after) {
-    const waterBoxes = [];
+    const waterCellBoxes = [];
     for (const entry of after.structureState?.structures ?? []) {
       if (entry.mobility === 'pushable' || entry.mobility === 'flying') continue;
       for (const op of entry.ops ?? []) {
         if (op.materialId !== 'water') continue;
-        waterBoxes.push({
+        waterCellBoxes.push({
           structureId: entry.id,
-          minX: op.aabb.min[0] * cell,
-          minY: op.aabb.min[1] * cell,
-          minZ: op.aabb.min[2] * cell,
-          maxX: op.aabb.max[0] * cell,
-          maxY: op.aabb.max[1] * cell,
-          maxZ: op.aabb.max[2] * cell,
+          minX: op.aabb.min[0],
+          minY: op.aabb.min[1],
+          minZ: op.aabb.min[2],
+          maxX: op.aabb.max[0],
+          maxY: op.aabb.max[1],
+          maxZ: op.aabb.max[2],
         });
       }
     }
-    const nextKey = JSON.stringify(waterBoxes);
+    const nextKey = JSON.stringify(waterCellBoxes);
     if (nextKey === structureWaterKey) return;
     clearStructureWaterVolumes();
     structureWaterKey = nextKey;
-    if (!waterBoxes.length) return;
-    ensureStructureWaterMaterials();
-    for (const boxData of waterBoxes) {
-      const widthM = Math.max(cell, boxData.maxX - boxData.minX);
-      const heightM = Math.max(cell, boxData.maxY - boxData.minY);
-      const depthM = Math.max(cell, boxData.maxZ - boxData.minZ);
-      const cx = (boxData.minX + boxData.maxX) * 0.5;
-      const cz = (boxData.minZ + boxData.maxZ) * 0.5;
-      const topY = boxData.maxY - 0.03;
-      const bodyMesh = buildRippledWaterSurfaceMesh(widthM, depthM, Math.max(0.05, heightM - 0.03), true, 0);
-      const shimmerMesh = buildRippledWaterSurfaceMesh(Math.max(0.1, widthM - 0.04), Math.max(0.1, depthM - 0.04), 0, false, 1.7);
-      const bodyEntity = spawnVisual(bodyMesh, [structureWaterMaterial], [cx, topY, cz], [receiveShadowOnly],
-        `prairie/${boxData.structureId}`, `prairie/${boxData.structureId}/water`, 'environment/water');
-      const shimmerEntity = spawnVisual(shimmerMesh, [structureWaterShimmerMaterial], [cx, topY + 0.012, cz], [receiveShadowOnly],
-        `prairie/${boxData.structureId}`, `prairie/${boxData.structureId}/water-shimmer`, 'environment/water');
+    if (!waterCellBoxes.length) return;
+    for (const b of waterCellBoxes) {
       structureWaterVolumes.push({
-        ...boxData, cx, topY, cz, bodyMesh, shimmerMesh, bodyEntity, shimmerEntity,
+        structureId: b.structureId,
+        minX: b.minX * cell,
+        minY: b.minY * cell,
+        minZ: b.minZ * cell,
+        maxX: b.maxX * cell,
+        maxY: b.maxY * cell,
+        maxZ: b.maxZ * cell,
+        topY: b.maxY * cell - 0.045,
       });
     }
+    ensureStructureWaterMaterials();
+    const mergedMesh = buildMergedStructureWaterMesh(waterCellBoxes);
+    if (!mergedMesh) return;
+    structureWaterMeshHandle = mergedMesh;
+    structureWaterEntity = spawnVisual(mergedMesh, [structureWaterMaterial], [0, 0, 0], [receiveShadowOnly],
+      'prairie/structure-water', 'prairie/structure-water/surface', 'environment/water');
     step();
   }
 
   function advanceStructureWater() {
-    if (!structureWaterVolumes.length) return false;
+    if (structureWaterEntity === undefined) return false;
     structureWaterTick = (structureWaterTick + 1) % 3600;
-    const t = structureWaterTick * 0.08;
-    for (let i = 0; i < structureWaterVolumes.length; i++) {
-      const vol = structureWaterVolumes[i];
-      const bobY = Math.sin(t + i * 0.9) * 0.009;
-      const driftX = Math.sin(t * 0.55 + i) * 0.018;
-      const driftZ = Math.cos(t * 0.48 + i) * 0.018;
-      world.set(vol.bodyEntity, Transform, { pos: [vol.cx, vol.topY + bobY * 0.55, vol.cz] }).unwrap();
-      world.set(vol.shimmerEntity, Transform, { pos: [vol.cx + driftX, vol.topY + 0.012 - bobY * 0.75, vol.cz + driftZ] }).unwrap();
-    }
-    return true;
+    // Gentle pure-Y breathing wave (zero X/Z wall clipping, single merged surface -> zero Z-fighting flicker)
+    const bobY = Math.sin(structureWaterTick * 0.055) * 0.004;
+    world.set(structureWaterEntity, Transform, { pos: [0, bobY, 0] }).unwrap();
+    return false;
   }
 
   function sampleWaterInteraction(point) {
@@ -1652,13 +1665,100 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return hit.entity === terrain ? hit.point[1] : (levelBase ? hit.point[1] : 0);
   }
 
+  function readIndoorRoom() {
+    const pPos = position();
+    const halfHeight = playerCapsule.radiusMeters + playerCapsule.halfSegmentMeters;
+    const feetY = Math.max(0, pPos.y - halfHeight);
+    for (const house of houses) {
+      if (!withinHouse(pPos, house)) continue;
+      const floorHeight = floorCells * cell;
+      if (feetY < -0.15 || feetY >= floorHeight * house.floors) continue;
+      const floorIdx = house.floors > 1 && feetY >= floorHeight - 0.4 ? 1 : 0;
+      const floorY = floorIdx * floorHeight;
+      const ceilingY = floorIdx === 0 && house.floors > 1
+        ? (floorCells - 1) * cell
+        : (floorIdx + 1) * floorHeight;
+      return {
+        kind: 'house',
+        id: house.id,
+        roomTitle: house.floors > 1 ? `小屋${floorIdx + 1}层室内` : '小屋室内',
+        floorY,
+        indoorBoundsMeters: {
+          min: [house.x - 9 * cell, floorY, house.z - 10 * cell],
+          max: [house.x + 9 * cell, ceilingY, house.z + 10 * cell],
+        },
+      };
+    }
+    for (const st of committedStructures) {
+      if (st.mobility === 'flying' || st.mobility === 'pushable' || st.motionIntent) continue;
+      if (!st.ops?.length) continue;
+      const bounds = boundsForStructureOps(st.ops);
+      const spanX = bounds.max[0] - bounds.min[0];
+      const spanY = bounds.max[1] - bounds.min[1];
+      const spanZ = bounds.max[2] - bounds.min[2];
+      if (spanX < 2.0 || spanZ < 2.0 || spanY < 1.75) continue;
+      if (!withinStructureInterior(pPos, bounds)) continue;
+      const floorY = Math.max(bounds.min[1], Math.round(feetY / cell) * cell);
+      let ceilingY = bounds.max[1] - cell;
+      for (const op of st.ops) {
+        if (op.materialId === 'water') continue;
+        const minX = op.aabb.min[0] * cell, maxX = op.aabb.max[0] * cell;
+        const minY = op.aabb.min[1] * cell;
+        const minZ = op.aabb.min[2] * cell, maxZ = op.aabb.max[2] * cell;
+        if (pPos.x >= minX && pPos.x <= maxX && pPos.z >= minZ && pPos.z <= maxZ && minY >= floorY + 1.5) {
+          ceilingY = Math.min(ceilingY, minY);
+        }
+      }
+      if (ceilingY < floorY + 1.5) ceilingY = Math.max(floorY + 2.0, bounds.max[1]);
+      return {
+        kind: 'structure',
+        id: st.id,
+        roomTitle: `${String(st.name || '建筑').slice(0, 24)}室内`,
+        floorY,
+        indoorBoundsMeters: {
+          min: [bounds.min[0] + cell, floorY, bounds.min[2] + cell],
+          max: [bounds.max[0] - cell, ceilingY, bounds.max[2] - cell],
+        },
+      };
+    }
+    return null;
+  }
+
   function collectPlacementContext() {
     const pPos = position();
+    const indoorRoom = readIndoorRoom();
     const obstaclesMeters = [];
     for (const house of houses) {
+      if (indoorRoom?.kind === 'house' && indoorRoom.id === house.id) {
+        const regions = regionsForHouse(house.floors);
+        for (const [xmin, ymin, zmin, xmax, ymax, zmax] of regions) {
+          const minY = ymin * cell;
+          const maxY = ymax * cell;
+          // Skip floor slabs at or below the current indoor floor so furniture can rest on 1F/2F floors.
+          if (maxY <= indoorRoom.floorY + 0.12 && minY >= indoorRoom.floorY - 0.55) continue;
+          obstaclesMeters.push({
+            min: [house.x + xmin * cell, minY, house.z + zmin * cell],
+            max: [house.x + xmax * cell, maxY, house.z + zmax * cell],
+          });
+        }
+        continue;
+      }
       obstaclesMeters.push(boundsForRegions(regionsForHouse(house.floors), house));
     }
     for (const st of committedStructures) {
+      if (indoorRoom?.kind === 'structure' && indoorRoom.id === st.id) {
+        for (const op of st.ops) {
+          if (op.materialId === 'water') continue;
+          const minY = op.aabb.min[1] * cell;
+          const maxY = op.aabb.max[1] * cell;
+          if (maxY <= indoorRoom.floorY + 0.12 && minY >= indoorRoom.floorY - 0.55) continue;
+          obstaclesMeters.push({
+            min: [op.aabb.min[0] * cell, minY, op.aabb.min[2] * cell],
+            max: [op.aabb.max[0] * cell, maxY, op.aabb.max[2] * cell],
+          });
+        }
+        continue;
+      }
       if (st.motionIntent?.kind === 'low-flight') {
         obstaclesMeters.push(birdCorridorBounds(boundsForStructureOps(st.ops), st.motionIntent));
         continue;
@@ -1692,13 +1792,24 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     }
     const normalizedYaw = ((lookingYaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const yawQuarter = (Math.round(normalizedYaw / (Math.PI / 2)) % 4);
+    const indoorBoundsMeters = indoorRoom?.indoorBoundsMeters;
+    const sampleGroundHeight = indoorRoom && indoorBoundsMeters
+      ? (xMeters, zMeters) => {
+          if (xMeters >= indoorBoundsMeters.min[0] - 0.05 && xMeters <= indoorBoundsMeters.max[0] + 0.05 &&
+              zMeters >= indoorBoundsMeters.min[2] - 0.05 && zMeters <= indoorBoundsMeters.max[2] + 0.05) {
+            return indoorRoom.floorY;
+          }
+          return readTerrainOnlyHeight(xMeters, zMeters);
+        }
+      : readTerrainOnlyHeight;
     return {
       yawQuarter,
       lookForwardXZ: [-Math.sin(lookingYaw), -Math.cos(lookingYaw)],
       playerOriginMeters: [pPos.x, pPos.y, pPos.z],
       obstaclesMeters,
+      ...(indoorBoundsMeters && { indoorBoundsMeters }),
       worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
-      sampleGroundHeight: readTerrainOnlyHeight,
+      sampleGroundHeight,
     };
   }
 
@@ -1849,6 +1960,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     hasUnsavedDynamicProps,
     markDynamicPropsSaved,
     collectPlacementContext,
+    readIndoorRoom,
     syncGameplayActors,
     readLookAngles() { return { yawRadians: lookingYaw, pitchRadians: pointerPitch }; },
     constructionPreview,
@@ -2023,7 +2135,6 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
           autonomousMotionHost?.dispose();
           clearStructureWaterVolumes();
           if (structureWaterMaterial !== undefined) try { assets.release(structureWaterMaterial); } catch {}
-          if (structureWaterShimmerMaterial !== undefined) try { assets.release(structureWaterShimmerMaterial); } catch {}
           for (const id of [...physicalStructureHandles.keys()]) despawnPhysicalStructure(id);
           roomLighting.hide();
           structures?.close();

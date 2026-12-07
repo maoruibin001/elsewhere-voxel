@@ -496,7 +496,15 @@ export function resolveCandidateAnchorOffset(
   let checkedWithinMap = false;
   let foundMissingGround = false;
 
-  function checkCandidate(candX: number, candZ: number): Vec3 | null {
+  const indoorBounds = !flying && !lowFlightIntent ? context.indoorBoundsMeters : undefined;
+  const fitsInsideRoom = Boolean(
+    indoorBounds &&
+    width <= (indoorBounds.max[0] - indoorBounds.min[0]) - 0.1 &&
+    size[1] <= (indoorBounds.max[1] - indoorBounds.min[1]) - 0.05 &&
+    depth <= (indoorBounds.max[2] - indoorBounds.min[2]) - 0.1,
+  );
+
+  function checkCandidate(candX: number, candZ: number, restrictToIndoor = false): Vec3 | null {
     let groundY = primaryAnchor.y ?? 0;
     if (sampleGround) {
       const centerGround = sampleGround(candX, candZ);
@@ -511,6 +519,13 @@ export function resolveCandidateAnchorOffset(
     if (!cellOffset.every(v => Math.abs(v) <= cellCoordinateLimit)) return null;
     const initialBounds = worldBoundsForCells(localPlanBounds, cellOffset);
     const candidateWorld = lowFlightIntent ? birdCorridorBounds(initialBounds, lowFlightIntent) : (flying ? aircraftCorridorBounds(initialBounds) : initialBounds);
+    if (restrictToIndoor && indoorBounds) {
+      if (candidateWorld.min[0] < indoorBounds.min[0] - 0.02 || candidateWorld.max[0] > indoorBounds.max[0] + 0.02 ||
+          candidateWorld.min[1] < indoorBounds.min[1] - 0.05 || candidateWorld.max[1] > indoorBounds.max[1] + 0.05 ||
+          candidateWorld.min[2] < indoorBounds.min[2] - 0.02 || candidateWorld.max[2] > indoorBounds.max[2] + 0.02) {
+        return null;
+      }
+    }
     if (worldBounds) {
       if (candidateWorld.min[0] < worldBounds.min[0] || candidateWorld.max[0] > worldBounds.max[0] ||
           candidateWorld.min[1] < worldBounds.min[1] || candidateWorld.max[1] > worldBounds.max[1] ||
@@ -533,15 +548,61 @@ export function resolveCandidateAnchorOffset(
       }
     }
     foundFlatGround = true;
-    if (aabbOverlapMeters(candidateWorld, player, 0.35)) return null;
+    const playerMargin = restrictToIndoor ? 0.10 : 0.35;
+    const obstacleMargin = restrictToIndoor ? 0.03 : 0.2;
+    if (aabbOverlapMeters(candidateWorld, player, playerMargin)) return null;
     for (const obs of obstacles) {
-      if (aabbOverlapMeters(candidateWorld, obs, 0.2)) return null;
+      if (aabbOverlapMeters(candidateWorld, obs, obstacleMargin)) return null;
     }
     return cellOffset;
   }
 
+  if (fitsInsideRoom && indoorBounds) {
+    const firstIndoor = checkCandidate(primaryAnchor.x, primaryAnchor.z, true);
+    if (firstIndoor) return { ok: true, offset: firstIndoor, anchorMeters: offsetToMeters(firstIndoor) };
+    if (context.playerOriginMeters && context.lookForwardXZ) {
+      const [px, , pz] = context.playerOriginMeters;
+      const [fx, fz] = context.lookForwardXZ;
+      const rx = -fz;
+      const rz = fx;
+      const minIndoorDist = Math.max(0.75, Math.min(width, depth) * 0.5 + 0.45);
+      const indoorDistances = [minIndoorDist, minIndoorDist + 0.25, minIndoorDist + 0.5, minIndoorDist + 0.75, minIndoorDist + 1.0, minIndoorDist + 1.5, minIndoorDist + 2.0, minIndoorDist + 2.5];
+      const indoorLaterals = [0, 0.25, -0.25, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0];
+      for (const dist of indoorDistances) {
+        for (const lat of indoorLaterals) {
+          const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
+          const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
+          const found = checkCandidate(cx, cz, true);
+          if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+        }
+      }
+    }
+    // Final indoor sweep: scan interior grid cells sorted by closeness to primary anchor so
+    // room-sized furniture stays inside the room instead of leaking outside onto the grass.
+    const candidates: Array<{ x: number; z: number; distSq: number }> = [];
+    const minX = Math.ceil((indoorBounds.min[0] + width * 0.5) / cellSizeMeters) * cellSizeMeters;
+    const maxX = Math.floor((indoorBounds.max[0] - width * 0.5) / cellSizeMeters) * cellSizeMeters;
+    const minZ = Math.ceil((indoorBounds.min[2] + depth * 0.5) / cellSizeMeters) * cellSizeMeters;
+    const maxZ = Math.floor((indoorBounds.max[2] - depth * 0.5) / cellSizeMeters) * cellSizeMeters;
+    const step = Math.max(cellSizeMeters, Math.min(0.5, Math.max(maxX - minX, maxZ - minZ) / 10));
+    for (let cx = minX; cx <= maxX + 1e-6; cx += step) {
+      for (let cz = minZ; cz <= maxZ + 1e-6; cz += step) {
+        const sx = Math.round(cx / cellSizeMeters) * cellSizeMeters;
+        const sz = Math.round(cz / cellSizeMeters) * cellSizeMeters;
+        const dx = sx - primaryAnchor.x;
+        const dz = sz - primaryAnchor.z;
+        candidates.push({ x: sx, z: sz, distSq: dx * dx + dz * dz });
+      }
+    }
+    candidates.sort((a, b) => a.distSq - b.distSq);
+    for (const c of candidates) {
+      const found = checkCandidate(c.x, c.z, true);
+      if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+    }
+  }
+
   const firstTry = flying && context.playerOriginMeters && context.lookForwardXZ
-    ? null : checkCandidate(primaryAnchor.x, primaryAnchor.z);
+    ? null : checkCandidate(primaryAnchor.x, primaryAnchor.z, false);
   if (firstTry) return { ok: true, offset: firstTry, anchorMeters: offsetToMeters(firstTry) };
 
   if (context.playerOriginMeters && context.lookForwardXZ) {
@@ -557,7 +618,7 @@ export function resolveCandidateAnchorOffset(
       for (const lat of laterals) {
         const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
         const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-        const found = checkCandidate(cx, cz);
+        const found = checkCandidate(cx, cz, false);
         if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
       }
     }

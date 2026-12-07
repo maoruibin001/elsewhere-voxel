@@ -53,6 +53,8 @@ export interface ModelStructurePlacementContext {
   readonly obstaclesMeters?: readonly Aabb[];
   /** Optional playable world bounds in metres. */
   readonly worldBoundsMeters?: Aabb;
+  /** Optional interior cavity bounds in metres when the player is currently standing inside a room/building. */
+  readonly indoorBoundsMeters?: Aabb;
   /** Optional ground height sampler in metres; returns null when out of bounds. */
   readonly sampleGroundHeight?: (xMeters: number, zMeters: number) => number | null;
 }

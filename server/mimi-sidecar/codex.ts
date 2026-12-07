@@ -21,7 +21,7 @@ import { expandStructureTemplate } from '../../src/command/planner/structure-tem
 import { readModelSurfaceContext, surfaceAuthorizationFailure, surfacePlayerRequest } from '../../src/command/planner/surface-candidate.ts';
 import { readModelTeleportContext, teleportAuthorizationFailure } from '../../src/command/planner/teleport-candidate.ts';
 import { DEFAULT_CODEX_CLIENT_VERSION, DEFAULT_WARM_IDLE_TTL_MS, type CodexConfig } from './config.ts';
-import { readCodexModels, unavailableModel, unapprovedModel } from './catalog.ts';
+import { readCodexModels, unavailableModel, unapprovedModel, type CodexModel } from './catalog.ts';
 import { planCancelled, PlanningError } from './errors.ts';
 import { codexPlanningFormat } from './output-format.ts';
 import type { ReferenceImage } from './reference-images.ts';
@@ -446,6 +446,8 @@ export interface CodexWarmPoolStats {
 export interface CodexWarmPool {
   readonly stats: () => CodexWarmPoolStats;
   readonly close: () => Promise<void>;
+  readonly _readCachedModel?: (cacheKey: string, model: string) => CodexModel | undefined;
+  readonly _writeCachedModels?: (cacheKey: string, models: ReadonlyMap<string, CodexModel>) => void;
   readonly _use: <T>(
     config: CodexConfig,
     env: NodeJS.ProcessEnv,
@@ -480,6 +482,8 @@ function poolKeyFor(config: CodexConfig): string {
 export function createCodexWarmPool(): CodexWarmPool {
   registerWarmPoolExitHook();
   const workers = new Set<WarmWorker>();
+  const modelCatalogCache = new Map<string, { expiresAt: number; models: Map<string, CodexModel> }>();
+  const MODEL_CACHE_TTL_MS = 300_000;
   let coldStarts = 0;
   let warmHits = 0;
   let destroyedWorkers = 0;
@@ -791,8 +795,25 @@ export function createCodexWarmPool(): CodexWarmPool {
     },
     async close() {
       poolClosed = true;
+      modelCatalogCache.clear();
       await Promise.all(Array.from(workers, worker => destroyWorker(worker)));
       allWarmPools.delete(pool);
+    },
+    _readCachedModel(cacheKey: string, model: string) {
+      const entry = modelCatalogCache.get(cacheKey);
+      if (!entry) return undefined;
+      if (entry.expiresAt <= performance.now()) {
+        modelCatalogCache.delete(cacheKey);
+        return undefined;
+      }
+      return entry.models.get(model);
+    },
+    _writeCachedModels(cacheKey: string, models: ReadonlyMap<string, CodexModel>) {
+      const now = performance.now();
+      const existing = modelCatalogCache.get(cacheKey);
+      const merged = existing && existing.expiresAt > now ? existing.models : new Map<string, CodexModel>();
+      for (const [k, v] of models) merged.set(k, v);
+      modelCatalogCache.set(cacheKey, { expiresAt: now + MODEL_CACHE_TTL_MS, models: merged });
     },
     _use: runWithPool,
   };
@@ -908,9 +929,13 @@ export async function runCodexCatalog(
   const directory = await mkdtemp(join(tmpdir(), 'elsewhere-mimi-models-'));
   try {
     const cwd = await realpath(directory);
-    return await withCodexProtocol(config, env, cwd, signal, async ({ rpc }) => {
+    return await withCodexProtocol(config, env, cwd, signal, async ({ mode, rpc }) => {
       const approved = config.useSubscriptionCatalog ? undefined : config.approvedModels;
       const available = await readCodexModels(rpc, approved);
+      if (mode !== 'replay') {
+        const pool = options?.warmPool ?? defaultCodexWarmPool;
+        pool._writeCachedModels?.(`${poolKeyFor(config)}\0${Number(config.useSubscriptionCatalog)}`, available);
+      }
       const models = Array.from(approved ?? available.keys()).flatMap(model => {
         const entry = available.get(model);
         return entry?.supportsText && (config.useSubscriptionCatalog || entry.supportsLowEffort)
@@ -1045,8 +1070,18 @@ async function runPrivateTurn(
     reportProgress('initializing', false);
     let effort: ModelReasoningEffort | undefined = reasoningEffort ?? 'low';
     if (checkCatalogCapabilities) {
-      const models = await readCodexModels(rpc, new Set([model]));
-      const selected = models.get(model);
+      const activePool = warmPool ?? defaultCodexWarmPool;
+      const catalogCacheKey = `${poolKeyFor(config)}\0${Number(config.useSubscriptionCatalog)}`;
+      let selected = mode !== 'replay' && model === config.model
+        ? activePool._readCachedModel?.(catalogCacheKey, model)
+        : undefined;
+      if (!selected) {
+        const models = await readCodexModels(rpc, new Set([model]));
+        if (mode !== 'replay' && models.size > 0) {
+          activePool._writeCachedModels?.(catalogCacheKey, models);
+        }
+        selected = models.get(model);
+      }
       if (verifyCatalog && (!selected?.supportsText || (!config.useSubscriptionCatalog && !selected.supportsLowEffort))) {
         throw unavailableModel();
       }

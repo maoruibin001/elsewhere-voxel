@@ -9,7 +9,9 @@ import { aircraftAltitudeMeters, aircraftOrbitRadiusMeters } from './src/contrac
 import { createConstructionTimeline } from './src/presentation/internal/construction-timeline.ts';
 import { compileGridLgg } from './src/content/internal/grid-lgg.ts';
 import { allowedOpenCreationMaterials, openCreationMaterials, parseModelOutput, readModelSceneContext } from './src/command/planner/protocol.ts';
+import { classifyPlannerPromptIntent } from './src/command/planner/prompt-profile.ts';
 import { inspectStaticStructureLayer } from './src/kernel/stored-structure-data.ts';
+import { compileModelStructure } from './src/world/internal/model-structure-placement.ts';
 import { createStructureStreamParser, resolveModulePreviewBoxes } from './src/command/planner/structure-stream.ts';
 import { createPrairieConstructionEpisode } from './game-construction-episode.ts';
 import {
@@ -427,7 +429,102 @@ test('model-estimated placement and sanitized sceneContext parse & fail-closed o
 
   const validCtx = readModelSceneContext({
     existingStructures: [{ title: '泳池', forwardMeters: 8, rightMeters: 0, widthMeters: 6, heightMeters: 1.5, depthMeters: 4 }],
+    indoorContext: {
+      roomTitle: '小屋室内',
+      forwardMinMeters: -1.5,
+      forwardMaxMeters: 3.5,
+      rightMinMeters: -2.25,
+      rightMaxMeters: 2.25,
+      ceilingHeightMeters: 2.25,
+    },
   });
   assert.equal(validCtx?.existingStructures.length, 1);
+  assert.equal(validCtx?.indoorContext?.roomTitle, '小屋室内');
+  assert.equal(validCtx?.indoorContext?.ceilingHeightMeters, 2.25);
   assert.equal(readModelSceneContext({ existingStructures: [{ title: '', forwardMeters: 0, rightMeters: 0, widthMeters: 1, heightMeters: 1, depthMeters: 1 }] }), undefined);
+  assert.equal(readModelSceneContext({
+    existingStructures: [],
+    indoorContext: { roomTitle: '坏房间', forwardMinMeters: 3, forwardMaxMeters: 1, rightMinMeters: -2, rightMaxMeters: 2, ceilingHeightMeters: 2.25 },
+  }), undefined);
+  assert.equal(classifyPlannerPromptIntent('在我面前生成一个沙发'), 'simple-prop');
+});
+
+test('indoor room-aware placement keeps a sofa inside the enclosing room on 1F and 2F instead of pushing it outside', async () => {
+  const sofaPlan: LggPlan = {
+    planId: 'indoor-sofa',
+    title: '沙发',
+    mobility: 'pushable',
+    massKg: 35,
+    bounds: { min: [-3, 0, -2], max: [3, 4, 2] }, // 1.5m x 1.0m x 1.0m
+    modules: [
+      { moduleId: 'base', bounds: { min: [-3, 0, -2], max: [3, 2, 2] }, dependsOn: [] },
+      { moduleId: 'back', bounds: { min: [-3, 2, -2], max: [3, 4, -1] }, dependsOn: ['base'] },
+    ],
+  };
+  const sofaModules: LggModule[] = [
+    { moduleId: 'base', revision: 1, description: { kind: 'grid-box-v1', materialId: 'fabric' } },
+    { moduleId: 'back', revision: 1, description: { kind: 'grid-box-v1', materialId: 'fabric' } },
+  ];
+  const wallObstacles = [
+    { min: [-2.5, 0, -2.75], max: [2.5, 4.5, -2.5] },
+    { min: [-2.5, 0, -2.5], max: [-2.25, 4.5, 2.5] },
+    { min: [2.25, 0, -2.5], max: [2.5, 4.5, 2.5] },
+    { min: [-2.5, 0, 2.5], max: [-0.5, 4.5, 2.75] },
+    { min: [0.75, 0, 2.5], max: [2.5, 4.5, 2.75] },
+  ];
+
+  // Case 1: Standing on 1F near south entrance facing north; even if primary anchor overshoots slightly near north wall,
+  // indoor placement keeps the sofa strictly inside the room on 1F (y = 0).
+  const indoor1F = { min: [-2.25, 0, -2.5] as [number, number, number], max: [2.25, 2.25, 2.5] as [number, number, number] };
+  const placed1F = await compileModelStructure(
+    1,
+    { kind: 'structure', plan: sofaPlan, modules: sofaModules },
+    { x: 0, y: 0, z: -2.25 },
+    {
+      compiler: { compile: compileGridLgg },
+      allowedMaterials: allowedOpenCreationMaterials,
+      yawQuarter: 0,
+      lookForwardXZ: [0, -1],
+      playerOriginMeters: [0, 0.49, 1.5],
+      playerBoundsMeters: { min: [-0.23, 0, 1.27], max: [0.23, 0.98, 1.73] },
+      obstaclesMeters: wallObstacles,
+      indoorBoundsMeters: indoor1F,
+      worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
+      sampleGroundHeight: (x, z) => (x >= -2.3 && x <= 2.3 && z >= -2.55 && z <= 2.55 ? 0 : 0),
+    },
+  );
+  assert.equal(placed1F.ok, true);
+  if (placed1F.ok && placed1F.preview) {
+    const [ax, ay, az] = placed1F.preview.anchorMeters;
+    assert.equal(ay, 0, '1F indoor sofa must rest on y=0');
+    assert.ok(ax >= -1.5 && ax <= 1.5, `1F indoor sofa X (${ax}) must stay inside room`);
+    assert.ok(az >= -2.0 && az <= 2.0, `1F indoor sofa Z (${az}) must stay inside room`);
+  }
+
+  // Case 2: Standing on 2F (floor y = 2.25); sofa must stay inside 2F room at y = 2.25.
+  const indoor2F = { min: [-2.25, 2.25, -2.5] as [number, number, number], max: [2.25, 4.5, 2.5] as [number, number, number] };
+  const placed2F = await compileModelStructure(
+    1,
+    { kind: 'structure', plan: sofaPlan, modules: sofaModules },
+    { x: 0, y: 2.25, z: -0.25 },
+    {
+      compiler: { compile: compileGridLgg },
+      allowedMaterials: allowedOpenCreationMaterials,
+      yawQuarter: 0,
+      lookForwardXZ: [0, -1],
+      playerOriginMeters: [0, 2.74, 1.25],
+      playerBoundsMeters: { min: [-0.23, 2.25, 1.02], max: [0.23, 3.23, 1.48] },
+      obstaclesMeters: wallObstacles,
+      indoorBoundsMeters: indoor2F,
+      worldBoundsMeters: { min: [-61, -4, -61], max: [61, 48, 61] },
+      sampleGroundHeight: (x, z) => (x >= -2.3 && x <= 2.3 && z >= -2.55 && z <= 2.55 ? 2.25 : 0),
+    },
+  );
+  assert.equal(placed2F.ok, true);
+  if (placed2F.ok && placed2F.preview) {
+    const [ax, ay, az] = placed2F.preview.anchorMeters;
+    assert.equal(ay, 2.25, '2F indoor sofa must rest on y=2.25');
+    assert.ok(ax >= -1.5 && ax <= 1.5, `2F indoor sofa X (${ax}) must stay inside room`);
+    assert.ok(az >= -2.0 && az <= 2.0, `2F indoor sofa Z (${az}) must stay inside room`);
+  }
 });

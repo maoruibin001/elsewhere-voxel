@@ -8,7 +8,7 @@ export type PlannerPromptIntent =
   | 'freeform';
 
 const TEMPLATE_CREATURE_PATTERN = /(?:小马|马|pony|horse|飞机|airplane|plane|aircraft|小鸟|鸟|bird)/iu;
-const SIMPLE_PROP_PATTERN = /(?:箱|木箱|盒|椅|长椅|凳|桌|桶|灯|花盆|手推车|crate|box|chair|bench|stool|table|barrel)/iu;
+const SIMPLE_PROP_PATTERN = /(?:箱|木箱|盒|椅|长椅|凳|桌|茶几|沙发|床|书架|柜|桶|灯|花盆|盆栽|手推车|crate|box|chair|bench|stool|table|desk|sofa|couch|bed|shelf|cabinet|lamp|barrel)/iu;
 const WALKABLE_STRUCTURE_PATTERN = /(?:驿站|拱门|石门|大门|门洞|楼|小屋|木屋|房子|桥|亭|塔|泳池|游泳池|水池|池塘|喷泉|浴池|inn|arch|gate|doorway|house|cabin|bridge|tower|pool|pond|fountain)/iu;
 const EDIT_EXISTING_PATTERN = /(?:删除|删掉|移除|移动|挪到|旋转|转一下|转90|左移|右移|前移|后移|delete|remove|move|rotate)/iu;
 
@@ -50,7 +50,8 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
     'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
     'Keep base footprint centered around X=0, Z=0 with base on Y=0 and +Z facing the player. One cell is 0.25 m. Bounds are half-open [min, max).',
     'Model-estimated placement: ALWAYS set plan.placement = { forwardMeters, rightMeters } relative to the player’s facing direction (+forwardMeters ahead, +rightMeters right, -rightMeters left). Estimate a natural distance from object size (small prop 2.5..4.5 m, medium structure 5.5..8.5 m, large pool/inn 8..12 m), honor spatial words (左/右/旁边/近/远), and avoid overlapping objects listed in sceneContext.existingStructures.',
-    'Real swimming pools & water basins (游泳池/水池/池塘/浴池/喷泉): build solid outer walls + bottom floor (Y=0..1) with an open top and at least one low climbable rim (<= 0.25 m) or stepped entry stairs so the player can walk right in; fill the interior basin below the rim with materialId "water" (3..5 cells deep = 0.75..1.25 m). The engine turns "water" modules into translucent rippling real water with wading and swimming physics (never solid blocks).',
+    'Indoor room-aware placement: when sceneContext.indoorContext is present, the player is INSIDE roomTitle (free interior span forwardMinMeters..forwardMaxMeters ahead, rightMinMeters..rightMaxMeters sideways, ceiling ceilingHeightMeters). For indoor furniture/props (沙发/桌/椅/床/柜/茶几/灯/书架/盆栽), size the object compactly so it fits cleanly inside the room (height <= ceilingHeightMeters - 0.35 m, footprint comfortably smaller than room span) and set plan.placement strictly INSIDE [forwardMinMeters, forwardMaxMeters] x [rightMinMeters, rightMaxMeters] (e.g. forwardMeters 1.25..2.0, rightMeters 0) so it spawns right in front of the player INSIDE the room instead of outside.',
+    'Real swimming pools & water basins (游泳池/水池/池塘/浴池/喷泉): keep compact (6..8 modules total) — build 1 bottom floor (Y=0..1), 4 solid outer walls with 1 low climbable entry rim (<= 0.25 m) or 1..2 simple step blocks so the player can walk right in, and 1 interior basin module filled with materialId "water" (3..5 cells deep = 0.75..1.25 m) below the rim. The engine turns "water" modules into translucent rippling real water with wading and swimming physics (never solid blocks).',
     'Composite scenes: when the player asks for related objects together (e.g. gazebo with stone table, table and chairs, bridge with railings, tree with bench, multi-storey inn with stairs), build them together as ONE unified compositional voxel structure (multiple non-overlapping modules in one plan) instead of asking which part to build first.',
     'Broad creative compatibility: prefer fulfilling open-ended 3D creation requests directly by mapping requested shapes and colors to the closest valid materialId in Available materials; only use clarify if truly impossible or genuinely ambiguous.',
     'Set plan.title to a concise display name in the player’s language. Contacting parts meet at shared integer faces and never overlap.',
@@ -73,7 +74,7 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
 
   const walkableBlock = [
     'Walkable openings (拱洞/石门/门洞): player capsule is 0.46 m wide x 0.98 m tall (2x4 cells); leave a clear opening Y=0..>=9 (>=2.25 m tall) and >=6 cells (1.5 m) wide along X open through Z.',
-    'Multi-part structures: use 4..16 compact modules with tight plan.bounds.',
+    'Multi-part structures: use 4..10 compact modules with tight plan.bounds so generation completes briskly.',
     ...mobilityBlock,
   ];
 

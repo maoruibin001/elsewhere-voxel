@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.84 · 2026-12-07
+
+- `services/stored-structures.ts` 的 `ModelStructurePlacementContext` 增量补充可选 `indoorBoundsMeters?: Aabb`；`services/planner.ts` 的 `ModelSceneContext` 增量补充可选 `indoorContext?: ModelIndoorContext`。当玩家身处小屋或建筑室内时，障碍检测改为基于真实墙体而非整栋建筑的实心外包围盒，并优先将室内家具摆放在房间内部玩家面前（详见 `docs/contract-requests/WO5-03-indoor-room-placement.md`）。
+
 ## v1.83 · 2026-12-07
 
 - `command.ts` 的 `LggPlan` 增量补充可选 `placement?: { forwardMeters: number; rightMeters: number }`，允许模型按玩家朝向、空间描述与场景已有结构自主估算摆放位置（不再强制写死 6.5 m）；`services/planner.ts` 增量补充脱敏玩家相对空间上下文 `ModelSceneContext`（`existingStructures`），所有旧结构与夹具保持完全向后兼容（详见 `docs/contract-requests/WO5-02-model-estimated-placement.md`）。

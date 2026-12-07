@@ -174,7 +174,6 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
         attenuationDistance: 2.0,
         clearcoat: 0.85,
         clearcoatRoughness: 0.05,
-        renderState: { cullMode: 'none' },
       })).unwrap();
       if (placeholder === undefined) {
         placeholder = assets.create(createBoxGeometry(0.002, 0.002, 0.002).unwrap()).unwrap();

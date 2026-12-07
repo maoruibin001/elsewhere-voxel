@@ -434,7 +434,7 @@ export function createModelPlanHandler(
     }) };
     catalog = next;
     const reply = await next.result;
-    next.expires = performance.now() + (reply.body.ok ? 15_000 : 3_000);
+    next.expires = performance.now() + (reply.body.ok ? 120_000 : 3_000);
     return reply;
   }
 

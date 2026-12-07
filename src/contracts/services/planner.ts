@@ -71,9 +71,19 @@ export interface ModelSceneObjectSummary {
   readonly depthMeters: number;
 }
 
+export interface ModelIndoorContext {
+  readonly roomTitle: string;
+  readonly forwardMinMeters: number;
+  readonly forwardMaxMeters: number;
+  readonly rightMinMeters: number;
+  readonly rightMaxMeters: number;
+  readonly ceilingHeightMeters: number;
+}
+
 /** Sanitized player-relative spatial context so the model can estimate natural non-overlapping placement. */
 export interface ModelSceneContext {
   readonly existingStructures: readonly ModelSceneObjectSummary[];
+  readonly indoorContext?: ModelIndoorContext;
 }
 
 interface ModelWaterRates {

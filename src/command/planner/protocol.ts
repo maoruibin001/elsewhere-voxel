@@ -1,5 +1,5 @@
 import type {
-  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelReasoningEffort,
+  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelIndoorContext, ModelPlanOptions, ModelReasoningEffort,
   ModelResult, ModelRoute, ModelSceneContext, ModelSceneObjectSummary, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
 import { readModelFireWeather } from './fire-weather-candidate.ts';
@@ -50,8 +50,37 @@ export function isModelServiceTier(value: unknown): value is ModelServiceTier {
   return value === 'default' || value === 'priority';
 }
 
+function readModelIndoorContext(value: unknown): ModelIndoorContext | undefined {
+  if (!isRecord(value)) return undefined;
+  const keys = Object.keys(value);
+  if (keys.length !== 6) return undefined;
+  if (typeof value.roomTitle !== 'string' || !value.roomTitle.trim() || value.roomTitle.length > 60) return undefined;
+  const nums = [
+    value.forwardMinMeters, value.forwardMaxMeters,
+    value.rightMinMeters, value.rightMaxMeters,
+    value.ceilingHeightMeters,
+  ];
+  if (nums.some(n => typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > 64)) return undefined;
+  const forwardMinMeters = Math.round((value.forwardMinMeters as number) * 4) / 4;
+  const forwardMaxMeters = Math.round((value.forwardMaxMeters as number) * 4) / 4;
+  const rightMinMeters = Math.round((value.rightMinMeters as number) * 4) / 4;
+  const rightMaxMeters = Math.round((value.rightMaxMeters as number) * 4) / 4;
+  const ceilingHeightMeters = Math.round((value.ceilingHeightMeters as number) * 4) / 4;
+  if (forwardMaxMeters <= forwardMinMeters || rightMaxMeters <= rightMinMeters || ceilingHeightMeters < 1) return undefined;
+  return {
+    roomTitle: value.roomTitle.trim(),
+    forwardMinMeters,
+    forwardMaxMeters,
+    rightMinMeters,
+    rightMaxMeters,
+    ceilingHeightMeters,
+  };
+}
+
 export function readModelSceneContext(value: unknown): ModelSceneContext | undefined {
-  if (!isRecord(value) || Object.keys(value).length !== 1 || !Array.isArray(value.existingStructures)) return undefined;
+  if (!isRecord(value) || !Array.isArray(value.existingStructures)) return undefined;
+  const keys = Object.keys(value);
+  if (keys.some(key => key !== 'existingStructures' && key !== 'indoorContext')) return undefined;
   if (value.existingStructures.length > 24) return undefined;
   const existingStructures: ModelSceneObjectSummary[] = [];
   for (const item of value.existingStructures) {
@@ -67,7 +96,12 @@ export function readModelSceneContext(value: unknown): ModelSceneContext | undef
       depthMeters: Math.round((item.depthMeters as number) * 4) / 4,
     });
   }
-  return { existingStructures };
+  let indoorContext: ModelIndoorContext | undefined;
+  if (value.indoorContext !== undefined) {
+    indoorContext = readModelIndoorContext(value.indoorContext);
+    if (!indoorContext) return undefined;
+  }
+  return indoorContext ? { existingStructures, indoorContext } : { existingStructures };
 }
 
 export function isModelImageMode(value: unknown): value is ModelImageMode {

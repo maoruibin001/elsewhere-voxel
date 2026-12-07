@@ -8,9 +8,9 @@ import type { describeStableSurfaceBindings, RawEntityBinding } from './src/capt
 
 export { resolveModulePreviewBoxes as resolveStreamedModulePreviewBoxes };
 
-export const DEFAULT_CONSTRUCTION_PREVIEW_TICKS = 12;
-export const MAX_STAGED_BUILD_TICKS = 180;
-export const MAX_SINGLE_STAGE_TICKS = 120;
+export const DEFAULT_CONSTRUCTION_PREVIEW_TICKS = 6;
+export const MAX_STAGED_BUILD_TICKS = 72;
+export const MAX_SINGLE_STAGE_TICKS = 24;
 export const MIN_STAGE_MODULE_TICKS = 2;
 const CELL_SIZE_METERS = 0.25;
 

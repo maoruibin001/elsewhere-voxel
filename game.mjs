@@ -99,7 +99,7 @@ const fullCaptureStatus = $('full-capture-status');
 const fullCaptureDownload = $('full-capture-download');
 const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';
 const fullCaptureFrameCount = 8;
-const coarseDisplayTicks = 12;
+const coarseDisplayTicks = 6;
 const episodeStart = $('input-episode-start');
 const worldEpisodeStart = $('world-episode-start');
 const episodeCancel = $('input-episode-cancel');
@@ -1639,8 +1639,10 @@ function captureTurnSpatialBasis(currentScene, currentState) {
   const rightXZ = [Math.cos(yaw), -Math.sin(yaw)];
   const existingStructures = [];
   const snapQuarter = v => Math.round(v * 4) / 4;
+  const indoorRoom = currentScene.readIndoorRoom?.() ?? null;
   for (const st of (currentState?.structureState?.structures ?? []).slice(-20)) {
     if (!st.ops?.length) continue;
+    if (indoorRoom?.kind === 'structure' && indoorRoom.id === st.id) continue;
     let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
     for (const op of st.ops) {
       if (op.aabb.min[0] < minX) minX = op.aabb.min[0];
@@ -1664,6 +1666,7 @@ function captureTurnSpatialBasis(currentScene, currentState) {
     });
   }
   for (const h of (currentState?.houses ?? []).slice(-4)) {
+    if (indoorRoom?.kind === 'house' && indoorRoom.id === h.id) continue;
     const dx = h.x - pos.x;
     const dz = h.z - pos.z;
     existingStructures.push({
@@ -1675,17 +1678,45 @@ function captureTurnSpatialBasis(currentScene, currentState) {
       depthMeters: 5.25,
     });
   }
+  let indoorContext;
+  if (indoorRoom?.indoorBoundsMeters) {
+    const b = indoorRoom.indoorBoundsMeters;
+    const rayToWall = (dx, dz) => {
+      let t = Infinity;
+      if (dx > 1e-4) t = Math.min(t, (b.max[0] - pos.x) / dx);
+      else if (dx < -1e-4) t = Math.min(t, (b.min[0] - pos.x) / dx);
+      if (dz > 1e-4) t = Math.min(t, (b.max[2] - pos.z) / dz);
+      else if (dz < -1e-4) t = Math.min(t, (b.min[2] - pos.z) / dz);
+      return Number.isFinite(t) ? Math.max(0, t) : 0;
+    };
+    const forwardMaxMeters = Math.max(0.25, snapQuarter(rayToWall(forwardXZ[0], forwardXZ[1])));
+    const forwardMinMeters = -Math.max(0.25, snapQuarter(rayToWall(-forwardXZ[0], -forwardXZ[1])));
+    const rightMaxMeters = Math.max(0.25, snapQuarter(rayToWall(rightXZ[0], rightXZ[1])));
+    const rightMinMeters = -Math.max(0.25, snapQuarter(rayToWall(-rightXZ[0], -rightXZ[1])));
+    const ceilingHeightMeters = Math.max(1.5, snapQuarter(b.max[1] - b.min[1]));
+    indoorContext = {
+      roomTitle: indoorRoom.roomTitle,
+      forwardMinMeters,
+      forwardMaxMeters,
+      rightMinMeters,
+      rightMaxMeters,
+      ceilingHeightMeters,
+    };
+  }
   return {
     origin: [pos.x, pos.y, pos.z],
     forwardXZ,
     rightXZ,
-    sceneContext: { existingStructures },
+    indoorFloorMeters: indoorRoom?.floorY,
+    indoorBoundsMeters: indoorRoom?.indoorBoundsMeters,
+    sceneContext: indoorContext ? { existingStructures, indoorContext } : { existingStructures },
   };
 }
 
 function resolveEstimatedAnchor(spatialBasis, plan, fallbackAnchor) {
   if (!spatialBasis) return fallbackAnchor;
   const snap = v => Math.round(v / 0.25) * 0.25;
+  const indoor = spatialBasis.sceneContext?.indoorContext;
   let forwardM;
   let rightM;
   let source = 'adaptive';
@@ -1697,13 +1728,19 @@ function resolveEstimatedAnchor(spatialBasis, plan, fallbackAnchor) {
     const spanX = (plan.bounds.max[0] - plan.bounds.min[0]) * 0.25;
     const spanZ = (plan.bounds.max[2] - plan.bounds.min[2]) * 0.25;
     const halfDepth = Math.max(spanX, spanZ) * 0.5;
-    forwardM = Math.max(3.5, Math.min(14, snap(halfDepth + 3.0)));
-    rightM = 0;
+    if (indoor && Math.max(spanX, spanZ) < (indoor.forwardMaxMeters - indoor.forwardMinMeters)) {
+      forwardM = Math.max(0.75, Math.min(Math.max(0.75, indoor.forwardMaxMeters - halfDepth - 0.15), snap(halfDepth + 0.85)));
+      rightM = 0;
+    } else {
+      forwardM = Math.max(3.5, Math.min(14, snap(halfDepth + 3.0)));
+      rightM = 0;
+    }
   } else {
     return fallbackAnchor;
   }
   return {
     x: snap(spatialBasis.origin[0] + spatialBasis.forwardXZ[0] * forwardM + spatialBasis.rightXZ[0] * rightM),
+    ...(spatialBasis.indoorFloorMeters !== undefined && { y: spatialBasis.indoorFloorMeters }),
     z: snap(spatialBasis.origin[2] + spatialBasis.forwardXZ[1] * forwardM + spatialBasis.rightXZ[1] * rightM),
     _meta: { forwardMeters: snap(forwardM), rightMeters: snap(rightM), source },
   };
@@ -1842,7 +1879,11 @@ async function submit(text, origin, companionRequest, submissionOptions) {
             const turns = ensureConstructionTurns();
             if (turns.isTerminal(requestId)) return;
             const estimated = resolveEstimatedAnchor(spatialBasis, coarsePlan, preSubmitAnchor);
-            modelEstimatedAnchor = { x: estimated.x, z: estimated.z };
+            modelEstimatedAnchor = {
+              x: estimated.x,
+              ...(estimated.y !== undefined && { y: estimated.y }),
+              z: estimated.z,
+            };
             streamedModuleTotal = coarsePlan.modules?.length ?? 0;
             traceStep('已确定摆放位置与轮廓', formatPlacementStep(coarsePlan, estimated));
             if (!earlyConstruction && !turns.active) {
@@ -2051,7 +2092,11 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       ? resolveEstimatedAnchor(spatialBasis, structure.plan, modelEstimatedAnchor)
       : null;
     const anchor = resolvedStructureAnchor
-      ? { x: resolvedStructureAnchor.x, z: resolvedStructureAnchor.z }
+      ? {
+          x: resolvedStructureAnchor.x,
+          ...(resolvedStructureAnchor.y !== undefined && { y: resolvedStructureAnchor.y }),
+          z: resolvedStructureAnchor.z,
+        }
       : (useModel ? modelEstimatedAnchor : scene.buildAnchor());
     if (structure && resolvedStructureAnchor && !streamedModuleTotal) {
       traceStep('已确定摆放位置与轮廓', formatPlacementStep(structure.plan, resolvedStructureAnchor));
