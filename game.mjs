@@ -47,6 +47,9 @@ function modelRouteLabel(route) {
 const companionLink = $('companion-link');
 const structureDelete = $('structure-delete');
 const structureDeleteName = $('structure-delete-name');
+const worldClear = $('world-clear');
+const worldClearDialog = $('world-clear-dialog');
+const worldClearSummary = $('world-clear-summary');
 const structureObjects = $('structure-objects');
 const structureTarget = $('structure-target');
 const entityQuery = $('entity-query');
@@ -681,6 +684,9 @@ function controls() {
   modelEffort.disabled = changing || loadingModels || !selectedModel?.supportedReasoningEfforts?.length;
   if (imageControls) imageControls.inert = changing;
   structureObjects.inert = ui.worldActionsDisabled;
+  if (worldClear) {
+    worldClear.disabled = ui.worldActionsDisabled || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
+  }
   environmentPanel.inert = ui.worldActionsDisabled || Boolean(activeInputEpisode || activeCapture || capturePreparation || reviewCaptureBusy);
   fireWeatherPanel.inert = environmentPanel.inert;
   surfacePanel.inert = environmentPanel.inert;
@@ -1505,6 +1511,74 @@ function confirmStructureDeletion(label, signal) {
   });
 }
 
+function confirmWorldClear(state, signal) {
+  if (!worldClearDialog || signal?.aborted) return Promise.resolve(false);
+  const houseCount = state?.houses?.length ?? 0;
+  const structCount = state?.structureState?.structures?.length ?? 0;
+  const parts = [];
+  if (houseCount > 0) parts.push(`${houseCount} 间小屋`);
+  if (structCount > 0) parts.push(`${structCount} 个结构/物体`);
+  worldClearSummary.textContent = parts.length
+    ? `确定清空当前场景中的 ${parts.join('、')}，以及所有水体、环境修改与对话记录吗？`
+    : '当前场景没有建筑，确定清空对话记录并重置水体与环境状态吗？';
+  worldClearDialog.returnValue = 'cancel';
+  worldClearDialog.showModal();
+  return new Promise(resolve => {
+    const cancel = () => { if (worldClearDialog.open) worldClearDialog.close('cancel'); };
+    signal?.addEventListener('abort', cancel, { once: true });
+    worldClearDialog.addEventListener('close', () => {
+      signal?.removeEventListener('abort', cancel);
+      resolve(!signal?.aborted && worldClearDialog.returnValue === 'confirm');
+    }, { once: true });
+  });
+}
+
+async function performGlobalClear({ origin = 'ui', signal } = {}) {
+  if (!running || !store || !scene || changing) return { ok: false, cancelled: false, message: '当前场景正忙，请稍后再试。' };
+  const confirmed = await confirmWorldClear(store.state, signal);
+  if (!confirmed || !running) return { ok: false, cancelled: true, message: '已取消全局清理。' };
+  setChanging(true);
+  try {
+    const before = store.state;
+    scene.setAircraftView?.(undefined);
+    surfaceHost?.cancel();
+    scene.cancelEnvironment?.();
+    const nextRevision = before.revision + 1;
+    const plan = {
+      ok: true,
+      nextState: {
+        schemaVersion: 1,
+        revision: nextRevision,
+        houses: [],
+        lastHouseId: null,
+        undo: [],
+        ...(before.levelBase ? { levelBase: before.levelBase } : {}),
+      },
+      receipt: { type: 'clear-world', revision: nextRevision, houseId: null },
+    };
+    const committed = await commitWorldPlan(before, plan, {
+      requestId: crypto.randomUUID(),
+      fingerprint: JSON.stringify({ type: 'clear-world', revision: before.revision }),
+      origin,
+    });
+    if (!committed) return { ok: false, cancelled: false, message: '全局清理未能完成。' };
+    recentDialogueHistory.length = 0;
+    const log = $('messages');
+    if (log) log.replaceChildren();
+    message('mimi', '已全局清理场景：所有建筑、物体、水体、环境修改与对话记录已清空，可以重新开始创造。');
+    showComposerStatus('idle', '');
+    if (document.activeElement !== field) canvas.focus();
+    return { ok: true, cancelled: false, revision: committed.state.revision };
+  } catch (error) {
+    if (running) message('error', error.message || '全局清理失败。');
+    return { ok: false, cancelled: false, message: error.message || '全局清理失败。' };
+  } finally {
+    if (running) setChanging(false);
+  }
+}
+
+worldClear?.addEventListener('click', () => { void performGlobalClear({ origin: 'ui' }); });
+
 function ensureConstructionTurns() {
   if (constructionTurns) return constructionTurns;
   if (!createConstructionTurnControllerFn) throw new Error('施工回合控制器尚未就绪。');
@@ -1807,6 +1881,17 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   if (!input && !imageInput) {
     if (replyBubble) reply('error', '请输入指令。', 'error');
     return commandReceipt('rejected', '请输入指令。');
+  }
+  if (origin === 'text' && !imageInput &&
+      /^(?:请)?(?:帮我)?(?:全局清理|清空场景|清理场景|清空全部|全部清空|清空所有|一键清理)$/.test(input.replace(/[\s，。！？,.!?]/gu, ''))) {
+    const cleared = await performGlobalClear({ origin: 'text', signal: companionRequest?.signal });
+    if (cleared.ok) return commandReceipt('committed', '已全局清理场景。', null, cleared.revision);
+    if (cleared.cancelled) {
+      if (replyBubble) reply('mimi', '已取消全局清理。', 'cancelled');
+      return commandReceipt('cancelled', '已取消全局清理。');
+    }
+    if (replyBubble) reply('error', cleared.message, 'error');
+    return commandReceipt('rejected', cleared.message);
   }
   const useModel = origin === 'companion' || (origin === 'text' && (commandRoute.value === 'codex' || imageInput));
   const modelForTurn = useModel ? selectedModel : undefined;
@@ -2341,7 +2426,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
     let waterTick;
     let fireTick;
     let admittedFieldTick;
-    const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore';
+    const restoring = plan.receipt?.type === 'restore-checkpoint' || plan.receipt?.type === 'undo-checkpoint-restore' || plan.receipt?.type === 'clear-world';
     const waterBeforeRestore = plan.receipt?.type === 'restore-checkpoint' ? waterHost?.snapshot() : undefined;
     const fireWeatherBeforeRestore = plan.receipt?.type === 'restore-checkpoint' && before.fireWeatherState
       ? fireWeatherHost?.snapshot() : undefined;
@@ -2379,7 +2464,7 @@ async function commitWorldPlan(before, plan, { requestId, fingerprint, origin, p
       }
       const priorEnvironment = before.environmentState?.current;
       const newEnvironment = committed.state.environmentState?.current;
-      const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore'].includes(committed.receipt.type);
+      const resetPreview = ['apply-environment', 'undo-environment', 'restore-checkpoint', 'undo-checkpoint-restore', 'clear-world'].includes(committed.receipt.type);
       if (resetPreview || JSON.stringify(priorEnvironment) !== JSON.stringify(newEnvironment)) scene.syncEnvironment(newEnvironment);
       const recordedTick = logWorldEpisodeAction((journal, admittedTick) => {
         journal.recordCommit({ admittedTick, requestId, origin, result: committed, planning });
@@ -3224,6 +3309,7 @@ window.addEventListener('pagehide', () => {
   helpPanel?.dispose();
   unsubscribeReferenceImages?.();
   if (structureDelete.open) structureDelete.close('cancel');
+  if (worldClearDialog?.open) worldClearDialog.close('cancel');
   resetInput();
   resetEpisodeDownload();
   void releaseRawEpisode().catch(() => {});

@@ -231,6 +231,16 @@ function createWorldStore(
           ...(settledWater ? { settledWater } : {}), ...(settledFireWeather ? { settledFireWeather } : {}),
           ...(settledDynamicProps ? { settledDynamicProps } : {}) };
         checkpointId = name;
+      } else if (accepted.type === 'clear-world') {
+        targetState = {
+          schemaVersion: 1,
+          revision: world.state.revision,
+          houses: [],
+          lastHouseId: null,
+          undo: [],
+          ...(world.state.levelBase ? { levelBase: world.state.levelBase } : {}),
+        };
+        checkpointId = null;
       } else if (accepted.type === 'undo-checkpoint-restore') {
         const previous = await readLatestRestore(transaction, slot, world.state.revision, validate);
         if (!previous) return fail('NO_CHECKPOINT_RESTORE', '最近一次操作不是恢复检查点。');

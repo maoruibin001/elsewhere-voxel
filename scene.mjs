@@ -962,10 +962,14 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   }
 
   const structureWaterVolumes = [];
+  const waterFlowParticles = [];
   let structureWaterMeshHandle;
   let structureWaterEntity;
   let structureWaterKey = '';
   let structureWaterMaterial;
+  let waterFoamMaterial;
+  let waterRippleMaterial;
+  let waterParticleMesh;
   let structureWaterTick = 0;
   let externalWaterSurfaceSampler;
 
@@ -982,6 +986,19 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       clearcoat: 0.90,
       clearcoatRoughness: 0.05,
     })).unwrap();
+    waterFoamMaterial ??= assets.create(Materials.standard({
+      baseColor: [0.84, 0.96, 1.0, 1],
+      roughness: 0.22,
+      metallic: 0,
+    })).unwrap();
+    waterRippleMaterial ??= assets.create(Materials.standard({
+      baseColor: [0.54, 0.86, 0.97, 1],
+      roughness: 0.14,
+      metallic: 0.04,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.08,
+    })).unwrap();
+    waterParticleMesh ??= box(1, 1, 1);
   }
 
   function buildMergedStructureWaterMesh(waterCellBoxes) {
@@ -1046,7 +1063,6 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       const yTop = (cy + 1) * cell - (hasUp ? 0 : topRecess);
 
       if (!hasUp) {
-        // Exposed water top surface (+Y CCW winding) with shared continuous wave height & normal across adjacent cells
         const r00 = surfaceRipple(x0, z0);
         const r01 = surfaceRipple(x0, z1);
         const r11 = surfaceRipple(x1, z1);
@@ -1075,10 +1091,171 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
 
     if (!indices.length) return null;
     const indexArray = (verts.length / 8) > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
-    return shape(meshFromInterleaved(new Float32Array(verts), indexArray).unwrap());
+    return {
+      meshHandle: shape(meshFromInterleaved(new Float32Array(verts), indexArray).unwrap()),
+      occupied,
+      cells,
+    };
+  }
+
+  function spawnStructureWaterFlowParticles(occupied, cells) {
+    const cellKey = (x, y, z) => `${x},${y},${z}`;
+    const cardinals = [
+      { dx: 0, dz: 1, key: 'pz' },
+      { dx: 0, dz: -1, key: 'nz' },
+      { dx: 1, dz: 0, key: 'px' },
+      { dx: -1, dz: 0, key: 'nx' },
+    ];
+    // 1. Detect vertical waterfall / cascade faces (>= 3 cells tall = >= 0.75 m drop)
+    const waterfallColumns = [];
+    for (const dir of cardinals) {
+      const colMap = new Map();
+      for (const [cx, cy, cz] of cells) {
+        if (occupied.has(cellKey(cx + dir.dx, cy, cz + dir.dz))) continue;
+        const k = `${cx},${cz}`;
+        let list = colMap.get(k);
+        if (!list) {
+          list = [];
+          colMap.set(k, list);
+        }
+        list.push(cy);
+      }
+      for (const [colKey, ys] of colMap.entries()) {
+        if (ys.length < 3) continue;
+        ys.sort((a, b) => a - b);
+        const [cx, cz] = colKey.split(',').map(Number);
+        let runStart = ys[0];
+        let prev = ys[0];
+        const pushRun = (startY, endY) => {
+          const span = endY - startY + 1;
+          if (span < 3) return;
+          waterfallColumns.push({
+            cx, cz, dx: dir.dx, dz: dir.dz,
+            minY: startY * cell,
+            maxY: (endY + 1) * cell - 0.045,
+            span,
+          });
+        };
+        for (let i = 1; i < ys.length; i++) {
+          if (ys[i] === prev + 1) {
+            prev = ys[i];
+          } else {
+            pushRun(runStart, prev);
+            runStart = ys[i];
+            prev = ys[i];
+          }
+        }
+        pushRun(runStart, prev);
+      }
+    }
+
+    let flowDirX = 0;
+    let flowDirZ = 0;
+    for (const col of waterfallColumns) {
+      flowDirX += col.dx;
+      flowDirZ += col.dz;
+    }
+    const flowMag = Math.hypot(flowDirX, flowDirZ);
+    const hasWaterfall = waterfallColumns.length > 0 && flowMag > 0.01;
+    const normFlowX = hasWaterfall ? flowDirX / flowMag : 0.707;
+    const normFlowZ = hasWaterfall ? flowDirZ / flowMag : 0.707;
+
+    // Spawn falling stream streaks + base splash foam puffs along waterfall faces (capped for smooth 60fps)
+    const maxFallColumns = 16;
+    const fallStride = Math.max(1, Math.ceil(waterfallColumns.length / maxFallColumns));
+    let particleIdx = 0;
+    for (let i = 0; i < waterfallColumns.length; i += fallStride) {
+      const col = waterfallColumns[i];
+      const faceX = (col.cx + 0.5) * cell + col.dx * (cell * 0.5 + 0.028);
+      const faceZ = (col.cz + 0.5) * cell + col.dz * (cell * 0.5 + 0.028);
+      const isZFace = col.dz !== 0;
+      const dropHeight = Math.max(0.5, col.maxY - col.minY);
+      const streaksPerCol = dropHeight >= 1.5 ? 2 : 1;
+      for (let s = 0; s < streaksPerCol; s++) {
+        const phase = ((particleIdx * 0.37) + s * 0.5) % 1;
+        const jitter = ((particleIdx % 3) - 1) * 0.045;
+        const baseX = faceX + (isZFace ? jitter : 0);
+        const baseZ = faceZ + (isZFace ? 0 : jitter);
+        const entity = spawnVisual(waterParticleMesh, [waterFoamMaterial], [baseX, col.maxY, baseZ], [receiveShadowOnly],
+          'prairie/structure-water', 'prairie/structure-water/flow', 'environment/water');
+        waterFlowParticles.push({
+          kind: 'fall',
+          entity,
+          baseX,
+          baseZ,
+          dx: col.dx,
+          dz: col.dz,
+          isZFace,
+          topY: col.maxY - 0.06,
+          bottomY: col.minY + 0.08,
+          phase,
+          speed: 0.95 / Math.max(0.75, dropHeight * 0.45) + (particleIdx % 4) * 0.09,
+          baseHeight: Math.min(0.52, Math.max(0.24, dropHeight * 0.28)),
+        });
+        particleIdx++;
+      }
+      // Base splash foam puff where water impacts pool/ground
+      if (i % (fallStride * 2) === 0 || waterfallColumns.length <= 8) {
+        const splashPhase = (particleIdx * 0.29) % 1;
+        const splashEntity = spawnVisual(waterParticleMesh, [waterFoamMaterial], [faceX, col.minY + 0.05, faceZ], [receiveShadowOnly],
+          'prairie/structure-water', 'prairie/structure-water/splash', 'environment/water');
+        waterFlowParticles.push({
+          kind: 'splash',
+          entity: splashEntity,
+          baseX: faceX + col.dx * 0.04,
+          baseZ: faceZ + col.dz * 0.04,
+          dx: col.dx,
+          dz: col.dz,
+          baseY: col.minY + 0.04,
+          phase: splashPhase,
+          speed: 1.15 + (particleIdx % 3) * 0.18,
+        });
+        particleIdx++;
+      }
+    }
+
+    // 2. Spawn gentle drifting surface flow ripples on horizontal water tops (pools, streams, cascade basins)
+    const topCells = [];
+    for (const [cx, cy, cz] of cells) {
+      if (!occupied.has(cellKey(cx, cy + 1, cz))) {
+        // Require interior water cell (at least 2 horizontal water neighbors) so ripples stay cleanly inside rims
+        const neighbors =
+          Number(occupied.has(cellKey(cx + 1, cy, cz))) +
+          Number(occupied.has(cellKey(cx - 1, cy, cz))) +
+          Number(occupied.has(cellKey(cx, cy, cz + 1))) +
+          Number(occupied.has(cellKey(cx, cy, cz - 1)));
+        if (neighbors >= 2) topCells.push([cx, cy, cz]);
+      }
+    }
+    const maxRipples = 18;
+    const rippleStride = Math.max(3, Math.ceil(topCells.length / maxRipples));
+    for (let i = 0; i < topCells.length && waterFlowParticles.length < 72; i += rippleStride) {
+      const [cx, cy, cz] = topCells[i];
+      const wx = (cx + 0.5) * cell;
+      const wz = (cz + 0.5) * cell;
+      const wy = (cy + 1) * cell - 0.045 + 0.016;
+      const entity = spawnVisual(waterParticleMesh, [waterRippleMaterial], [wx, wy, wz], [receiveShadowOnly],
+        'prairie/structure-water', 'prairie/structure-water/ripple', 'environment/water');
+      waterFlowParticles.push({
+        kind: 'ripple',
+        entity,
+        baseX: wx,
+        baseY: wy,
+        baseZ: wz,
+        flowX: normFlowX,
+        flowZ: normFlowZ,
+        phase: (i * 0.23) % 1,
+        speed: hasWaterfall ? 0.65 : 0.28,
+        driftMeters: hasWaterfall ? 0.32 : 0.16,
+      });
+    }
   }
 
   function clearStructureWaterVolumes() {
+    for (const p of waterFlowParticles) {
+      try { world.despawn(p.entity); } catch {}
+    }
+    waterFlowParticles.length = 0;
     if (structureWaterEntity !== undefined) {
       try { world.despawn(structureWaterEntity); } catch {}
       structureWaterEntity = undefined;
@@ -1126,21 +1303,60 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       });
     }
     ensureStructureWaterMaterials();
-    const mergedMesh = buildMergedStructureWaterMesh(waterCellBoxes);
-    if (!mergedMesh) return;
-    structureWaterMeshHandle = mergedMesh;
-    structureWaterEntity = spawnVisual(mergedMesh, [structureWaterMaterial], [0, 0, 0], [receiveShadowOnly],
+    const built = buildMergedStructureWaterMesh(waterCellBoxes);
+    if (!built) return;
+    structureWaterMeshHandle = built.meshHandle;
+    structureWaterEntity = spawnVisual(built.meshHandle, [structureWaterMaterial], [0, 0, 0], [receiveShadowOnly],
       'prairie/structure-water', 'prairie/structure-water/surface', 'environment/water');
+    spawnStructureWaterFlowParticles(built.occupied, built.cells);
+    advanceStructureWater();
     step();
   }
 
   function advanceStructureWater() {
     if (structureWaterEntity === undefined) return false;
-    structureWaterTick = (structureWaterTick + 1) % 3600;
-    // Gentle pure-Y breathing wave (zero X/Z wall clipping, single merged surface -> zero Z-fighting flicker)
-    const bobY = Math.sin(structureWaterTick * 0.055) * 0.004;
+    structureWaterTick = (structureWaterTick + 1) % 36000;
+    const dt = 1 / 60;
+    // Gentle pure-Y breathing on base water volume (zero X/Z wall clipping, zero Z-fighting)
+    const bobY = Math.sin(structureWaterTick * 0.05) * 0.003;
     world.set(structureWaterEntity, Transform, { pos: [0, bobY, 0] }).unwrap();
-    return false;
+
+    for (let i = 0; i < waterFlowParticles.length; i++) {
+      const p = waterFlowParticles[i];
+      p.phase = (p.phase + p.speed * dt) % 1;
+      const t = p.phase;
+      if (p.kind === 'fall') {
+        const dropT = t * (0.62 + 0.38 * t);
+        const y = p.topY + (p.bottomY - p.topY) * dropT;
+        const envelope = Math.sin(Math.PI * t);
+        const h = p.baseHeight * (0.35 + 0.65 * envelope);
+        const w = 0.095 * (0.65 + 0.35 * envelope);
+        const out = 0.012 * envelope;
+        world.set(p.entity, Transform, {
+          pos: [p.baseX + p.dx * out, y, p.baseZ + p.dz * out],
+          scale: p.isZFace ? [w, h, 0.022] : [0.022, h, w],
+        }).unwrap();
+      } else if (p.kind === 'splash') {
+        const arc = Math.sin(Math.PI * t);
+        const size = 0.06 + 0.14 * arc;
+        const drift = 0.26 * t;
+        world.set(p.entity, Transform, {
+          pos: [p.baseX + p.dx * drift, p.baseY + 0.16 * arc, p.baseZ + p.dz * drift],
+          scale: [size, size * 0.72, size],
+        }).unwrap();
+      } else if (p.kind === 'ripple') {
+        const env = Math.sin(Math.PI * t);
+        const shift = (t - 0.5) * p.driftMeters;
+        const len = 0.18 + 0.16 * env;
+        const wid = 0.032 + 0.025 * env;
+        const alongX = Math.abs(p.flowX) >= Math.abs(p.flowZ);
+        world.set(p.entity, Transform, {
+          pos: [p.baseX + p.flowX * shift, p.baseY + bobY, p.baseZ + p.flowZ * shift],
+          scale: alongX ? [wid, 0.011, len] : [len, 0.011, wid],
+        }).unwrap();
+      }
+    }
+    return waterFlowParticles.length > 0;
   }
 
   function sampleWaterInteraction(point) {

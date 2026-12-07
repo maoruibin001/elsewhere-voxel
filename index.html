@@ -24,6 +24,7 @@
           </div>
         </div>
       </details>
+      <button id="world-clear" type="button" disabled title="清空当前场景的全部建筑、物体、水体与对话">全局清理</button>
       <button id="scene-settings-toggle" type="button" popovertarget="scene-settings">场景设置</button>
     </div>
   </header>
@@ -82,6 +83,14 @@
           <form method="dialog">
             <button value="cancel" autofocus>取消删除</button>
             <button value="delete">确认删除</button>
+          </form>
+        </dialog>
+        <dialog id="world-clear-dialog" aria-labelledby="world-clear-title">
+          <h2 id="world-clear-title">全局清理场景</h2>
+          <p id="world-clear-summary">确定清空当前场景中的全部建筑、物体、水体、环境修改与对话记录吗？</p>
+          <form method="dialog">
+            <button value="cancel" autofocus>取消</button>
+            <button value="confirm">确认清理</button>
           </form>
         </dialog>
       </div>

@@ -376,6 +376,7 @@ test('thin-chain governance invariants: zero dead coordinator, single placeModel
   assert.equal(sceneSource.includes('setAircraftView(id)'), true, 'scene.mjs must expose setAircraftView(id)');
   assert.equal(gameSource.includes('function createTurnMessage('), true, 'game.mjs must render default-collapsed expandable process trace');
   assert.equal(gameSource.includes('function resolveEstimatedAnchor('), true, 'game.mjs must resolve model-estimated placement');
+  assert.equal(gameSource.includes('async function performGlobalClear('), true, 'game.mjs must wire global clear action');
   assert.equal(sceneSource.includes('function applyStructureWaterVolumes('), true, 'scene.mjs must render structure water volumes as translucent animated water');
 });
 

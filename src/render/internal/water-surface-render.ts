@@ -164,15 +164,15 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
       const prior = live.get(tile);
       if (prior) return { entity: prior.entity, binding: prior.binding, mesh };
       material ??= assets.create(Materials.standard({
-        baseColor: [0.06, 0.50, 0.72, 0.62],
-        roughness: 0.05,
+        baseColor: [0.09, 0.56, 0.78, 0.68],
+        roughness: 0.08,
         metallic: 0.02,
-        transmission: 0.76,
-        ior: 1.333,
-        thickness: 0.9,
-        attenuationColor: [0.05, 0.44, 0.64],
-        attenuationDistance: 2.0,
-        clearcoat: 0.85,
+        transmission: 0.72,
+        ior: 1.03,
+        thickness: 0.22,
+        attenuationColor: [0.06, 0.48, 0.68],
+        attenuationDistance: 2.2,
+        clearcoat: 0.90,
         clearcoatRoughness: 0.05,
       })).unwrap();
       if (placeholder === undefined) {
