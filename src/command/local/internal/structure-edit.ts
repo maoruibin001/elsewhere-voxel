@@ -1,4 +1,7 @@
 // @deterministic
+import {
+  defaultBirdFlightIntent, defaultPonyTrotIntent, defaultPonyWalkIntent, type AutonomousMotionIntent,
+} from '../../../contracts/autonomous-motion.ts';
 import type {
   StoredStructureEditCandidate, StructureEditDestination, StructureEditRequest,
 } from '../../../contracts/services/stored-structures.ts';
@@ -32,15 +35,61 @@ function immutableBox(min: Vec3, max: Vec3): Aabb {
   return Object.freeze({ min: immutableVector(...min), max: immutableVector(...max) });
 }
 
-function immutableStructure(source: StoredStructure, ops: StoredStructureFill[], pose?: StoredStructurePose): StoredStructure {
-  return Object.freeze({ id: source.id, houseUndoDepth: source.houseUndoDepth, ops: Object.freeze(ops), ...(pose ? {
-    pose: Object.freeze({ pivotCells: immutableVector(...pose.pivotCells), yawQuarter: pose.yawQuarter }),
-  } : {}) });
+function immutableStructure(
+  source: StoredStructure,
+  ops: StoredStructureFill[],
+  pose?: StoredStructurePose,
+  motionOverride?: AutonomousMotionIntent | null,
+): StoredStructure {
+  const nextMotion = motionOverride === undefined ? source.motionIntent : (motionOverride ?? undefined);
+  return Object.freeze({
+    id: source.id,
+    houseUndoDepth: source.houseUndoDepth,
+    ops: Object.freeze(ops),
+    ...(source.name !== undefined ? { name: source.name } : {}),
+    ...(source.mobility !== undefined ? { mobility: source.mobility } : {}),
+    ...(source.massKg !== undefined ? { massKg: source.massKg } : {}),
+    ...(nextMotion !== undefined ? { motionIntent: Object.freeze({ ...nextMotion }) } : {}),
+    ...(pose ? {
+      pose: Object.freeze({ pivotCells: immutableVector(...pose.pivotCells), yawQuarter: pose.yawQuarter }),
+    } : {}),
+  });
 }
 
 function copyStructure(source: StoredStructure): StoredStructure {
   return immutableStructure(source,
     source.ops.map(op => Object.freeze({ ...op, aabb: immutableBox(op.aabb.min, op.aabb.max) })), source.pose);
+}
+
+function resolveMotionIntent(motion: Extract<StructureEditRequest, { kind: 'motion' }>['motion']): AutonomousMotionIntent | null | undefined {
+  switch (motion) {
+    case 'static': return null;
+    case 'walk': return defaultPonyWalkIntent;
+    case 'trot': return defaultPonyTrotIntent;
+    case 'orbit': return defaultBirdFlightIntent;
+    case 'figure8': return { ...defaultBirdFlightIntent, pattern: 'figure8' };
+    default: return undefined;
+  }
+}
+
+function prepareMotion(
+  request: Extract<StructureEditRequest, { kind: 'motion' }>,
+  before: StoredStructure,
+): StructureEditResult {
+  if (before.mobility === 'flying') {
+    return failure('INVALID_INPUT', '飞行中的飞机暂不支持切换自主运动模式。');
+  }
+  const nextIntent = resolveMotionIntent(request.motion);
+  if (nextIntent === undefined) {
+    return failure('INVALID_INPUT', '不支持这个运动模式。');
+  }
+  const currentKey = JSON.stringify(before.motionIntent ?? null);
+  const nextKey = JSON.stringify(nextIntent ?? null);
+  if (currentKey === nextKey) {
+    return failure('NO_CHANGE', nextIntent ? '这个对象已经在按这种模式运动了。' : '这个对象目前本来就是静止的。');
+  }
+  const after = immutableStructure(before, [...before.ops], before.pose, nextIntent);
+  return Object.freeze({ ok: true, kind: 'motion', expectedRevision: request.expectedRevision, before, after });
 }
 
 function resolveDestination(destination: StructureEditDestination): Vec3 | WorldStoreFailure {
@@ -124,7 +173,7 @@ function preparePose(request: Extract<StructureEditRequest, { kind: 'pose' }>, b
 export function prepareStructureEdit(state: BrowserWorldState, request: StructureEditRequest,
   readPivot: (id: StoredStructure['id']) => Vec3 | undefined): StructureEditResult {
   const { expectedRevision, selection } = request;
-  if ((request.kind !== 'delete' && request.kind !== 'pose') || state?.schemaVersion !== 1 ||
+  if ((request.kind !== 'delete' && request.kind !== 'pose' && request.kind !== 'motion') || state?.schemaVersion !== 1 ||
       !isStructureRevision(state.revision) || !isStructureRevision(expectedRevision) ||
       !Array.isArray(state.undo) || state.undo.length > state.revision || !Array.isArray(state.houses)) {
     return failure('INVALID_INPUT', '缺少有效的世界快照或编辑版本。');
@@ -149,7 +198,9 @@ export function prepareStructureEdit(state: BrowserWorldState, request: Structur
     const before = copyStructure(matches[0]!);
     const result = request.kind === 'delete'
       ? Object.freeze({ ok: true, kind: 'delete', expectedRevision, before, after: null } as const)
-      : preparePose(request, before, readPivot(before.id));
+      : request.kind === 'motion'
+        ? prepareMotion(request, before)
+        : preparePose(request, before, readPivot(before.id));
     if (!result.ok) return result;
     const { after } = result;
     const updated = after ? structures.map(structure => structure.id === before.id ? after : structure) :

@@ -157,6 +157,14 @@ let gameplayHost;
 let activeGameplayLevelId = 'prairie';
 let translateFireWeatherProposal;
 const modelAuditLog = [];
+const recentDialogueHistory = [];
+function recordDialogueTurn(role, text) {
+  if (typeof text !== 'string') return;
+  const clean = text.trim().replace(/\s+/g, ' ').slice(0, 220);
+  if (!clean) return;
+  recentDialogueHistory.push({ role, text: clean });
+  if (recentDialogueHistory.length > 10) recentDialogueHistory.splice(0, recentDialogueHistory.length - 10);
+}
 let modelAuditBlobUrl;
 let activeCounterfactual = null;
 let wbBrowserRecorder = null;
@@ -1421,6 +1429,7 @@ async function enterSelectedLevel() {
       restoreAutonomousMotionCache(prepared.state, worldSlot);
       nextScene.activateAutonomousMotion?.();
       activeWriterEpoch = prepared.head.writerEpoch;
+      recentDialogueHistory.length = 0;
       switchLevelConversation(worldSlot, prepared.state.houses.length
         ? '已打开这个存档。你可以继续修改原来的小屋。'
         : '你可以说“造一间小屋”，再沿小路走进去。');
@@ -1703,13 +1712,18 @@ function captureTurnSpatialBasis(currentScene, currentState) {
       ceilingHeightMeters,
     };
   }
+  const recentDialogue = recentDialogueHistory.slice(-8);
   return {
     origin: [pos.x, pos.y, pos.z],
     forwardXZ,
     rightXZ,
     indoorFloorMeters: indoorRoom?.floorY,
     indoorBoundsMeters: indoorRoom?.indoorBoundsMeters,
-    sceneContext: indoorContext ? { existingStructures, indoorContext } : { existingStructures },
+    sceneContext: {
+      existingStructures,
+      ...(indoorContext && { indoorContext }),
+      ...(recentDialogue.length > 0 && { recentDialogue }),
+    },
   };
 }
 
@@ -1768,8 +1782,14 @@ function formatPlacementStep(plan, anchor) {
 
 async function submit(text, origin, companionRequest, submissionOptions) {
   const replyBubble = submissionOptions?.replyBubble;
-  const reply = (kind, content, state = kind === 'error' ? 'error' : 'done') =>
-    updateMessageRow(replyBubble, kind, content, state);
+  let recordedAssistantReply = false;
+  const reply = (kind, content, state = kind === 'error' ? 'error' : 'done') => {
+    if (!recordedAssistantReply && state === 'done' && typeof content === 'string' && content.trim()) {
+      recordedAssistantReply = true;
+      recordDialogueTurn('assistant', content);
+    }
+    return updateMessageRow(replyBubble, kind, content, state);
+  };
   if (companionRequest?.signal.aborted) {
     if (replyBubble) reply('mimi', '已取消规划。', 'cancelled');
     return commandReceipt('cancelled', '已取消规划。');
@@ -1800,6 +1820,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   const submitStartedMs = performance.now();
   if (!submissionOptions?.alreadyLoggedPlayer) message('player', input || '分析参考图');
   const spatialBasis = captureTurnSpatialBasis(scene, store.state);
+  recordDialogueTurn('player', input || '分析参考图');
   const preSubmitAnchor = scene.buildAnchor();
   let modelEstimatedAnchor = preSubmitAnchor;
   let streamedModuleCount = 0;
@@ -2251,7 +2272,19 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         : environmentUndo ? '已撤销刚才的环境修改。'
         : waterUndo ? '已撤销刚才的水场修改。' : fireUndo ? '已撤销刚才的火源与天气。'
           : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
-        : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
+        : selectedEdit ? (
+            selectedEdit.request.kind === 'delete'
+              ? '已删除' + selectedEdit.label + '。'
+              : selectedEdit.request.kind === 'motion'
+                ? (selectedEdit.request.motion === 'static'
+                    ? `已让${selectedEdit.label}停下来。`
+                    : selectedEdit.request.motion === 'trot'
+                      ? `已让${selectedEdit.label}开始小跑起来。`
+                      : selectedEdit.request.motion === 'walk'
+                        ? `已让${selectedEdit.label}开始自主行走。`
+                        : `已让${selectedEdit.label}起飞盘旋。`)
+                : '已调整' + selectedEdit.label + '。'
+          )
         : structure ? structureFeedback
         : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
         : waterEdit?.kind === 'remove' ? '已移除水源，已有的水仍会流动。'

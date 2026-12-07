@@ -89,6 +89,7 @@ export type StoredStructureEditCandidate = {
   readonly before: StoredStructure;
 } & (
   | { readonly kind: 'delete'; readonly after: null }
+  | { readonly kind: 'motion'; readonly after: StoredStructure }
   | {
       readonly kind: 'pose';
       readonly after: StoredStructure;
@@ -129,6 +130,9 @@ export type StructureEditRequest = {
   readonly expectedRevision: number;
   readonly selection: StructureEditSelection;
 } & ({ readonly kind: 'delete' } | {
+  readonly kind: 'motion';
+  readonly motion: 'static' | 'walk' | 'trot' | 'orbit' | 'figure8';
+} | {
   readonly kind: 'pose';
   readonly quarterTurns: -1 | 0 | 1;
   readonly destination?: StructureEditDestination;

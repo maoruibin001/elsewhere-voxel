@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.85 · 2026-12-07
+
+- 扩展既有结构编辑能力与多轮对话上下文：`services/planner.ts` 的 `ModelStructureEdit` 与 `services/stored-structures.ts` 的 `StructureEditRequest` / `StoredStructureEditCandidate` 增量支持 `motion` 操作（`static` / `walk` / `trot` / `orbit` / `figure8`），`services/world.ts` 的 `StoredStructureMutation` 增量支持 `'motion'`（沿原结构身份可撤销）；`ModelSceneContext` 增量补充可选 `recentDialogue?: readonly ModelDialogueTurn[]`，使模型能理解“让小马动起来”“新建一个”等多轮追问上下文（详见 `docs/contract-requests/WO5-04-motion-edit-and-dialogue-context.md`）。
+
 ## v1.84 · 2026-12-07
 
 - `services/stored-structures.ts` 的 `ModelStructurePlacementContext` 增量补充可选 `indoorBoundsMeters?: Aabb`；`services/planner.ts` 的 `ModelSceneContext` 增量补充可选 `indoorContext?: ModelIndoorContext`。当玩家身处小屋或建筑室内时，障碍检测改为基于真实墙体而非整栋建筑的实心外包围盒，并优先将室内家具摆放在房间内部玩家面前（详见 `docs/contract-requests/WO5-03-indoor-room-placement.md`）。

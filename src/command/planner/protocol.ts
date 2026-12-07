@@ -1,5 +1,5 @@
 import type {
-  DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelIndoorContext, ModelPlanOptions, ModelReasoningEffort,
+  DoorColor, ModelDialogueTurn, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelIndoorContext, ModelPlanOptions, ModelReasoningEffort,
   ModelResult, ModelRoute, ModelSceneContext, ModelSceneObjectSummary, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
 import { readModelFireWeather } from './fire-weather-candidate.ts';
@@ -77,10 +77,24 @@ function readModelIndoorContext(value: unknown): ModelIndoorContext | undefined 
   };
 }
 
+function readModelRecentDialogue(value: unknown): readonly ModelDialogueTurn[] | undefined {
+  if (!Array.isArray(value) || value.length > 10) return undefined;
+  const turns: ModelDialogueTurn[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || Object.keys(item).length !== 2) return undefined;
+    if (item.role !== 'player' && item.role !== 'assistant') return undefined;
+    if (typeof item.text !== 'string') return undefined;
+    const text = item.text.trim();
+    if (!text || text.length > 240) return undefined;
+    turns.push({ role: item.role, text });
+  }
+  return turns;
+}
+
 export function readModelSceneContext(value: unknown): ModelSceneContext | undefined {
   if (!isRecord(value) || !Array.isArray(value.existingStructures)) return undefined;
   const keys = Object.keys(value);
-  if (keys.some(key => key !== 'existingStructures' && key !== 'indoorContext')) return undefined;
+  if (keys.some(key => key !== 'existingStructures' && key !== 'indoorContext' && key !== 'recentDialogue')) return undefined;
   if (value.existingStructures.length > 24) return undefined;
   const existingStructures: ModelSceneObjectSummary[] = [];
   for (const item of value.existingStructures) {
@@ -101,7 +115,16 @@ export function readModelSceneContext(value: unknown): ModelSceneContext | undef
     indoorContext = readModelIndoorContext(value.indoorContext);
     if (!indoorContext) return undefined;
   }
-  return indoorContext ? { existingStructures, indoorContext } : { existingStructures };
+  let recentDialogue: readonly ModelDialogueTurn[] | undefined;
+  if (value.recentDialogue !== undefined) {
+    recentDialogue = readModelRecentDialogue(value.recentDialogue);
+    if (!recentDialogue) return undefined;
+  }
+  return {
+    existingStructures,
+    ...(indoorContext && { indoorContext }),
+    ...(recentDialogue && recentDialogue.length > 0 && { recentDialogue }),
+  };
 }
 
 export function isModelImageMode(value: unknown): value is ModelImageMode {

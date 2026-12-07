@@ -30,8 +30,11 @@ export type ModelStructureEditDestination =
   | { readonly kind: 'absolute'; readonly positionMeters: Vec3 }
   | { readonly kind: 'view-relative'; readonly anchorRef: string; readonly side: 'left' | 'right'; readonly offsetMeters: number };
 
+export type ModelStructureMotionMode = 'static' | 'walk' | 'trot' | 'orbit' | 'figure8';
+
 export type ModelStructureEdit =
   | { readonly operation: 'delete'; readonly objectRef: string }
+  | { readonly operation: 'motion'; readonly objectRef: string; readonly motion: ModelStructureMotionMode }
   | {
       readonly operation: 'pose';
       readonly objectRef: string;
@@ -80,10 +83,16 @@ export interface ModelIndoorContext {
   readonly ceilingHeightMeters: number;
 }
 
+export interface ModelDialogueTurn {
+  readonly role: 'player' | 'assistant';
+  readonly text: string;
+}
+
 /** Sanitized player-relative spatial context so the model can estimate natural non-overlapping placement. */
 export interface ModelSceneContext {
   readonly existingStructures: readonly ModelSceneObjectSummary[];
   readonly indoorContext?: ModelIndoorContext;
+  readonly recentDialogue?: readonly ModelDialogueTurn[];
 }
 
 interface ModelWaterRates {

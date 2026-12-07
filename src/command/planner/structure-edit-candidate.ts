@@ -48,11 +48,17 @@ function readDestination(value: unknown, context: ModelEditContext): ModelStruct
   return { kind: 'view-relative', anchorRef, side, offsetMeters };
 }
 
+const allowedMotionModes = new Set(['static', 'walk', 'trot', 'orbit', 'figure8'] as const);
+
 export function readModelStructureEdit(value: unknown, context: ModelEditContext | undefined): ModelStructureEdit | undefined {
   if (!context || !isRecord(value)) return undefined;
   const { objectRef, quarterTurns } = value;
   if (typeof objectRef !== 'string' || !context.objects.some(entry => entry.ref === objectRef)) return undefined;
   if (value.operation === 'delete' && Object.keys(value).length === 2) return { operation: 'delete', objectRef };
+  if (value.operation === 'motion' && Object.keys(value).length === 3 &&
+      typeof value.motion === 'string' && allowedMotionModes.has(value.motion as 'static' | 'walk' | 'trot' | 'orbit' | 'figure8')) {
+    return { operation: 'motion', objectRef, motion: value.motion as 'static' | 'walk' | 'trot' | 'orbit' | 'figure8' };
+  }
   if (value.operation !== 'pose' || Object.keys(value).length !== 4 ||
       (quarterTurns !== -1 && quarterTurns !== 0 && quarterTurns !== 1)) return undefined;
   const destination = readDestination(value.destination, context);

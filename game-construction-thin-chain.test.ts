@@ -10,7 +10,9 @@ import { createConstructionTimeline } from './src/presentation/internal/construc
 import { compileGridLgg } from './src/content/internal/grid-lgg.ts';
 import { allowedOpenCreationMaterials, openCreationMaterials, parseModelOutput, readModelSceneContext } from './src/command/planner/protocol.ts';
 import { classifyPlannerPromptIntent } from './src/command/planner/prompt-profile.ts';
-import { inspectStaticStructureLayer } from './src/kernel/stored-structure-data.ts';
+import { inspectStaticStructureLayer, validStoredStructureTransition } from './src/kernel/stored-structure-data.ts';
+import { prepareStructureEdit } from './src/command/local/internal/structure-edit.ts';
+import { storedStructures } from './src/world/internal/stored-structures.ts';
 import { compileModelStructure } from './src/world/internal/model-structure-placement.ts';
 import { createStructureStreamParser, resolveModulePreviewBoxes } from './src/command/planner/structure-stream.ts';
 import { createPrairieConstructionEpisode } from './game-construction-episode.ts';
@@ -526,5 +528,88 @@ test('indoor room-aware placement keeps a sofa inside the enclosing room on 1F a
     assert.equal(ay, 2.25, '2F indoor sofa must rest on y=2.25');
     assert.ok(ax >= -1.5 && ax <= 1.5, `2F indoor sofa X (${ax}) must stay inside room`);
     assert.ok(az >= -2.0 && az <= 2.0, `2F indoor sofa Z (${az}) must stay inside room`);
+  }
+});
+
+test('existing structure motion edit toggles static pony <-> walk/trot <-> static with valid transitions and undo, and sceneContext validates recentDialogue', () => {
+  // 1. Wire parsing of operation: 'motion'
+  const editCtx = { objects: [{ ref: 'object-1', label: '小马' }], anchors: [{ ref: 'front-ground', label: '前方地面' }] };
+  const motionPayload = JSON.stringify({
+    action: 'edit',
+    color: null,
+    message: null,
+    structure: null,
+    edit: { operation: 'motion', objectRef: 'object-1', motion: 'walk' },
+  });
+  const parsedEdit = parseModelOutput(motionPayload, { editContext: editCtx });
+  assert.deepEqual(parsedEdit, { kind: 'edit', edit: { operation: 'motion', objectRef: 'object-1', motion: 'walk' } });
+  assert.equal(classifyPlannerPromptIntent('让小马动起来', true), 'edit-existing');
+
+  // 2. recentDialogue validation on ModelSceneContext
+  const withDialogue = readModelSceneContext({
+    existingStructures: [],
+    recentDialogue: [
+      { role: 'player', text: '让小马动起来' },
+      { role: 'assistant', text: '要新建一匹会走的小马吗？' },
+    ],
+  });
+  assert.equal(withDialogue?.recentDialogue?.length, 2);
+  assert.equal(readModelSceneContext({ existingStructures: [], recentDialogue: [{ role: 'system', text: 'bad' }] }), undefined);
+
+  // 3. End-to-end static -> walk -> static -> undo transition
+  const baseState: BrowserWorldState = {
+    schemaVersion: 1,
+    revision: 1,
+    houses: [],
+    lastHouseId: null,
+    undo: [],
+    structureState: {
+      schemaVersion: 1,
+      structures: [{
+        id: 'structure-1',
+        name: '小马',
+        houseUndoDepth: 0,
+        pose: { pivotCells: [0, 0, -20], yawQuarter: 0 },
+        ops: [{ type: 'fillBox', aabb: { min: [-1, 0, -22], max: [2, 6, -18] }, materialId: 'wood' }],
+      }],
+    },
+  };
+  assert.equal(inspectStaticStructureLayer(baseState).ops.length, 1);
+
+  const candWalk = prepareStructureEdit(baseState, {
+    expectedRevision: 1,
+    selection: { kind: 'exact', id: 'structure-1' },
+    kind: 'motion',
+    motion: 'walk',
+  }, () => [0, 0, -20]);
+  assert.equal(candWalk.ok, true);
+  if (!candWalk.ok) return;
+  const planWalk = storedStructures.planEdit!(baseState, candWalk);
+  assert.equal(planWalk.ok, true);
+  if (!planWalk.ok) return;
+  assert.equal(planWalk.receipt.type, 'edit-structure-motion');
+  assert.equal(validStoredStructureTransition(baseState, planWalk.nextState, planWalk.receipt), true);
+  assert.equal(planWalk.nextState.structureState?.structures[0]?.motionIntent?.kind, 'ground-gait');
+  assert.equal(inspectStaticStructureLayer(planWalk.nextState).ops.length, 0, 'moving pony must leave static chunk layer');
+
+  const candStop = prepareStructureEdit(planWalk.nextState, {
+    expectedRevision: 2,
+    selection: { kind: 'exact', id: 'structure-1' },
+    kind: 'motion',
+    motion: 'static',
+  }, () => [0, 0, -20]);
+  assert.equal(candStop.ok, true);
+  if (!candStop.ok) return;
+  const planStop = storedStructures.planEdit!(planWalk.nextState, candStop);
+  assert.equal(planStop.ok, true);
+  if (!planStop.ok) return;
+  assert.equal(validStoredStructureTransition(planWalk.nextState, planStop.nextState, planStop.receipt), true);
+  assert.equal(planStop.nextState.structureState?.structures[0]?.motionIntent, undefined);
+  assert.equal(inspectStaticStructureLayer(planStop.nextState).ops.length, 1, 'stopped pony must return to static chunk layer');
+
+  const undone = storedStructures.planUndo(planStop.nextState);
+  assert.ok(undone?.ok);
+  if (undone?.ok) {
+    assert.equal(undone.nextState.structureState?.structures[0]?.motionIntent?.kind, 'ground-gait');
   }
 });

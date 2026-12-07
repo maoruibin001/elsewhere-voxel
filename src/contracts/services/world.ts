@@ -116,7 +116,7 @@ export interface StoredStructureScaleFactor {
   readonly denominator: number;
 }
 
-export type StoredStructureMutation = { readonly kind: 'pose' | 'delete' | 'rename' }
+export type StoredStructureMutation = { readonly kind: 'pose' | 'delete' | 'rename' | 'motion' }
   | { readonly kind: 'scale'; readonly factor: StoredStructureScaleFactor };
 
 export type StoredStructureEditUndo = StoredStructureMutation & {

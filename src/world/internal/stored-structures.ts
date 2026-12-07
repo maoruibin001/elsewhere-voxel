@@ -132,7 +132,7 @@ export const storedStructures: StoredStructureService = {
     try {
       validateBase(state);
       if (candidate?.ok !== true || !isStructureRevision(candidate.expectedRevision) ||
-          (candidate.kind !== 'pose' && candidate.kind !== 'delete')) {
+          (candidate.kind !== 'pose' && candidate.kind !== 'delete' && candidate.kind !== 'motion')) {
         return failure('INVALID_INPUT', '缺少有效的结构编辑候选。');
       }
       if (candidate.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
@@ -148,6 +148,18 @@ export const storedStructures: StoredStructureService = {
       if (candidate.kind === 'delete') {
         if (candidate.after !== null) return failure('INVALID_INPUT', '删除候选不应携带替换结构。');
         return planStructureMutation(state, index, { kind: 'delete' }, null);
+      }
+      if (candidate.kind === 'motion') {
+        if (before.mobility === 'flying') return failure('INVALID_INPUT', '飞行中的飞机暂不支持切换自主运动模式。');
+        const inspectedAfter = inspectStoredStructure(candidate.after, state.revision, state.undo.length);
+        const { motionIntent: _prevMotion, ...baseRecord } = before;
+        const proposed: StoredStructure = inspectedAfter.motionIntent && inspectedAfter.motionIntent.kind !== 'static'
+          ? { ...baseRecord, motionIntent: structuredClone(inspectedAfter.motionIntent) }
+          : baseRecord;
+        if (JSON.stringify(before.motionIntent ?? null) === JSON.stringify(proposed.motionIntent ?? null)) {
+          return failure('NO_CHANGE', '对象的运动状态没有变化。');
+        }
+        return planStructureMutation(state, index, { kind: 'motion' }, proposed);
       }
       if (before.mobility === 'flying') return failure('INVALID_INPUT', '飞行中的飞机暂不支持移动航线。');
       const { pivotBeforeCells, pivotAfterCells, quarterTurns } = candidate;

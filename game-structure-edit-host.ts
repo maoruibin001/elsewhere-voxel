@@ -49,6 +49,7 @@ export function capturePrairieEditContext(state: BrowserWorldState, scene: Scene
       if (!selected) return undefined;
       const base = { expectedRevision: state.revision, selection: { kind: 'exact', id: selected.id } } as const;
       if (edit.operation === 'delete') return { label: selected.label, request: { ...base, kind: 'delete' } };
+      if (edit.operation === 'motion') return { label: selected.label, request: { ...base, kind: 'motion', motion: edit.motion } };
       const modelDestination = edit.destination;
       let destination: Extract<StructureEditRequest, { kind: 'pose' }>['destination'];
       if (modelDestination?.kind === 'absolute') destination = modelDestination;
