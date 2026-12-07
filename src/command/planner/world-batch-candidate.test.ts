@@ -91,6 +91,7 @@ test('parseModelOutput and readModelResult validate composable world-batch paylo
   assert.equal(wfParsed.operations[1]!.op, 'water');
   assert.equal(wfParsed.operations[2]!.op, 'environment');
   assert.equal(isModelOutputFor(waterfallRaw, wfParsed, true), true);
+  assert.deepEqual(readModelResult(wfParsed, true), wfParsed);
 
   // 3. Reject unknown targetRef or invalid material
   const badRefRaw = JSON.stringify({

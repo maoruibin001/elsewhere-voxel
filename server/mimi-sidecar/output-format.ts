@@ -308,7 +308,7 @@ const waterInstructions = [
   'Only copy explicit depth in metres (0.05 to 2) and inlet rate in metres per second (0.1 to 3). Do not invent values. Use null for other rates.',
   'Do not provide a coordinate, persistent identifier, world, slot, field simulator data, weather or fire commands.',
   'For action water set all other action payload fields to null. For any other action set water to null.',
-  'For a request mixing water with any other operation, use clarify and ask which to perform first.',
+  'For a request combining a new structure with a flowing water source (e.g. cliff + waterfall), use composable batch operations (spawn + water) instead of action water.',
 ];
 
 const teleportInstructions = [

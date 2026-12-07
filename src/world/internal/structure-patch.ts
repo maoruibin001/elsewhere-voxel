@@ -295,11 +295,16 @@ export function applyUnifiedStructurePatch(
   }
 
   if (request.motion !== undefined) {
-    const resolved = resolveMotionMode(request.motion);
-    nextMotionIntent = resolved ?? undefined;
-    if (resolved && nextMobility === 'flying') {
-      nextMobility = undefined;
-      nextMassKg = undefined;
+    if (nextMobility === 'flying' && request.mobility === 'flying') {
+      // Explicit mobility: 'flying' uses the dedicated aircraft orbit + spinning propeller controller.
+      nextMotionIntent = undefined;
+    } else {
+      const resolved = resolveMotionMode(request.motion);
+      nextMotionIntent = resolved ?? undefined;
+      if (resolved && nextMobility === 'flying') {
+        nextMobility = undefined;
+        nextMassKg = undefined;
+      }
     }
   } else if (wantsGroundLanding && nextMotionIntent?.kind === 'low-flight') {
     nextMotionIntent = undefined;

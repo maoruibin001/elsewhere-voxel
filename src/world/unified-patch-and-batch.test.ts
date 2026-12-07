@@ -69,6 +69,7 @@ test('planPatch lands a flying aircraft cleanly on open ground, takes off again 
     expectedRevision: 2,
     structureId: 'structure-1',
     mobility: 'flying',
+    motion: 'orbit',
     altitudeMeters: 3.8,
     playerBoundsMeters: playerBounds,
     sampleGroundHeight: () => 0,
@@ -78,6 +79,7 @@ test('planPatch lands a flying aircraft cleanly on open ground, takes off again 
   if (!tookOff.ok) return;
   const airborne = tookOff.nextState.structureState!.structures[0]!;
   assert.equal(airborne.mobility, 'flying');
+  assert.equal(airborne.motionIntent, undefined, 'explicit mobility:flying must preserve aircraft orbit + propeller');
   const airborneMinYMeters = Math.min(...airborne.ops.map(op => op.aabb.min[1])) * 0.25;
   assert.ok(airborneMinYMeters > 8.0, `takeoff should climb clear above 8m obstacle, got ${airborneMinYMeters}m`);
 

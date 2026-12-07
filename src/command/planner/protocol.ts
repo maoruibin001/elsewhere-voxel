@@ -227,8 +227,11 @@ export function readModelResult(
   if (value.kind === 'world-batch') {
     if (format === false || imageMode || Object.keys(value).length !== 2) return undefined;
     const editContext = typeof format === 'object' ? format.editContext : undefined;
-    const operations = readModelWorldBatch(value.operations, editContext, allowedOpenCreationMaterials,
-      raw => readStructure(raw, imageMode));
+    const operations = readModelWorldBatch(value.operations, editContext, allowedOpenCreationMaterials, raw =>
+      isRecord(raw) && raw.kind === 'structure' && Object.keys(raw).length === 3
+        ? readStructure({ plan: raw.plan, modules: raw.modules }, imageMode)
+        : undefined,
+    );
     return operations ? { kind: 'world-batch', operations } : undefined;
   }
   if (value.kind === 'edit') {
