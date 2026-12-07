@@ -85,8 +85,9 @@ canvas:focus-visible { outline: 2px solid #c6d997; outline-offset: -2px; }
 .model-quick-settings > summary { display: flex; height: 100%; min-height: 36px; align-items: center; justify-content: center; border: 1px solid #637861; border-radius: 7px; padding: 0 6px; white-space: nowrap; }
 .model-quick-settings > summary::-webkit-details-marker { display: none; }
 .model-quick-options { position: absolute; z-index: 2; inset-inline-end: 0; bottom: calc(100% + 5px); width: min(280px, calc(100vw - 40px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(5.8em, auto) auto; align-items: end; gap: 6px; padding: 8px; border: 1px solid #637861; border-radius: 8px; color: #d4dec5; background: #202a22; box-shadow: 0 5px 12px #111a; font-size: 12px; }
-.model-quick-options label { min-width: 0; }
-.model-quick-options select { display: block; width: 100%; min-width: 0; height: 30px; margin: 3px 0 0; padding: 3px 6px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #edf1e4; font: inherit; line-height: 1.2; white-space: nowrap; }
+.model-quick-options label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.model-quick-options label.model-fast { flex-direction: row; align-items: center; gap: 4px; }
+.model-quick-options select { width: 100%; min-width: 0; height: 30px; padding: 3px 6px; border: 1px solid #637861; border-radius: 7px; background: #19251d; color: #edf1e4; font: inherit; }
 #model-connection:not(:empty) { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .model-fast { display: flex; align-items: center; white-space: nowrap; gap: 4px; padding-bottom: 4px; }
 .model-fast input { accent-color: #a0c383; margin: 0; }
