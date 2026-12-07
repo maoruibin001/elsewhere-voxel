@@ -700,7 +700,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       fixedBody,
     ).unwrap();
     const label = `prairie/${house.id}`;
-    const shell = spawnVisual(hidden, shellMaterials, [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
+    const shell = spawnVisual(hidden, [wall], [0, 0, 0], [{ component: ChildOf, data: { parent: body } }],
       label, `${label}/shell`, 'structure/shell');
     // The arch and apron share the slot identity of the true opening in the wall.
     const arch = spawnVisual(doorway, [doorTint(house.doorColor), beam], doorCenter, [

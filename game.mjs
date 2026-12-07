@@ -16,6 +16,8 @@ const imageControls = document.querySelector('[data-chat-images]');
 const modelStatus = $('model-status');
 const modelCancel = $('model-cancel');
 const modelRetry = $('model-retry');
+const modelSwitchLocal = $('model-switch-local');
+const modelQuickSwitchLocal = $('model-quick-switch-local');
 const modelSettings = $('model-settings');
 const modelQuickSettings = $('model-quick-settings');
 const modelConnection = $('model-connection');
@@ -1310,6 +1312,7 @@ async function enterSelectedLevel() {
     await restoreActiveFireWeather();
     await restoreActiveDynamicProps();
     levelTitle.textContent = receipt.active.level.title;
+    document.title = 'Elsewhere · ' + receipt.active.level.title;
     levelStatus.textContent = '已进入' + option.label;
     syncGameplayPanelsForLevel(receipt.active.level.id, receipt.active.slotId);
     sceneReview?.reset();
@@ -2578,17 +2581,45 @@ async function saveCompletedInputEpisode() {
 
 commandRoute.addEventListener('change', async () => {
   const version = ++modelStatusVersion;
+  try { sessionStorage.setItem('elsewhere:command-route', commandRoute.value); } catch {}
+  const isLocal = commandRoute.value === 'local';
+  if (modelSwitchLocal) modelSwitchLocal.hidden = isLocal;
+  if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = isLocal;
   modelStatus.hidden = commandRoute.value !== 'codex';
   if (modelStatus.hidden) return;
-  modelStatus.textContent = '正在检查 MIMI Codex 配置';
+  modelStatus.textContent = '正在检查外部 AI 模型配置…';
   try {
     const status = await (await planningService()).status();
     if (!running || version !== modelStatusVersion) return;
-    modelStatus.textContent = status.configured ? '已配置 Codex · ' + status.model : '尚未配置 MIMI Codex';
+    if (status.configured) {
+      modelStatus.textContent = '已就绪 · 真实模型 ' + status.model;
+      if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
+    } else {
+      modelStatus.textContent = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验建屋与互动';
+      if (modelSwitchLocal) modelSwitchLocal.hidden = false;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
+    }
   } catch {
-    if (running && version === modelStatusVersion) modelStatus.textContent = '真实模型接入不可用';
+    if (running && version === modelStatusVersion) {
+      modelStatus.textContent = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验';
+      if (modelSwitchLocal) modelSwitchLocal.hidden = false;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
+    }
   }
 });
+
+function switchToLocalFastPath() {
+  if (localRouteOption?.disabled) return;
+  commandRoute.value = 'local';
+  commandRoute.dispatchEvent(new Event('change'));
+  if (modelQuickSettings) modelQuickSettings.open = false;
+  if (modelConnection) modelConnection.textContent = '已切换「本地快道」，可直接体验建屋与互动。';
+  showComposerStatus('complete', '已切到本地快道，现在可以直接说“创造一个小屋”');
+  field.focus();
+}
+modelSwitchLocal?.addEventListener('click', switchToLocalFastPath);
+modelQuickSwitchLocal?.addEventListener('click', switchToLocalFastPath);
 
 async function sendFromComposer(retrySubmission) {
   const readiness = evaluateReadinessGuard(readSceneReadiness(), 'text');
@@ -2655,6 +2686,8 @@ async function sendFromComposer(retrySubmission) {
     } else if (receipt.status === 'rejected' && useModel) {
       timedOutSubmission = { text: rawDraft, references };
       showComposerStatus('rejected', modelStatus.textContent || '真实模型未完成规划，可点击再试');
+    } else if (receipt.status === 'rejected') {
+      showComposerStatus('idle', '');
     } else if (receipt.status === 'committed' || receipt.status === 'answered' || receipt.status === 'clarification') {
       const modelSuffix = lastReceipt?.modelRoute?.model ? ' · Codex · ' + modelRouteLabel(lastReceipt.modelRoute) : '';
       showComposerStatus('complete', receipt.status === 'clarification'
@@ -3200,6 +3233,15 @@ try {
 }
 
 async function checkInitialModelRouteStatus() {
+  try {
+    if (sessionStorage.getItem('elsewhere:command-route') === 'local' && !localRouteOption?.disabled) {
+      commandRoute.value = 'local';
+      if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
+      modelStatus.hidden = true;
+      return;
+    }
+  } catch {}
   if (commandRoute.value !== 'codex') return;
   modelStatus.hidden = false;
   try {
@@ -3208,24 +3250,30 @@ async function checkInitialModelRouteStatus() {
     if (st.configured) {
       modelStatus.textContent = '已就绪 · 真实模型 ' + st.model;
       if (modelConnection) modelConnection.textContent = '已就绪 · ' + st.model;
+      if (modelSwitchLocal) modelSwitchLocal.hidden = true;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = true;
       void refreshModelChoices();
     } else {
-      const msg = '尚未配置真实模型（需设置 EW_MIMI_CODEX_HOME 与 EW_MIMI_MODEL；可先切「本地快道」试玩）';
+      const msg = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验建屋与互动';
       modelStatus.textContent = msg;
       if (!selectableModels.size) {
         modelChoice.replaceChildren(new Option('未配置模型', ''));
         modelChoice.value = '';
       }
       if (modelConnection) modelConnection.textContent = msg;
+      if (modelSwitchLocal) modelSwitchLocal.hidden = false;
+      if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
     }
   } catch {
-    const msg = '尚未连接真实模型侧车（可切「本地快道」试玩）';
+    const msg = '当前未连接外部 AI 模型，点「切到本地快道试玩」即可直接体验';
     modelStatus.textContent = msg;
     if (!selectableModels.size) {
       modelChoice.replaceChildren(new Option('未连接', ''));
       modelChoice.value = '';
     }
     if (modelConnection) modelConnection.textContent = msg;
+    if (modelSwitchLocal) modelSwitchLocal.hidden = false;
+    if (modelQuickSwitchLocal) modelQuickSwitchLocal.hidden = false;
   }
 }
 
