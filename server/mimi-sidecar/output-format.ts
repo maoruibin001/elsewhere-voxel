@@ -20,11 +20,18 @@ const color = { type: ['string', 'null'], enum: [...doorColors, null] };
 const message = { type: ['string', 'null'] };
 
 const bounds = objectOf({ min: arrayOf(integer), max: arrayOf(integer) });
+const planPlacement = {
+  anyOf: [
+    nil,
+    objectOf({ forwardMeters: numeric, rightMeters: numeric }),
+  ],
+};
 const plan = objectOf({
   planId: text,
   title: message,
   mobility: { type: ['string', 'null'], enum: ['static', 'pushable', null] },
   massKg: { type: ['number', 'null'] },
+  placement: planPlacement,
   bounds,
   modules: arrayOf(objectOf({ moduleId: text, bounds, dependsOn: arrayOf(text) })),
 });
@@ -88,7 +95,8 @@ const structureInstructions = [
   'Keep the base footprint centered around X=0, Z=0. Respect explicit sizes. For an unspecified object, choose a recognizable practical scale that a player can inspect nearby.',
   'Set plan.title to a concise display name in the player’s language (e.g. "小马", "木长椅", "石拱门").',
   'Set plan.mobility to "pushable" (and massKg between 12 and 80) for movable standalone props, furniture, benches, chairs, crates, or handcarts that a player could physically push across the ground. Set plan.mobility to "static" (and massKg to null) for buildings, gates, arches, monuments, trees, and static voxel animals/figures (such as "生成一个小马" when autonomous locomotion is not requested).',
-  'Placement, ground-snapping, player-facing rotation and obstacle avoidance are handled by the game. Give XYZ integer cell coordinates relative to [0, 0, 0] with the base resting on Y = 0 (min[1] = 0 for ground-touching legs/supports/walls) and +Z facing the player.',
+  'Model-estimated placement: always estimate plan.placement = { forwardMeters, rightMeters } relative to the player’s facing direction (+forwardMeters ahead, +rightMeters right, -rightMeters left), adapting distance to structure size (small prop 2.5..4.5 m, medium 5.5..8.5 m, large pool/inn 8..12 m), honoring spatial words (左边/右边/旁边/远处/近一点), and avoiding overlap with sceneContext.existingStructures. Ground-snapping and final safety clearance are validated by the game. Give XYZ integer cell coordinates relative to [0, 0, 0] with the base resting on Y = 0 (min[1] = 0 for ground-touching legs/supports/walls) and +Z facing the player.',
+  'Real swimming pools and water basins (游泳池/水池/池塘/浴池/喷泉): build solid outer walls and floor (with a low climbable entry rim <= 0.25 m or steps leading down inside) and fill the open interior below the rim with materialId "water" (3..5 cells deep = 0.75..1.25 m); the game renders "water" modules as translucent animated water with real wading and swimming physics (never solid blocks).',
   'One cell is 0.25 m. X and Z are horizontal; Y is up. Bounds are inclusive min and exclusive max.',
   'Player capsule clearance: the player is 0.46 m wide and 0.98 m tall (2x4 cells). For any walkable doorway, gate or archway (拱洞/石门/能走过去), leave a completely clear opening from Y = 0 to at least Y = 9 (2.25 m tall) and at least 6 cells (1.5 m) wide along X, open all the way through Z (via separate left/right pillar modules + lintel/arch modules, or a full-depth Z cutout).',
   'Choose subject dimensions in metres before placing parts. Derive plan.bounds from the tight union of all part boxes. Check the longest axis agrees with the subject and the whole object fits the requested size before emitting plan.',

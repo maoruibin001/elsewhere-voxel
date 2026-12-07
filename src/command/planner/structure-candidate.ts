@@ -89,7 +89,7 @@ function rejectDependencyCycles(modules: LggPlan['modules']): void {
 
 function readPlan(value: unknown): LggPlan {
   if (!isRecord(value)) reject('plan', 'Unexpected object fields');
-  const allowedKeys = new Set(['planId', 'title', 'mobility', 'massKg', 'motionIntent', 'bounds', 'modules']);
+  const allowedKeys = new Set(['planId', 'title', 'mobility', 'massKg', 'motionIntent', 'placement', 'bounds', 'modules']);
   if (!Object.hasOwn(value, 'planId') || !Object.hasOwn(value, 'bounds') || !Object.hasOwn(value, 'modules') ||
       Object.keys(value).some(key => !allowedKeys.has(key))) {
     reject('plan', 'Unexpected object fields');
@@ -124,6 +124,19 @@ function readPlan(value: unknown): LggPlan {
     if (!checked.ok) reject('plan.motionIntent', checked.message);
     motionIntent = checked.intent;
   }
+  let placement: LggPlan['placement'];
+  if (Object.hasOwn(plan, 'placement') && plan.placement !== null && plan.placement !== undefined) {
+    const placeObj = object(plan.placement, 'plan.placement', ['forwardMeters', 'rightMeters']);
+    const fwd = placeObj.forwardMeters;
+    const right = placeObj.rightMeters;
+    if (typeof fwd !== 'number' || !Number.isFinite(fwd) || fwd < -20 || fwd > 28) {
+      reject('plan.placement.forwardMeters', 'Expected forwardMeters in [-20, 28]');
+    }
+    if (typeof right !== 'number' || !Number.isFinite(right) || right < -24 || right > 24) {
+      reject('plan.placement.rightMeters', 'Expected rightMeters in [-24, 24]');
+    }
+    placement = { forwardMeters: Math.round(fwd * 4) / 4, rightMeters: Math.round(right * 4) / 4 };
+  }
   const bounds = box(plan.bounds, 'plan.bounds');
   const ids = new Set<string>();
   const modules = list(plan.modules, 'plan.modules', 1, maxModules).map((value, index) => {
@@ -151,6 +164,7 @@ function readPlan(value: unknown): LggPlan {
     ...(mobility ? { mobility } : {}),
     ...(massKg !== undefined ? { massKg } : {}),
     ...(motionIntent ? { motionIntent } : {}),
+    ...(placement ? { placement } : {}),
     bounds,
     modules,
   };

@@ -2,11 +2,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type {
-  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelSceneContext, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
 import {
-  isModelId, isModelImageMode, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, readModelWireFormat, type ModelImageMode,
+  isModelId, isModelImageMode, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, readModelSceneContext, readModelWireFormat, type ModelImageMode,
   type ModelPlanResponse, type ModelPlanStatus, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
 import { maxReferenceImageBytes, maxReferenceImages } from '../../src/command/planner/reference-images.ts';
@@ -43,7 +43,7 @@ const MAX_TASK_PROGRESS_EVENTS = 64;
 const requestIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 const requestFields = new Set([
   'requestId', 'input', 'accepts', 'editContext', 'imageMode', 'query', 'model',
-  'serviceTier', 'reasoningEffort', 'water', 'teleport', 'surface', 'fireWeather',
+  'serviceTier', 'reasoningEffort', 'water', 'teleport', 'surface', 'fireWeather', 'sceneContext',
 ]);
 
 interface PlanRequest {
@@ -56,6 +56,7 @@ interface PlanRequest {
   serviceTier?: ModelServiceTier;
   reasoningEffort?: ModelReasoningEffort;
   water?: ModelWaterContext;
+  sceneContext?: ModelSceneContext;
   teleport?: ModelTeleportContext;
   surface?: ModelSurfaceContext;
   fireWeather?: ModelFireWeatherContext;
@@ -65,6 +66,7 @@ interface PlanRequest {
 export interface ModelPlanRunOptions {
   readonly serviceTier?: ModelServiceTier;
   readonly reasoningEffort?: ModelReasoningEffort;
+  readonly sceneContext?: ModelSceneContext;
   readonly onTurnDispatch?: (threadId?: string) => void | Promise<void>;
   readonly onPlanStage?: (event: ModelPlanStageEvent) => void;
   readonly onCoarsePlan?: (plan: LggPlan) => void;
@@ -311,7 +313,8 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
     throw !multipart && bytes.length > MAX_REQUEST_BYTES ? requestTooLarge() : invalidRequest();
   }
   if (!multipart && bytes.length > MAX_REQUEST_BYTES && (!isRecord(data) ||
-      (data.water === undefined && data.teleport === undefined && data.surface === undefined && data.fireWeather === undefined))) {
+      (data.water === undefined && data.teleport === undefined && data.surface === undefined &&
+       data.fireWeather === undefined && data.sceneContext === undefined))) {
     throw requestTooLarge();
   }
   if (!isRecord(data) || Object.keys(data).some(key => !requestFields.has(key)) ||
@@ -321,6 +324,7 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
   const input = data.input.trim();
   const format = readModelWireFormat(data.accepts, data.editContext);
   const water = data.water === undefined ? undefined : readModelWaterContext(data.water);
+  const sceneContext = data.sceneContext === undefined ? undefined : readModelSceneContext(data.sceneContext);
   const teleport = data.teleport === undefined ? undefined : readModelTeleportContext(data.teleport, input);
   const surface = readModelSurfaceContext(data.surface, input);
   const fireWeather = readModelFireWeatherContext(data.fireWeather, input);
@@ -340,11 +344,12 @@ async function readPlanRequest(req: IncomingMessage): Promise<PlanRequest> {
       (model !== undefined && !isModelId(model)) ||
       (serviceTier !== undefined && !isModelServiceTier(serviceTier)) ||
       (reasoningEffort !== undefined && !isModelReasoningEffort(reasoningEffort)) ||
-      (data.water !== undefined && (!water || multipart || query === 'only'))) throw invalidRequest();
+      (data.water !== undefined && (!water || multipart || query === 'only')) ||
+      (data.sceneContext !== undefined && (!sceneContext || query === 'only'))) throw invalidRequest();
   if (!multipart) {
     if (imageMode !== undefined) throw invalidRequest();
-    return { requestId, input, format, query, model, serviceTier, reasoningEffort, water, teleport, surface, fireWeather,
-      formatKey: JSON.stringify({ format, query, serviceTier, reasoningEffort, water, teleport, surface, fireWeather }) };
+    return { requestId, input, format, query, model, serviceTier, reasoningEffort, water, sceneContext, teleport, surface, fireWeather,
+      formatKey: JSON.stringify({ format, query, serviceTier, reasoningEffort, water, sceneContext, teleport, surface, fireWeather }) };
   }
   if (!isModelImageMode(imageMode) || (imageMode === 'author' && format === false)) throw invalidRequest();
   const references = await readReferenceImages(parts);
@@ -643,6 +648,7 @@ export function createModelPlanHandler(
               {
                 serviceTier: plan.serviceTier,
                 reasoningEffort: plan.reasoningEffort,
+                ...(plan.sceneContext ? { sceneContext: plan.sceneContext } : {}),
                 onTurnDispatch: (threadId?: string) => {
                   if (!turnDispatched && ledgerReservation) {
                     markLedgerTurnDispatched(activeLedger.ledgerPath, ledgerReservation.entryId, id, threadId);

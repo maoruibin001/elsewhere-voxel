@@ -278,8 +278,114 @@ function composerLengthLimit(input, useModel, hasReferences) {
   return MAX_STANDARD_COMMAND_LENGTH;
 }
 
+function createTurnMessage(initialStepText, turnId) {
+  const wrap = document.createElement('div');
+  wrap.className = 'mimi-turn';
+  wrap.dataset.turnId = turnId;
+
+  const details = document.createElement('details');
+  details.className = 'mimi-trace';
+  details.dataset.state = 'pending';
+
+  const summary = document.createElement('summary');
+  summary.className = 'mimi-trace-summary';
+  const dot = document.createElement('span');
+  dot.className = 'mimi-trace-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  const titleEl = document.createElement('span');
+  titleEl.className = 'mimi-trace-title';
+  titleEl.textContent = initialStepText;
+  const metaEl = document.createElement('span');
+  metaEl.className = 'mimi-trace-meta';
+  metaEl.textContent = '0.0s · 1 步';
+  const chevron = document.createElement('span');
+  chevron.className = 'mimi-trace-chevron';
+  chevron.textContent = '▸';
+  summary.append(dot, titleEl, metaEl, chevron);
+
+  const stepsList = document.createElement('ol');
+  stepsList.className = 'mimi-trace-steps';
+  details.append(summary, stepsList);
+
+  const replyRow = document.createElement('p');
+  replyRow.className = 'mimi-turn-reply';
+  replyRow.dataset.kind = 'mimi';
+  replyRow.dataset.replyState = 'pending';
+  replyRow.dataset.turnId = turnId;
+  replyRow.hidden = true;
+
+  wrap.append(details, replyRow);
+  $('messages').append(wrap);
+  $('messages').scrollTop = $('messages').scrollHeight;
+
+  const startedAt = performance.now();
+  let stepCount = 0;
+  let lastStepText = '';
+  let settled = false;
+
+  const formatElapsed = () => ((performance.now() - startedAt) / 1000).toFixed(1) + 's';
+  const updateMeta = () => {
+    metaEl.textContent = `${formatElapsed()} · ${stepCount} 步`;
+  };
+  const timer = setInterval(() => {
+    if (settled) { clearInterval(timer); return; }
+    updateMeta();
+  }, 250);
+
+  const addStep = (summaryText, detailText = summaryText) => {
+    const cleanSummary = String(summaryText || '').trim();
+    const cleanDetail = String(detailText || cleanSummary).trim();
+    if (!cleanDetail) return;
+    if (!settled && cleanSummary) titleEl.textContent = cleanSummary;
+    if (cleanDetail !== lastStepText) {
+      lastStepText = cleanDetail;
+      stepCount++;
+      const li = document.createElement('li');
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'mimi-trace-time';
+      timeSpan.textContent = formatElapsed();
+      const textSpan = document.createElement('span');
+      textSpan.className = 'mimi-trace-text';
+      textSpan.textContent = cleanDetail;
+      li.append(timeSpan, textSpan);
+      stepsList.append(li);
+      stepsList.scrollTop = stepsList.scrollHeight;
+    }
+    updateMeta();
+    $('messages').scrollTop = $('messages').scrollHeight;
+  };
+
+  const finish = (state, summaryTitle) => {
+    if (settled) return;
+    settled = true;
+    clearInterval(timer);
+    details.dataset.state = state;
+    const elapsed = formatElapsed();
+    const label = summaryTitle || (state === 'done' ? '处理完成' : state === 'cancelled' ? '已取消处理' : '处理未完成');
+    titleEl.textContent = label;
+    metaEl.textContent = `${elapsed} · ${stepCount} 步`;
+  };
+
+  addStep(initialStepText, initialStepText);
+  replyRow._trace = { addStep, finish };
+  companionHost?.publish();
+  return replyRow;
+}
+
 function updateMessageRow(row, kind, text, replyState) {
   if (!row) return message(kind, text);
+  if (row._trace && replyState === 'pending') {
+    row.dataset.kind = kind;
+    row.dataset.replyState = 'pending';
+    row._trace.addStep(text, text);
+    return row;
+  }
+  if (row._trace) {
+    const traceState = replyState === 'cancelled' ? 'cancelled' : (kind === 'error' || replyState === 'error' ? 'error' : 'done');
+    row._trace.addStep(text, `结果：${text}`);
+    row._trace.finish(traceState, traceState === 'done' ? '处理过程（已完成）' : traceState === 'cancelled' ? '处理过程（已取消）' : '处理过程（未完成）');
+    row.hidden = false;
+  }
   row.dataset.kind = kind;
   if (replyState !== undefined) row.dataset.replyState = replyState;
   else delete row.dataset.replyState;
@@ -514,6 +620,9 @@ function refresh() {
     ? houseTitle(house) + ' · ' + house.floors + ' 层 · ' + (doorLabels[house.doorColor] ?? house.doorColor) + '门框'
     : structures.length ? sceneName + '中的结构：' + structures.length : sceneName + '里还没有小屋';
   $('location').textContent = floor ? (floor === 2 ? '在小屋二层' : '在小屋一层') : '在' + sceneName;
+  const waterMode = observation.physicsInteraction?.waterInteraction?.mode;
+  if (waterMode === 'swimming') $('location').textContent = '在水中游泳';
+  else if (waterMode === 'wading') $('location').textContent = '在水中涉水';
   if (observation.viewMode === 'overview') $('location').textContent = '全景视图';
   if (observation.viewMode === 'aircraft') $('location').textContent = '观察飞机';
   if (viewAircraft) {
@@ -1055,6 +1164,7 @@ async function openPrairieScene(renderCanvas = canvas, state = store?.state, mot
     opened = await createPrairieScene(renderCanvas, createCaptureSource, fullCaptureHost, structureHost, previewRenderer,
       state?.levelBase, environmentRenderer, surfaceRenderer, preload, autonomousMotionService, motionOptions);
     if (state?.environmentState) opened.syncEnvironment(state.environmentState.current);
+    if (waterHost) opened.setWaterSurfaceSampler?.(waterHost.readSurfaceMeters);
     if (renderCanvas === canvas) playerCamera = bindPrairiePlayerCamera?.(moduleRuntime, opened);
     return opened;
   } catch (error) {
@@ -1522,6 +1632,103 @@ function setChanging(value, { keepWorldRunning = false } = {}) {
   controls();
 }
 
+function captureTurnSpatialBasis(currentScene, currentState) {
+  const pos = currentScene.position();
+  const yaw = currentScene.readLookAngles?.().yawRadians ?? 0;
+  const forwardXZ = [-Math.sin(yaw), -Math.cos(yaw)];
+  const rightXZ = [Math.cos(yaw), -Math.sin(yaw)];
+  const existingStructures = [];
+  const snapQuarter = v => Math.round(v * 4) / 4;
+  for (const st of (currentState?.structureState?.structures ?? []).slice(-20)) {
+    if (!st.ops?.length) continue;
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const op of st.ops) {
+      if (op.aabb.min[0] < minX) minX = op.aabb.min[0];
+      if (op.aabb.min[1] < minY) minY = op.aabb.min[1];
+      if (op.aabb.min[2] < minZ) minZ = op.aabb.min[2];
+      if (op.aabb.max[0] > maxX) maxX = op.aabb.max[0];
+      if (op.aabb.max[1] > maxY) maxY = op.aabb.max[1];
+      if (op.aabb.max[2] > maxZ) maxZ = op.aabb.max[2];
+    }
+    const cx = (minX + maxX) * 0.125;
+    const cz = (minZ + maxZ) * 0.125;
+    const dx = cx - pos.x;
+    const dz = cz - pos.z;
+    existingStructures.push({
+      title: String(st.name || st.id).slice(0, 60),
+      forwardMeters: snapQuarter(dx * forwardXZ[0] + dz * forwardXZ[1]),
+      rightMeters: snapQuarter(dx * rightXZ[0] + dz * rightXZ[1]),
+      widthMeters: snapQuarter((maxX - minX) * 0.25),
+      heightMeters: snapQuarter((maxY - minY) * 0.25),
+      depthMeters: snapQuarter((maxZ - minZ) * 0.25),
+    });
+  }
+  for (const h of (currentState?.houses ?? []).slice(-4)) {
+    const dx = h.x - pos.x;
+    const dz = h.z - pos.z;
+    existingStructures.push({
+      title: houseTitle(h),
+      forwardMeters: snapQuarter(dx * forwardXZ[0] + dz * forwardXZ[1]),
+      rightMeters: snapQuarter(dx * rightXZ[0] + dz * rightXZ[1]),
+      widthMeters: 5,
+      heightMeters: snapQuarter(h.floors * 2.25),
+      depthMeters: 5.25,
+    });
+  }
+  return {
+    origin: [pos.x, pos.y, pos.z],
+    forwardXZ,
+    rightXZ,
+    sceneContext: { existingStructures },
+  };
+}
+
+function resolveEstimatedAnchor(spatialBasis, plan, fallbackAnchor) {
+  if (!spatialBasis) return fallbackAnchor;
+  const snap = v => Math.round(v / 0.25) * 0.25;
+  let forwardM;
+  let rightM;
+  let source = 'adaptive';
+  if (plan?.placement && Number.isFinite(plan.placement.forwardMeters) && Number.isFinite(plan.placement.rightMeters)) {
+    forwardM = Math.max(-20, Math.min(28, plan.placement.forwardMeters));
+    rightM = Math.max(-24, Math.min(24, plan.placement.rightMeters));
+    source = 'model';
+  } else if (plan?.bounds) {
+    const spanX = (plan.bounds.max[0] - plan.bounds.min[0]) * 0.25;
+    const spanZ = (plan.bounds.max[2] - plan.bounds.min[2]) * 0.25;
+    const halfDepth = Math.max(spanX, spanZ) * 0.5;
+    forwardM = Math.max(3.5, Math.min(14, snap(halfDepth + 3.0)));
+    rightM = 0;
+  } else {
+    return fallbackAnchor;
+  }
+  return {
+    x: snap(spatialBasis.origin[0] + spatialBasis.forwardXZ[0] * forwardM + spatialBasis.rightXZ[0] * rightM),
+    z: snap(spatialBasis.origin[2] + spatialBasis.forwardXZ[1] * forwardM + spatialBasis.rightXZ[1] * rightM),
+    _meta: { forwardMeters: snap(forwardM), rightMeters: snap(rightM), source },
+  };
+}
+
+function formatPlacementStep(plan, anchor) {
+  const meta = anchor?._meta;
+  const b = plan?.bounds;
+  const sizeStr = b
+    ? `${((b.max[0] - b.min[0]) * 0.25).toFixed(1)}×${((b.max[1] - b.min[1]) * 0.25).toFixed(1)}×${((b.max[2] - b.min[2]) * 0.25).toFixed(1)} m`
+    : '';
+  const dirParts = [];
+  if (meta) {
+    dirParts.push(meta.forwardMeters >= 0 ? `前方 ${meta.forwardMeters.toFixed(1)} m` : `后方 ${Math.abs(meta.forwardMeters).toFixed(1)} m`);
+    if (Math.abs(meta.rightMeters) >= 0.25) {
+      dirParts.push(meta.rightMeters > 0 ? `右偏 ${meta.rightMeters.toFixed(1)} m` : `左偏 ${Math.abs(meta.rightMeters).toFixed(1)} m`);
+    }
+  }
+  const sourceLabel = meta?.source === 'model' ? '模型估算位置' : '按尺寸定位';
+  const loc = dirParts.length ? `${sourceLabel}（${dirParts.join('，')}）` : '已确定摆放位置';
+  const title = plan?.title ? `「${plan.title}」` : '';
+  const mods = plan?.modules?.length ? `，共 ${plan.modules.length} 个模块` : '';
+  return `${loc}${title ? ' · ' + title : ''}${sizeStr ? ' · 轮廓 ' + sizeStr : ''}${mods}`;
+}
+
 async function submit(text, origin, companionRequest, submissionOptions) {
   const replyBubble = submissionOptions?.replyBubble;
   const reply = (kind, content, state = kind === 'error' ? 'error' : 'done') =>
@@ -1555,7 +1762,12 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
   const submitStartedMs = performance.now();
   if (!submissionOptions?.alreadyLoggedPlayer) message('player', input || '分析参考图');
+  const spatialBasis = captureTurnSpatialBasis(scene, store.state);
   const preSubmitAnchor = scene.buildAnchor();
+  let modelEstimatedAnchor = preSubmitAnchor;
+  let streamedModuleCount = 0;
+  let streamedModuleTotal = 0;
+  const traceStep = (summary, detail) => replyBubble?._trace?.addStep(summary, detail);
   let command, structure, edit, editContext, waterEdit, waterContext, fireWeatherEdit, planning;
   let earlyConstruction;
   const remoteSignal = companionRequest?.signal;
@@ -1605,35 +1817,23 @@ async function submit(text, origin, companionRequest, submissionOptions) {
           isCurrent: () => view !== null && running && scene === currentScene && store.state.revision === state.revision &&
             !awaitingEntityView && entityView.read() === view && worldSlot === view.worldId && activeWriterEpoch === view.sessionEpoch });
       }
-      if (storedStructures && presenter && scene?.constructionPreview &&
-          buildTentativeWireframePlanFn && shouldShowTentativeWireframeFn?.(input, {
-            hasImageAnalyze: imageInput?.mode === 'analyze',
-            hasSurface: Boolean(surfaceContext),
-            hasFireWeather: Boolean(fireWeatherWire),
-            hasTeleport: Boolean(teleportContext),
-          })) {
-        try {
-          const turns = ensureConstructionTurns();
-          if (!turns.active && !turns.isTerminal(requestId)) {
-            const tentativePlan = buildTentativeWireframePlanFn(requestId, input);
-            earlyConstruction = turns.openTurn(requestId, tentativePlan, preSubmitAnchor, 'tentative');
-            drawConstruction();
-          }
-        } catch { /* ignore tentative preview failure; authoritative validation owns final verdict */ }
-      }
       const plan = await planner.plan(requestId, input, {
         ...(fireWeatherWire ? { fireWeather: fireWeatherWire }
           : surfaceContext ? { surface: surfaceContext.wire } : {
           ...(editContext ? { accepts: 'structure-edit-v1', editContext: editContext.context }
           : storedStructures ? { accepts: 'structure-v1' } : {}), imageInput, ...(queryStamp && { query: 'allow' }),
           ...(waterContext && { water: waterContext.wire }), ...(teleportContext && { teleport: teleportContext.wire }),
+          ...(!imageInput && storedStructures && !teleportContext ? { sceneContext: spatialBasis.sceneContext } : {}),
         }), ...(modelForTurn && { model: modelForTurn.model }),
         ...(effortForTurn && { reasoningEffort: effortForTurn }),
         ...(tierForTurn && { serviceTier: tierForTurn }),
         onPlanStage(stageEvent) {
           if (!running || signal.aborted || activePlanningRequestId !== requestId) return;
-          if (stageEvent.stage === 'reasoning') showComposerStatus('connected', '真实模型思考中');
-          else if (stageEvent.stage === 'drafting') showComposerStatus('connected', '正在流式生成结构方案');
+          if (stageEvent.stage === 'reasoning') {
+            showComposerStatus('connected', '模型思考中，正在估算位置与结构');
+          } else if (stageEvent.stage === 'drafting') {
+            showComposerStatus('connected', '正在流式生成结构方案');
+          }
         },
         onCoarsePlan(coarsePlan) {
           if (!running || signal.aborted || activePlanningRequestId !== requestId ||
@@ -1641,11 +1841,15 @@ async function submit(text, origin, companionRequest, submissionOptions) {
           try {
             const turns = ensureConstructionTurns();
             if (turns.isTerminal(requestId)) return;
+            const estimated = resolveEstimatedAnchor(spatialBasis, coarsePlan, preSubmitAnchor);
+            modelEstimatedAnchor = { x: estimated.x, z: estimated.z };
+            streamedModuleTotal = coarsePlan.modules?.length ?? 0;
+            traceStep('已确定摆放位置与轮廓', formatPlacementStep(coarsePlan, estimated));
             if (!earlyConstruction && !turns.active) {
-              earlyConstruction = turns.openTurn(requestId, coarsePlan, preSubmitAnchor, 'early-coarse');
+              earlyConstruction = turns.openTurn(requestId, coarsePlan, modelEstimatedAnchor, 'early-coarse');
               drawConstruction();
             } else if (earlyConstruction && turns.active === earlyConstruction && earlyConstruction.segmentKind === 'tentative') {
-              void turns.rebindEarlyCoarse(requestId, coarsePlan, preSubmitAnchor).then(rebound => {
+              void turns.rebindEarlyCoarse(requestId, coarsePlan, modelEstimatedAnchor).then(rebound => {
                 if (rebound.ok && running && !signal.aborted && activePlanningRequestId === requestId) {
                   earlyConstruction = rebound.turn;
                   drawConstruction();
@@ -1657,6 +1861,11 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         onModuleReady(readyModule) {
           if (!running || signal.aborted || activePlanningRequestId !== requestId || !earlyConstruction) return;
           try {
+            streamedModuleCount++;
+            const progressLabel = streamedModuleTotal
+              ? `流式规划模块 ${Math.min(streamedModuleCount, streamedModuleTotal)}/${streamedModuleTotal}`
+              : `流式规划模块 ${streamedModuleCount}`;
+            traceStep(progressLabel, `${progressLabel}：${readyModule.moduleId}`);
             if (constructionTurns?.acceptStreamedModule(requestId, readyModule, fullCaptureProfile)) {
               drawConstruction();
             }
@@ -1838,7 +2047,15 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       ? await store.planUndoCheckpointRestore?.(scene.position()) : null;
     if (!running || remoteSignal?.aborted) return commandReceipt('cancelled', '已取消操作。');
     const player = scene.position();
-    const anchor = useModel ? preSubmitAnchor : scene.buildAnchor();
+    const resolvedStructureAnchor = structure && useModel
+      ? resolveEstimatedAnchor(spatialBasis, structure.plan, modelEstimatedAnchor)
+      : null;
+    const anchor = resolvedStructureAnchor
+      ? { x: resolvedStructureAnchor.x, z: resolvedStructureAnchor.z }
+      : (useModel ? modelEstimatedAnchor : scene.buildAnchor());
+    if (structure && resolvedStructureAnchor && !streamedModuleTotal) {
+      traceStep('已确定摆放位置与轮廓', formatPlacementStep(structure.plan, resolvedStructureAnchor));
+    }
     const playerBoundsMeters = playerBounds(player);
     const environmentUndo = !checkpointUndo && command?.type === 'undo' ? environmentStore?.planUndo(before) : null;
     const waterUndo = !checkpointUndo && !environmentUndo && command?.type === 'undo' ? waterHost?.planUndo(before) : null;
@@ -1891,6 +2108,7 @@ async function submit(text, origin, companionRequest, submissionOptions) {
         throw new Error('结构的施工预览与提交方案不一致。');
       }
       const turns = ensureConstructionTurns();
+      traceStep(`正在逐段施工（${plan.preview.modules.length} 个模块）`, `开始逐段施工：共 ${plan.preview.modules.length} 个模块，位置 (${plan.preview.anchorMeters[0].toFixed(1)}, ${plan.preview.anchorMeters[2].toFixed(1)})`);
       const bound = await turns.bindAuthoritativePreview(requestId, plan.preview);
       if (!running || remoteSignal?.aborted || !bound.ok) {
         reply('mimi', '已取消建造。', 'cancelled');
@@ -1972,17 +2190,30 @@ async function submit(text, origin, companionRequest, submissionOptions) {
       } : undefined,
     });
     if (committed) {
+      const committedStruct = structure
+        ? (committed.state.structureState?.structures ?? []).find(s => s.id === committed.receipt.structureId)
+        : undefined;
+      const hasWaterOps = Boolean(committedStruct?.ops?.some(op => op.materialId === 'water'));
+      const structTitle = structure?.plan?.title ? `「${structure.plan.title}」` : '';
+      const structureFeedback = hasWaterOps
+        ? `已建好${structTitle || '水池'}，并注入可进入涉水/游泳的动态清水。`
+        : structure?.plan?.mobility === 'flying'
+          ? `已建好${structTitle || '飞行器'}，正在前方低空盘旋（可点「看飞机」追踪）。`
+          : structTitle
+            ? `已建好${structTitle}。`
+            : '结构已经建好。';
       const feedback = checkpointUndo ? '已撤销检查点恢复。'
         : environmentUndo ? '已撤销刚才的环境修改。'
         : waterUndo ? '已撤销刚才的水场修改。' : fireUndo ? '已撤销刚才的火源与天气。'
           : surfaceUndo ? '已撤销刚才的材质。' : structureUndo ? '已撤销刚才的结构。'
         : selectedEdit ? (selectedEdit.request.kind === 'delete' ? '已删除' : '已调整') + selectedEdit.label + '。'
-        : structure ? '结构已经建好。'
+        : structure ? structureFeedback
         : waterEdit?.kind === 'place-here' ? '已在发令的位置引水。'
         : waterEdit?.kind === 'remove' ? '已移除水源，已有的水仍会流动。'
         : waterEdit ? '已调整水源。'
         : fireWeatherEdit ? '已按指令更新火源与天气。'
         : outcome(command, committed.state, committed.receipt);
+      traceStep('写入世界存档', `已写入存档（版本 ${committed.state.revision}）`);
       reply('mimi', feedback, 'done');
       if (origin !== 'companion' && document.activeElement !== field) {
         canvas.focus();
@@ -2682,10 +2913,8 @@ async function sendFromComposer(retrySubmission) {
     clearComposerEditor();
     clearComposerAttachments();
   }
-  const initialReply = useModel ? '已收令，正在连接真实模型' : '正在处理指令';
-  const replyBubble = message('mimi', initialReply);
-  replyBubble.dataset.replyState = 'pending';
-  replyBubble.dataset.turnId = requestId;
+  const initialReply = useModel ? '已收令，正在连接本机 Codex' : '正在处理指令';
+  const replyBubble = createTurnMessage(initialReply, requestId);
   activeReplyBubble = replyBubble;
   showComposerStatus('accepted', initialReply);
   controls();

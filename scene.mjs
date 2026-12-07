@@ -474,18 +474,23 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let lastHorizontalSpeedMps = 0;
   let wasGrounded = true;
   let landingTicksRemaining = 0;
-  function updatePlayerRig(dx, dz, grounded, vSpeed) {
+  let swimPhase = 0;
+  let waterInteractionState = { inWater: false, mode: 'dry', depthMeters: 0, surfaceY: -Infinity };
+  function updatePlayerRig(dx, dz, grounded, vSpeed, waterMode = 'dry') {
     const moveMag = Math.hypot(dx, dz);
     lastHorizontalSpeedMps = moveMag * 60;
     if (!wasGrounded && grounded) landingTicksRemaining = 8;
     else if (landingTicksRemaining > 0) landingTicksRemaining--;
     wasGrounded = grounded;
-    if (!grounded) {
+    const isSwimming = waterMode === 'swimming';
+    if (isSwimming) {
+      locomotionState = 'swimming';
+    } else if (!grounded) {
       locomotionState = vSpeed > 0.6 ? 'jump-takeoff' : 'airborne';
     } else if (landingTicksRemaining > 0) {
       locomotionState = 'landing';
     } else if (moveMag > 1e-4) {
-      locomotionState = 'walk';
+      locomotionState = waterMode === 'wading' ? 'wading' : 'walk';
     } else {
       locomotionState = 'idle';
     }
@@ -497,13 +502,26 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       characterYaw += wrapAngleDiff(lookingYaw, characterYaw) * 0.16;
       walkPhase *= 0.78;
     }
-    const landingDip = landingTicksRemaining > 0 ? -0.032 * (landingTicksRemaining / 8) : 0;
+    if (isSwimming) {
+      swimPhase = (swimPhase + (moveMag > 1e-4 ? 0.16 : 0.06)) % (Math.PI * 2);
+    }
+    const landingDip = !isSwimming && landingTicksRemaining > 0 ? -0.032 * (landingTicksRemaining / 8) : 0;
     const swing = !grounded ? 0.42 : (moveMag > 1e-4 ? Math.sin(walkPhase) * 0.62 : 0);
-    const armLift = !grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : -swing * 0.85);
-    const rightArmAngle = !grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : swing * 0.85);
-    const leftLegAngle = !grounded ? 0.36 : (landingTicksRemaining > 0 ? 0.16 : swing);
-    const rightLegAngle = !grounded ? -0.28 : (landingTicksRemaining > 0 ? -0.16 : -swing);
-    const bounce = (grounded && moveMag > 1e-4 ? Math.abs(Math.sin(walkPhase)) * 0.022 : 0) + landingDip;
+    const armLift = isSwimming
+      ? -1.05 + Math.sin(swimPhase) * 0.48
+      : (!grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : -swing * 0.85));
+    const rightArmAngle = isSwimming
+      ? -1.05 + Math.sin(swimPhase + Math.PI) * 0.48
+      : (!grounded ? (vSpeed > 0.6 ? -0.78 : -0.38) : (landingTicksRemaining > 0 ? -0.22 : swing * 0.85));
+    const leftLegAngle = isSwimming
+      ? Math.sin(swimPhase * 2) * 0.42
+      : (!grounded ? 0.36 : (landingTicksRemaining > 0 ? 0.16 : swing));
+    const rightLegAngle = isSwimming
+      ? -Math.sin(swimPhase * 2) * 0.42
+      : (!grounded ? -0.28 : (landingTicksRemaining > 0 ? -0.16 : -swing));
+    const bounce = isSwimming
+      ? Math.sin(swimPhase) * 0.028
+      : ((grounded && moveMag > 1e-4 ? Math.abs(Math.sin(walkPhase)) * 0.022 : 0) + landingDip);
     const headYawDelta = Math.max(-0.45, Math.min(0.45, wrapAngleDiff(lookingYaw, characterYaw) * 0.55));
     world.set(playerRig, Transform, { pos: [0, playerFootOffset + bounce, 0], quat: yawQuat(characterYaw) }).unwrap();
     world.set(playerHeadPivot, Transform, { pos: [0, 0.865, 0], quat: cameraRotation(pointerPitch * 0.45, headYawDelta) }).unwrap();
@@ -943,6 +961,202 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     if (changed) step();
   }
 
+  const structureWaterVolumes = [];
+  let structureWaterKey = '';
+  let structureWaterMaterial;
+  let structureWaterShimmerMaterial;
+  let structureWaterTick = 0;
+  let externalWaterSurfaceSampler;
+
+  function ensureStructureWaterMaterials() {
+    structureWaterMaterial ??= assets.create(Materials.standard({
+      baseColor: [0.06, 0.50, 0.72, 0.58],
+      roughness: 0.045,
+      metallic: 0.02,
+      transmission: 0.80,
+      ior: 1.333,
+      thickness: 1.15,
+      attenuationColor: [0.04, 0.44, 0.66],
+      attenuationDistance: 2.2,
+      clearcoat: 0.90,
+      clearcoatRoughness: 0.04,
+      renderState: { cullMode: 'none' },
+    })).unwrap();
+    structureWaterShimmerMaterial ??= assets.create(Materials.standard({
+      baseColor: [0.58, 0.88, 0.98, 0.22],
+      roughness: 0.03,
+      metallic: 0.04,
+      transmission: 0.88,
+      ior: 1.333,
+      thickness: 0.14,
+      attenuationColor: [0.45, 0.85, 0.96],
+      attenuationDistance: 1.8,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      renderState: { cullMode: 'none' },
+    })).unwrap();
+  }
+
+  function buildRippledWaterSurfaceMesh(widthMeters, depthMeters, heightMeters, includeSides, phaseOffset) {
+    const segX = Math.max(2, Math.min(20, Math.round(widthMeters / 0.35)));
+    const segZ = Math.max(2, Math.min(20, Math.round(depthMeters / 0.35)));
+    const topVerts = (segX + 1) * (segZ + 1);
+    const sideVerts = includeSides ? 16 : 0;
+    const verts = new Float32Array((topVerts + sideVerts) * 8);
+    const topQuads = segX * segZ;
+    const sideQuads = includeSides ? 4 : 0;
+    const indices = new Uint16Array((topQuads + sideQuads) * 6);
+    const halfW = widthMeters * 0.5;
+    const halfD = depthMeters * 0.5;
+    let vi = 0;
+    for (let iz = 0; iz <= segZ; iz++) {
+      const tz = iz / segZ;
+      const z = -halfD + tz * depthMeters;
+      for (let ix = 0; ix <= segX; ix++) {
+        const tx = ix / segX;
+        const x = -halfW + tx * widthMeters;
+        const w = Math.sin(x * 2.1 + phaseOffset) * Math.cos(z * 1.9 - phaseOffset * 0.7)
+          + 0.45 * Math.sin((x + z) * 3.1 - phaseOffset * 1.2);
+        const y = 0.011 * w;
+        const dwdx = 2.1 * Math.cos(x * 2.1 + phaseOffset) * Math.cos(z * 1.9 - phaseOffset * 0.7)
+          + 1.4 * Math.cos((x + z) * 3.1 - phaseOffset * 1.2);
+        const dwdz = -1.9 * Math.sin(x * 2.1 + phaseOffset) * Math.sin(z * 1.9 - phaseOffset * 0.7)
+          + 1.4 * Math.cos((x + z) * 3.1 - phaseOffset * 1.2);
+        const nx = -0.055 * dwdx;
+        const nz = -0.055 * dwdz;
+        const inv = 1 / Math.hypot(nx, 1, nz);
+        verts[vi++] = x; verts[vi++] = y; verts[vi++] = z;
+        verts[vi++] = nx * inv; verts[vi++] = inv; verts[vi++] = nz * inv;
+        verts[vi++] = tx * Math.max(1, widthMeters); verts[vi++] = tz * Math.max(1, depthMeters);
+      }
+    }
+    let ii = 0;
+    const stride = segX + 1;
+    for (let iz = 0; iz < segZ; iz++) {
+      for (let ix = 0; ix < segX; ix++) {
+        const a = iz * stride + ix;
+        const b = a + stride;
+        const c = b + 1;
+        const d = a + 1;
+        indices[ii++] = a; indices[ii++] = b; indices[ii++] = c;
+        indices[ii++] = a; indices[ii++] = c; indices[ii++] = d;
+      }
+    }
+    if (includeSides && heightMeters > 0.02) {
+      const yBot = -heightMeters;
+      const pushSide = (x0, z0, x1, z1, nx, nz) => {
+        const base = vi / 8;
+        verts[vi++] = x0; verts[vi++] = 0; verts[vi++] = z0; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 0; verts[vi++] = 0;
+        verts[vi++] = x0; verts[vi++] = yBot; verts[vi++] = z0; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 0; verts[vi++] = 1;
+        verts[vi++] = x1; verts[vi++] = yBot; verts[vi++] = z1; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 1; verts[vi++] = 1;
+        verts[vi++] = x1; verts[vi++] = 0; verts[vi++] = z1; verts[vi++] = nx; verts[vi++] = 0; verts[vi++] = nz; verts[vi++] = 1; verts[vi++] = 0;
+        indices[ii++] = base; indices[ii++] = base + 1; indices[ii++] = base + 2;
+        indices[ii++] = base; indices[ii++] = base + 2; indices[ii++] = base + 3;
+      };
+      pushSide(-halfW, halfD, halfW, halfD, 0, 1);
+      pushSide(halfW, -halfD, -halfW, -halfD, 0, -1);
+      pushSide(halfW, halfD, halfW, -halfD, 1, 0);
+      pushSide(-halfW, -halfD, -halfW, halfD, -1, 0);
+    }
+    return shape(meshFromInterleaved(verts, indices).unwrap());
+  }
+
+  function clearStructureWaterVolumes() {
+    for (const vol of structureWaterVolumes) {
+      try { world.despawn(vol.bodyEntity); } catch {}
+      try { world.despawn(vol.shimmerEntity); } catch {}
+      try { assets.release(vol.bodyMesh); } catch {}
+      try { assets.release(vol.shimmerMesh); } catch {}
+    }
+    structureWaterVolumes.length = 0;
+    structureWaterKey = '';
+  }
+
+  function applyStructureWaterVolumes(after) {
+    const waterBoxes = [];
+    for (const entry of after.structureState?.structures ?? []) {
+      if (entry.mobility === 'pushable' || entry.mobility === 'flying') continue;
+      for (const op of entry.ops ?? []) {
+        if (op.materialId !== 'water') continue;
+        waterBoxes.push({
+          structureId: entry.id,
+          minX: op.aabb.min[0] * cell,
+          minY: op.aabb.min[1] * cell,
+          minZ: op.aabb.min[2] * cell,
+          maxX: op.aabb.max[0] * cell,
+          maxY: op.aabb.max[1] * cell,
+          maxZ: op.aabb.max[2] * cell,
+        });
+      }
+    }
+    const nextKey = JSON.stringify(waterBoxes);
+    if (nextKey === structureWaterKey) return;
+    clearStructureWaterVolumes();
+    structureWaterKey = nextKey;
+    if (!waterBoxes.length) return;
+    ensureStructureWaterMaterials();
+    for (const boxData of waterBoxes) {
+      const widthM = Math.max(cell, boxData.maxX - boxData.minX);
+      const heightM = Math.max(cell, boxData.maxY - boxData.minY);
+      const depthM = Math.max(cell, boxData.maxZ - boxData.minZ);
+      const cx = (boxData.minX + boxData.maxX) * 0.5;
+      const cz = (boxData.minZ + boxData.maxZ) * 0.5;
+      const topY = boxData.maxY - 0.03;
+      const bodyMesh = buildRippledWaterSurfaceMesh(widthM, depthM, Math.max(0.05, heightM - 0.03), true, 0);
+      const shimmerMesh = buildRippledWaterSurfaceMesh(Math.max(0.1, widthM - 0.04), Math.max(0.1, depthM - 0.04), 0, false, 1.7);
+      const bodyEntity = spawnVisual(bodyMesh, [structureWaterMaterial], [cx, topY, cz], [receiveShadowOnly],
+        `prairie/${boxData.structureId}`, `prairie/${boxData.structureId}/water`, 'environment/water');
+      const shimmerEntity = spawnVisual(shimmerMesh, [structureWaterShimmerMaterial], [cx, topY + 0.012, cz], [receiveShadowOnly],
+        `prairie/${boxData.structureId}`, `prairie/${boxData.structureId}/water-shimmer`, 'environment/water');
+      structureWaterVolumes.push({
+        ...boxData, cx, topY, cz, bodyMesh, shimmerMesh, bodyEntity, shimmerEntity,
+      });
+    }
+    step();
+  }
+
+  function advanceStructureWater() {
+    if (!structureWaterVolumes.length) return false;
+    structureWaterTick = (structureWaterTick + 1) % 3600;
+    const t = structureWaterTick * 0.08;
+    for (let i = 0; i < structureWaterVolumes.length; i++) {
+      const vol = structureWaterVolumes[i];
+      const bobY = Math.sin(t + i * 0.9) * 0.009;
+      const driftX = Math.sin(t * 0.55 + i) * 0.018;
+      const driftZ = Math.cos(t * 0.48 + i) * 0.018;
+      world.set(vol.bodyEntity, Transform, { pos: [vol.cx, vol.topY + bobY * 0.55, vol.cz] }).unwrap();
+      world.set(vol.shimmerEntity, Transform, { pos: [vol.cx + driftX, vol.topY + 0.012 - bobY * 0.75, vol.cz + driftZ] }).unwrap();
+    }
+    return true;
+  }
+
+  function sampleWaterInteraction(point) {
+    const halfHeight = playerCapsule.radiusMeters + playerCapsule.halfSegmentMeters;
+    const feetY = point.y - halfHeight;
+    let surfaceY = -Infinity;
+    for (const vol of structureWaterVolumes) {
+      if (point.x >= vol.minX - 0.08 && point.x <= vol.maxX + 0.08 &&
+          point.z >= vol.minZ - 0.08 && point.z <= vol.maxZ + 0.08 &&
+          feetY <= vol.maxY + 0.15 && point.y + 0.5 >= vol.minY) {
+        if (vol.topY > surfaceY) surfaceY = vol.topY;
+      }
+    }
+    if (externalWaterSurfaceSampler) {
+      const extY = externalWaterSurfaceSampler(point.x, point.z);
+      if (Number.isFinite(extY) && extY > surfaceY) surfaceY = extY;
+    }
+    const depthMeters = Number.isFinite(surfaceY) && surfaceY > feetY ? surfaceY - feetY : 0;
+    const inWater = depthMeters > 0.08;
+    const mode = depthMeters >= 0.55 ? 'swimming' : inWater ? 'wading' : 'dry';
+    waterInteractionState = {
+      inWater,
+      mode,
+      depthMeters: Math.round(depthMeters * 1000) / 1000,
+      surfaceY: Number.isFinite(surfaceY) ? Math.round(surfaceY * 1000) / 1000 : null,
+    };
+    return { ...waterInteractionState, feetY, rawSurfaceY: surfaceY };
+  }
+
   async function apply(before, after, onNativeReady) {
     let finalizeStructures;
     if (before.levelBase || after.levelBase || before.structureState || after.structureState) {
@@ -950,6 +1164,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       finalizeStructures = await structures.stage(before, after);
     }
     applyPhysicalStructures(after);
+    applyStructureWaterVolumes(after);
     if (autonomousMotionHost?.syncStructures(after.structureState?.structures ?? [])) step();
     await applyHouses(before, after);
     committedStructures = (after.structureState?.structures ?? []).slice();
@@ -1201,13 +1416,16 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const lateral = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     const magnitude = Math.max(1, Math.hypot(forward, lateral));
     const hasAircraft = advanceAircraft();
-    if (!forward && !lateral && !verticalSpeed && !keys.has('Space')) {
+    const hasWaterAnim = advanceStructureWater();
+    const waterBefore = sampleWaterInteraction(position());
+    const inDeepWater = waterBefore.mode === 'swimming';
+    if (!forward && !lateral && !verticalSpeed && !keys.has('Space') && !inDeepWater) {
       const groundedIdle = world.get(player, CharacterController).unwrap().grounded;
-      updatePlayerRig(0, 0, groundedIdle, 0);
-      if (hasAircraft || hadAwakePushable || autonomousMotionHost?.hasActiveActors()) {
+      updatePlayerRig(0, 0, groundedIdle, 0, waterBefore.mode);
+      if (hasAircraft || hasWaterAnim || hadAwakePushable || autonomousMotionHost?.hasActiveActors()) {
         step();
         const stillMoving = trackDynamicPropsAfterStep();
-        return Boolean(hasAircraft || stillMoving || autonomousMotionHost?.hasActiveActors());
+        return Boolean(hasAircraft || hasWaterAnim || stillMoving || autonomousMotionHost?.hasActiveActors());
       }
       for (const rec of physicalStructureHandles.values()) {
         const motion = physics.getBodyMotion?.(rec.body);
@@ -1220,11 +1438,25 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       return false;
     }
     const grounded = world.get(player, CharacterController).unwrap().grounded;
-    if (keys.has('Space') && grounded) verticalSpeed = 4.3;
-    verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
-    if (grounded) verticalSpeed = Math.max(verticalSpeed, -0.4);
     const slowing = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const speed = (slowing ? 0.051 * 0.24 : 0.051) * horizontalSpeedScale / magnitude;
+    if (inDeepWater) {
+      const targetFeetY = waterBefore.rawSurfaceY - 0.68;
+      if (keys.has('Space')) {
+        verticalSpeed = Math.min(3.8, Math.max(verticalSpeed + 0.55, 2.6));
+      } else if (slowing) {
+        verticalSpeed = Math.max(-1.6, verticalSpeed - 0.24);
+      } else {
+        const errY = targetFeetY - waterBefore.feetY;
+        const desiredV = Math.max(-1.8, Math.min(2.2, errY * 4.2));
+        verticalSpeed = verticalSpeed * 0.80 + desiredV * 0.20;
+      }
+    } else {
+      if (keys.has('Space') && (grounded || waterBefore.inWater)) verticalSpeed = 4.3;
+      verticalSpeed = Math.max(verticalSpeed - 0.18, -12);
+      if (grounded) verticalSpeed = Math.max(verticalSpeed, -0.4);
+    }
+    const waterSpeedFactor = inDeepWater ? 0.74 : waterBefore.inWater ? 0.84 : 1.0;
+    const speed = (slowing && !inDeepWater ? 0.051 * 0.24 : 0.051) * waterSpeedFactor * horizontalSpeedScale / magnitude;
     const dx = (lateral * Math.cos(lookingYaw) - forward * Math.sin(lookingYaw)) * speed;
     const dz = (-forward * Math.cos(lookingYaw) - lateral * Math.sin(lookingYaw)) * speed;
     physics.moveAndSlide(player, vec3.create(dx, verticalSpeed / 60, dz), { applyImpulsesToDynamicBodies: true });
@@ -1258,8 +1490,9 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     step();
     trackDynamicPropsAfterStep();
     const groundedAfter = world.get(player, CharacterController).unwrap().grounded;
-    if (groundedAfter) verticalSpeed = 0;
-    updatePlayerRig(dx, dz, groundedAfter, verticalSpeed);
+    const waterAfter = sampleWaterInteraction(position());
+    if (groundedAfter && waterAfter.mode !== 'swimming') verticalSpeed = 0;
+    updatePlayerRig(dx, dz, groundedAfter, verticalSpeed, waterAfter.mode);
     return true;
   }
 
@@ -1647,6 +1880,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     readTeleportSupport,
     commitTeleportLanding,
     bindWaterSurface,
+    setWaterSurfaceSampler(fn) { externalWaterSurfaceSampler = fn; },
     bindFireWeatherSurface,
     syncFireWeatherSurface,
     readFireWeatherRender() {
@@ -1772,6 +2006,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
           flyingAircraft,
           autonomousActors: autonomousMotionHost?.observe() ?? [],
           staticStructures,
+          waterInteraction: {
+            ...waterInteractionState,
+            structureWaterVolumes: structureWaterVolumes.length,
+          },
         },
       };
     },
@@ -1783,6 +2021,9 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       finally {
         try {
           autonomousMotionHost?.dispose();
+          clearStructureWaterVolumes();
+          if (structureWaterMaterial !== undefined) try { assets.release(structureWaterMaterial); } catch {}
+          if (structureWaterShimmerMaterial !== undefined) try { assets.release(structureWaterShimmerMaterial); } catch {}
           for (const id of [...physicalStructureHandles.keys()]) despawnPhysicalStructure(id);
           roomLighting.hide();
           structures?.close();

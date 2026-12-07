@@ -1,6 +1,6 @@
 import type {
   DoorColor, ModelEditContext, ModelFireWeatherContext, ModelImageInput, ModelPlanOptions, ModelReasoningEffort,
-  ModelResult, ModelRoute, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelResult, ModelRoute, ModelSceneContext, ModelSceneObjectSummary, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../contracts/services/planner.ts';
 import { readModelFireWeather } from './fire-weather-candidate.ts';
 import { isRecord } from './json.ts';
@@ -48,6 +48,26 @@ export function isModelReasoningEffort(value: unknown): value is ModelReasoningE
 
 export function isModelServiceTier(value: unknown): value is ModelServiceTier {
   return value === 'default' || value === 'priority';
+}
+
+export function readModelSceneContext(value: unknown): ModelSceneContext | undefined {
+  if (!isRecord(value) || Object.keys(value).length !== 1 || !Array.isArray(value.existingStructures)) return undefined;
+  if (value.existingStructures.length > 24) return undefined;
+  const existingStructures: ModelSceneObjectSummary[] = [];
+  for (const item of value.existingStructures) {
+    if (!isRecord(item) || typeof item.title !== 'string' || !item.title.trim() || item.title.length > 80) return undefined;
+    const nums = [item.forwardMeters, item.rightMeters, item.widthMeters, item.heightMeters, item.depthMeters];
+    if (nums.some(n => typeof n !== 'number' || !Number.isFinite(n) || Math.abs(n) > 128)) return undefined;
+    existingStructures.push({
+      title: item.title.trim(),
+      forwardMeters: Math.round((item.forwardMeters as number) * 4) / 4,
+      rightMeters: Math.round((item.rightMeters as number) * 4) / 4,
+      widthMeters: Math.round((item.widthMeters as number) * 4) / 4,
+      heightMeters: Math.round((item.heightMeters as number) * 4) / 4,
+      depthMeters: Math.round((item.depthMeters as number) * 4) / 4,
+    });
+  }
+  return { existingStructures };
 }
 
 export function isModelImageMode(value: unknown): value is ModelImageMode {

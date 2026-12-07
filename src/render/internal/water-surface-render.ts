@@ -1,6 +1,6 @@
 import { FixedTime, type EntityHandle, type World } from '@forgeax/engine/ecs';
 import { createBoxGeometry } from '@forgeax/engine/geometry';
-import { Materials, MeshFilter, MeshRenderer, Visibility, VisibilityStateValue, type DynamicGeometryCandidate } from '@forgeax/engine/render';
+import { Materials, MeshFilter, MeshRenderer, ShadowParticipation, Visibility, VisibilityStateValue, type DynamicGeometryCandidate } from '@forgeax/engine/render';
 import { Transform } from '@forgeax/engine/scene';
 import type { AssetHandle } from '@forgeax/engine/types';
 import type { WaterColumnSample } from '../../contracts/services/water-world.ts';
@@ -163,7 +163,19 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
     function createVisual(tile: number, mesh: AssetHandle<'mesh'>): Visual {
       const prior = live.get(tile);
       if (prior) return { entity: prior.entity, binding: prior.binding, mesh };
-      material ??= assets.create(Materials.standard({ baseColor: [0.045, 0.31, 0.47, 1], roughness: 0.22, metallic: 0.06 })).unwrap();
+      material ??= assets.create(Materials.standard({
+        baseColor: [0.06, 0.50, 0.72, 0.62],
+        roughness: 0.05,
+        metallic: 0.02,
+        transmission: 0.76,
+        ior: 1.333,
+        thickness: 0.9,
+        attenuationColor: [0.05, 0.44, 0.64],
+        attenuationDistance: 2.0,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.05,
+        renderState: { cullMode: 'none' },
+      })).unwrap();
       if (placeholder === undefined) {
         placeholder = assets.create(createBoxGeometry(0.002, 0.002, 0.002).unwrap()).unwrap();
         ownedMeshes.add(placeholder);
@@ -172,6 +184,7 @@ export const waterSurfaceRender: WaterSurfaceRenderService = {
         { component: Transform, data: { pos: [...grid.tileOrigin(tile)] } },
         { component: MeshFilter, data: { assetHandle: placeholder } },
         { component: MeshRenderer, data: { materials: [material] } },
+        { component: ShadowParticipation, data: { cast: false, receive: true } },
         { component: Visibility, data: { state: VisibilityStateValue.hidden } },
       ).unwrap();
       ownedEntities.add(entity);

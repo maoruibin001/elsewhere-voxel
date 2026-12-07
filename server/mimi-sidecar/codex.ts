@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import type { LggModule, LggPlan } from '../../src/contracts/command.ts';
 import type {
-  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
+  ModelCatalogStatus, ModelFireWeatherContext, ModelReasoningEffort, ModelSceneContext, ModelServiceTier, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
 import {
@@ -314,6 +314,7 @@ export interface RunCodexPlanOptions {
   readonly watchdogOptions?: CodexProgressWatchdogOptions;
   readonly warmPool?: CodexWarmPool;
   readonly replayEntries?: readonly CodexWireLogEntry[];
+  readonly sceneContext?: ModelSceneContext;
 }
 
 export async function runCodexPlan(
@@ -394,6 +395,7 @@ export async function runCodexPlan(
       watchdog,
       options?.warmPool,
       options?.replayEntries,
+      options?.sceneContext,
     );
     if (signal.aborted) throw aborted();
     return receipt;
@@ -998,6 +1000,7 @@ async function runPrivateTurn(
   watchdog?: BoundedProgressDeadline,
   warmPool?: CodexWarmPool,
   replayEntries?: readonly CodexWireLogEntry[],
+  sceneContext?: ModelSceneContext,
 ): Promise<CodexPlanReceipt> {
   const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather, input);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
@@ -1006,10 +1009,13 @@ async function runPrivateTurn(
     ? JSON.stringify({ playerRequest: userText, fireWeatherContext: fireWeather })
     : surface
       ? JSON.stringify({ playerRequest: surfacePlayerRequest(input), surfaceContext: surface })
-      : edit || water || teleport
+      : edit || water || teleport || sceneContext
         ? JSON.stringify({
-            playerRequest: userText, editContext: edit ? format.editContext : undefined, waterContext: water,
-            teleportContext: teleport ? { targets: teleport.targets } : undefined,
+            playerRequest: userText,
+            ...(edit ? { editContext: format.editContext } : {}),
+            ...(water ? { waterContext: water } : {}),
+            ...(sceneContext ? { sceneContext } : {}),
+            ...(teleport ? { teleportContext: { targets: teleport.targets } } : {}),
           })
         : userText;
 

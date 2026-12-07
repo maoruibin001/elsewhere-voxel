@@ -1,5 +1,9 @@
 # 契约变更记录
 
+## v1.83 · 2026-12-07
+
+- `command.ts` 的 `LggPlan` 增量补充可选 `placement?: { forwardMeters: number; rightMeters: number }`，允许模型按玩家朝向、空间描述与场景已有结构自主估算摆放位置（不再强制写死 6.5 m）；`services/planner.ts` 增量补充脱敏玩家相对空间上下文 `ModelSceneContext`（`existingStructures`），所有旧结构与夹具保持完全向后兼容（详见 `docs/contract-requests/WO5-02-model-estimated-placement.md`）。
+
 ## v1.82 · 2026-12-07
 
 - 调整 `services/stored-structures.ts` 中 `aircraftAltitudeMeters`（`6.5 → 3.8`）与 `aircraftOrbitRadiusMeters`（`5.5 → 3.2`），使玩家在默认第三人称镜头下即可直接看到低空盘旋的飞机（仍高于草原最高树冠 `3.16 m` 与玩家身高 `1.8 m`），详见 `docs/contract-requests/WO5-01-aircraft-low-sky-visibility.md`。

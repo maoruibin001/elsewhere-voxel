@@ -57,8 +57,8 @@ assert.match(gameJs, /field\.disabled\s*=\s*!ui\.sceneReady;/,
 assert.match(gameJs, /if \(event\.shiftKey\) return;/);
 assert.match(gameJs, /if \(event\.isComposing \|\| composingCommand \|\| event\.keyCode === 229\)/);
 assert.match(gameJs, /clearComposerEditor\(\);\s*\n\s*clearComposerAttachments\(\);/);
-assert.match(gameJs, /replyBubble\.dataset\.replyState\s*=\s*'pending';/);
-assert.match(gameJs, /replyBubble\.dataset\.turnId\s*=\s*requestId;/);
+assert.match(gameJs, /(?:replyBubble|replyRow)\.dataset\.replyState\s*=\s*'pending';/);
+assert.match(gameJs, /(?:replyBubble\.dataset\.turnId\s*=\s*requestId;|replyRow\.dataset\.turnId\s*=\s*turnId;)/);
 assert.match(gameJs, /if \(origin !== 'companion' && document\.activeElement !== field\)/);
 assert.match(gameJs, /modelRetry\?\.addEventListener\('click'/);
 // 确保 submit 异步回调路径中不再覆写 field.value 或调用 markSubmitted

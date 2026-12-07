@@ -8,7 +8,8 @@ import type { BrowserWorldState } from './src/contracts/services/world.ts';
 import { aircraftAltitudeMeters, aircraftOrbitRadiusMeters } from './src/contracts/services/stored-structures.ts';
 import { createConstructionTimeline } from './src/presentation/internal/construction-timeline.ts';
 import { compileGridLgg } from './src/content/internal/grid-lgg.ts';
-import { allowedOpenCreationMaterials, openCreationMaterials, parseModelOutput } from './src/command/planner/protocol.ts';
+import { allowedOpenCreationMaterials, openCreationMaterials, parseModelOutput, readModelSceneContext } from './src/command/planner/protocol.ts';
+import { inspectStaticStructureLayer } from './src/kernel/stored-structure-data.ts';
 import { createStructureStreamParser, resolveModulePreviewBoxes } from './src/command/planner/structure-stream.ts';
 import { createPrairieConstructionEpisode } from './game-construction-episode.ts';
 import {
@@ -369,4 +370,64 @@ test('thin-chain governance invariants: zero dead coordinator, single placeModel
   assert.equal(gameSource.includes('function syncGameplayVisualActors()'), true, 'prairie must gate mechanics debug boxes behind #mechanics-panel');
   assert.equal(gameSource.includes("const viewAircraft = $('view-aircraft')"), true, 'view-aircraft button must be wired in game.mjs');
   assert.equal(sceneSource.includes('setAircraftView(id)'), true, 'scene.mjs must expose setAircraftView(id)');
+  assert.equal(gameSource.includes('function createTurnMessage('), true, 'game.mjs must render default-collapsed expandable process trace');
+  assert.equal(gameSource.includes('function resolveEstimatedAnchor('), true, 'game.mjs must resolve model-estimated placement');
+  assert.equal(sceneSource.includes('function applyStructureWaterVolumes('), true, 'scene.mjs must render structure water volumes as translucent animated water');
+});
+
+test('water ops are excluded from solid static chunk colliders while basin walls stay solid', () => {
+  const poolState: BrowserWorldState = {
+    schemaVersion: 1,
+    revision: 1,
+    houses: [],
+    lastHouseId: null,
+    undo: [],
+    structureState: {
+      schemaVersion: 1,
+      structures: [{
+        id: 'structure-1',
+        name: '游泳池',
+        houseUndoDepth: 0,
+        ops: [
+          { type: 'fillBox', aabb: { min: [-8, 0, -8], max: [8, 1, 8] }, materialId: 'blue-stone' },
+          { type: 'fillBox', aabb: { min: [-7, 1, -7], max: [7, 5, 7] }, materialId: 'water' },
+        ],
+      }],
+    },
+  };
+  const staticLayer = inspectStaticStructureLayer(poolState);
+  assert.equal(staticLayer.ops.length, 1);
+  assert.equal(staticLayer.ops[0]?.materialId, 'blue-stone');
+});
+
+test('model-estimated placement and sanitized sceneContext parse & fail-closed on out-of-range values', () => {
+  const payload = {
+    action: 'structure',
+    color: null,
+    message: null,
+    structure: {
+      plan: {
+        planId: 'pool-right',
+        title: '泳池',
+        placement: { forwardMeters: 8.5, rightMeters: 4.25 },
+        bounds: { min: [-4, 0, -4], max: [4, 4, 4] },
+        modules: [{ moduleId: 'basin', bounds: { min: [-4, 0, -4], max: [4, 4, 4] }, dependsOn: [] }],
+      },
+      modules: [{ moduleId: 'basin', revision: 1, description: { kind: 'grid-box-v1', materialId: 'blue-stone' } }],
+    },
+  };
+  const parsed = parseModelOutput(JSON.stringify(payload), true);
+  assert.equal(parsed?.kind, 'structure');
+  if (parsed?.kind === 'structure') {
+    assert.deepEqual(parsed.plan.placement, { forwardMeters: 8.5, rightMeters: 4.25 });
+  }
+  const bad = structuredClone(payload);
+  bad.structure.plan.placement.forwardMeters = 99;
+  assert.equal(parseModelOutput(JSON.stringify(bad), true), undefined);
+
+  const validCtx = readModelSceneContext({
+    existingStructures: [{ title: '泳池', forwardMeters: 8, rightMeters: 0, widthMeters: 6, heightMeters: 1.5, depthMeters: 4 }],
+  });
+  assert.equal(validCtx?.existingStructures.length, 1);
+  assert.equal(readModelSceneContext({ existingStructures: [{ title: '', forwardMeters: 0, rightMeters: 0, widthMeters: 1, heightMeters: 1, depthMeters: 1 }] }), undefined);
 });

@@ -6,12 +6,20 @@ import type {
 
 export type StructureMobility = 'static' | 'pushable' | 'flying';
 
+export interface LggPlanPlacement {
+  /** Model-estimated forward offset from the player's facing direction in metres. */
+  readonly forwardMeters: number;
+  /** Model-estimated rightward offset from the player's facing direction in metres (negative = left). */
+  readonly rightMeters: number;
+}
+
 export interface LggPlan {
   readonly planId: string;
   readonly title?: string;
   readonly mobility?: StructureMobility;
   readonly massKg?: number;
   readonly motionIntent?: AutonomousMotionIntent;
+  readonly placement?: LggPlanPlacement;
   readonly bounds: Aabb;
   readonly modules: readonly {
     readonly moduleId: string;

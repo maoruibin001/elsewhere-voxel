@@ -9,7 +9,7 @@ export type PlannerPromptIntent =
 
 const TEMPLATE_CREATURE_PATTERN = /(?:小马|马|pony|horse|飞机|airplane|plane|aircraft|小鸟|鸟|bird)/iu;
 const SIMPLE_PROP_PATTERN = /(?:箱|木箱|盒|椅|长椅|凳|桌|桶|灯|花盆|手推车|crate|box|chair|bench|stool|table|barrel)/iu;
-const WALKABLE_STRUCTURE_PATTERN = /(?:驿站|拱门|石门|大门|门洞|楼|小屋|木屋|房子|桥|亭|塔|inn|arch|gate|doorway|house|cabin|bridge|tower)/iu;
+const WALKABLE_STRUCTURE_PATTERN = /(?:驿站|拱门|石门|大门|门洞|楼|小屋|木屋|房子|桥|亭|塔|泳池|游泳池|水池|池塘|喷泉|浴池|inn|arch|gate|doorway|house|cabin|bridge|tower|pool|pond|fountain)/iu;
 const EDIT_EXISTING_PATTERN = /(?:删除|删掉|移除|移动|挪到|旋转|转一下|转90|左移|右移|前移|后移|delete|remove|move|rotate)/iu;
 
 /**
@@ -49,6 +49,8 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
     'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
     'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
     'Keep base footprint centered around X=0, Z=0 with base on Y=0 and +Z facing the player. One cell is 0.25 m. Bounds are half-open [min, max).',
+    'Model-estimated placement: ALWAYS set plan.placement = { forwardMeters, rightMeters } relative to the player’s facing direction (+forwardMeters ahead, +rightMeters right, -rightMeters left). Estimate a natural distance from object size (small prop 2.5..4.5 m, medium structure 5.5..8.5 m, large pool/inn 8..12 m), honor spatial words (左/右/旁边/近/远), and avoid overlapping objects listed in sceneContext.existingStructures.',
+    'Real swimming pools & water basins (游泳池/水池/池塘/浴池/喷泉): build solid outer walls + bottom floor (Y=0..1) with an open top and at least one low climbable rim (<= 0.25 m) or stepped entry stairs so the player can walk right in; fill the interior basin below the rim with materialId "water" (3..5 cells deep = 0.75..1.25 m). The engine turns "water" modules into translucent rippling real water with wading and swimming physics (never solid blocks).',
     'Composite scenes: when the player asks for related objects together (e.g. gazebo with stone table, table and chairs, bridge with railings, tree with bench, multi-storey inn with stairs), build them together as ONE unified compositional voxel structure (multiple non-overlapping modules in one plan) instead of asking which part to build first.',
     'Broad creative compatibility: prefer fulfilling open-ended 3D creation requests directly by mapping requested shapes and colors to the closest valid materialId in Available materials; only use clarify if truly impossible or genuinely ambiguous.',
     'Set plan.title to a concise display name in the player’s language. Contacting parts meet at shared integer faces and never overlap.',

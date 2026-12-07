@@ -62,6 +62,20 @@ export interface ModelWaterContext {
   readonly sources: readonly { readonly ref: string; readonly label: string }[];
 }
 
+export interface ModelSceneObjectSummary {
+  readonly title: string;
+  readonly forwardMeters: number;
+  readonly rightMeters: number;
+  readonly widthMeters: number;
+  readonly heightMeters: number;
+  readonly depthMeters: number;
+}
+
+/** Sanitized player-relative spatial context so the model can estimate natural non-overlapping placement. */
+export interface ModelSceneContext {
+  readonly existingStructures: readonly ModelSceneObjectSummary[];
+}
+
 interface ModelWaterRates {
   /** Target depth from 0.05 to 2 metres. Omit to use the field's default or existing value. */
   readonly depthMeters?: number;
@@ -228,6 +242,8 @@ export interface ModelPlanOptions {
   readonly query?: 'allow' | 'only';
   /** Enables water proposals. Empty sources still allows place-here. Incompatible with query-only and image input. */
   readonly water?: ModelWaterContext;
+  /** Optional sanitized player-relative spatial context for model-estimated placement. */
+  readonly sceneContext?: ModelSceneContext;
   /** Enables a teleport proposal from the provided target context. Incompatible with query-only and image input. */
   readonly teleport?: ModelTeleportContext;
   /** Material requests accept only a surface proposal or clarification. Incompatible with images, query-only and other write proposals. */

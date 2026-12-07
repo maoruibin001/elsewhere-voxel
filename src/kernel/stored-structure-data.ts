@@ -291,8 +291,10 @@ export function inspectStaticStructureLayer(value: unknown): {
   }
   for (const entry of state.structureState?.structures ?? []) {
     if (entry.mobility === 'pushable' || entry.mobility === 'flying' || (entry.motionIntent && entry.motionIntent.kind !== 'static')) continue;
-    measureBoxes(entry.ops, usage);
-    ops.push(...entry.ops);
+    const solidOps = entry.ops.filter(op => op.materialId !== 'water');
+    if (solidOps.length === 0) continue;
+    measureBoxes(solidOps, usage);
+    ops.push(...solidOps);
   }
   return { ops, touchedChunks: [...usage.chunks].sort() };
 }

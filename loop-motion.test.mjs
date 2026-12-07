@@ -43,8 +43,8 @@ assert.match(
 );
 assert.match(
   gameJs,
-  /const anchor = useModel \? preSubmitAnchor : scene\.buildAnchor\(\);/,
-  'model turn must commit with submit-time preSubmitAnchor',
+  /resolveEstimatedAnchor\(spatialBasis, structure\.plan, modelEstimatedAnchor\)|const anchor = useModel \? preSubmitAnchor : scene\.buildAnchor\(\);/,
+  'model turn must commit with submit-time spatialBasis/model-estimated anchor rather than drifting post-walk anchor',
 );
 assert.match(
   gameJs,

@@ -2,7 +2,7 @@ import type { LggPlan } from '../../contracts/command.ts';
 import type { ModelCatalogStatus, ModelReasoningEffort } from '../../contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from './fire-weather-candidate.ts';
 import {
-  isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
+  isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isModelReasoningEffort, isModelServiceTier, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelSceneContext, readModelWireFormat,
   type ModelPlanResponse, type ModelPlanStatus,
 } from './protocol.ts';
 import { isReferenceImageBlob, maxReferenceImages } from './reference-images.ts';
@@ -216,6 +216,7 @@ export async function requestModelPlan(requestId: string, input: string, options
   const serviceTier = options?.serviceTier;
   const reasoningEffort = options?.reasoningEffort;
   const water = options?.water === undefined ? undefined : readModelWaterContext(options.water);
+  const sceneContext = options?.sceneContext === undefined ? undefined : readModelSceneContext(options.sceneContext);
   const teleport = options?.teleport === undefined ? undefined : readModelTeleportContext(options.teleport, input);
   const surface = readModelSurfaceContext(options?.surface, input);
   const fireWeather = readModelFireWeatherContext(options?.fireWeather, input);
@@ -235,12 +236,14 @@ export async function requestModelPlan(requestId: string, input: string, options
       (model !== undefined && !isModelId(model)) ||
       (serviceTier !== undefined && !isModelServiceTier(serviceTier)) ||
       (reasoningEffort !== undefined && !isModelReasoningEffort(reasoningEffort)) ||
-      (options?.water !== undefined && (!water || image || query === 'only'))) {
+      (options?.water !== undefined && (!water || image || query === 'only')) ||
+      (options?.sceneContext !== undefined && (!sceneContext || query === 'only'))) {
     return { ok: false, requestId, code: 'MODEL_PLAN_INVALID_REQUEST', message: '规划请求格式不正确。' };
   }
   const plan = {
     requestId, input, accepts: options?.accepts, editContext: typeof format === 'object' ? format.editContext : undefined,
     imageMode: image?.mode, query, model, serviceTier, reasoningEffort, water, teleport, surface, fireWeather,
+    ...(sceneContext ? { sceneContext } : {}),
   };
   let body: string | FormData;
   if (image) {
