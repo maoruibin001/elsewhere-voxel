@@ -2600,11 +2600,13 @@ async function submit(text, origin, companionRequest, submissionOptions) {
   }
 }
 
-function placeSingleModelStructure(state, structureResult, anchorPoint, playerBoundsMeters) {
+function placeSingleModelStructure(state, structureResult, anchorPoint, playerBoundsMeters, extraPlacementContext) {
+  const baseContext = scene.collectPlacementContext?.() ?? {};
   return storedStructures.placeModelStructure(state, structureResult, anchorPoint, {
     compiler: lggCompiler,
     allowedMaterials: ALL_STRUCTURE_MATERIALS,
-    ...(scene.collectPlacementContext?.() ?? {}),
+    ...baseContext,
+    ...(extraPlacementContext ?? {}),
     playerBoundsMeters,
   });
 }
@@ -2643,6 +2645,35 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
     const resolved = editContext.resolveObjectId?.(obj.ref);
     if (resolved) boundIds.set(obj.ref, resolved.id);
   }
+  // Exclude structures deleted in the same batch from spawn obstacle checks so in-place upgrades/attachments
+  // (e.g. "让马长一双翅膀，飞起来") spawn cleanly at the original object's exact position.
+  const deletedInBatchBounds = [];
+  for (const op of operations) {
+    if (op.op !== 'delete') continue;
+    const delId = boundIds.get(op.objectRef);
+    const st = delId ? workingStructures.find(s => s.id === delId) : undefined;
+    if (!st?.ops?.length) continue;
+    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const box of st.ops) {
+      if (box.aabb.min[0] < minX) minX = box.aabb.min[0];
+      if (box.aabb.min[1] < minY) minY = box.aabb.min[1];
+      if (box.aabb.min[2] < minZ) minZ = box.aabb.min[2];
+      if (box.aabb.max[0] > maxX) maxX = box.aabb.max[0];
+      if (box.aabb.max[1] > maxY) maxY = box.aabb.max[1];
+      if (box.aabb.max[2] > maxZ) maxZ = box.aabb.max[2];
+    }
+    deletedInBatchBounds.push({
+      min: [minX * 0.25, minY * 0.25, minZ * 0.25],
+      max: [maxX * 0.25, maxY * 0.25, maxZ * 0.25],
+    });
+  }
+  const filterDeletedObstacles = (obstacles) => {
+    if (!deletedInBatchBounds.length || !Array.isArray(obstacles)) return obstacles;
+    return obstacles.filter(obs => !deletedInBatchBounds.some(del =>
+      Math.abs(obs.min[0] - del.min[0]) < 0.2 && Math.abs(obs.min[2] - del.min[2]) < 0.2 &&
+      Math.abs(obs.max[0] - del.max[0]) < 0.2 && Math.abs(obs.max[2] - del.max[2]) < 0.2,
+    ));
+  };
 
   function buildWorkingSnapshot(revOverride = before.revision, includeEdits = true) {
     const { structureState: _s, waterState: _w, environmentState: _e, fireWeatherState: _f, ...base } = before;
@@ -2681,7 +2712,9 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         z: estimated.z,
       };
       const spawnBase = buildWorkingSnapshot(before.revision, false);
-      const placed = await placeSingleModelStructure(spawnBase, op.structure, spawnAnchor, playerBoundsMeters);
+      const rawPlacement = scene.collectPlacementContext?.() ?? {};
+      const placed = await placeSingleModelStructure(spawnBase, op.structure, spawnAnchor, playerBoundsMeters,
+        deletedInBatchBounds.length ? { obstaclesMeters: filterDeletedObstacles(rawPlacement.obstaclesMeters) } : undefined);
       if (!placed.ok) return placed;
       let added = structuredClone(placed.nextState.structureState.structures.at(-1));
       if (spawnedCount > 0) {
@@ -2729,6 +2762,9 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         };
       }
       const livePlacement = scene.collectPlacementContext?.() ?? {};
+      const filteredLivePlacement = deletedInBatchBounds.length
+        ? { ...livePlacement, obstaclesMeters: filterDeletedObstacles(livePlacement.obstaclesMeters) }
+        : livePlacement;
       const patchRevision = Math.max(before.revision, structureCreatedRev(targetBefore.id));
       const patchBase = buildWorkingSnapshot(patchRevision, structureMutationCount === 0);
       const patched = storedStructures.planPatch?.(patchBase, {
@@ -2745,7 +2781,7 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         ...(op.rename !== undefined ? { rename: op.rename } : {}),
         allowedMaterials: ALL_STRUCTURE_MATERIALS,
         playerBoundsMeters,
-        ...livePlacement,
+        ...filteredLivePlacement,
       });
       if (!patched?.ok) return patched ?? { ok: false, reason: 'UNSUPPORTED', message: '当前版本不支持统一组件编辑。' };
       workingStructures = patched.nextState.structureState.structures.map(s => structuredClone(s));
