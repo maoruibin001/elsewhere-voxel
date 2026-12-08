@@ -15,6 +15,7 @@ import { err, ok } from '@forgeax/engine/types';
 import { drawReadyFrame } from './ready-render-frame.mjs';
 import { createPrairieRoomLighting } from './runtime/prairie-room-lighting.js';
 import { propellerQuaternion, splitAircraftPropeller } from './runtime/aircraft-propeller.js';
+import { eulerYXZQuat, evaluatePlayerIdlePose } from './runtime/player-idle-motion.js';
 import { createAutonomousMotionHost } from './runtime/autonomous-motion-host.js';
 import { birdCorridorBounds } from './src/contracts/autonomous-motion.js';
 import {
@@ -471,6 +472,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
   let characterYaw = 0;
   let walkPhase = 0;
   let locomotionState = 'idle';
+  let idleTicks = 0;
+  let idleAction = 'breathe';
   let lastHorizontalSpeedMps = 0;
   let wasGrounded = true;
   let landingTicksRemaining = 0;
@@ -498,12 +501,50 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       const targetYaw = Math.atan2(-dx, -dz);
       characterYaw += wrapAngleDiff(targetYaw, characterYaw) * 0.28;
       walkPhase = (walkPhase + moveMag * 5.2) % (Math.PI * 2);
+      idleTicks = 0;
+      idleAction = 'breathe';
     } else {
       characterYaw += wrapAngleDiff(lookingYaw, characterYaw) * 0.16;
       walkPhase *= 0.78;
+      if (locomotionState === 'idle' && grounded && waterMode === 'dry') {
+        idleTicks++;
+      } else {
+        idleTicks = 0;
+        idleAction = 'breathe';
+      }
     }
     if (isSwimming) {
       swimPhase = (swimPhase + (moveMag > 1e-4 ? 0.16 : 0.06)) % (Math.PI * 2);
+    }
+    const headYawDelta = Math.max(-0.45, Math.min(0.45, wrapAngleDiff(lookingYaw, characterYaw) * 0.55));
+    if (locomotionState === 'idle' && grounded && waterMode === 'dry' && idleTicks > 0) {
+      const idle = evaluatePlayerIdlePose(idleTicks);
+      idleAction = idle.action;
+      world.set(playerRig, Transform, {
+        pos: [0, playerFootOffset + idle.rigYOffset, 0],
+        quat: eulerYXZQuat(characterYaw, idle.rigPitch, idle.rigRoll),
+      }).unwrap();
+      world.set(playerHeadPivot, Transform, {
+        pos: [0, 0.865, 0],
+        quat: eulerYXZQuat(headYawDelta + idle.headYaw, pointerPitch * 0.45 + idle.headPitch, idle.headRoll),
+      }).unwrap();
+      world.set(leftArmPivot, Transform, {
+        pos: [-0.205, 0.685, 0],
+        quat: eulerYXZQuat(0, idle.leftArmPitch, idle.leftArmRoll),
+      }).unwrap();
+      world.set(rightArmPivot, Transform, {
+        pos: [0.205, 0.685, 0],
+        quat: eulerYXZQuat(0, idle.rightArmPitch, idle.rightArmRoll),
+      }).unwrap();
+      world.set(leftLegPivot, Transform, {
+        pos: [-0.082, 0.35, 0],
+        quat: eulerYXZQuat(0, idle.leftLegPitch, idle.leftLegRoll),
+      }).unwrap();
+      world.set(rightLegPivot, Transform, {
+        pos: [0.082, 0.35, 0],
+        quat: eulerYXZQuat(0, idle.rightLegPitch, idle.rightLegRoll),
+      }).unwrap();
+      return;
     }
     const landingDip = !isSwimming && landingTicksRemaining > 0 ? -0.032 * (landingTicksRemaining / 8) : 0;
     const swing = !grounded ? 0.42 : (moveMag > 1e-4 ? Math.sin(walkPhase) * 0.62 : 0);
@@ -522,7 +563,6 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const bounce = isSwimming
       ? Math.sin(swimPhase) * 0.028
       : ((grounded && moveMag > 1e-4 ? Math.abs(Math.sin(walkPhase)) * 0.022 : 0) + landingDip);
-    const headYawDelta = Math.max(-0.45, Math.min(0.45, wrapAngleDiff(lookingYaw, characterYaw) * 0.55));
     world.set(playerRig, Transform, { pos: [0, playerFootOffset + bounce, 0], quat: yawQuat(characterYaw) }).unwrap();
     world.set(playerHeadPivot, Transform, { pos: [0, 0.865, 0], quat: cameraRotation(pointerPitch * 0.45, headYawDelta) }).unwrap();
     world.set(leftArmPivot, Transform, { pos: [-0.205, 0.685, 0], quat: pitch(armLift) }).unwrap();
@@ -1654,7 +1694,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       if (hasAircraft || hasWaterAnim || hadAwakePushable || autonomousMotionHost?.hasActiveActors()) {
         step();
         const stillMoving = trackDynamicPropsAfterStep();
-        return Boolean(hasAircraft || hasWaterAnim || stillMoving || autonomousMotionHost?.hasActiveActors());
+        return Boolean(hasAircraft || hasWaterAnim || stillMoving || autonomousMotionHost?.hasActiveActors() || (groundedIdle && waterBefore.mode === 'dry'));
       }
       for (const rec of physicalStructureHandles.values()) {
         const motion = physics.getBodyMotion?.(rec.body);
@@ -1664,7 +1704,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
           return true;
         }
       }
-      return false;
+      return Boolean(groundedIdle && waterBefore.mode === 'dry');
     }
     const grounded = world.get(player, CharacterController).unwrap().grounded;
     const slowing = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -2323,6 +2363,8 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
         humanoid: {
           partCount: humanoidPartCount,
           locomotionState,
+          idleAction,
+          idleTicks,
           horizontalSpeedMps: Math.round(lastHorizontalSpeedMps * 1000) / 1000,
           characterYaw: Math.round(characterYaw * 1000) / 1000,
           walkPhase: Math.round(walkPhase * 1000) / 1000,
