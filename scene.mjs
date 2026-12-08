@@ -863,8 +863,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     sweepCuboid(origin, motion, halfExtents, excludeBody, kind) {
       const isGround = kind === 'ground-gait';
       const queryOrigin = isGround ? [origin[0], origin[1] + 0.03, origin[2]] : [...origin];
+      const groundHx = halfExtents[0] > 1.0 ? Math.max(0.55, halfExtents[0] * 0.70) : halfExtents[0];
+      const groundHz = halfExtents[2] > 1.0 ? Math.max(0.55, halfExtents[2] * 0.70) : halfExtents[2];
       const queryHalfExtents = isGround
-        ? [halfExtents[0], Math.max(0.05, halfExtents[1] - 0.02), halfExtents[2]]
+        ? [groundHx, Math.max(0.05, halfExtents[1] - 0.02), groundHz]
         : [...halfExtents];
       const swept = physics.sweepShape({
         origin: queryOrigin, motion: [...motion], maxHits: isGround ? 8 : 1, excludeEntities: [excludeBody],
@@ -872,7 +874,11 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       });
       if (!swept.ok || swept.value.truncated) return { ok: swept.ok, blocked: true };
       const blocking = isGround
-        ? swept.value.hits.some(hit => !(hit.entity === terrain && hit.fraction === 0 && hit.normal[1] > 0.85))
+        ? swept.value.hits.some(hit => {
+            if (hit.entity === terrain && hit.fraction === 0 && hit.normal[1] > 0.85) return false;
+            if (hit.fraction === 0 && (motion[0] * hit.normal[0] + motion[2] * hit.normal[2]) >= -0.001) return false;
+            return true;
+          })
         : swept.value.hits.length > 0;
       return { ok: true, blocked: blocking };
     },
@@ -2216,6 +2222,16 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     hasUnsavedDynamicProps,
     markDynamicPropsSaved,
     collectPlacementContext,
+    readEnvironmentLandmarks() {
+      return prairieTrees.map(([x, z, scale], idx) => ({
+        id: `tree-${idx + 1}`,
+        title: `树 ${idx + 1}`,
+        position: [x, 0, z],
+        widthMeters: Math.round(2.4 * scale * 4) / 4,
+        heightMeters: Math.round(3.2 * scale * 4) / 4,
+        depthMeters: Math.round(2.4 * scale * 4) / 4,
+      }));
+    },
     readIndoorRoom,
     syncGameplayActors,
     readLookAngles() { return { yawRadians: lookingYaw, pitchRadians: pointerPitch }; },

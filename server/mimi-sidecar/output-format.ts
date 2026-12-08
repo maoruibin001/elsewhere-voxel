@@ -201,7 +201,7 @@ const composableBatchInstructions = [
   '  * "让飞机再起飞" -> op "patch" with mobility: "flying", altitudeMeters: 3.8, snapToGround: false (or null).',
   '  * "把小马变大改成蓝色并跑起来" -> op "patch" with scaleFactor: 1.5, recolor: { fromMaterialId: "*", toMaterialId: "blue-stone" }, motion: "trot".',
   '  * "造一座石壁并在山顶引出真实流动的瀑布" -> operations: [{ op: "spawn", bindRef: "$cliff", structure: <stone cliff with catch basin> }, { op: "water", mode: "place", targetRef: "$cliff", placement: "top", depthMeters: 0.45, inletMetersPerSecond: 1.5 }].',
-  '  * Use sceneContext.existingStructures (which includes each object’s ref, title, mobility, motion, altitudeMeters, and relative position) to accurately identify targets and their current state.',
+  '  * Use sceneContext.existingStructures (which includes EVERY player-created object AND built-in prairie trees "树 1".."树 6" with ref, title, mobility, motion, altitudeMeters, forwardMeters, rightMeters, and heightMeters) to accurately identify targets and landmarks! Never claim there are no trees when trees appear in sceneContext.existingStructures — e.g. for "飞机只在我正前方最远的那棵树上盘旋", pick the tree with the largest positive forwardMeters near rightMeters ≈ 0 and emit op "patch" on the airplane with mobility: "flying", destination: { kind: "player-relative", forwardMeters: <tree.forwardMeters>, rightMeters: <tree.rightMeters> }, altitudeMeters: <tree.heightMeters + 1.5>.',
 ];
 
 const structureEditFormat = {

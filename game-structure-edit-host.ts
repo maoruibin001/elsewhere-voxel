@@ -9,6 +9,7 @@ interface SceneEditAnchors {
   buildAnchor(): ModelStructureAnchor;
   houseEntrance(house: StoredHouse): Vec3;
   readCameraAnchor(out: PlayerCameraAnchor): boolean;
+  readEnvironmentLandmarks?(): readonly { readonly id: string; readonly title: string; readonly position: Vec3 }[];
 }
 
 /** Bind model aliases to the exact world and camera visible when the player sent the request. */
@@ -20,6 +21,9 @@ export function capturePrairieEditContext(state: BrowserWorldState, scene: Scene
   anchors.set('front-ground', { position: [x, y, z], label: '玩家前方的地面' });
   for (const [index, house] of state.houses.slice(-24).entries()) {
     anchors.set(`entrance-${index + 1}`, { position: scene.houseEntrance(house), label: `小屋 ${house.id.slice('house-'.length)} 的入口` });
+  }
+  for (const lm of (scene.readEnvironmentLandmarks?.() ?? []).slice(0, 8)) {
+    anchors.set(lm.id, { position: lm.position, label: lm.title });
   }
   const view: PlayerOverviewPose = { x: 0, y: 0, z: 0, yawRadians: 0, pitchRadians: 0, horizontalFovRadians: 0 };
   if (!camera.readOverview(view) && !scene.readCameraAnchor(view)) return undefined;

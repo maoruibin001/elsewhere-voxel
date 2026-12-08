@@ -1774,6 +1774,23 @@ function captureTurnSpatialBasis(currentScene, currentState, currentEditContext)
       depthMeters: 5.25,
     });
   }
+  const remainingSlots = Math.max(0, 24 - existingStructures.length);
+  for (const lm of (currentScene.readEnvironmentLandmarks?.() ?? []).slice(0, remainingSlots)) {
+    const dx = lm.position[0] - pos.x;
+    const dz = lm.position[2] - pos.z;
+    existingStructures.push({
+      title: lm.title,
+      ref: lm.id,
+      mobility: 'static',
+      motion: 'static',
+      altitudeMeters: 0,
+      forwardMeters: snapQuarter(dx * forwardXZ[0] + dz * forwardXZ[1]),
+      rightMeters: snapQuarter(dx * rightXZ[0] + dz * rightXZ[1]),
+      widthMeters: lm.widthMeters,
+      heightMeters: lm.heightMeters,
+      depthMeters: lm.depthMeters,
+    });
+  }
   let indoorContext;
   if (indoorRoom?.indoorBoundsMeters) {
     const b = indoorRoom.indoorBoundsMeters;

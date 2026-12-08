@@ -1137,6 +1137,7 @@ async function runPrivateTurn(
     });
     reportProgress('initializing', true);
     let output: string | undefined;
+    let deltaBuffer = '';
     let reasoningEmitted = false;
     let draftingEmitted = false;
     let lastDeltaProgressAtMs = performance.now();
@@ -1167,6 +1168,7 @@ async function runPrivateTurn(
       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
       if (method === 'item/agentMessage/delta' && params.turnId === turnId && typeof params.delta === 'string') {
         if (params.delta.length > 0) {
+          deltaBuffer += params.delta;
           watchdog?.touchProgress();
           const now = performance.now();
           if (!draftingEmitted) {
@@ -1195,7 +1197,7 @@ async function runPrivateTurn(
           reportProgress('reasoning', true);
         }
         if (method === 'item/completed' && type === 'agentMessage' &&
-            (phase === null || phase === 'final_answer') && typeof text === 'string') {
+            (phase === null || phase === undefined || phase === 'final_answer') && typeof text === 'string') {
           output = text;
           reportProgress('finalizing', true);
         }
@@ -1203,8 +1205,9 @@ async function runPrivateTurn(
       if (method === 'turn/completed' && isRecord(params.turn) && params.turn.id === turnId) {
         verifyTurnRoute(params.turn, model, serviceTier, reasoningEffort);
         verifiedTurnServiceTier = readEchoedServiceTier(params.turn) ?? verifiedTurnServiceTier;
-        if (params.turn.status !== 'completed' || output === undefined) throw providerFailed();
-        const result = parseModelOutput(output, format, imageMode, query, water, teleport, surface, fireWeather);
+        const finalOutput = output ?? (params.turn.status === 'completed' && deltaBuffer.trim().length > 0 ? deltaBuffer : undefined);
+        if (params.turn.status !== 'completed' || finalOutput === undefined) throw providerFailed();
+        const result = parseModelOutput(finalOutput, format, imageMode, query, water, teleport, surface, fireWeather);
         if (!result) {
           throw new PlanningError('MODEL_PLAN_INVALID_OUTPUT', 502, 'Codex 返回的规划无法通过游戏校验。');
         }
@@ -1219,7 +1222,7 @@ async function runPrivateTurn(
             ...(reasoningEffort && { requestedReasoningEffort: reasoningEffort }),
           },
           result,
-          rawOutput: output,
+          rawOutput: finalOutput,
           ...(verifiedThreadServiceTier && { verifiedThreadServiceTier }),
           ...(verifiedTurnServiceTier && { verifiedTurnServiceTier }),
           connectionMode: mode,

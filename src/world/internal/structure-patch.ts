@@ -100,11 +100,24 @@ function scaleStructureApproximate(structure: StoredStructure, factor: number): 
   return { ...structure, ops, pose: { pivotCells: [...pivot] as Vec3, yawQuarter: pose.yawQuarter } };
 }
 
-function resolveMotionMode(mode: NonNullable<StoredStructurePatchRequest['motion']>): AutonomousMotionIntent | null {
+function resolveMotionMode(
+  mode: NonNullable<StoredStructurePatchRequest['motion']>,
+  ops?: readonly StoredStructureFill[],
+): AutonomousMotionIntent | null {
+  let maxSpanMeters = 2.0;
+  if (ops?.length) {
+    const b = opsBoundsCells(ops);
+    maxSpanMeters = Math.max((b.max[0] - b.min[0]) * cellSizeMeters, (b.max[2] - b.min[2]) * cellSizeMeters);
+  }
+  const largeCreature = maxSpanMeters > 2.5;
   switch (mode) {
     case 'static': return null;
-    case 'walk': return defaultPonyWalkIntent;
-    case 'trot': return defaultPonyTrotIntent;
+    case 'walk': return largeCreature
+      ? { ...defaultPonyWalkIntent, roamRadiusMeters: Math.min(10.0, Math.max(5.0, Math.round(maxSpanMeters * 1.35 * 4) / 4)), stopWhenBlockedTicks: 150 }
+      : defaultPonyWalkIntent;
+    case 'trot': return largeCreature
+      ? { ...defaultPonyTrotIntent, roamRadiusMeters: Math.min(10.0, Math.max(6.0, Math.round(maxSpanMeters * 1.45 * 4) / 4)), stopWhenBlockedTicks: 150 }
+      : defaultPonyTrotIntent;
     case 'orbit': return defaultBirdFlightIntent;
     case 'figure8': return { ...defaultBirdFlightIntent, pattern: 'figure8' };
   }
@@ -299,7 +312,7 @@ export function applyUnifiedStructurePatch(
       // Explicit mobility: 'flying' uses the dedicated aircraft orbit + spinning propeller controller.
       nextMotionIntent = undefined;
     } else {
-      const resolved = resolveMotionMode(request.motion);
+      const resolved = resolveMotionMode(request.motion, working.ops);
       nextMotionIntent = resolved ?? undefined;
       if (resolved && nextMobility === 'flying') {
         nextMobility = undefined;

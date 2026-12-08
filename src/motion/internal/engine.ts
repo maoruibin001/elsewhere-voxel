@@ -189,6 +189,9 @@ function stepGroundGait(
       actor.state = 'stopped';
     } else {
       actor.state = 'blocked';
+      if (actor.blockedTicks === Math.max(4, Math.floor(intent.stopWhenBlockedTicks / 2))) {
+        actor.waypointIndex = (actor.waypointIndex + 1) % 4;
+      }
       actor.headingRadians = wrapAngle(actor.headingRadians + preferredSign * maxTurnStep);
     }
   }
