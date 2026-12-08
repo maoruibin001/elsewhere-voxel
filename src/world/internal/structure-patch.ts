@@ -321,6 +321,21 @@ export function applyUnifiedStructurePatch(
     };
   }
 
+  // 6b. When lifting an object into flight, strip accidental flat ground/lawn base pads (grass/soil at minY)
+  // so a grounded aircraft/vehicle never drags a slab of prairie turf into the sky.
+  if (working.mobility === 'flying' || working.motionIntent?.kind === 'low-flight') {
+    const bounds = opsBoundsCells(working.ops);
+    const minY = bounds.min[1];
+    const nonGroundOps = working.ops.filter(op =>
+      !((op.materialId === 'grass' || op.materialId === 'soil') &&
+        op.aabb.min[1] === minY &&
+        (op.aabb.max[1] - op.aabb.min[1]) <= 2),
+    );
+    if (nonGroundOps.length > 0 && nonGroundOps.length < working.ops.length) {
+      working = { ...working, ops: nonGroundOps };
+    }
+  }
+
   // 6. Snap to ground (e.g. landing an orbiting aircraft cleanly on open ground)
   if (wantsGroundLanding) {
     const currentCells = opsBoundsCells(working.ops);

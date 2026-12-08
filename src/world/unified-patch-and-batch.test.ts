@@ -116,3 +116,32 @@ test('planPatch applies compound scale + recolor + motion + rename in one atomic
   const heightAfter = Math.max(...pony.ops.map(op => op.aabb.max[1])) - Math.min(...pony.ops.map(op => op.aabb.min[1]));
   assert.ok(heightAfter > 7, `expected scaled height > 7 cells, got ${heightAfter}`);
 });
+
+test('planPatch strips accidental bottom grass/soil lawn slabs when lifting a grounded aircraft into flight', () => {
+  const groundedWithGrassPad: StoredStructure = {
+    id: 'structure-3',
+    houseUndoDepth: 0,
+    name: '草坪上的小飞机',
+    pose: { pivotCells: [-16, 0, -20], yawQuarter: 0 },
+    ops: [
+      { type: 'fillBox', materialId: 'grass', aabb: { min: [-24, 0, -28], max: [-8, 1, -12] } },
+      { type: 'fillBox', materialId: 'steel', aabb: { min: [-18, 1, -24], max: [-14, 3, -16] } },
+      { type: 'fillBox', materialId: 'blue-stone', aabb: { min: [-22, 2, -21], max: [-10, 3, -19] } },
+    ],
+  };
+  const world0 = baseWorld([groundedWithGrassPad], 3);
+  const tookOff = storedStructures.planPatch!(world0, {
+    expectedRevision: 3,
+    structureId: 'structure-3',
+    mobility: 'flying',
+    altitudeMeters: 3.8,
+    playerBoundsMeters: playerBounds,
+    sampleGroundHeight: () => 0,
+  });
+  assert.equal(tookOff.ok, true);
+  if (!tookOff.ok) return;
+  const airborne = tookOff.nextState.structureState!.structures[0]!;
+  assert.equal(airborne.mobility, 'flying');
+  assert.equal(airborne.ops.some(op => op.materialId === 'grass'), false, 'flying aircraft must NOT carry a grass lawn slab into the sky');
+  assert.equal(airborne.ops.length, 2);
+});

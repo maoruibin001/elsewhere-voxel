@@ -2569,9 +2569,10 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         };
       }
       const livePlacement = scene.collectPlacementContext?.() ?? {};
-      const patchBase = buildWorkingSnapshot(before.revision, structureMutationCount === 0);
+      const patchRevision = Math.max(before.revision, structureCreatedRev(targetBefore.id));
+      const patchBase = buildWorkingSnapshot(patchRevision, structureMutationCount === 0);
       const patched = storedStructures.planPatch?.(patchBase, {
-        expectedRevision: before.revision,
+        expectedRevision: patchRevision,
         structureId: targetBefore.id,
         ...(op.mobility !== undefined ? { mobility: op.mobility } : {}),
         ...(op.motion !== undefined ? { motion: op.motion } : {}),
