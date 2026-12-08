@@ -2612,9 +2612,10 @@ function placeSingleModelStructure(state, structureResult, anchorPoint, playerBo
 }
 
 function formatPatchSummary(label, op) {
-  if (op.snapToGround) return `让「${label}」安全降落并停在地面上`;
+  if (op.snapToGround && (!op.motion || op.motion === 'static')) return `让「${label}」安全降落并停在地面上`;
   if (op.mobility === 'flying') return `让「${label}」起飞并在低空盘旋`;
   const parts = [];
+  if (op.snapToGround) parts.push('落地');
   if (op.scaleFactor !== undefined && Math.abs(op.scaleFactor - 1) > 1e-3) {
     parts.push(op.scaleFactor > 1 ? `放大至 ${op.scaleFactor} 倍` : `缩小至 ${op.scaleFactor} 倍`);
   }

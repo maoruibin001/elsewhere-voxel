@@ -44,41 +44,46 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
 
   const core = [
     'You plan one unambiguous player request in a 3D voxel world. Return only the provided schema.',
-    'Small-outline-first: emit a compact coarse plan (plan.bounds + minimal plan.modules) BEFORE detailed modules so the scene shows the placement wireframe immediately.',
+    'Small-outline-first: emit the coarse plan (plan.bounds + plan.modules) BEFORE detailed modules so the scene shows the placement wireframe immediately while detailed modules stream.',
     ...options.commandInstructions,
     'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
     'For action structure set color and message to null. Choose a supported compact template first when it satisfies the full request.',
+    'HIGH-DETAIL VOXEL CRAFT MANDATE (CRITICAL): NEVER generate barebones 1-box placeholders, flat 4-bar outlines, or minimalist blocky stubs! Every freeform creation MUST be rich, multi-layered, sculpted, and unmistakable from front, side, and 3/4 views, using 3..6 complementary materials from Available materials (structural base, primary body, trim/frame, contrasting accents, and emissive lights/eyes/lanterns where appropriate).',
     'Keep base footprint centered around X=0, Z=0 with base on Y=0 and +Z facing the player. One cell is 0.25 m. Bounds are half-open [min, max).',
-    'Model-estimated placement: ALWAYS set plan.placement = { forwardMeters, rightMeters } relative to the player’s facing direction (+forwardMeters ahead, +rightMeters right, -rightMeters left). Estimate a natural distance from object size (small prop 2.5..4.5 m, medium structure 5.5..8.5 m, large pool/inn 8..12 m), honor spatial words (左/右/旁边/近/远), and avoid overlapping objects listed in sceneContext.existingStructures.',
+    'Model-estimated placement: ALWAYS set plan.placement = { forwardMeters, rightMeters } relative to the player’s facing direction (+forwardMeters ahead, +rightMeters right, -rightMeters left). Estimate a natural distance from object size (small prop 2.5..4.5 m, medium structure 5.5..8.5 m, large pool/stadium/landmark 8..14 m), honor spatial words (左/右/旁边/近/远), and avoid overlapping objects listed in sceneContext.existingStructures.',
     'Conversation continuity: sceneContext.recentDialogue lists recent player/assistant turns in chronological order. Always resolve short follow-ups or pronouns (e.g. "新建一个", "好的", "再来一个", "让它动起来", "把它移到左边") using sceneContext.recentDialogue and editContext.objects instead of asking what the player meant when the prior turn already makes it clear.',
-    'Indoor room-aware placement: when sceneContext.indoorContext is present, the player is INSIDE roomTitle (free interior span forwardMinMeters..forwardMaxMeters ahead, rightMinMeters..rightMaxMeters sideways, ceiling ceilingHeightMeters). For indoor furniture/props (沙发/桌/椅/床/柜/茶几/灯/书架/盆栽), size the object compactly so it fits cleanly inside the room (height <= ceilingHeightMeters - 0.35 m, footprint comfortably smaller than room span) and set plan.placement strictly INSIDE [forwardMinMeters, forwardMaxMeters] x [rightMinMeters, rightMaxMeters] (e.g. forwardMeters 1.25..2.0, rightMeters 0) so it spawns right in front of the player INSIDE the room instead of outside.',
-    'Real swimming pools, waterfalls & water features (游泳池/水池/池塘/瀑布/喷泉/溪流): keep compact (7..10 modules total). For pools, build 1 bottom floor (Y=0..1), 4 solid outer walls (height 4..5 cells = 1.0..1.25 m), an easy WASD-walkable entry where EVERY step/threshold riser is strictly 1 cell (0.25 m) tall (NEVER a 2-cell/0.5 m step!), and 1 interior module filled with materialId "water" (3..4 cells deep = 0.75..1.0 m) below the rim. For waterfalls/fountains, use materialId "water" for the vertical falling water column and the lower plunge pool. The engine automatically turns "water" modules into translucent flowing water with falling waterfall streams, splash foam, drifting surface ripples, and real wading/swimming physics.',
-    'Composite scenes: when the player asks for related objects together (e.g. gazebo with stone table, table and chairs, bridge with railings, tree with bench, multi-storey inn with stairs), build them together as ONE unified compositional voxel structure (multiple non-overlapping modules in one plan) instead of asking which part to build first.',
+    'Indoor room-aware placement: when sceneContext.indoorContext is present, the player is INSIDE roomTitle (free interior span forwardMinMeters..forwardMaxMeters ahead, rightMinMeters..rightMaxMeters sideways, ceiling ceilingHeightMeters). For indoor furniture/props (沙发/桌/椅/床/柜/茶几/灯/书架/盆栽), size the object so it fits cleanly inside the room (height <= ceilingHeightMeters - 0.35 m, footprint comfortably smaller than room span) while keeping rich multi-part craft (legs, armrests, cushions, trim, shelves, books/lamps), and set plan.placement strictly INSIDE [forwardMinMeters, forwardMaxMeters] x [rightMinMeters, rightMaxMeters] (e.g. forwardMeters 1.25..2.0, rightMeters 0).',
+    'Real swimming pools, waterfalls & water features (游泳池/水池/池塘/瀑布/喷泉/溪流): craft rich 14..28 module designs! For pools, include tiled stone/limestone deck rims, 4 solid outer walls (4..5 cells tall), easy WASD-walkable entry steps where EVERY riser is strictly 1 cell (0.25 m) tall (NEVER a 2-cell/0.5 m step!), poolside trim/diving board/emissive lanterns/benches, and interior materialId "water" modules (3..4 cells deep = 0.75..1.0 m) below the rim. For waterfalls/fountains, sculpt layered rocky cliffs/tiers, vertical falling "water" columns, and a lower plunge basin.',
+    'Composite & complex scenes (e.g. 足球场+足球, 公园, 城堡, 小山带树, 悬崖瀑布): build full multi-part detail — for multi-entity interactive scenes (like a static stadium + pushable soccer ball), use world-batch with multiple spawn ops where EACH entity is richly detailed (e.g. a soccer pitch with white touchlines, penalty boxes, midfield line, 3D goal frames with back nets, side bleacher stands, corner floodlight towers with emissive lamps; AND a rounded multi-panel black-and-white voxel soccer ball using plaster + slate patches, never a 1-cube block!).',
     'Broad creative compatibility: prefer fulfilling open-ended 3D creation requests directly by mapping requested shapes and colors to the closest valid materialId in Available materials; only use clarify if truly impossible or genuinely ambiguous.',
-    'Set plan.title to a concise display name in the player’s language. Contacting parts meet at shared integer faces and never overlap.',
-    'No fake ground/lawn slabs: the prairie world ALREADY has real grass ground and dirt paths. When the player says "放草坪上" / "放在地上" / "停在草地上" / "在左边放一个XX", NEVER add a grass/soil base plate or lawn pad module underneath the object — place the object’s own legs/wheels/base directly on Y=0 and use plan.placement (forwardMeters, rightMeters) to position it on the grass! (For example, the central dirt path runs around rightMeters ≈ 0, while the grass lawn is to the left/right at |rightMeters| >= 3.0 m.)',
+    'Set plan.title to a concise display name in the player’s language. Contacting parts must meet at shared integer faces and NEVER share overlapping interior cells.',
+    'No fake ground/lawn slabs: the prairie world ALREADY has real grass ground and dirt paths. When the player says "放草坪上" / "放在地上" / "停在草地上" / "在左边放一个XX", NEVER add a grass/soil base plate or lawn pad module underneath the object — place the object’s own legs/wheels/base directly on Y=0 and use plan.placement (forwardMeters, rightMeters) to position it on the grass! (Central dirt path is near rightMeters ≈ 0; grass lawn is at |rightMeters| >= 3.0 m.)',
     'Grounded airplane shortcut: if the player asks for an airplane placed/parked on the ground/grass (e.g. "在我左边生成一个飞机，放草坪上"), emit a 2-step world-batch: [{ op: "spawn", bindRef: "$plane", structure: { template: "aircraft-v1" } }, { op: "patch", objectRef: "$plane", mobility: "static", motion: "static", snapToGround: true, destination: { kind: "player-relative", forwardMeters: 5.5, rightMeters: -4.5 }, altitudeMeters: null, quarterTurns: null, scaleFactor: null, recolor: null, rename: null }] so the clean propeller airplane sits directly on the real prairie grass with NO fake grass slab and can cleanly take off later!',
-    'Fit every module inside plan.bounds using 1..32 non-overlapping solid modules (max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (optional cutout/cutouts).',
+    'Fit every module inside plan.bounds using richly detailed non-overlapping solid modules (target 10..44 modules depending on subject complexity, hard max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (with cutout/cutouts for crisp windows, archways, and recesses).',
     materialsLine,
   ];
 
   const templateBlock = [
-    'Templates: default/flying/circling/low-altitude airplane (飞机/小飞机/低空盘旋飞机) -> { template: "aircraft-v1" } (automatically circles overhead at low altitude with a spinning propeller); static/walking/trotting pony -> { template: "pony-v2", size: "small"|"standard", coat: "chestnut"|"dark"|"light", motion?: "static"|"walk"|"trot" }; flying/circling/low-altitude/static bird -> { template: "bird-v1", motion: "orbit"|"figure8"|"static" }. Emit only the template object when it matches; otherwise build a freeform voxel structure.',
+    'Templates: default/flying/circling/low-altitude airplane (飞机/小飞机/低空盘旋飞机) -> { template: "aircraft-v1" } (automatically circles overhead at low altitude with a spinning propeller); static/walking/trotting pony -> { template: "pony-v2", size: "small"|"standard", coat: "chestnut"|"dark"|"light", motion?: "static"|"walk"|"trot" }; flying/circling/low-altitude/static bird -> { template: "bird-v1", motion: "orbit"|"figure8"|"static" }. Emit only the template object when it matches; otherwise build a richly detailed freeform voxel structure.',
   ];
 
   const mobilityBlock = [
-    'Set plan.mobility to "pushable" (massKg 12..80) for movable props/furniture/crates/benches, or "static" (massKg null) for buildings, gates, arches, trees, and static figures.',
+    'Set plan.mobility to "pushable" (massKg 12..80) for movable props/furniture/crates/benches/balls, or "static" (massKg null) for buildings, stadiums, gates, arches, hills, trees, and static figures.',
   ];
 
   const propBlock = [
-    'Simple props: prefer 1..6 compact modules so the coarse outline streams immediately; avoid unnecessary micro-parts.',
+    'Detailed props & furniture: use 8..18 non-overlapping modules with distinct legs/supports, frame/trim, cushions/panels, armrests/backrests, and contrasting material accents — never emit a bare 1..3 box stub.',
     ...mobilityBlock,
   ];
 
   const walkableBlock = [
     'Walkable openings (拱洞/石门/门洞): player capsule is 0.46 m wide x 0.98 m tall (2x4 cells); leave a clear opening Y=0..>=9 (>=2.25 m tall) and >=6 cells (1.5 m) wide along X open through Z.',
-    'Multi-part structures: use 4..10 compact modules with tight plan.bounds so generation completes briskly.',
+    'Detailed buildings, arenas & landmarks: use 20..44 non-overlapping modules with layered foundations, columns/pillars, recessed doorway & window cutouts, stepped eaves/roof ridges, railings, plaques/decorations, and emissive lanterns/lights.',
     ...mobilityBlock,
+  ];
+
+  const richSculptBlock = [
+    'Detailed creatures, monsters, mechs & landscapes: use 18..42 non-overlapping modules. For creatures/monsters/statues, sculpt articulated multi-segment legs/claws, layered torso/armor, neck, open jaw/fangs, emissive eyes, horns/crest/wings/tail. For hills/mountains/gardens/forests, sculpt asymmetric stepped terrain tiers (stone + soil + grass), multiple varied-height trees (wood trunks + multi-tier grass canopies), scattered boulders, paths, and scenic props.',
   ];
 
   if (intent === 'template-creature') {
@@ -93,5 +98,5 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
   if (intent === 'edit-existing') {
     return [...core, ...mobilityBlock];
   }
-  return [...core, ...templateBlock, ...propBlock, ...walkableBlock];
+  return [...core, ...templateBlock, ...propBlock, ...walkableBlock, ...richSculptBlock];
 }
