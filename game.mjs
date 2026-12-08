@@ -161,6 +161,130 @@ let activeGameplayLevelId = 'prairie';
 let translateFireWeatherProposal;
 const modelAuditLog = [];
 const recentDialogueHistory = [];
+const CHAT_HISTORY_LIMIT = 120;
+let chatHistoryEntries = [];
+let suppressingChatSave = false;
+
+function chatHistoryStorageKey(slot = worldSlot) {
+  return `elsewhere:chat-history:v1:${slot || 'prairie'}`;
+}
+
+function saveChatHistory(slot = worldSlot) {
+  if (suppressingChatSave) return;
+  try {
+    localStorage.setItem(chatHistoryStorageKey(slot), JSON.stringify(chatHistoryEntries.slice(-CHAT_HISTORY_LIMIT)));
+  } catch {}
+}
+
+function appendChatHistoryEntry(entry) {
+  if (suppressingChatSave || !entry || !entry.text) return;
+  chatHistoryEntries.push(entry);
+  if (chatHistoryEntries.length > CHAT_HISTORY_LIMIT) {
+    chatHistoryEntries.splice(0, chatHistoryEntries.length - CHAT_HISTORY_LIMIT);
+  }
+  saveChatHistory(worldSlot);
+}
+
+function clearChatHistory(slot = worldSlot) {
+  chatHistoryEntries = [];
+  recentDialogueHistory.length = 0;
+  try { localStorage.removeItem(chatHistoryStorageKey(slot)); } catch {}
+}
+
+function renderSavedChatEntry(entry) {
+  const container = $('messages');
+  if (!container || !entry || typeof entry.text !== 'string') return;
+  if (entry.trace && Array.isArray(entry.trace.steps)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'mimi-turn';
+    const details = document.createElement('details');
+    details.className = 'mimi-trace';
+    details.dataset.state = entry.trace.state || 'done';
+    const summary = document.createElement('summary');
+    summary.className = 'mimi-trace-summary';
+    const dot = document.createElement('span');
+    dot.className = 'mimi-trace-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    const titleEl = document.createElement('span');
+    titleEl.className = 'mimi-trace-title';
+    titleEl.textContent = entry.trace.title || '处理过程（已完成）';
+    const metaEl = document.createElement('span');
+    metaEl.className = 'mimi-trace-meta';
+    metaEl.textContent = entry.trace.meta || '';
+    const chevron = document.createElement('span');
+    chevron.className = 'mimi-trace-chevron';
+    chevron.textContent = '▸';
+    summary.append(dot, titleEl, metaEl, chevron);
+    const stepsList = document.createElement('ol');
+    stepsList.className = 'mimi-trace-steps';
+    for (const st of entry.trace.steps.slice(0, 60)) {
+      const li = document.createElement('li');
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'mimi-trace-time';
+      timeSpan.textContent = String(st.time ?? '');
+      const textSpan = document.createElement('span');
+      textSpan.className = 'mimi-trace-text';
+      textSpan.textContent = String(st.text ?? '');
+      li.append(timeSpan, textSpan);
+      stepsList.append(li);
+    }
+    details.append(summary, stepsList);
+    const replyRow = document.createElement('p');
+    replyRow.className = 'mimi-turn-reply';
+    replyRow.dataset.kind = entry.kind || 'mimi';
+    if (entry.replyState) replyRow.dataset.replyState = entry.replyState;
+    replyRow.textContent = entry.text;
+    wrap.append(details, replyRow);
+    container.append(wrap);
+    return;
+  }
+  const row = document.createElement('p');
+  row.dataset.kind = entry.kind || 'mimi';
+  if (entry.replyState) row.dataset.replyState = entry.replyState;
+  row.textContent = entry.text;
+  container.append(row);
+}
+
+function restoreChatHistory(slot = worldSlot) {
+  recentDialogueHistory.length = 0;
+  chatHistoryEntries = [];
+  let loaded = [];
+  try {
+    const raw = localStorage.getItem(chatHistoryStorageKey(slot));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        loaded = parsed.filter(item =>
+          item && typeof item === 'object' &&
+          (item.kind === 'player' || item.kind === 'mimi' || item.kind === 'error') &&
+          typeof item.text === 'string' && item.text.trim().length > 0,
+        ).slice(-CHAT_HISTORY_LIMIT);
+      }
+    }
+  } catch {}
+  if (loaded.length === 0) return false;
+  chatHistoryEntries = loaded;
+  const container = $('messages');
+  if (container) {
+    suppressingChatSave = true;
+    try {
+      container.replaceChildren();
+      for (const entry of loaded) {
+        renderSavedChatEntry(entry);
+        if (entry.kind === 'player') recordDialogueTurn('player', entry.text);
+        else if (entry.kind === 'mimi' && entry.replyState !== 'error' && entry.replyState !== 'cancelled') {
+          recordDialogueTurn('assistant', entry.text);
+        }
+      }
+      container.scrollTop = container.scrollHeight;
+    } finally {
+      suppressingChatSave = false;
+    }
+  }
+  companionHost?.publish();
+  return true;
+}
+
 function recordDialogueTurn(role, text) {
   if (typeof text !== 'string') return;
   const clean = text.trim().replace(/\s+/g, ' ').slice(0, 220);
@@ -267,12 +391,15 @@ function interpret(text) {
   return null;
 }
 
-function message(kind, text) {
+function message(kind, text, options) {
   const row = document.createElement('p');
   row.dataset.kind = kind;
   row.textContent = text;
   $('messages').append(row);
   $('messages').scrollTop = $('messages').scrollHeight;
+  if (options?.persist !== false) {
+    appendChatHistoryEntry({ kind, text: String(text ?? '') });
+  }
   companionHost?.publish();
   return row;
 }
@@ -343,6 +470,7 @@ function createTurnMessage(initialStepText, turnId) {
     updateMeta();
   }, 250);
 
+  const traceSteps = [];
   const addStep = (summaryText, detailText = summaryText) => {
     const cleanSummary = String(summaryText || '').trim();
     const cleanDetail = String(detailText || cleanSummary).trim();
@@ -351,10 +479,12 @@ function createTurnMessage(initialStepText, turnId) {
     if (cleanDetail !== lastStepText) {
       lastStepText = cleanDetail;
       stepCount++;
+      const timeText = formatElapsed();
+      traceSteps.push({ time: timeText, text: cleanDetail });
       const li = document.createElement('li');
       const timeSpan = document.createElement('span');
       timeSpan.className = 'mimi-trace-time';
-      timeSpan.textContent = formatElapsed();
+      timeSpan.textContent = timeText;
       const textSpan = document.createElement('span');
       textSpan.className = 'mimi-trace-text';
       textSpan.textContent = cleanDetail;
@@ -366,6 +496,7 @@ function createTurnMessage(initialStepText, turnId) {
     $('messages').scrollTop = $('messages').scrollHeight;
   };
 
+  let traceSnapshot = null;
   const finish = (state, summaryTitle) => {
     if (settled) return;
     settled = true;
@@ -374,11 +505,13 @@ function createTurnMessage(initialStepText, turnId) {
     const elapsed = formatElapsed();
     const label = summaryTitle || (state === 'done' ? '处理完成' : state === 'cancelled' ? '已取消处理' : '处理未完成');
     titleEl.textContent = label;
-    metaEl.textContent = `${elapsed} · ${stepCount} 步`;
+    const metaText = `${elapsed} · ${stepCount} 步`;
+    metaEl.textContent = metaText;
+    traceSnapshot = { state, title: label, meta: metaText, steps: traceSteps.slice(-60) };
   };
 
   addStep(initialStepText, initialStepText);
-  replyRow._trace = { addStep, finish };
+  replyRow._trace = { addStep, finish, snapshot: () => traceSnapshot };
   companionHost?.publish();
   return replyRow;
 }
@@ -401,6 +534,15 @@ function updateMessageRow(row, kind, text, replyState) {
   if (replyState !== undefined) row.dataset.replyState = replyState;
   else delete row.dataset.replyState;
   row.textContent = text;
+  if (replyState !== 'pending' && !row._persistedToHistory) {
+    row._persistedToHistory = true;
+    appendChatHistoryEntry({
+      kind,
+      text: String(text ?? ''),
+      ...(replyState !== undefined ? { replyState } : {}),
+      ...(row._trace?.snapshot?.() ? { trace: row._trace.snapshot() } : {}),
+    });
+  }
   $('messages').scrollTop = $('messages').scrollHeight;
   companionHost?.publish();
   return row;
@@ -1435,10 +1577,11 @@ async function enterSelectedLevel() {
       restoreAutonomousMotionCache(prepared.state, worldSlot);
       nextScene.activateAutonomousMotion?.();
       activeWriterEpoch = prepared.head.writerEpoch;
-      recentDialogueHistory.length = 0;
-      switchLevelConversation(worldSlot, prepared.state.houses.length
-        ? '已打开这个存档。你可以继续修改原来的小屋。'
-        : '你可以说“造一间小屋”，再沿小路走进去。');
+      if (!restoreChatHistory(worldSlot)) {
+        switchLevelConversation(worldSlot, prepared.state.houses.length
+          ? '已打开这个存档。你可以继续修改原来的小屋。'
+          : '你可以说“造一间小屋”，再沿小路走进去。');
+      }
       resizeCommandField();
       referenceImages?.switchSlot?.(worldSlot);
       latestFrame = preparedFrame;
@@ -1562,10 +1705,10 @@ async function performGlobalClear({ origin = 'ui', signal } = {}) {
       origin,
     });
     if (!committed) return { ok: false, cancelled: false, message: '全局清理未能完成。' };
-    recentDialogueHistory.length = 0;
+    clearChatHistory(worldSlot);
     const log = $('messages');
     if (log) log.replaceChildren();
-    message('mimi', '已全局清理场景：所有建筑、物体、水体、环境修改与对话记录已清空，可以重新开始创造。');
+    message('mimi', '已全局清理场景：所有建筑、物体、水体、环境修改与对话记录已清空，可以重新开始创造。', { persist: false });
     showComposerStatus('idle', '');
     if (document.activeElement !== field) canvas.focus();
     return { ok: true, cancelled: false, revision: committed.state.revision };
@@ -4075,8 +4218,10 @@ tabReconnectInline?.addEventListener('click', reconnectPage);
   mountGameplayPanelsAndLive8Ch();
   syncGameplayPanelsForLevel('prairie', 'default');
   void checkInitialModelRouteStatus();
-  message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'
-    : '你可以说“创造一个小屋”，再沿小路走进去。');
+  if (!restoreChatHistory(worldSlot)) {
+    message('mimi', store.state.houses.length ? '已打开上次的草原。你可以继续修改原来的小屋。'
+      : '你可以说“创造一个小屋”，再沿小路走进去。', { persist: false });
+  }
   canvas.focus();
   requestAnimationFrame(animate);
   openCompanionHost();
