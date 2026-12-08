@@ -269,3 +269,125 @@ test('inner-corner pinch detection catches flush L-turn corner and bounded repai
   assert.deepEqual(cornerLanding?.bounds, { min: [3, 1, -5], max: [7, 5, -2] });
   assert.deepEqual(flight2First?.bounds, { min: [1, 1, -5], max: [3, 6, -2] });
 });
+
+test('multi-tier creature/monster and monument sculptures never false-positive as broken stairs', async () => {
+  const monsterPlan: LggPlan = {
+    planId: 'tiananmen-monster-v1',
+    title: '天安门怪兽',
+    mobility: 'static',
+    bounds: { min: [-8, 0, -5], max: [8, 18, 5] },
+    modules: [
+      { moduleId: 'base-pad', bounds: { min: [-8, 0, -5], max: [8, 1, 5] }, dependsOn: [] },
+      { moduleId: 'left-leg', bounds: { min: [-6, 1, -3], max: [-2, 9, 2] }, dependsOn: ['base-pad'] },
+      { moduleId: 'right-leg', bounds: { min: [2, 1, -3], max: [6, 9, 2] }, dependsOn: ['base-pad'] },
+      { moduleId: 'jaw-lower', bounds: { min: [-2, 3, 2], max: [2, 5, 5] }, dependsOn: ['base-pad'] },
+      { moduleId: 'claw-left', bounds: { min: [-8, 4, 2], max: [-5, 7, 5] }, dependsOn: ['left-leg'] },
+      { moduleId: 'glow-eyes', bounds: { min: [-3, 7, 2], max: [3, 9, 5] }, dependsOn: ['left-leg', 'right-leg'] },
+      { moduleId: 'upper-torso-deck', bounds: { min: [-8, 9, -5], max: [8, 11, 5] }, dependsOn: ['left-leg', 'right-leg'] },
+      { moduleId: 'rostrum-crown', bounds: { min: [-7, 11, -4], max: [7, 18, 4] }, dependsOn: ['upper-torso-deck'] },
+    ],
+  };
+  const monsterModules: LggModule[] = monsterPlan.modules.map(m => ({
+    moduleId: m.moduleId,
+    revision: 1,
+    description: { kind: 'grid-box-v1', materialId: m.moduleId === 'glow-eyes' ? 'emissive' : 'brick' },
+  }));
+
+  const monsterReport = validateStairTraversal(monsterPlan, monsterModules);
+  assert.equal(monsterReport.hasStairs, false);
+  assert.equal(monsterReport.ok, true);
+
+  const placedMonster = await storedStructures.placeModelStructure(
+    emptyWorldState(),
+    { kind: 'structure', plan: monsterPlan, modules: monsterModules },
+    { x: 0, y: 0, z: 0 },
+    {
+      compiler: localTestCompiler,
+      allowedMaterials,
+      playerBoundsMeters: { min: [-0.2, 0, 8.2], max: [0.4, 1.0, 8.8] },
+    },
+  );
+  assert.equal(placedMonster.ok, true);
+
+  // Even without monster/creature keywords, an architectural monument with disconnected intermediate
+  // decorative blocks (arches/emblems/pillars) beneath an upper terrace must NOT trigger STAIR_UNWALKABLE.
+  const monumentPlan: LggPlan = {
+    planId: 'grand-rostrum-gate',
+    title: '天安门城楼',
+    mobility: 'static',
+    bounds: { min: [-8, 0, -5], max: [8, 18, 5] },
+    modules: [
+      { moduleId: 'plinth-base', bounds: { min: [-8, 0, -5], max: [8, 1, 5] }, dependsOn: [] },
+      { moduleId: 'pier-west', bounds: { min: [-7, 1, -4], max: [-3, 10, 4] }, dependsOn: ['plinth-base'] },
+      { moduleId: 'pier-east', bounds: { min: [3, 1, -4], max: [7, 10, 4] }, dependsOn: ['plinth-base'] },
+      { moduleId: 'center-emblem', bounds: { min: [-2, 4, 3], max: [2, 7, 5] }, dependsOn: ['plinth-base'] },
+      { moduleId: 'side-plaque', bounds: { min: [-7, 2, 4], max: [-4, 5, 5] }, dependsOn: ['plinth-base'] },
+      { moduleId: 'upper-terrace', bounds: { min: [-8, 10, -5], max: [8, 11, 5] }, dependsOn: ['pier-west', 'pier-east'] },
+      { moduleId: 'upper-pavilion', bounds: { min: [-7, 11, -4], max: [7, 18, 4] }, dependsOn: ['upper-terrace'] },
+    ],
+  };
+  const monumentModules: LggModule[] = monumentPlan.modules.map(m => ({
+    moduleId: m.moduleId,
+    revision: 1,
+    description: { kind: 'grid-box-v1', materialId: 'brick' },
+  }));
+
+  const monumentReport = validateStairTraversal(monumentPlan, monumentModules);
+  assert.equal(monumentReport.hasStairs, false);
+  assert.equal(monumentReport.ok, true);
+
+  // Stepped terrain / hill with trees must never trigger STAIR_UNWALKABLE even if its layers ascend like steps.
+  const hillPlan: LggPlan = {
+    planId: 'green-hill-with-trees',
+    title: '长满树木的小山',
+    mobility: 'static',
+    bounds: { min: [-10, 0, -10], max: [10, 18, 10] },
+    modules: [
+      { moduleId: 'hill-tier-1', bounds: { min: [-10, 0, -10], max: [10, 2, 10] }, dependsOn: [] },
+      { moduleId: 'hill-tier-2', bounds: { min: [-8, 2, -8], max: [8, 4, 8] }, dependsOn: ['hill-tier-1'] },
+      { moduleId: 'hill-tier-3', bounds: { min: [-6, 4, -6], max: [6, 6, 6] }, dependsOn: ['hill-tier-2'] },
+      { moduleId: 'hill-top-plateau', bounds: { min: [-4, 6, -4], max: [4, 8, 4] }, dependsOn: ['hill-tier-3'] },
+      { moduleId: 'tree-trunk-1', bounds: { min: [-1, 8, -1], max: [1, 13, 1] }, dependsOn: ['hill-top-plateau'] },
+      { moduleId: 'tree-canopy-1', bounds: { min: [-3, 13, -3], max: [3, 18, 3] }, dependsOn: ['tree-trunk-1'] },
+    ],
+  };
+  const hillModules: LggModule[] = hillPlan.modules.map(m => ({
+    moduleId: m.moduleId,
+    revision: 1,
+    description: { kind: 'grid-box-v1', materialId: m.moduleId.includes('trunk') ? 'wood' : 'grass' },
+  }));
+  const hillReport = validateStairTraversal(hillPlan, hillModules);
+  assert.equal(hillReport.hasStairs, false);
+  assert.equal(hillReport.ok, true);
+});
+
+test('geometric fallback still detects and repairs an unnamed connected ascending interior staircase', () => {
+  const { plan, modules } = legacyBrokenTwoStoreyInnFixture();
+  const renameMap = new Map([
+    ['stair-step-1', 'wood-climb-a'],
+    ['stair-step-2', 'wood-climb-b'],
+    ['stair-step-3', 'wood-climb-c'],
+    ['stair-step-4', 'wood-climb-d'],
+  ]);
+  const unnamedPlan: LggPlan = {
+    ...plan,
+    planId: 'unnamed-flight-inn-2f',
+    modules: plan.modules.map(m => ({
+      ...m,
+      moduleId: renameMap.get(m.moduleId) ?? m.moduleId,
+      dependsOn: m.dependsOn.map(d => renameMap.get(d) ?? d),
+    })),
+  };
+  const unnamedModules: LggModule[] = modules.map(m => ({
+    ...m,
+    moduleId: renameMap.get(m.moduleId) ?? m.moduleId,
+  }));
+
+  const report = validateStairTraversal(unnamedPlan, unnamedModules);
+  assert.equal(report.hasStairs, true);
+  assert.equal(report.ok, false);
+
+  const repaired = repairStairTraversalBounded(unnamedPlan, unnamedModules);
+  assert.equal(repaired.ok, true);
+  assert.equal(repaired.repaired, true);
+});

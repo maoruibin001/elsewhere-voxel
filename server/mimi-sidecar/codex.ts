@@ -50,14 +50,18 @@ function unverifiedRoute(message = 'Codex 返回的模型路由与配置不一�
   return new PlanningError('MODEL_PLAN_ROUTE_UNVERIFIED', 502, message);
 }
 
-async function* protocolLines(source: AsyncIterable<Buffer>) {
-  let received = 0;
+interface ProtocolTurnBudget {
+  received: number;
+}
+
+async function* protocolLines(source: AsyncIterable<Buffer>, budget: ProtocolTurnBudget) {
   let rest = '';
   const decoder = new StringDecoder('utf8');
   for await (const chunk of source) {
-    received += chunk.length;
-    if (received > maxModelProtocolBytes) throw providerFailed();
+    budget.received += chunk.length;
+    if (budget.received > maxModelProtocolBytes) throw providerFailed();
     rest += decoder.write(chunk);
+    if (rest.length > maxModelProtocolBytes) throw providerFailed();
     let newline = rest.indexOf('\n');
     while (newline >= 0) {
       const line = rest.slice(0, newline);
@@ -190,8 +194,8 @@ interface ImageTurn {
   readonly references: readonly ReferenceImage[];
 }
 
-export const DEFAULT_IDLE_PROGRESS_TIMEOUT_MS = 27_000;
-export const DEFAULT_MAX_TOTAL_TIMEOUT_MS = 120_000;
+export const DEFAULT_IDLE_PROGRESS_TIMEOUT_MS = 60_000;
+export const DEFAULT_MAX_TOTAL_TIMEOUT_MS = 180_000;
 
 export interface CodexProgressWatchdogOptions {
   readonly idleTimeoutMs?: number;
@@ -423,6 +427,7 @@ interface WarmWorker {
   readonly child: ChildProcessByStdio<Writable, Readable, null>;
   readonly cwd: string;
   readonly packets: AsyncGenerator<Record<string, unknown>, void, unknown>;
+  readonly turnBudget: ProtocolTurnBudget;
   readonly closed: Promise<void>;
   nextId: number;
   wireSeq: number;
@@ -572,12 +577,14 @@ export function createCodexWarmPool(): CodexWarmPool {
       },
     });
     const closed = new Promise<void>(resolve => child.once('close', () => resolve()));
+    const turnBudget: ProtocolTurnBudget = { received: 0 };
     const worker: WarmWorker = {
       key: poolKeyFor(config),
       sessionId: `codex-${randomUUID().slice(0, 12)}`,
       child,
       cwd: ownedDir ? workerCwd : '',
-      packets: protocolLines(child.stdout),
+      packets: protocolLines(child.stdout, turnBudget),
+      turnBudget,
       closed,
       nextId: 0,
       wireSeq: 0,
@@ -709,6 +716,8 @@ export function createCodexWarmPool(): CodexWarmPool {
     if (!worker) {
       worker = await spawnWorker(config, env, reusable ? undefined : cwd, signal, requestId, onHandshakeProgress);
     }
+    // Reset per-turn protocol byte budget so warm workers never trip the 1 MiB cap cumulatively across turns.
+    worker.turnBudget.received = 0;
 
     let turnEvents: Record<string, unknown>[] | undefined;
     const onAbort = () => { void destroyWorker(worker!); };
@@ -1166,6 +1175,19 @@ async function runPrivateTurn(
       const { method, params } = packet;
       if (!isRecord(params) || params.threadId !== threadId) continue;
       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
+      if (typeof method === 'string' && method.startsWith('item/reasoning/') && params.turnId === turnId) {
+        watchdog?.touchProgress();
+        const now = performance.now();
+        if (!reasoningEmitted) {
+          reasoningEmitted = true;
+          emitStage({ stage: 'reasoning' });
+          reportProgress('reasoning', true);
+          lastDeltaProgressAtMs = now;
+        } else if (!draftingEmitted && now - lastDeltaProgressAtMs >= 4_000) {
+          lastDeltaProgressAtMs = now;
+          reportProgress('reasoning', true);
+        }
+      }
       if (method === 'item/agentMessage/delta' && params.turnId === turnId && typeof params.delta === 'string') {
         if (params.delta.length > 0) {
           deltaBuffer += params.delta;

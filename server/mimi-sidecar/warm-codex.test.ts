@@ -18,6 +18,7 @@ async function createSyntheticCodexServer(
     readonly serverVersion?: string;
     readonly spawnLogPath: string;
     readonly stallOnInput?: string;
+    readonly reasoningPaddingBytes?: number;
   },
 ) {
   const dir = await mkdtemp(join(tmpdir(), 'elsewhere-warm-codex-probe-'));
@@ -34,6 +35,7 @@ import { createInterface } from 'node:readline';
 const spawnLog = ${JSON.stringify(options.spawnLogPath)};
 const serverVersion = ${JSON.stringify(options.serverVersion ?? 'codex-app-server/0.5.0')};
 const stallOnInput = ${JSON.stringify(options.stallOnInput ?? '__STALL__')};
+const reasoningPaddingBytes = ${Number(options.reasoningPaddingBytes ?? 0)};
 appendFileSync(spawnLog, String(process.pid) + '\\n');
 
 const send = obj => process.stdout.write(JSON.stringify(obj) + '\\n');
@@ -107,6 +109,9 @@ for await (const line of createInterface({ input: process.stdin })) {
       },
     });
     send({ method: 'item/started', params: { threadId: params.threadId, turnId, item: { type: 'reasoning' } } });
+    if (reasoningPaddingBytes > 0) {
+      send({ method: 'item/reasoning/summaryTextDelta', params: { threadId: params.threadId, turnId, delta: 'r'.repeat(reasoningPaddingBytes) } });
+    }
     // Stream in 2 chunks to exercise coarse-plan and module-ready streaming
     const split = Math.floor(payload.length / 2);
     send({ method: 'item/agentMessage/delta', params: { threadId: params.threadId, turnId, delta: payload.slice(0, split) } });
@@ -303,4 +308,51 @@ test('A2 version pinning rejects mismatched Codex app-server version fail-closed
   for (const pid of pids) {
     assert.equal(isPidAlive(pid), false, `mismatched version child ${pid} must be killed immediately`);
   }
+});
+
+test('warm pool resets per-turn protocol byte budget across turns (>1 MiB cumulative succeeds on 1 worker)', async t => {
+  const probeRoot = await mkdtemp(join(tmpdir(), 'elsewhere-warm-budget-'));
+  t.after(async () => { await rm(probeRoot, { recursive: true, force: true }); });
+  const spawnLogPath = join(probeRoot, 'spawns.log');
+  const { identityDir, binPath } = await createSyntheticCodexServer(t, {
+    spawnLogPath,
+    reasoningPaddingBytes: 400_000,
+  });
+
+  const env: NodeJS.ProcessEnv = {
+    PATH: process.env.PATH,
+    HOME: process.env.HOME,
+    TMPDIR: process.env.TMPDIR,
+    EW_MIMI_CODEX_HOME: identityDir,
+    EW_MIMI_CODEX_BIN: binPath,
+    EW_MIMI_MODEL: 'gpt-6.2-sol',
+    EW_MIMI_WARM_IDLE_TTL_MS: '60000',
+  };
+  const config = readCodexConfig(env);
+  const pool = createCodexWarmPool();
+  t.after(async () => { await pool.close(); });
+
+  for (let i = 1; i <= 4; i++) {
+    const receipt = await runCodexPlan(
+      config,
+      `budget-turn-${i}`,
+      `造一个木箱 #${i}`,
+      env,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { warmPool: pool },
+    );
+    assert.equal(receipt.result.kind, 'structure');
+    assert.equal(receipt.connectionMode, i === 1 ? 'cold' : 'warm');
+  }
+  const stats = pool.stats();
+  assert.equal(stats.coldStarts, 1);
+  assert.equal(stats.warmHits, 3);
 });

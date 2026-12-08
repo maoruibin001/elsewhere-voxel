@@ -18,6 +18,16 @@ const MAX_MODULES = 64;
 const MAX_CUTOUTS_PER_MODULE = 24;
 const MAX_COMPILED_BOXES = 256;
 const STAIR_ID_PATTERN = /(?:^|-)(?:stair|stairs|step|steps|riser|tread|landing|staircase|stairway)(?:-|\d|$)/i;
+const NON_BUILDING_ENTITY_PATTERN = /(?:怪兽|巨兽|猛兽|神兽|野兽|怪|恐龙|巨龙|飞龙|小马|飞马|骏马|动物|生物|雕像|雕塑|机甲|机器人|飞船|飞机|战机|直升机|汽车|卡车|坦克|轮船|帆船|山|小山|山丘|高山|山峰|丘陵|悬崖|峭壁|岩石|巨石|瀑布|海岛|小岛|树|大树|树木|森林|树林|花园|公园|草坪|水池|池塘|湖泊|小河|拱桥|monster|beast|creature|dragon|dino|dinosaur|pony|horse|animal|statue|sculpture|mech|mecha|robot|golem|aircraft|airplane|plane|helicopter|spaceship|vehicle|car|truck|tank|ship|boat|hill|mountain|peak|cliff|rock|boulder|waterfall|island|tree|forest|woods|garden|park|pond|lake|river|bridge|terrain|landscape|mound|slope)/iu;
+const NON_STAIR_PART_PATTERN = /(?:^|-)(?:leg|legs|arm|arms|claw|claws|hand|hands|foot|feet|head|jaw|mouth|eye|eyes|horn|horns|tail|wing|wings|tooth|teeth|fang|fangs|pillar|pillars|column|columns|arch|arches|gate|door|doorway|window|wall|walls|roof|eave|eaves|beam|railing|balustrade|table|chair|sofa|couch|bed|desk|shelf|bookshelf|lamp|lantern|sign|banner|portrait|tree|trees|trunk|canopy|foliage|crown|leaf|leaves|bush|rock|boulder|hill|mound|slope|ridge|cliff|terrace|tier|body|torso|neck|chest|belly|shoulder|knee|ear|snout|wheel|propeller|fuselage|cabin|cockpit)(?:-|\d|$)/i;
+
+function isNonWalkableBuildingCandidate(plan: LggPlan): boolean {
+  if (plan.mobility === 'flying' || plan.mobility === 'pushable') return true;
+  if (plan.motionIntent && plan.motionIntent.kind !== 'static') return true;
+  const label = `${plan.planId ?? ''} ${plan.title ?? ''}`;
+  if (NON_BUILDING_ENTITY_PATTERN.test(label)) return true;
+  return false;
+}
 
 export type StairTraversalIssueCode =
   | 'RISER_TOO_HIGH'
@@ -286,25 +296,86 @@ function findPrimaryStoreyPair(plan: LggPlan, grid: VoxelGrid): { lowerFloorY: n
   return { lowerFloorY, upperFloorY };
 }
 
+function areAdjacentAscendingSteps(
+  lower: LggPlan['modules'][number],
+  upper: LggPlan['modules'][number],
+): boolean {
+  const riser = upper.bounds.max[1] - lower.bounds.max[1];
+  if (riser < 1 || riser > 3) return false;
+  // Next step must not float disconnectedly above the previous step's top surface.
+  if (upper.bounds.min[1] > lower.bounds.max[1]) return false;
+
+  const overlapX = Math.min(lower.bounds.max[0], upper.bounds.max[0]) - Math.max(lower.bounds.min[0], upper.bounds.min[0]);
+  const overlapZ = Math.min(lower.bounds.max[2], upper.bounds.max[2]) - Math.max(lower.bounds.min[2], upper.bounds.min[2]);
+  const touchX = lower.bounds.min[0] <= upper.bounds.max[0] && upper.bounds.min[0] <= lower.bounds.max[0];
+  const touchZ = lower.bounds.min[2] <= upper.bounds.max[2] && upper.bounds.min[2] <= lower.bounds.max[2];
+  return (touchX && overlapZ >= 2) || (touchZ && overlapX >= 2);
+}
+
 function classifyStairModules(
   plan: LggPlan,
   lowerFloorY: number,
   upperFloorY: number,
 ): readonly LggPlan['modules'][number][] {
-  const byName = plan.modules.filter(m => STAIR_ID_PATTERN.test(m.moduleId));
+  const byName = plan.modules.filter(
+    m => STAIR_ID_PATTERN.test(m.moduleId) && m.bounds.max[1] > lowerFloorY && m.bounds.min[1] < upperFloorY,
+  );
   if (byName.length > 0) return byName;
 
-  // Geometric fallback: intermediate stepped modules sitting strictly between lowerFloorY and upperFloorY
-  // with distinct top heights and horizontal footprint smaller than the full storey.
+  // Geometric fallback: only classify unnamed intermediate boxes as a staircase when they form
+  // a horizontally adjacent, monotonically ascending flight of >= 3 steps climbing from
+  // lowerFloorY to near upperFloorY (never arbitrary decorative/anatomical parts or furniture).
   const totalFootprint = (plan.bounds.max[0] - plan.bounds.min[0]) * (plan.bounds.max[2] - plan.bounds.min[2]);
   const candidates = plan.modules.filter(m => {
+    if (NON_STAIR_PART_PATTERN.test(m.moduleId)) return false;
     const minY = m.bounds.min[1];
     const maxY = m.bounds.max[1];
-    const area = (m.bounds.max[0] - m.bounds.min[0]) * (m.bounds.max[2] - m.bounds.min[2]);
-    return minY >= lowerFloorY && maxY > lowerFloorY && maxY < upperFloorY && area < totalFootprint * 0.45;
+    const dx = m.bounds.max[0] - m.bounds.min[0];
+    const dz = m.bounds.max[2] - m.bounds.min[2];
+    const area = dx * dz;
+    const strictlyInterior =
+      m.bounds.min[0] > plan.bounds.min[0] && m.bounds.max[0] < plan.bounds.max[0] &&
+      m.bounds.min[2] > plan.bounds.min[2] && m.bounds.max[2] < plan.bounds.max[2];
+    return strictlyInterior && minY >= lowerFloorY && maxY > lowerFloorY && maxY < upperFloorY &&
+      area >= 2 && area < totalFootprint * 0.35 && (dx >= 2 || dz >= 2);
   });
-  const distinctTops = new Set(candidates.map(m => m.bounds.max[1]));
-  return distinctTops.size >= 2 ? candidates : [];
+  if (candidates.length < 3) return [];
+
+  const sorted = [...candidates].sort((a, b) => a.bounds.max[1] - b.bounds.max[1] || a.moduleId.localeCompare(b.moduleId));
+  const n = sorted.length;
+  const bestLen = new Array<number>(n).fill(1);
+  const prevIdx = new Array<number>(n).fill(-1);
+  const startsAtLower = sorted.map(m => m.bounds.min[1] === lowerFloorY && m.bounds.max[1] - lowerFloorY <= 3);
+  const reachesLower = [...startsAtLower];
+
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < i; j++) {
+      if (!reachesLower[j]) continue;
+      if (!areAdjacentAscendingSteps(sorted[j]!, sorted[i]!)) continue;
+      if (bestLen[j]! + 1 > bestLen[i]!) {
+        bestLen[i] = bestLen[j]! + 1;
+        prevIdx[i] = j;
+        reachesLower[i] = true;
+      }
+    }
+  }
+
+  let bestEnd = -1;
+  for (let i = 0; i < n; i++) {
+    if (!reachesLower[i]) continue;
+    if (bestLen[i]! < 3) continue;
+    if (upperFloorY - sorted[i]!.bounds.max[1] > 3) continue;
+    if (bestEnd === -1 || bestLen[i]! > bestLen[bestEnd]!) {
+      bestEnd = i;
+    }
+  }
+  if (bestEnd === -1) return [];
+
+  const chain: LggPlan['modules'][number][] = [];
+  for (let cur = bestEnd; cur !== -1; cur = prevIdx[cur]!) {
+    chain.push(sorted[cur]!);
+  }
+  return chain.reverse();
 }
 
 /**
@@ -441,6 +512,18 @@ export function validateStairTraversal(
   plan: LggPlan,
   modules: readonly LggModule[],
 ): StairTraversalReport {
+  if (isNonWalkableBuildingCandidate(plan)) {
+    return {
+      hasStairs: false,
+      ok: true,
+      lowerFloorY: null,
+      upperFloorY: null,
+      maxObservedRiserCells: 0,
+      minObservedHeadroomCells: null,
+      reachableUpperFloor: false,
+      issues: [],
+    };
+  }
   const grid = buildVoxelGrid(plan, modules);
   if (!grid) {
     return {

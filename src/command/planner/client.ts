@@ -111,8 +111,8 @@ export interface PlannerClientTiming {
 }
 
 const defaultClientTiming: PlannerClientTiming = {
-  idleTimeoutMs: 31_000,
-  maxTotalTimeoutMs: 135_000,
+  idleTimeoutMs: 65_000,
+  maxTotalTimeoutMs: 195_000,
   maxResumes: 3,
   resumeBackoffMs: 150,
 };
