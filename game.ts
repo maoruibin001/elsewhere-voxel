@@ -52,6 +52,16 @@ export { encodePlayerInputEpisode } from './src/kernel/index.ts';
 export { defaultStoredStructureName } from './src/kernel/index.ts';
 export { createStoredWorldEpisodeRecorder } from './src/kernel/index.ts';
 export { capturePlayerTeleportPlanning } from './src/kernel/index.ts';
+export {
+  orientLocalPlanAndModules,
+  reconcileModuleOverlapsBounded,
+  resolveCandidateAnchorOffset,
+} from './src/world/internal/model-structure-placement.ts';
+export {
+  computeArchwayOpeningBoxesMeters,
+  createEntityInteractionTracker,
+  stepEntityInteractionTracker,
+} from './src/world/internal/interaction-timing.ts';
 
 export const gameSeed = 0;
 

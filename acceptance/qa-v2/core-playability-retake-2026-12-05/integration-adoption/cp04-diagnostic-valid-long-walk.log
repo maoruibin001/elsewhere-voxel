@@ -1,0 +1,15 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: expected player inside 1F, got {"x":0.12588834762573242,"y":0.5000787377357483,"z":2.3198180198669434}
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/cp04-diagnostic-browser.ts:249:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

@@ -5,7 +5,8 @@ import type {
 } from '../../contracts/services/world.ts';
 import type { ChunkKey } from '../../contracts/world.ts';
 import {
-  defaultStoredStructureName, inspectStoredLevelBase, inspectStoredStructure, inspectStoredStructureLayer, isStoredStructureName,
+  defaultStoredStructureName, inspectStaticStructureLayer, inspectStoredLevelBase, inspectStoredStructure,
+  inspectStoredStructureLayer, isStoredStructureName,
   isStructurePivot, isStructureRevision,
   measureStructureBoxes, normalizeStructureScale, resolveStoredStructurePose, samePivot, sameStoredStructure, sameStructureGeometry,
   scaleStoredStructure, StructureDataError, structureMutationReceipts, transformStoredStructure, undoStoredStructure, withStoredStructureLayer,
@@ -234,7 +235,22 @@ export const storedStructures: StoredStructureService = {
       if (!prepared.ok) return prepared;
       const { structureState } = prepared.nextState;
       const newest = structureState!.structures.at(-1)!;
-      const record: StoredStructure = { ...newest, pose: { pivotCells: compiled.pivotCells, yawQuarter: 0 } };
+      const cleanTitle = typeof result.plan.title === 'string' && isStoredStructureName(result.plan.title.trim())
+        ? result.plan.title.trim() : undefined;
+      const isPushable = result.plan.mobility === 'pushable';
+      const cellCount = newest.ops.reduce((sum, op) =>
+        sum + (op.aabb.max[0] - op.aabb.min[0]) * (op.aabb.max[1] - op.aabb.min[1]) * (op.aabb.max[2] - op.aabb.min[2]), 0);
+      const defaultMass = Math.min(180, Math.max(8, Math.round(cellCount * 0.55)));
+      const massKg = isPushable
+        ? (typeof result.plan.massKg === 'number' && Number.isFinite(result.plan.massKg) && result.plan.massKg > 0 && result.plan.massKg <= 500
+            ? Math.round(result.plan.massKg * 10) / 10 : defaultMass)
+        : undefined;
+      const record: StoredStructure = {
+        ...newest,
+        ...(cleanTitle ? { name: cleanTitle } : {}),
+        pose: { pivotCells: compiled.pivotCells, yawQuarter: compiled.yawQuarter },
+        ...(isPushable ? { mobility: 'pushable', massKg } : {}),
+      };
       const nextState = withStoredStructureLayer(prepared.nextState, prepared.nextState.revision,
         [...structureState!.structures.slice(0, -1), record], structureState!.edits ?? []);
       return { ...prepared, nextState, ...(compiled.preview ? { preview: compiled.preview } : {}) };
@@ -248,8 +264,10 @@ export const storedStructures: StoredStructureService = {
 
   prepareLayer(state, before) {
     try {
-      const layer = { worldRevision: state?.revision, ...validateBase(state) };
-      const previous = before === undefined ? undefined : { worldRevision: before?.revision, ...validateBase(before) };
+      validateBase(state);
+      if (before !== undefined) validateBase(before);
+      const layer = { worldRevision: state?.revision, ...inspectStaticStructureLayer(state) };
+      const previous = before === undefined ? undefined : { worldRevision: before?.revision, ...inspectStaticStructureLayer(before) };
       return prepareStructureLayer(layer, previous);
     } catch (error) { return failed(error); }
   },

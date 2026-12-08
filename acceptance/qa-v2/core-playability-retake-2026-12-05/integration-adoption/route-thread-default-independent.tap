@@ -1,0 +1,33 @@
+TAP version 13
+# Subtest: synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+not ok 1 - synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+  ---
+  duration_ms: 446.416083
+  type: 'test'
+  location: '/private/tmp/elsewhere-route-default-probe.8mKapq/ordinary-request-vs-cli-default.test.ts:161:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"ok":false,"requestId":"loop-route-sol-1","code":"MODEL_PLAN_ROUTE_UNVERIFIED","message":"Codex 返回的思考强度与请求不一致。"}
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///private/tmp/elsewhere-route-default-probe.8mKapq/ordinary-request-vs-cli-default.test.ts:178:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1125:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 874.827125

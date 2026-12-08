@@ -1,0 +1,42 @@
+{
+  "candidate": "5207a7f6e909382fc2cf905832e293e927f46b9f",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "genuineModelCalls": 0,
+  "blockedModelPosts": 0,
+  "pending": {
+    "navigationMs": 744.5999999940395,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": true
+  },
+  "afterRefresh": {
+    "navigationMs": 846.5999999940395,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": false
+  },
+  "afterEarlySend": {
+    "navigationMs": 1105.300000011921,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "创造一个小屋\n\nCannot read properties of undefined (reading 'buildAnchor')",
+    "disabled": false
+  },
+  "playable": {
+    "navigationMs": 4159.699999988079,
+    "location": "在草原",
+    "save": "本地新档",
+    "feedback": "创造一个小屋\n\nCannot read properties of undefined (reading 'buildAnchor')\n\n你可以说“创造一个小屋”，再沿小路走进去。",
+    "disabled": false,
+    "frame": 2,
+    "z": 6.5,
+    "revision": 0,
+    "inputTick": 0
+  },
+  "errors": [],
+  "modelSettingsVisibleWhileHeld": true,
+  "earlySubmitPossible": true
+}

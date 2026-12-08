@@ -3,8 +3,13 @@ import type {
   EnvironmentState, JsonObject, MaterialId, PartId, Pose, Ref,
 } from './world.ts';
 
+export type StructureMobility = 'static' | 'pushable';
+
 export interface LggPlan {
   readonly planId: string;
+  readonly title?: string;
+  readonly mobility?: StructureMobility;
+  readonly massKg?: number;
   readonly bounds: Aabb;
   readonly modules: readonly {
     readonly moduleId: string;

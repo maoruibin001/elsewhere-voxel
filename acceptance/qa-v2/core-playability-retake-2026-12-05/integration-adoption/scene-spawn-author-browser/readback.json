@@ -1,0 +1,787 @@
+{
+  "scope": "EW-1206-SCENE-SPAWN three-scene A/B entry, standing/walking, controls, and reload in real Chrome WebGPU (0 real model calls)",
+  "candidate": "be35c2a0e5979a978d39b47aa1d994a75569ffa4",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "pageErrors": [],
+  "results": {
+    "prairie": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "writerEpoch": 1,
+      "tick": 1,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player"
+    },
+    "combat-arena:A": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -26,
+          "y": 0.5400000214576721,
+          "z": 0.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:combat-arena@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 38,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 77,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -25.744997024536133,
+          "y": 0.4911003112792969,
+          "z": 0.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:combat-arena@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 63,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 77,
+        "viewMode": "player"
+      }
+    },
+    "combat-arena:B": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -26,
+          "y": 0.5400000214576721,
+          "z": 0.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:combat-arena@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 93,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 77,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -25.744997024536133,
+          "y": 0.4911003112792969,
+          "z": 0.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:combat-arena@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 126,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 77,
+        "viewMode": "player"
+      }
+    },
+    "robocraft-proving-ground:A": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": 0.5,
+          "y": 0.5400000214576721,
+          "z": 12
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:robocraft-proving-ground@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 154,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 68,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": 0.5,
+          "y": 0.5007528066635132,
+          "z": 11.747541427612305
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:robocraft-proving-ground@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 186,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 68,
+        "viewMode": "player"
+      }
+    },
+    "robocraft-proving-ground:B": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": 0.5,
+          "y": 0.5400000214576721,
+          "z": 12
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:robocraft-proving-ground@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 215,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 68,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": 0.5,
+          "y": 0.5007528066635132,
+          "z": 11.747541427612305
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:robocraft-proving-ground@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 249,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 68,
+        "viewMode": "player"
+      }
+    },
+    "flood-town:A": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -5,
+          "y": 0.5400000214576721,
+          "z": -7.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:flood-town@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 274,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 44,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -5,
+          "y": 0.5007523894309998,
+          "z": -7.752460956573486
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:flood-town@1:A"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 308,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 44,
+        "viewMode": "player"
+      }
+    },
+    "flood-town:B": {
+      "entered": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -5,
+          "y": 0.5400000214576721,
+          "z": -7.5
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:flood-town@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 335,
+        "writerEpoch": 1,
+        "tick": 3,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 44,
+        "viewMode": "player"
+      },
+      "afterWalk": {
+        "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+        "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+        "revision": 0,
+        "houses": [],
+        "count": 0,
+        "structures": [],
+        "floor": 0,
+        "player": {
+          "x": -5,
+          "y": 0.5007523894309998,
+          "z": -7.752460956573486
+        },
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:flood-town@1:B"
+        },
+        "receipt": null,
+        "frame": {
+          "frameId": 4,
+          "geometry": []
+        },
+        "runtime": "fixed-60hz",
+        "inputTick": 370,
+        "writerEpoch": 1,
+        "tick": 8,
+        "renderError": null,
+        "pendingCandidates": 0,
+        "structureSurfaces": 44,
+        "viewMode": "player"
+      }
+    },
+    "yardA": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": -0.5,
+        "y": 0.5400390625,
+        "z": 2
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "gravel-court",
+          "revision": 1,
+          "title": "碎石庭院",
+          "requires": [
+            "chunk-patch@1"
+          ],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0,
+              0,
+              2
+            ],
+            "yawQuarter": 2
+          }
+        },
+        "slotId": "A",
+        "storageSlot": "level:gravel-court@1:A"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 4,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 393,
+      "writerEpoch": 1,
+      "tick": 3,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 7,
+      "viewMode": "player"
+    },
+    "arenaReload": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 0,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": -26,
+        "y": 0.5400000214576721,
+        "z": 0.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "combat-arena",
+          "revision": 1,
+          "title": "战术竞技场",
+          "requires": [
+            "arena@1"
+          ],
+          "rules": [],
+          "panels": [
+            "arena-hud"
+          ],
+          "spawn": {
+            "origin": [
+              -26,
+              0,
+              0.5
+            ],
+            "yawQuarter": 3
+          }
+        },
+        "slotId": "A",
+        "storageSlot": "level:combat-arena@1:A"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 4,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 35,
+      "writerEpoch": 2,
+      "tick": 3,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 77,
+      "viewMode": "player"
+    }
+  }
+}

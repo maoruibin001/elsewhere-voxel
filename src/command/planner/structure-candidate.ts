@@ -87,8 +87,36 @@ function rejectDependencyCycles(modules: LggPlan['modules']): void {
 }
 
 function readPlan(value: unknown): LggPlan {
-  const plan = object(value, 'plan', ['planId', 'bounds', 'modules']);
+  if (!isRecord(value)) reject('plan', 'Unexpected object fields');
+  const allowedKeys = new Set(['planId', 'title', 'mobility', 'massKg', 'bounds', 'modules']);
+  if (!Object.hasOwn(value, 'planId') || !Object.hasOwn(value, 'bounds') || !Object.hasOwn(value, 'modules') ||
+      Object.keys(value).some(key => !allowedKeys.has(key))) {
+    reject('plan', 'Unexpected object fields');
+  }
+  const plan = value;
   const planId = readId(plan.planId, 'plan.planId');
+  let title: string | undefined;
+  if (Object.hasOwn(plan, 'title') && plan.title !== null && plan.title !== undefined) {
+    if (typeof plan.title !== 'string' || !plan.title.trim() || plan.title.length > 80 ||
+        /[\u0000-\u001f\u007f\u2028\u2029]/u.test(plan.title)) {
+      reject('plan.title', 'Expected a concise display title');
+    }
+    title = plan.title.trim();
+  }
+  let mobility: 'static' | 'pushable' | undefined;
+  if (Object.hasOwn(plan, 'mobility') && plan.mobility !== null && plan.mobility !== undefined) {
+    if (plan.mobility !== 'static' && plan.mobility !== 'pushable') {
+      reject('plan.mobility', 'Expected static or pushable mobility');
+    }
+    mobility = plan.mobility;
+  }
+  let massKg: number | undefined;
+  if (Object.hasOwn(plan, 'massKg') && plan.massKg !== null && plan.massKg !== undefined) {
+    if (typeof plan.massKg !== 'number' || !Number.isFinite(plan.massKg) || plan.massKg <= 0 || plan.massKg > 500) {
+      reject('plan.massKg', 'Expected a positive mass in kg up to 500');
+    }
+    massKg = plan.massKg;
+  }
   const bounds = box(plan.bounds, 'plan.bounds');
   const ids = new Set<string>();
   const modules = list(plan.modules, 'plan.modules', 1, maxModules).map((value, index) => {
@@ -110,8 +138,17 @@ function readPlan(value: unknown): LggPlan {
     }
   }
   rejectDependencyCycles(modules);
-  return { planId, bounds, modules };
+  return {
+    planId,
+    ...(title ? { title } : {}),
+    ...(mobility ? { mobility } : {}),
+    ...(massKg !== undefined ? { massKg } : {}),
+    bounds,
+    modules,
+  };
 }
+
+export { readPlan as readLggCoarsePlan };
 
 function readModules(value: unknown, plan: LggPlan): readonly LggModule[] {
   const remaining = new Map(plan.modules.map(module => [module.moduleId, module.bounds]));

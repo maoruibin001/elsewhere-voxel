@@ -1,0 +1,19 @@
+1 1981 2033.1000000238419 0
+2 1769.9000000059605 1827.699999988079 0
+3 1720.5999999940395 1778 0
+4 1734.9000000059605 1794 0
+{
+  candidate: 'd85256827169d3d94e91296aeed10276f79b841f',
+  sdk: '070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b',
+  stageManifestSha256: 'e9e962b88c8836c41895c7899d79477758173675c8e6220d21865f3412239432',
+  browserMode: 'headless small-sample diagnostic',
+  samples: 4,
+  successful: 4,
+  p50Ms: 1794,
+  p95Ms: 2033.1000000238419,
+  maxMs: 2033.1000000238419,
+  within5000Ms: 4,
+  observedModelPostsBlocked: 0,
+  genuineModelCalls: 0,
+  diagnosticThresholdMet: true
+}

@@ -1,0 +1,684 @@
+composer-cp01-03 static contract checks passed
+✔ composer-cp01-03.test.mjs (359.455208ms)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /const keepWorldRunning = Boolean\(structure && presenter && scene\.constructionPreview/. Input:
+
+"import { createDynamicPropsPersistenceCoordinator } from './runtime/dynamic-props-session.js';\n" +
+  "import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';\n" +
+  "import { createPrairieScene, preloadPrairieResources } from './scene.mjs';\n" +
+  "import { startVoiceCapture } from './voice.mjs';\n" +
+  "import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';\n" +
+  "import { openWorldStore } from './world-store.mjs';\n" +
+  '\n' +
+  'const $ = id => document.getElementById(id);\n' +
+  "let canvas = $('world');\n" +
+  "const field = $('command');\n" +
+  "const send = $('send');\n" +
+  "const commandForm = $('command-form');\n" +
+  "const sceneSettings = $('scene-settings');\n" +
+  "const commandRoute = $('command-route');\n" +
+  `const localRouteOption = commandRoute.querySelector('option[value="local"]');\n` +
+  "const imageControls = document.querySelector('[data-chat-images]');\n" +
+  "const modelStatus = $('model-status');\n" +
+  "const modelRetry = $('model-retry');\n" +
+  "const modelConnection = $('model-connection');\n" +
+  "const modelCancel = $('model-cancel');\n" +
+  "const modelPlaceAgain = $('model-place-again');\n" +
+  "const viewAircraft = $('view-aircraft');\n" +
+  "const modelSettings = $('model-settings');\n" +
+  "const modelQuickSettings = $('model-quick-settings');\n" +
+  "const modelChoice = $('model-choice');\n" +
+  "const modelEffort = $('model-effort');\n" +
+  "const modelSpeed = $('model-speed');\n" +
+  "const modelRefresh = $('model-refresh');\n" +
+  "const modelListStatus = $('model-list-status');\n" +
+  "const effortLabels = { none: '无', minimal: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', max: '最高', ultra: 'Ultra' };\n" +
+  '\n' +
+  'function modelRouteLabel(route) {\n' +
+  '  const effort = route.requestedReasoningEffort;\n' +
+  "  return [route.model, effort && ('思考：' + effortLabels[effort] + '（已选）'),\n" +
+  "    route.serviceTier === 'priority' ? 'Fast' : '标准'].filter(Boolean).join(' · ');\n" +
+  '}\n' +
+  "const companionLink = $('companion-link');\n" +
+  "const structureDelete = $('structure-delete');\n" +
+  "const structureDeleteName = $('structure-delete-name');\n" +
+  "const structureObjects = $('structure-objects');\n" +
+  "const structureTarget = $('structure-target');\n" +
+  "const entityQuery = $('entity-query');\n" +
+  "const levelControls = $('level-controls');\n" +
+  "const levelChoice = $('level-choice');\n" +
+  "const levelStatus = $('level-status');\n" +
+  "const levelTitle = $('level-title');\n" +
+  "const constructionControls = $('construction-controls');\n" +
+  "const constructionStatus = $('construction-status');\n" +
+  "const constructionSkip = $('construction-skip');\n" +
+  "const constructionCancel = $('construction-cancel');\n" +
+  "const checkpointPanel = $('checkpoint-panel');\n" +
+  "const checkpointName = $('checkpoint-name');\n" +
+  "const checkpointTarget = $('checkpoint-target');\n" +
+  "const checkpointStatus = $('checkpoint-status');\n" +
+  "const recipePanel = $('recipe-panel');\n" +
+  "const recipeTarget = $('recipe-target');\n" +
+  "const recipeName = $('recipe-name');\n" +
+  "const recipeStatus = $('recipe-status');\n" +
+  "const capturePanel = $('capture-panel');\n" +
+  "const reviewPanel = $('scene-review');\n" +
+  "const environmentPanel = $('environment-panel');\n" +
+  "const environmentPreset = $('environment-preset');\n" +
+  "const environmentFog = $('environment-fog');\n" +
+  "const environmentFogHeight = $('environment-fog-height');\n" +
+  "const environmentExposure = $('environment-exposure');\n" +
+  "const environmentName = $('environment-name');\n" +
+  "const environmentStatus = $('environment-status');\n" +
+  "const fireWeatherPanel = $('fire-weather-panel');\n" +
+  "const fireWeatherForm = $('fire-weather-form');\n" +
+  "const fireWeatherStatus = $('fire-weather-status');\n" +
+  "const rainField = $('weather-rain');\n" +
+  "const windField = $('weather-wind');\n" +
+  "const windYawField = $('weather-yaw');\n" +
+  "const fireTarget = $('fire-target');\n" +
+  "const surfacePanel = $('surface-panel');\n" +
+  "const surfaceForm = $('surface-form');\n" +
+  "const surfaceTarget = $('surface-target');\n" +
+  "const surfacePreset = $('surface-preset');\n" +
+  "const surfaceTint = $('surface-tint');\n" +
+  "const surfaceCancel = $('surface-cancel');\n" +
+  "const surfaceApply = $('surface-apply');\n" +
+  "const surfaceStatus = $('surface-status');\n" +
+  "const captureStart = $('capture-start');\n" +
+  "const captureStatus = $('capture-status');\n" +
+  "const captureProfileLink = $('capture-profile');\n" +
+  "const fullCaptureControls = $('full-capture-controls');\n" +
+  "const fullCaptureStart = $('full-capture-start');\n" +
+  "const fullCaptureStatus = $('full-capture-status');\n" +
+  "const fullCaptureDownload = $('full-capture-download');\n" +
+  "const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';\n" +
+  'const fullCaptureFrameCount = 8;\n' +
+  'const coarseDisplayTicks = fullCaptureProfile ? 12 : 4;\n' +
+  "const episodeStart = $('input-episode-start');\n" +
+  "const worldEpisodeStart = $('world-episode-start');\n" +
+  "const episodeCancel = $('input-episode-cancel');\n" +
+  "const episodeStatus = $('input-episode-status');\n" +
+  "const episodeDownload = $('input-episode-download');\n" +
+  "const playerEpisodeDownload = $('player-episode-download');\n" +
+  "const teleportEpisodeDownload = $('teleport-episode-download');\n" +
+  "const constructionEpisodeDownload = $('construction-episode-download');\n" +
+  "const constructionEpisodeStatus = $('construction-episode-status');\n" +
+  "const mic = $('microphone');\n" +
+  "const voiceStatus = $('voice-status');\n" +
+  'const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };\n' +
+  "const doorColors = { 红: '#aa3a2b', 蓝: '#315ebf', 绿: '#307e57', 黄: '#cb9129', 棕: '#995d39' };\n" +
+  "const doorLabels = Object.fromEntries(Object.entries(doorColors).map(([label, color]) => [color, label + '色']));\n" +
+  'const keys = new Set();\n' +
+  'let scene;\n' +
+  'let store;\n' +
+  'let preloadedResources;\n' +
+  'let voice;\n' +
+  'let changing = false;\n' +
+  'let worldPausedForEdit = false;\n' +
+  'let audioChanging = false;\n' +
+  'let lastReceipt = null;\n' +
+  'let latestFrame = null;\n' +
+  'let switchingLevel = false;\n' +
+  'let pendingFlightMessage;\n' +
+  'let modelStatusVersion = 0;\n' +
+  'let composerPending = false;\n' +
+  'let timedOutSubmission;\n' +
+  'let composingCommand = false;\n' +
+  'let activeReplyBubble;\n' +
+  'let selectableModels = new Map();\n' +
+  'let selectedModel;\n' +
+  'let modelSelectionNeeded = false;\n' +
+  'let loadingModels = false;\n' +
+  'let activePlanning;\n' +
+  'let activePlanningRequestId;\n' +
+  'let pendingClarification;\n' +
+  'let pendingPlacement;\n' +
+  'let companionService;\n' +
+  'let companionHost;\n' +
+  'let reviewService;\n' +
+  'let sceneReview;\n' +
+  'let environmentRenderer;\n' +
+  'let environmentStore;\n' +
+  'let surfaceRenderer;\n' +
+  'let surfaceHost;\n' +
+  'let waterHost;\n' +
+  'let fireWeatherHost;\n' +
+  'let fireWeatherLastRestore;\n' +
+  'let fireWeatherRenderer;\n' +
+  'let teleportHost;\n' +
+  'let entityView;\n' +
+  'let teleportMoved = false;\n' +
+  'let lastWaterRefresh;\n' +
+  'let waterPreparing = false;\n' +
+  'let waterRedraw = false;\n' +
+  'let gameplayHost;\n' +
+  'let mechanicsVisualsChanged = false;\n' +
+  'let autonomousMotionService;\n' +
+  'let translateFireWeatherProposal;\n' +
+  'let orientLocalPlanAndModules;\n' +
+  'let resolveCandidateAnchorOffset;\n' +
+  'const modelAuditLog = [];\n' +
+  'let modelAuditBlobUrl;\n' +
+  'const p0CreationSamples = [];\n' +
+  'const p0ActiveInteractionTrackers = new Map();\n' +
+  'const p0FrameDeltas = new Float64Array(3600);\n' +
+  'let p0FrameSampleCount = 0;\n' +
+  'let activeCounterfactual = null;\n' +
+  'let wbBrowserRecorder = null;\n' +
+  'let wbBrowserChunks = [];\n' +
+  'let wbWebmUrl;\n' +
+  'let wbJsonlUrl;\n' +
+  'let activeLive8Ch = null;\n' +
+  'let live8ChTarUrl;\n' +
+  'let live8ChManifestUrl;\n' +
+  'const ALL_STRUCTURE_MATERIALS = new Set([\n' +
+  "  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',\n" +
+  "  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',\n" +
+  "  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',\n" +
+  "  'blue-stone', 'blue-glass',\n" +
+  ']);\n' +
+  'let environmentPaint;\n' +
+  'let environmentDrawQueued = false;\n' +
+  'let reviewCaptureBusy = false;\n' +
+  'const reviewFrameTimes = new Float64Array(240);\n' +
+  'let reviewFrameCount = 0;\n' +
+  'let moduleRuntime;\n' +
+  'let localCommandRouter;\n' +
+  'let createPrairieStructureHost;\n' +
+  'let restorePrairiePlayerSpawn;\n' +
+  'let bindPrairiePlayerCamera;\n' +
+  'let playerCamera;\n' +
+  'let levelHost;\n' +
+  'let switchLevelConversation;\n' +
+  'let storedStructures;\n' +
+  'let structureEditService;\n' +
+  'let capturePrairieEditContext;\n' +
+  'let referenceImages;\n' +
+  'let unsubscribeReferenceImages;\n' +
+  'let structureMenu;\n' +
+  'let defaultStoredStructureName;\n' +
+  'let menuLastSlot;\n' +
+  'let menuLastRevision;\n' +
+  'let activeWriterEpoch;\n' +
+  'let queryService;\n' +
+  'let queryPanel;\n' +
+  'let helpPanel;\n' +
+  'let awaitingEntityView = true;\n' +
+  'let lggCompiler;\n' +
+  'let presenter;\n' +
+  'let previewRenderer;\n' +
+  'let activeConstruction;\n' +
+  'let openPrairieConstructionCapture;\n' +
+  'let bindPrairieConstructionParts;\n' +
+  'let playerInput;\n' +
+  'let recipeRegistry;\n' +
+  'let recipes = [];\n' +
+  'let captureService;\n' +
+  'let createCaptureSource;\n' +
+  'let createCaptureSession;\n' +
+  'let captureCandidate;\n' +
+  'let captureSdkDigest;\n' +
+  'let activeCapture;\n' +
+  'let capturePreparation;\n' +
+  'let completedCapture;\n' +
+  'let captureTrace;\n' +
+  'let captureDrawTick;\n' +
+  'let fullCaptureHost;\n' +
+  'let openRawEpisode;\n' +
+  'let completedRawEpisode;\n' +
+  'let storeService;\n' +
+  'let encodeInputEpisode;\n' +
+  'let createWorldEpisodeRecorder;\n' +
+  'let createTeleportEpisodeRecorder;\n' +
+  'let captureTeleportPlanning;\n' +
+  'let createConstructionEpisodeRecorder;\n' +
+  'let simulationSeed;\n' +
+  'let activeInputEpisode;\n' +
+  'let savingInputEpisode = false;\n' +
+  'let episodeDownloadUrl;\n' +
+  'let playerEpisodeDownloadUrl;\n' +
+  'let teleportEpisodeDownloadUrl;\n' +
+  'let constructionEpisodeDownloadUrl;\n' +
+  'let lastFrameTime;\n' +
+  'let running = true;\n' +
+  "let worldSlot = 'prairie';\n" +
+  '\n' +
+  'function interpret(text) {\n' +
+  "  const phrase = text.normalize('NFKC').replace(/[\\s，。！？、,.!?]/gu, '');\n" +
+  '  if (/^(?:请)?(?:帮我)?(?:在我?前面)?(?:建造|造|建|搭)(?:一间|一座|一个)?(?:能走进去的)?(?:小屋|木屋|房子)$/.test(phrase))\n' +
+  "    return { type: 'build' };\n" +
+  '  if (/^(?:(?:给|把)?(?:刚才那间|刚才的小屋|那间小屋|小屋|房子))?(?:再)?加一层(?:保留原来的门|别动门)?$/.test(phrase))\n' +
+  "    return { type: 'add-floor' };\n" +
+  '  if (/^(?:撤销|撤回)(?:刚才(?:的操作|那次)?|上一步|上一笔)?$/.test(phrase))\n' +
+  "    return { type: 'undo' };\n" +
+  '  const paint = phrase.match(/^(?:把|将)(?:刚才那间的|小屋的|房子的)?门(?:改成|刷成|涂成|改为)([红蓝绿黄棕])(?:色)?$/);\n' +
+  "  if (paint) return { type: 'paint-door', color: doorColors[paint[1]] };\n" +
+  '  return null;\n' +
+  '}\n' +
+  '\n' +
+  'function message(kind, text) {\n' +
+  "  const row = document.createElement('p');\n" +
+  '  row.dataset.kind = kind;\n' +
+  '  row.textContent = text;\n' +
+  "  $('messages').append(row);\n" +
+  "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+  '  companionHost?.publish();\n' +
+  '  return row;\n' +
+  '}\n' +
+  '\n' +
+  "const pendingReplyStages = new Set(['accepted', 'connected', 'reasoning', 'output', 'checking', 'preview', 'building', 'saving', 'placing', 'cancelling']);\n" +
+  '\n' +
+  'function updateMessageRow(row, kind, text, replyState) {\n' +
+  '  if (!row) return message(kind, text);\n' +
+  '  row.dataset.kind = kind;\n' +
+  '  if (replyState !== undefined) row.dataset.replyState = replyState;\n' +
+  '  else delete row.dataset.replyState;\n' +
+  '  row.text'... 177055 more characters
+
+    at file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/cp02-05-unblocked.test.mjs:61:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: "import { createDynamicPropsPersistenceCoordinator } from './runtime/dynamic-props-session.js';\n" +
+    "import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';\n" +
+    "import { createPrairieScene, preloadPrairieResources } from './scene.mjs';\n" +
+    "import { startVoiceCapture } from './voice.mjs';\n" +
+    "import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';\n" +
+    "import { openWorldStore } from './world-store.mjs';\n" +
+    '\n' +
+    'const $ = id => document.getElementById(id);\n' +
+    "let canvas = $('world');\n" +
+    "const field = $('command');\n" +
+    "const send = $('send');\n" +
+    "const commandForm = $('command-form');\n" +
+    "const sceneSettings = $('scene-settings');\n" +
+    "const commandRoute = $('command-route');\n" +
+    `const localRouteOption = commandRoute.querySelector('option[value="local"]');\n` +
+    "const imageControls = document.querySelector('[data-chat-images]');\n" +
+    "const modelStatus = $('model-status');\n" +
+    "const modelRetry = $('model-retry');\n" +
+    "const modelConnection = $('model-connection');\n" +
+    "const modelCancel = $('model-cancel');\n" +
+    "const modelPlaceAgain = $('model-place-again');\n" +
+    "const viewAircraft = $('view-aircraft');\n" +
+    "const modelSettings = $('model-settings');\n" +
+    "const modelQuickSettings = $('model-quick-settings');\n" +
+    "const modelChoice = $('model-choice');\n" +
+    "const modelEffort = $('model-effort');\n" +
+    "const modelSpeed = $('model-speed');\n" +
+    "const modelRefresh = $('model-refresh');\n" +
+    "const modelListStatus = $('model-list-status');\n" +
+    "const effortLabels = { none: '无', minimal: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', max: '最高', ultra: 'Ultra' };\n" +
+    '\n' +
+    'function modelRouteLabel(route) {\n' +
+    '  const effort = route.requestedReasoningEffort;\n' +
+    "  return [route.model, effort && ('思考：' + effortLabels[effort] + '（已选）'),\n" +
+    "    route.serviceTier === 'priority' ? 'Fast' : '标准'].filter(Boolean).join(' · ');\n" +
+    '}\n' +
+    "const companionLink = $('companion-link');\n" +
+    "const structureDelete = $('structure-delete');\n" +
+    "const structureDeleteName = $('structure-delete-name');\n" +
+    "const structureObjects = $('structure-objects');\n" +
+    "const structureTarget = $('structure-target');\n" +
+    "const entityQuery = $('entity-query');\n" +
+    "const levelControls = $('level-controls');\n" +
+    "const levelChoice = $('level-choice');\n" +
+    "const levelStatus = $('level-status');\n" +
+    "const levelTitle = $('level-title');\n" +
+    "const constructionControls = $('construction-controls');\n" +
+    "const constructionStatus = $('construction-status');\n" +
+    "const constructionSkip = $('construction-skip');\n" +
+    "const constructionCancel = $('construction-cancel');\n" +
+    "const checkpointPanel = $('checkpoint-panel');\n" +
+    "const checkpointName = $('checkpoint-name');\n" +
+    "const checkpointTarget = $('checkpoint-target');\n" +
+    "const checkpointStatus = $('checkpoint-status');\n" +
+    "const recipePanel = $('recipe-panel');\n" +
+    "const recipeTarget = $('recipe-target');\n" +
+    "const recipeName = $('recipe-name');\n" +
+    "const recipeStatus = $('recipe-status');\n" +
+    "const capturePanel = $('capture-panel');\n" +
+    "const reviewPanel = $('scene-review');\n" +
+    "const environmentPanel = $('environment-panel');\n" +
+    "const environmentPreset = $('environment-preset');\n" +
+    "const environmentFog = $('environment-fog');\n" +
+    "const environmentFogHeight = $('environment-fog-height');\n" +
+    "const environmentExposure = $('environment-exposure');\n" +
+    "const environmentName = $('environment-name');\n" +
+    "const environmentStatus = $('environment-status');\n" +
+    "const fireWeatherPanel = $('fire-weather-panel');\n" +
+    "const fireWeatherForm = $('fire-weather-form');\n" +
+    "const fireWeatherStatus = $('fire-weather-status');\n" +
+    "const rainField = $('weather-rain');\n" +
+    "const windField = $('weather-wind');\n" +
+    "const windYawField = $('weather-yaw');\n" +
+    "const fireTarget = $('fire-target');\n" +
+    "const surfacePanel = $('surface-panel');\n" +
+    "const surfaceForm = $('surface-form');\n" +
+    "const surfaceTarget = $('surface-target');\n" +
+    "const surfacePreset = $('surface-preset');\n" +
+    "const surfaceTint = $('surface-tint');\n" +
+    "const surfaceCancel = $('surface-cancel');\n" +
+    "const surfaceApply = $('surface-apply');\n" +
+    "const surfaceStatus = $('surface-status');\n" +
+    "const captureStart = $('capture-start');\n" +
+    "const captureStatus = $('capture-status');\n" +
+    "const captureProfileLink = $('capture-profile');\n" +
+    "const fullCaptureControls = $('full-capture-controls');\n" +
+    "const fullCaptureStart = $('full-capture-start');\n" +
+    "const fullCaptureStatus = $('full-capture-status');\n" +
+    "const fullCaptureDownload = $('full-capture-download');\n" +
+    "const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';\n" +
+    'const fullCaptureFrameCount = 8;\n' +
+    'const coarseDisplayTicks = fullCaptureProfile ? 12 : 4;\n' +
+    "const episodeStart = $('input-episode-start');\n" +
+    "const worldEpisodeStart = $('world-episode-start');\n" +
+    "const episodeCancel = $('input-episode-cancel');\n" +
+    "const episodeStatus = $('input-episode-status');\n" +
+    "const episodeDownload = $('input-episode-download');\n" +
+    "const playerEpisodeDownload = $('player-episode-download');\n" +
+    "const teleportEpisodeDownload = $('teleport-episode-download');\n" +
+    "const constructionEpisodeDownload = $('construction-episode-download');\n" +
+    "const constructionEpisodeStatus = $('construction-episode-status');\n" +
+    "const mic = $('microphone');\n" +
+    "const voiceStatus = $('voice-status');\n" +
+    'const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };\n' +
+    "const doorColors = { 红: '#aa3a2b', 蓝: '#315ebf', 绿: '#307e57', 黄: '#cb9129', 棕: '#995d39' };\n" +
+    "const doorLabels = Object.fromEntries(Object.entries(doorColors).map(([label, color]) => [color, label + '色']));\n" +
+    'const keys = new Set();\n' +
+    'let scene;\n' +
+    'let store;\n' +
+    'let preloadedResources;\n' +
+    'let voice;\n' +
+    'let changing = false;\n' +
+    'let worldPausedForEdit = false;\n' +
+    'let audioChanging = false;\n' +
+    'let lastReceipt = null;\n' +
+    'let latestFrame = null;\n' +
+    'let switchingLevel = false;\n' +
+    'let pendingFlightMessage;\n' +
+    'let modelStatusVersion = 0;\n' +
+    'let composerPending = false;\n' +
+    'let timedOutSubmission;\n' +
+    'let composingCommand = false;\n' +
+    'let activeReplyBubble;\n' +
+    'let selectableModels = new Map();\n' +
+    'let selectedModel;\n' +
+    'let modelSelectionNeeded = false;\n' +
+    'let loadingModels = false;\n' +
+    'let activePlanning;\n' +
+    'let activePlanningRequestId;\n' +
+    'let pendingClarification;\n' +
+    'let pendingPlacement;\n' +
+    'let companionService;\n' +
+    'let companionHost;\n' +
+    'let reviewService;\n' +
+    'let sceneReview;\n' +
+    'let environmentRenderer;\n' +
+    'let environmentStore;\n' +
+    'let surfaceRenderer;\n' +
+    'let surfaceHost;\n' +
+    'let waterHost;\n' +
+    'let fireWeatherHost;\n' +
+    'let fireWeatherLastRestore;\n' +
+    'let fireWeatherRenderer;\n' +
+    'let teleportHost;\n' +
+    'let entityView;\n' +
+    'let teleportMoved = false;\n' +
+    'let lastWaterRefresh;\n' +
+    'let waterPreparing = false;\n' +
+    'let waterRedraw = false;\n' +
+    'let gameplayHost;\n' +
+    'let mechanicsVisualsChanged = false;\n' +
+    'let autonomousMotionService;\n' +
+    'let translateFireWeatherProposal;\n' +
+    'let orientLocalPlanAndModules;\n' +
+    'let resolveCandidateAnchorOffset;\n' +
+    'const modelAuditLog = [];\n' +
+    'let modelAuditBlobUrl;\n' +
+    'const p0CreationSamples = [];\n' +
+    'const p0ActiveInteractionTrackers = new Map();\n' +
+    'const p0FrameDeltas = new Float64Array(3600);\n' +
+    'let p0FrameSampleCount = 0;\n' +
+    'let activeCounterfactual = null;\n' +
+    'let wbBrowserRecorder = null;\n' +
+    'let wbBrowserChunks = [];\n' +
+    'let wbWebmUrl;\n' +
+    'let wbJsonlUrl;\n' +
+    'let activeLive8Ch = null;\n' +
+    'let live8ChTarUrl;\n' +
+    'let live8ChManifestUrl;\n' +
+    'const ALL_STRUCTURE_MATERIALS = new Set([\n' +
+    "  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',\n" +
+    "  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',\n" +
+    "  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',\n" +
+    "  'blue-stone', 'blue-glass',\n" +
+    ']);\n' +
+    'let environmentPaint;\n' +
+    'let environmentDrawQueued = false;\n' +
+    'let reviewCaptureBusy = false;\n' +
+    'const reviewFrameTimes = new Float64Array(240);\n' +
+    'let reviewFrameCount = 0;\n' +
+    'let moduleRuntime;\n' +
+    'let localCommandRouter;\n' +
+    'let createPrairieStructureHost;\n' +
+    'let restorePrairiePlayerSpawn;\n' +
+    'let bindPrairiePlayerCamera;\n' +
+    'let playerCamera;\n' +
+    'let levelHost;\n' +
+    'let switchLevelConversation;\n' +
+    'let storedStructures;\n' +
+    'let structureEditService;\n' +
+    'let capturePrairieEditContext;\n' +
+    'let referenceImages;\n' +
+    'let unsubscribeReferenceImages;\n' +
+    'let structureMenu;\n' +
+    'let defaultStoredStructureName;\n' +
+    'let menuLastSlot;\n' +
+    'let menuLastRevision;\n' +
+    'let activeWriterEpoch;\n' +
+    'let queryService;\n' +
+    'let queryPanel;\n' +
+    'let helpPanel;\n' +
+    'let awaitingEntityView = true;\n' +
+    'let lggCompiler;\n' +
+    'let presenter;\n' +
+    'let previewRenderer;\n' +
+    'let activeConstruction;\n' +
+    'let openPrairieConstructionCapture;\n' +
+    'let bindPrairieConstructionParts;\n' +
+    'let playerInput;\n' +
+    'let recipeRegistry;\n' +
+    'let recipes = [];\n' +
+    'let captureService;\n' +
+    'let createCaptureSource;\n' +
+    'let createCaptureSession;\n' +
+    'let captureCandidate;\n' +
+    'let captureSdkDigest;\n' +
+    'let activeCapture;\n' +
+    'let capturePreparation;\n' +
+    'let completedCapture;\n' +
+    'let captureTrace;\n' +
+    'let captureDrawTick;\n' +
+    'let fullCaptureHost;\n' +
+    'let openRawEpisode;\n' +
+    'let completedRawEpisode;\n' +
+    'let storeService;\n' +
+    'let encodeInputEpisode;\n' +
+    'let createWorldEpisodeRecorder;\n' +
+    'let createTeleportEpisodeRecorder;\n' +
+    'let captureTeleportPlanning;\n' +
+    'let createConstructionEpisodeRecorder;\n' +
+    'let simulationSeed;\n' +
+    'let activeInputEpisode;\n' +
+    'let savingInputEpisode = false;\n' +
+    'let episodeDownloadUrl;\n' +
+    'let playerEpisodeDownloadUrl;\n' +
+    'let teleportEpisodeDownloadUrl;\n' +
+    'let constructionEpisodeDownloadUrl;\n' +
+    'let lastFrameTime;\n' +
+    'let running = true;\n' +
+    "let worldSlot = 'prairie';\n" +
+    '\n' +
+    'function interpret(text) {\n' +
+    "  const phrase = text.normalize('NFKC').replace(/[\\s，。！？、,.!?]/gu, '');\n" +
+    '  if (/^(?:请)?(?:帮我)?(?:在我?前面)?(?:建造|造|建|搭)(?:一间|一座|一个)?(?:能走进去的)?(?:小屋|木屋|房子)$/.test(phrase))\n' +
+    "    return { type: 'build' };\n" +
+    '  if (/^(?:(?:给|把)?(?:刚才那间|刚才的小屋|那间小屋|小屋|房子))?(?:再)?加一层(?:保留原来的门|别动门)?$/.test(phrase))\n' +
+    "    return { type: 'add-floor' };\n" +
+    '  if (/^(?:撤销|撤回)(?:刚才(?:的操作|那次)?|上一步|上一笔)?$/.test(phrase))\n' +
+    "    return { type: 'undo' };\n" +
+    '  const paint = phrase.match(/^(?:把|将)(?:刚才那间的|小屋的|房子的)?门(?:改成|刷成|涂成|改为)([红蓝绿黄棕])(?:色)?$/);\n' +
+    "  if (paint) return { type: 'paint-door', color: doorColors[paint[1]] };\n" +
+    '  return null;\n' +
+    '}\n' +
+    '\n' +
+    'function message(kind, text) {\n' +
+    "  const row = document.createElement('p');\n" +
+    '  row.dataset.kind = kind;\n' +
+    '  row.textContent = text;\n' +
+    "  $('messages').append(row);\n" +
+    "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+    '  companionHost?.publish();\n' +
+    '  return row;\n' +
+    '}\n' +
+    '\n' +
+    "const pendingReplyStages = new Set(['accepted', 'connected', 'reasoning', 'output', 'checking', 'preview', 'building', 'saving', 'placing', 'cancelling']);\n" +
+    '\n' +
+    'function updateMessageRow(row, kind, text, replyState) {\n' +
+    '  if (!row) return message(kind, text);\n' +
+    '  row.dataset.kind = kind;\n' +
+    '  if (replyState !== undefined) row.dataset.replyState = replyState;\n' +
+    '  else delete row.dataset.replyState;\n' +
+    '  row.text'... 177055 more characters,
+  expected: /const keepWorldRunning = Boolean\(structure && presenter && scene\.constructionPreview/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.14.1
+✖ cp02-05-unblocked.test.mjs (2082.020291ms)
+✔ two-story wood-and-stone inn shows coarse frame before real modules, then grows components sequentially with strict task correlation (1.52ms)
+✔ construction coordinator suppresses late coarse/module/commit receipts after cancellation (0.1765ms)
+✔ two-story wood-and-stone inn allows doorway entry, upstairs ascent, and persists cleanly across refresh/reload (2.905042ms)
+✔ sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks (0.647917ms)
+✔ CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo (44.430917ms)
+✔ undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control (11.733459ms)
+✔ undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing (3.799916ms)
+✔ rotated structure-water aligns real water source cells with rotated 2m stone wall (2.041458ms)
+✔ world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water (108.625583ms)
+✔ query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation (982.771416ms)
+✔ query allow works beside the requested legacy format and preserves an opted-in edit (2932.114333ms)
+✔ query only accepts a clarification and fails closed on writes, world scope, and final text from another turn (2453.558ms)
+✔ malformed query negotiation and image plus query requests fail before taking the provider budget (664.845917ms)
+✔ same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID (478.479042ms)
+✔ water targeting supports approved aliases and ambiguity, including the combined query and structure schemas (4038.220375ms)
+✔ out-of-scope water replies expose neither raw instructions nor a usable plan (1365.849708ms)
+✔ invalid water negotiation stays local and valid maximal aliases fit alongside old structures (429.531458ms)
+✔ one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads (738.723416ms)
+✔ combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model (2141.347125ms)
+✔ unresolved teleport destinations allow clarification alone, never a fallback world write (5713.396541ms)
+✔ HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn (1372.015125ms)
+✔ BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result (410.209875ms)
+✔ BL-10 no bindings and a conditional material wish receive clarification only (1264.528875ms)
+✔ BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output (780.82975ms)
+✔ BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken (327.61375ms)
+✔ the model catalog intersects owner approval with current Codex capabilities without starting a turn (320.175583ms)
+✔ subscription catalog exposes Fast and sends it to Codex with the chosen model (418.115083ms)
+✔ each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs (487.768125ms)
+✔ an unapproved, removed or incompatible selection never starts a fallback turn (519.37725ms)
+✔ actual reroute evidence or another completed model produces no planner proposal (470.356667ms)
+✔ an invalid approved-model configuration cannot enable the existing default or the model catalog (17.934292ms)
+✔ disabled configuration is diagnosed and never falls back to local intent handling (5.995917ms)
+✔ one routed turn serves duplicate request IDs and uses the existing palette (329.427542ms)
+✔ a disconnected duplicate leaves the other reader on the same private turn (367.87175ms)
+✔ the last disconnected reader cancels the process and retains a terminal receipt for reconnect (574.362417ms)
+✔ rejects not-logged-in without a command result (473.924875ms)
+✔ rejects different-model without a command result (544.993625ms)
+✔ rejects different-provider without a command result (463.230708ms)
+✔ rejects rerouted without a command result (371.699292ms)
+✔ rejects invalid without a command result (512.732375ms)
+✔ rejects oversized without a command result (447.57475ms)
+✔ ambiguous language yields a structured clarification without a command (510.29175ms)
+✔ private Codex fixture receipt retains verbatim final text and binds it to the validated turn (431.95225ms)
+✔ deadline aborts an app-server that is stuck before login (263.229667ms)
+✔ streams validated pony coarse geometry before terminal output with the fresh prairie water snapshot (476.946292ms)
+✔ streams validated aircraft coarse geometry before terminal output with the fresh prairie water snapshot (406.804875ms)
+✔ freeform flight and malformed compact geometry are never streamed as coarse plans (791.091041ms)
+✔ cancelling from one stream callback suppresses remaining callbacks buffered in the same chunk (0.641709ms)
+✔ provides only live one-use clarification context to a new private Codex turn (2029.544916ms)
+✔ streams real turn-started, reasoning, drafting and coarse-plan while ignoring other turns and threads (627.105791ms)
+✔ bad output and mid-turn cancellation retain only genuinely occurred lifecycle events (1116.382708ms)
+✔ loopback browser client receives a structured suggestion once from the same fixture turn (650.793334ms)
+✔ rejects legacy-structure without returning a structure or raw output (1513.354542ms)
+✔ rejects structured-invalid without returning a structure or raw output (562.141334ms)
+✔ rejects structured-oversized without returning a structure or raw output (478.281708ms)
+✔ negotiated schema accepts existing commands and clarification without geometry (1067.707791ms)
+✔ edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers (1004.45125ms)
+✔ the edit schema returns an ambiguous request as clarification only (2296.617584ms)
+✔ the sidecar rejects edit-unknown-anchor without an executable proposal (1222.40275ms)
+✔ the sidecar rejects edit-no-context without an executable proposal (1197.667916ms)
+✔ actual multipart sends only normalized private localImage files, with a read-only image-only prompt (1582.988416ms)
+✔ an explicit image authoring turn yields one structured proposal, from the same private image fixture (699.387625ms)
+✔ image failure image-injection exposes no executable proposal or raw output (615.153333ms)
+✔ image failure image-unsupported exposes no executable proposal or raw output (713.909458ms)
+✔ sidecar rejects a mislabeled image before a model process is launched (240.119875ms)
+✔ cancelling the only image caller terminates its child and removes both attachments (649.737292ms)
+✔ catalog reasoning choices, owner route defaults and user standard override agree with the submitted turn (1948.189417ms)
+✔ P0-MODEL streams validated modules progressively in one Codex turn without duplicates and fails closed on invalid modules (1045.342792ms)
+✔ CP-06/07 structure-water streams ASCII and Chinese coarse plans/modules over HTTP and rejects bad structures without writing (3301.586791ms)
+✖ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (2013.372542ms)
+✖ two-story wood-and-stone inn auto-resumes after mid-stream disconnect with monotonic incremental seq, zero duplicates, and unchanged 1-request budget (1597.727042ms)
+✔ client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation (3.708042ms)
+✔ explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect (711.2045ms)
+✔ malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings (138.451083ms)
+✔ native indexed tile includes only wet tops and preserves original column height and winding (2.215959ms)
+✔ bounded native surface rejects invalid coordinates and never rounds wet state into dry state (0.667542ms)
+✔ gravity waterfall drop emits a vertical curtain between wet cliff top and lower pool and clears when dry (0.869791ms)
+✔ cross-tile lower water rise refreshes adjacent high-side tile curtain bottom from 0.25 to 0.75 and decays cleanly on stop (3.668833ms)
+✔ pure water animation advances geometry and normals with zero dirty columns and zero camera/entity displacement (1.014458ms)
+✔ accept re-reads current FixedTime tick after async pipeline prepare while preserving pre-read tick for flow phase (1.023416ms)
+✔ model-plan-route dispatches /api/model-plan/cancel with Host/Origin/method guards, interrupts active synthetic STDIO turn, and unblocks next request (2547.137541ms)
+ℹ tests 83
+ℹ suites 0
+ℹ pass 80
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61631.055625
+
+✖ failing tests:
+
+test at cp02-05-unblocked.test.mjs:1:1
+✖ cp02-05-unblocked.test.mjs (2082.020291ms)
+  'test failed'
+
+test at server/mimi-sidecar/resumable-progress.test.ts:349:1
+✖ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (2013.372542ms)
+  Error: 真实模型规划超时。
+      at aborted (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/codex.ts:240:12)
+      at runCodexPlan (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/codex.ts:264:31)
+      at async TestContext.<anonymous> (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/resumable-progress.test.ts:376:19)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: 'MODEL_PLAN_TIMEOUT',
+    status: 504
+  }
+
+test at server/mimi-sidecar/resumable-progress.test.ts:412:1
+✖ two-story wood-and-stone inn auto-resumes after mid-stream disconnect with monotonic incremental seq, zero duplicates, and unchanged 1-request budget (1597.727042ms)
+  AssertionError [ERR_ASSERTION]: {"ok":false,"requestId":"inn-resume-1","code":"MODEL_PLAN_TIMEOUT","message":"真实模型规划超时。"}
+      at TestContext.<anonymous> (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/resumable-progress.test.ts:442:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,14 @@
+{
+  "test": "integration composer CP-01/02/03 + R1 prairie/140-limit regression (0 real models)",
+  "chrome": "158.0.8127.108",
+  "candidate": "5c52cb731236ec3e2a80590fa871f61e300f28e9",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stage": "/Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/.runtime-cache/sdk-stage-yj2gsl",
+  "playerMovedMeters": 0.15304279333284906,
+  "checkedLengths": [
+    141,
+    140
+  ],
+  "fixtureTurns": 3,
+  "errors": []
+}

@@ -1,0 +1,12 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 30000ms exceeded.
+    at waitRevision ([eval]:48:14)
+    at [eval]:232:23 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.1

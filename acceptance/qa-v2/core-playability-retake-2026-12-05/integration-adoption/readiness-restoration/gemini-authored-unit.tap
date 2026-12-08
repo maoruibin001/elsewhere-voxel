@@ -1,0 +1,11 @@
+✔ P0-READY: slow /doorway.meshbin + settings toggle / catalog refresh cannot enable Send before first real frame (0.653625ms)
+✔ P0-READY: first real frame unlocks local build/structure submission without being blocked by catalog state (0.387542ms)
+✔ P0-READY v2: dual-slot A -> B -> A publishes entityView/companion on new slot while keeping submit gated during switchingLevel (0.150542ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.235125

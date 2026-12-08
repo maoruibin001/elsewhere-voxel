@@ -1,0 +1,11 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "changed": [
+    "/cordis.mjs"
+  ],
+  "added": [],
+  "shaderProducer": [
+    "buildEngineShaderTemplateManifest({ hdrpSsao: true })",
+    "buildEngineShaderTemplateManifest({ hdrpSsao: true })"
+  ]
+}

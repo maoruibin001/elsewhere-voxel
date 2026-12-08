@@ -1,0 +1,2 @@
+server/mimi-sidecar/handler.ts(489,15): error TS2454: Variable 'started' is used before being assigned.
+server/mimi-sidecar/handler.ts(491,58): error TS2454: Variable 'started' is used before being assigned.

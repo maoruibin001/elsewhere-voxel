@@ -1,0 +1,291 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "scope": "ordinary model settings and local provider reply fixture",
+  "requests": [
+    {
+      "requestId": "edc83aed-0055-4d44-8437-089083a3e6d3",
+      "input": "造一间小屋",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-b",
+      "serviceTier": "default",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "d0d319b9-cfbe-436c-9ca0-dcaad15f9801",
+      "input": "给刚才那间加一层",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-a",
+      "serviceTier": "default",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "efe82347-de63-475a-8d2c-6c3c9c0829ba",
+      "input": "测试错误路由，把门刷成蓝色",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-b",
+      "serviceTier": "default",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "a2e6ea78-eddf-4af9-8de2-db6d33c64a0c",
+      "input": "把门刷成蓝色",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "fixture-low-a",
+      "serviceTier": "default",
+      "water": {
+        "sources": []
+      }
+    }
+  ],
+  "listed": 2,
+  "imageUnsupportedRequests": 0,
+  "first": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "edc83aed-0055-4d44-8437-089083a3e6d3",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-b",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 4,
+      "geometry": [
+        4
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 49,
+    "writerEpoch": 1,
+    "tick": 4,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "second": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "d0d319b9-cfbe-436c-9ca0-dcaad15f9801",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-a",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-2"
+      }
+    },
+    "frame": {
+      "frameId": 5,
+      "geometry": [
+        5
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 55,
+    "writerEpoch": 1,
+    "tick": 6,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "third": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 3,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#315ebf"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#315ebf"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "paint-door",
+      "houseId": "house-1",
+      "revision": 3,
+      "requestId": "a2e6ea78-eddf-4af9-8de2-db6d33c64a0c",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "fixture-low-a",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-4"
+      }
+    },
+    "frame": {
+      "frameId": 6,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 72,
+    "writerEpoch": 1,
+    "tick": 7,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": []
+}

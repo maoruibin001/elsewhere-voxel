@@ -222,6 +222,8 @@ export interface ModelPlanOptions {
   readonly fireWeather?: ModelFireWeatherContext;
   /** Explicit model ID from the provider catalog. When omitted, use the owner-configured default. */
   readonly model?: string;
+  /** Optional live callback invoked as soon as a valid coarse LggPlan streams from the model. */
+  readonly onCoarsePlan?: (plan: LggPlan) => void;
   /** Cancels this caller's pending response read. It stays local to the client. */
   readonly signal?: AbortSignal;
 }

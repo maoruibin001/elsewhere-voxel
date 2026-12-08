@@ -92,6 +92,10 @@ export interface StoredStructure {
   readonly name?: string;
   /** Present for new model placements and after the first accepted pose edit of an older record. */
   readonly pose?: StoredStructurePose;
+  /** Physical mobility mode. Absent or 'static' uses chunk voxel colliders; 'pushable' spawns a dynamic rigidbody prop. */
+  readonly mobility?: 'static' | 'pushable';
+  /** Mass in kg for pushable dynamic rigidbody props. */
+  readonly massKg?: number;
 }
 
 export interface StoredStructurePose {
@@ -133,10 +137,22 @@ export interface StoredHouse {
   readonly doorColor: string;
 }
 
+export interface StructureCompileDiagnostic {
+  readonly code: string;
+  readonly path: string;
+  readonly rawMessage: string;
+  readonly overlappingModules?: readonly {
+    readonly moduleId: string;
+    readonly overlapsWith: string;
+    readonly overlapCells: Aabb;
+  }[];
+}
+
 export interface WorldStoreFailure {
   readonly ok: false;
   readonly reason: string;
   readonly message: string;
+  readonly diagnostic?: StructureCompileDiagnostic;
 }
 
 export interface StoredEditReceipt {

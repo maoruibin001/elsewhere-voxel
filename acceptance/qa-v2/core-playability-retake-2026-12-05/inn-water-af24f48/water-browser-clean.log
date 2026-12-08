@@ -1,0 +1,18 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected single atomic world commit event for waterfall structure + water
+
+0 !== 1
+
+    at file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/browser-acceptance.water-waterfall.ts:356:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

@@ -21,6 +21,12 @@ export const maxModelProtocolBytes = 1_048_576;
 export const structureCapability = 'structure-v1';
 export const structureEditCapability = 'structure-edit-v1';
 export const structureMaterial = 'stone';
+export const openCreationMaterials = [
+  'stone', 'limestone', 'brick', 'wood', 'metal', 'steel', 'bronze', 'brass',
+  'plaster', 'sandstone', 'terracotta', 'slate', 'clay', 'glass', 'grass',
+  'water', 'soil', 'concrete', 'armor', 'emissive', 'fabric',
+] as const;
+const allowedOpenCreationMaterials = new Set<string>(openCreationMaterials);
 const encoder = new TextEncoder();
 
 /** Legacy and structure-only modes use booleans. Only explicit edit negotiation carries a shortlist. */
@@ -144,7 +150,13 @@ export function readModelResult(
 
 function readStructure(value: unknown): ModelResult | undefined {
   const candidate = readGridBoxCandidate(value);
-  if (!candidate.ok || candidate.modules.some(module => module.description.materialId !== structureMaterial)) return undefined;
+  if (
+    !candidate.ok ||
+    candidate.modules.some(module =>
+      typeof module.description.materialId !== 'string' || !allowedOpenCreationMaterials.has(module.description.materialId))
+  ) {
+    return undefined;
+  }
   return { kind: 'structure', plan: candidate.plan, modules: candidate.modules };
 }
 

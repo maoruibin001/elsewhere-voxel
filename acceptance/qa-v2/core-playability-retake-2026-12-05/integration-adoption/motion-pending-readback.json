@@ -1,0 +1,39 @@
+{
+  "test": "integration composer CP-01/02/03 + R1 prairie/140-limit regression (0 real models)",
+  "chrome": "158.0.8127.108",
+  "candidate": "6964fb7fe2d7b88dfd33fd28ec1b432eddcc86c7",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stage": "/Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/.runtime-cache/sdk-stage-6Fx0pd",
+  "playerMovedMeters": 0.10200023651123047,
+  "pendingMovement": {
+    "meters": 1.9376325860176158,
+    "before": {
+      "player": {
+        "x": 0.125,
+        "y": 0.5000998377799988,
+        "z": 6.3979997634887695
+      },
+      "tick": 3,
+      "inputTick": 6,
+      "revision": 0
+    },
+    "after": {
+      "player": {
+        "x": 0.12468695640563965,
+        "y": 0.5000995397567749,
+        "z": 4.460367202758789
+      },
+      "tick": 41,
+      "inputTick": 65,
+      "revision": 0
+    },
+    "requestStillPending": true,
+    "canvasFocused": true
+  },
+  "checkedLengths": [
+    141,
+    140
+  ],
+  "fixtureTurns": 3,
+  "errors": []
+}

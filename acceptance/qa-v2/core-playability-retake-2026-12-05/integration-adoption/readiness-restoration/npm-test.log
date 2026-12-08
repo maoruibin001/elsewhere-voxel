@@ -1,0 +1,1166 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 test
+> node tools/build/test.ts && vitest run --config tools/build/vitest.config.ts && npm run check:boundaries
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /field\.disabled\s*=\s*!store;/. Input:
+
+"import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';\n" +
+  "import { createPrairieScene } from './scene.mjs';\n" +
+  "import { startVoiceCapture } from './voice.mjs';\n" +
+  "import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';\n" +
+  "import { openWorldStore } from './world-store.mjs';\n" +
+  '\n' +
+  'const $ = id => document.getElementById(id);\n' +
+  "let canvas = $('world');\n" +
+  "const commandForm = $('command-form');\n" +
+  "const field = $('command');\n" +
+  "const send = $('send');\n" +
+  "const commandRoute = $('command-route');\n" +
+  `const localRouteOption = commandRoute.querySelector('option[value="local"]');\n` +
+  "const imageControls = document.querySelector('[data-chat-images]');\n" +
+  "const modelStatus = $('model-status');\n" +
+  "const modelCancel = $('model-cancel');\n" +
+  "const modelRetry = $('model-retry');\n" +
+  "const modelSettings = $('model-settings');\n" +
+  "const modelChoice = $('model-choice');\n" +
+  "const modelEffort = $('model-effort');\n" +
+  "const modelSpeed = $('model-speed');\n" +
+  "const modelRefresh = $('model-refresh');\n" +
+  "const modelListStatus = $('model-list-status');\n" +
+  "const effortLabels = { none: '无', minimal: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', max: '最高', ultra: 'Ultra' };\n" +
+  '\n' +
+  'function modelRouteLabel(route) {\n' +
+  '  const effort = route.requestedReasoningEffort;\n' +
+  "  return [route.model, effort && ('思考：' + effortLabels[effort] + '（已选）'),\n" +
+  "    route.serviceTier === 'priority' ? 'Fast' : '标准'].filter(Boolean).join(' · ');\n" +
+  '}\n' +
+  "const companionLink = $('companion-link');\n" +
+  "const structureDelete = $('structure-delete');\n" +
+  "const structureDeleteName = $('structure-delete-name');\n" +
+  "const structureObjects = $('structure-objects');\n" +
+  "const structureTarget = $('structure-target');\n" +
+  "const entityQuery = $('entity-query');\n" +
+  "const levelControls = $('level-controls');\n" +
+  "const levelChoice = $('level-choice');\n" +
+  "const levelStatus = $('level-status');\n" +
+  "const levelTitle = $('level-title');\n" +
+  "const constructionControls = $('construction-controls');\n" +
+  "const constructionStatus = $('construction-status');\n" +
+  "const constructionSkip = $('construction-skip');\n" +
+  "const constructionCancel = $('construction-cancel');\n" +
+  "const checkpointPanel = $('checkpoint-panel');\n" +
+  "const checkpointName = $('checkpoint-name');\n" +
+  "const checkpointTarget = $('checkpoint-target');\n" +
+  "const checkpointStatus = $('checkpoint-status');\n" +
+  "const recipePanel = $('recipe-panel');\n" +
+  "const recipeTarget = $('recipe-target');\n" +
+  "const recipeName = $('recipe-name');\n" +
+  "const recipeStatus = $('recipe-status');\n" +
+  "const capturePanel = $('capture-panel');\n" +
+  "const reviewPanel = $('scene-review');\n" +
+  "const environmentPanel = $('environment-panel');\n" +
+  "const environmentPreset = $('environment-preset');\n" +
+  "const environmentFog = $('environment-fog');\n" +
+  "const environmentFogHeight = $('environment-fog-height');\n" +
+  "const environmentExposure = $('environment-exposure');\n" +
+  "const environmentName = $('environment-name');\n" +
+  "const environmentStatus = $('environment-status');\n" +
+  "const fireWeatherPanel = $('fire-weather-panel');\n" +
+  "const fireWeatherForm = $('fire-weather-form');\n" +
+  "const fireWeatherStatus = $('fire-weather-status');\n" +
+  "const rainField = $('weather-rain');\n" +
+  "const windField = $('weather-wind');\n" +
+  "const windYawField = $('weather-yaw');\n" +
+  "const fireTarget = $('fire-target');\n" +
+  "const surfacePanel = $('surface-panel');\n" +
+  "const surfaceForm = $('surface-form');\n" +
+  "const surfaceTarget = $('surface-target');\n" +
+  "const surfacePreset = $('surface-preset');\n" +
+  "const surfaceTint = $('surface-tint');\n" +
+  "const surfaceCancel = $('surface-cancel');\n" +
+  "const surfaceApply = $('surface-apply');\n" +
+  "const surfaceStatus = $('surface-status');\n" +
+  "const captureStart = $('capture-start');\n" +
+  "const captureStatus = $('capture-status');\n" +
+  "const captureProfileLink = $('capture-profile');\n" +
+  "const fullCaptureControls = $('full-capture-controls');\n" +
+  "const fullCaptureStart = $('full-capture-start');\n" +
+  "const fullCaptureStatus = $('full-capture-status');\n" +
+  "const fullCaptureDownload = $('full-capture-download');\n" +
+  "const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';\n" +
+  'const fullCaptureFrameCount = 8;\n' +
+  'const coarseDisplayTicks = 12;\n' +
+  "const episodeStart = $('input-episode-start');\n" +
+  "const worldEpisodeStart = $('world-episode-start');\n" +
+  "const episodeCancel = $('input-episode-cancel');\n" +
+  "const episodeStatus = $('input-episode-status');\n" +
+  "const episodeDownload = $('input-episode-download');\n" +
+  "const playerEpisodeDownload = $('player-episode-download');\n" +
+  "const teleportEpisodeDownload = $('teleport-episode-download');\n" +
+  "const constructionEpisodeDownload = $('construction-episode-download');\n" +
+  "const constructionEpisodeStatus = $('construction-episode-status');\n" +
+  "const mic = $('microphone');\n" +
+  "const voiceStatus = $('voice-status');\n" +
+  'const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };\n' +
+  "const doorColors = { 红: '#aa3a2b', 蓝: '#315ebf', 绿: '#307e57', 黄: '#cb9129', 棕: '#995d39' };\n" +
+  "const doorLabels = Object.fromEntries(Object.entries(doorColors).map(([label, color]) => [color, label + '色']));\n" +
+  'const keys = new Set();\n' +
+  'let scene;\n' +
+  'let store;\n' +
+  'let voice;\n' +
+  'let changing = false;\n' +
+  'let worldPausedForEdit = false;\n' +
+  'let audioChanging = false;\n' +
+  'let lastReceipt = null;\n' +
+  'let latestFrame = null;\n' +
+  'let switchingLevel = false;\n' +
+  'let modelStatusVersion = 0;\n' +
+  'let composerPending = false;\n' +
+  'let timedOutSubmission;\n' +
+  'let composingCommand = false;\n' +
+  'let activeReplyBubble;\n' +
+  'let selectableModels = new Map();\n' +
+  'let selectedModel;\n' +
+  'let modelSelectionNeeded = false;\n' +
+  'let loadingModels = false;\n' +
+  'let activePlanning;\n' +
+  'let activePlanningRequestId;\n' +
+  'let companionService;\n' +
+  'let companionHost;\n' +
+  'let reviewService;\n' +
+  'let sceneReview;\n' +
+  'let environmentRenderer;\n' +
+  'let environmentStore;\n' +
+  'let surfaceRenderer;\n' +
+  'let surfaceHost;\n' +
+  'let waterHost;\n' +
+  'let fireWeatherHost;\n' +
+  'let fireWeatherLastRestore;\n' +
+  'let fireWeatherRenderer;\n' +
+  'let teleportHost;\n' +
+  'let entityView;\n' +
+  'let teleportMoved = false;\n' +
+  'let lastWaterRefresh;\n' +
+  'let waterPreparing = false;\n' +
+  'let waterRedraw = false;\n' +
+  'let gameplayHost;\n' +
+  'let translateFireWeatherProposal;\n' +
+  'const modelAuditLog = [];\n' +
+  'let modelAuditBlobUrl;\n' +
+  'let activeCounterfactual = null;\n' +
+  'let wbBrowserRecorder = null;\n' +
+  'let wbBrowserChunks = [];\n' +
+  'let wbWebmUrl;\n' +
+  'let wbJsonlUrl;\n' +
+  'let activeLive8Ch = null;\n' +
+  'let live8ChTarUrl;\n' +
+  'let live8ChManifestUrl;\n' +
+  'const ALL_STRUCTURE_MATERIALS = new Set([\n' +
+  "  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',\n" +
+  "  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',\n" +
+  "  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',\n" +
+  ']);\n' +
+  'let environmentPaint;\n' +
+  'let environmentDrawQueued = false;\n' +
+  'let reviewCaptureBusy = false;\n' +
+  'const reviewFrameTimes = new Float64Array(240);\n' +
+  'let reviewFrameCount = 0;\n' +
+  'let moduleRuntime;\n' +
+  'let localCommandRouter;\n' +
+  'let createPrairieStructureHost;\n' +
+  'let restorePrairiePlayerSpawn;\n' +
+  'let bindPrairiePlayerCamera;\n' +
+  'let playerCamera;\n' +
+  'let levelHost;\n' +
+  'let switchLevelConversation;\n' +
+  'let storedStructures;\n' +
+  'let structureEditService;\n' +
+  'let capturePrairieEditContext;\n' +
+  'let referenceImages;\n' +
+  'let unsubscribeReferenceImages;\n' +
+  'let structureMenu;\n' +
+  'let defaultStoredStructureName;\n' +
+  'let menuLastSlot;\n' +
+  'let menuLastRevision;\n' +
+  'let activeWriterEpoch;\n' +
+  'let queryService;\n' +
+  'let queryPanel;\n' +
+  'let helpPanel;\n' +
+  'let awaitingEntityView = true;\n' +
+  'let lggCompiler;\n' +
+  'let presenter;\n' +
+  'let previewRenderer;\n' +
+  'let activeConstruction;\n' +
+  'let openPrairieConstructionCapture;\n' +
+  'let bindPrairieConstructionParts;\n' +
+  'let playerInput;\n' +
+  'let recipeRegistry;\n' +
+  'let recipes = [];\n' +
+  'let captureService;\n' +
+  'let createCaptureSource;\n' +
+  'let createCaptureSession;\n' +
+  'let captureCandidate;\n' +
+  'let captureSdkDigest;\n' +
+  'let activeCapture;\n' +
+  'let capturePreparation;\n' +
+  'let completedCapture;\n' +
+  'let captureTrace;\n' +
+  'let captureDrawTick;\n' +
+  'let fullCaptureHost;\n' +
+  'let openRawEpisode;\n' +
+  'let completedRawEpisode;\n' +
+  'let storeService;\n' +
+  'let encodeInputEpisode;\n' +
+  'let createWorldEpisodeRecorder;\n' +
+  'let createTeleportEpisodeRecorder;\n' +
+  'let captureTeleportPlanning;\n' +
+  'let createConstructionEpisodeRecorder;\n' +
+  'let simulationSeed;\n' +
+  'let activeInputEpisode;\n' +
+  'let savingInputEpisode = false;\n' +
+  'let episodeDownloadUrl;\n' +
+  'let playerEpisodeDownloadUrl;\n' +
+  'let teleportEpisodeDownloadUrl;\n' +
+  'let constructionEpisodeDownloadUrl;\n' +
+  'let lastFrameTime;\n' +
+  'let running = true;\n' +
+  "let worldSlot = 'prairie';\n" +
+  '\n' +
+  'function interpret(text) {\n' +
+  "  const phrase = text.normalize('NFKC').replace(/[\\s，。！？、,.!?]/gu, '');\n" +
+  '  if (/^(?:请)?(?:帮我)?(?:在我?前面)?(?:建造|造|建|搭)(?:一间|一座|一个)?(?:能走进去的)?(?:小屋|木屋|房子)$/.test(phrase))\n' +
+  "    return { type: 'build' };\n" +
+  '  if (/^(?:(?:给|把)?(?:刚才那间|刚才的小屋|那间小屋|小屋|房子))?(?:再)?加一层(?:保留原来的门|别动门)?$/.test(phrase))\n' +
+  "    return { type: 'add-floor' };\n" +
+  '  if (/^(?:撤销|撤回)(?:刚才(?:的操作|那次)?|上一步|上一笔)?$/.test(phrase))\n' +
+  "    return { type: 'undo' };\n" +
+  '  const paint = phrase.match(/^(?:把|将)(?:刚才那间的|小屋的|房子的)?门(?:改成|刷成|涂成|改为)([红蓝绿黄棕])(?:色)?$/);\n' +
+  "  if (paint) return { type: 'paint-door', color: doorColors[paint[1]] };\n" +
+  '  return null;\n' +
+  '}\n' +
+  '\n' +
+  'function message(kind, text) {\n' +
+  "  const row = document.createElement('p');\n" +
+  '  row.dataset.kind = kind;\n' +
+  '  row.textContent = text;\n' +
+  "  $('messages').append(row);\n" +
+  "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+  '  companionHost?.publish();\n' +
+  '  return row;\n' +
+  '}\n' +
+  '\n' +
+  'const MAX_STANDARD_COMMAND_LENGTH = 140;\n' +
+  'const MAX_SURFACE_COMMAND_LENGTH = 480;\n' +
+  "const pendingReplyStages = new Set(['accepted', 'connected', 'reasoning', 'output', 'checking', 'preview', 'building', 'saving', 'placing', 'cancelling']);\n" +
+  'let cachedPlannerService;\n' +
+  '\n' +
+  'function composerLengthLimit(input, useModel, hasReferences) {\n' +
+  '  if (useModel && !hasReferences && cachedPlannerService?.surfaceAuthorization?.(input)) {\n' +
+  '    return MAX_SURFACE_COMMAND_LENGTH;\n' +
+  '  }\n' +
+  '  return MAX_STANDARD_COMMAND_LENGTH;\n' +
+  '}\n' +
+  '\n' +
+  'function updateMessageRow(row, kind, text, replyState) {\n' +
+  '  if (!row) return message(kind, text);\n' +
+  '  row.dataset.kind = kind;\n' +
+  '  if (replyState !== undefined) row.dataset.replyState = replyState;\n' +
+  '  else delete row.dataset.replyState;\n' +
+  '  row.textContent = text;\n' +
+  "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+  '  companionHost?.publish();\n' +
+  '  return row;\n' +
+  '}\n' +
+  '\n' +
+  'function resizeCommandField() {\n' +
+  '  if (!field) return;\n' +
+  '  if (!field.value) {\n' +
+  "    field.style.height = '';\n" +
+  "    field.style.overflowY = '';\n" +
+  '    return;\n' +
+  '  }\n' +
+  "  field.style.height = 'auto';\n" +
+  '  const maxHeight = 120;\n' +
+  '  const nextHeight = Math.min(maxHeight, Math.max(36, field.scrollHeight));\n' +
+  "  field.style.height = nextHeight + 'px';"... 139834 more characters
+
+    at file:///Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/composer-cp01-03.test.mjs:55:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: "import { evaluateReadinessGuard, evaluateUiReadiness, readPublishedWorldScope } from './runtime/scene-readiness.js';\n" +
+    "import { createPrairieScene } from './scene.mjs';\n" +
+    "import { startVoiceCapture } from './voice.mjs';\n" +
+    "import { initialWorldState, planWorldCommand, validateWorldState } from './world-state.mjs';\n" +
+    "import { openWorldStore } from './world-store.mjs';\n" +
+    '\n' +
+    'const $ = id => document.getElementById(id);\n' +
+    "let canvas = $('world');\n" +
+    "const commandForm = $('command-form');\n" +
+    "const field = $('command');\n" +
+    "const send = $('send');\n" +
+    "const commandRoute = $('command-route');\n" +
+    `const localRouteOption = commandRoute.querySelector('option[value="local"]');\n` +
+    "const imageControls = document.querySelector('[data-chat-images]');\n" +
+    "const modelStatus = $('model-status');\n" +
+    "const modelCancel = $('model-cancel');\n" +
+    "const modelRetry = $('model-retry');\n" +
+    "const modelSettings = $('model-settings');\n" +
+    "const modelChoice = $('model-choice');\n" +
+    "const modelEffort = $('model-effort');\n" +
+    "const modelSpeed = $('model-speed');\n" +
+    "const modelRefresh = $('model-refresh');\n" +
+    "const modelListStatus = $('model-list-status');\n" +
+    "const effortLabels = { none: '无', minimal: '极低', low: '低', medium: '中', high: '高', xhigh: '极高', max: '最高', ultra: 'Ultra' };\n" +
+    '\n' +
+    'function modelRouteLabel(route) {\n' +
+    '  const effort = route.requestedReasoningEffort;\n' +
+    "  return [route.model, effort && ('思考：' + effortLabels[effort] + '（已选）'),\n" +
+    "    route.serviceTier === 'priority' ? 'Fast' : '标准'].filter(Boolean).join(' · ');\n" +
+    '}\n' +
+    "const companionLink = $('companion-link');\n" +
+    "const structureDelete = $('structure-delete');\n" +
+    "const structureDeleteName = $('structure-delete-name');\n" +
+    "const structureObjects = $('structure-objects');\n" +
+    "const structureTarget = $('structure-target');\n" +
+    "const entityQuery = $('entity-query');\n" +
+    "const levelControls = $('level-controls');\n" +
+    "const levelChoice = $('level-choice');\n" +
+    "const levelStatus = $('level-status');\n" +
+    "const levelTitle = $('level-title');\n" +
+    "const constructionControls = $('construction-controls');\n" +
+    "const constructionStatus = $('construction-status');\n" +
+    "const constructionSkip = $('construction-skip');\n" +
+    "const constructionCancel = $('construction-cancel');\n" +
+    "const checkpointPanel = $('checkpoint-panel');\n" +
+    "const checkpointName = $('checkpoint-name');\n" +
+    "const checkpointTarget = $('checkpoint-target');\n" +
+    "const checkpointStatus = $('checkpoint-status');\n" +
+    "const recipePanel = $('recipe-panel');\n" +
+    "const recipeTarget = $('recipe-target');\n" +
+    "const recipeName = $('recipe-name');\n" +
+    "const recipeStatus = $('recipe-status');\n" +
+    "const capturePanel = $('capture-panel');\n" +
+    "const reviewPanel = $('scene-review');\n" +
+    "const environmentPanel = $('environment-panel');\n" +
+    "const environmentPreset = $('environment-preset');\n" +
+    "const environmentFog = $('environment-fog');\n" +
+    "const environmentFogHeight = $('environment-fog-height');\n" +
+    "const environmentExposure = $('environment-exposure');\n" +
+    "const environmentName = $('environment-name');\n" +
+    "const environmentStatus = $('environment-status');\n" +
+    "const fireWeatherPanel = $('fire-weather-panel');\n" +
+    "const fireWeatherForm = $('fire-weather-form');\n" +
+    "const fireWeatherStatus = $('fire-weather-status');\n" +
+    "const rainField = $('weather-rain');\n" +
+    "const windField = $('weather-wind');\n" +
+    "const windYawField = $('weather-yaw');\n" +
+    "const fireTarget = $('fire-target');\n" +
+    "const surfacePanel = $('surface-panel');\n" +
+    "const surfaceForm = $('surface-form');\n" +
+    "const surfaceTarget = $('surface-target');\n" +
+    "const surfacePreset = $('surface-preset');\n" +
+    "const surfaceTint = $('surface-tint');\n" +
+    "const surfaceCancel = $('surface-cancel');\n" +
+    "const surfaceApply = $('surface-apply');\n" +
+    "const surfaceStatus = $('surface-status');\n" +
+    "const captureStart = $('capture-start');\n" +
+    "const captureStatus = $('capture-status');\n" +
+    "const captureProfileLink = $('capture-profile');\n" +
+    "const fullCaptureControls = $('full-capture-controls');\n" +
+    "const fullCaptureStart = $('full-capture-start');\n" +
+    "const fullCaptureStatus = $('full-capture-status');\n" +
+    "const fullCaptureDownload = $('full-capture-download');\n" +
+    "const fullCaptureProfile = new URLSearchParams(location.search).get('capture') === 'channels';\n" +
+    'const fullCaptureFrameCount = 8;\n' +
+    'const coarseDisplayTicks = 12;\n' +
+    "const episodeStart = $('input-episode-start');\n" +
+    "const worldEpisodeStart = $('world-episode-start');\n" +
+    "const episodeCancel = $('input-episode-cancel');\n" +
+    "const episodeStatus = $('input-episode-status');\n" +
+    "const episodeDownload = $('input-episode-download');\n" +
+    "const playerEpisodeDownload = $('player-episode-download');\n" +
+    "const teleportEpisodeDownload = $('teleport-episode-download');\n" +
+    "const constructionEpisodeDownload = $('construction-episode-download');\n" +
+    "const constructionEpisodeStatus = $('construction-episode-status');\n" +
+    "const mic = $('microphone');\n" +
+    "const voiceStatus = $('voice-status');\n" +
+    'const geometry = { width: 5, depth: 5.5, floorHeight: 2.25, maxFloors: 2 };\n' +
+    "const doorColors = { 红: '#aa3a2b', 蓝: '#315ebf', 绿: '#307e57', 黄: '#cb9129', 棕: '#995d39' };\n" +
+    "const doorLabels = Object.fromEntries(Object.entries(doorColors).map(([label, color]) => [color, label + '色']));\n" +
+    'const keys = new Set();\n' +
+    'let scene;\n' +
+    'let store;\n' +
+    'let voice;\n' +
+    'let changing = false;\n' +
+    'let worldPausedForEdit = false;\n' +
+    'let audioChanging = false;\n' +
+    'let lastReceipt = null;\n' +
+    'let latestFrame = null;\n' +
+    'let switchingLevel = false;\n' +
+    'let modelStatusVersion = 0;\n' +
+    'let composerPending = false;\n' +
+    'let timedOutSubmission;\n' +
+    'let composingCommand = false;\n' +
+    'let activeReplyBubble;\n' +
+    'let selectableModels = new Map();\n' +
+    'let selectedModel;\n' +
+    'let modelSelectionNeeded = false;\n' +
+    'let loadingModels = false;\n' +
+    'let activePlanning;\n' +
+    'let activePlanningRequestId;\n' +
+    'let companionService;\n' +
+    'let companionHost;\n' +
+    'let reviewService;\n' +
+    'let sceneReview;\n' +
+    'let environmentRenderer;\n' +
+    'let environmentStore;\n' +
+    'let surfaceRenderer;\n' +
+    'let surfaceHost;\n' +
+    'let waterHost;\n' +
+    'let fireWeatherHost;\n' +
+    'let fireWeatherLastRestore;\n' +
+    'let fireWeatherRenderer;\n' +
+    'let teleportHost;\n' +
+    'let entityView;\n' +
+    'let teleportMoved = false;\n' +
+    'let lastWaterRefresh;\n' +
+    'let waterPreparing = false;\n' +
+    'let waterRedraw = false;\n' +
+    'let gameplayHost;\n' +
+    'let translateFireWeatherProposal;\n' +
+    'const modelAuditLog = [];\n' +
+    'let modelAuditBlobUrl;\n' +
+    'let activeCounterfactual = null;\n' +
+    'let wbBrowserRecorder = null;\n' +
+    'let wbBrowserChunks = [];\n' +
+    'let wbWebmUrl;\n' +
+    'let wbJsonlUrl;\n' +
+    'let activeLive8Ch = null;\n' +
+    'let live8ChTarUrl;\n' +
+    'let live8ChManifestUrl;\n' +
+    'const ALL_STRUCTURE_MATERIALS = new Set([\n' +
+    "  'stone', 'limestone', 'brick', 'wood', 'metal', 'plaster', 'water',\n" +
+    "  'clay', 'bronze', 'brass', 'sandstone', 'terracotta', 'slate', 'steel',\n" +
+    "  'glass', 'grass', 'soil', 'concrete', 'armor', 'emissive', 'fabric',\n" +
+    ']);\n' +
+    'let environmentPaint;\n' +
+    'let environmentDrawQueued = false;\n' +
+    'let reviewCaptureBusy = false;\n' +
+    'const reviewFrameTimes = new Float64Array(240);\n' +
+    'let reviewFrameCount = 0;\n' +
+    'let moduleRuntime;\n' +
+    'let localCommandRouter;\n' +
+    'let createPrairieStructureHost;\n' +
+    'let restorePrairiePlayerSpawn;\n' +
+    'let bindPrairiePlayerCamera;\n' +
+    'let playerCamera;\n' +
+    'let levelHost;\n' +
+    'let switchLevelConversation;\n' +
+    'let storedStructures;\n' +
+    'let structureEditService;\n' +
+    'let capturePrairieEditContext;\n' +
+    'let referenceImages;\n' +
+    'let unsubscribeReferenceImages;\n' +
+    'let structureMenu;\n' +
+    'let defaultStoredStructureName;\n' +
+    'let menuLastSlot;\n' +
+    'let menuLastRevision;\n' +
+    'let activeWriterEpoch;\n' +
+    'let queryService;\n' +
+    'let queryPanel;\n' +
+    'let helpPanel;\n' +
+    'let awaitingEntityView = true;\n' +
+    'let lggCompiler;\n' +
+    'let presenter;\n' +
+    'let previewRenderer;\n' +
+    'let activeConstruction;\n' +
+    'let openPrairieConstructionCapture;\n' +
+    'let bindPrairieConstructionParts;\n' +
+    'let playerInput;\n' +
+    'let recipeRegistry;\n' +
+    'let recipes = [];\n' +
+    'let captureService;\n' +
+    'let createCaptureSource;\n' +
+    'let createCaptureSession;\n' +
+    'let captureCandidate;\n' +
+    'let captureSdkDigest;\n' +
+    'let activeCapture;\n' +
+    'let capturePreparation;\n' +
+    'let completedCapture;\n' +
+    'let captureTrace;\n' +
+    'let captureDrawTick;\n' +
+    'let fullCaptureHost;\n' +
+    'let openRawEpisode;\n' +
+    'let completedRawEpisode;\n' +
+    'let storeService;\n' +
+    'let encodeInputEpisode;\n' +
+    'let createWorldEpisodeRecorder;\n' +
+    'let createTeleportEpisodeRecorder;\n' +
+    'let captureTeleportPlanning;\n' +
+    'let createConstructionEpisodeRecorder;\n' +
+    'let simulationSeed;\n' +
+    'let activeInputEpisode;\n' +
+    'let savingInputEpisode = false;\n' +
+    'let episodeDownloadUrl;\n' +
+    'let playerEpisodeDownloadUrl;\n' +
+    'let teleportEpisodeDownloadUrl;\n' +
+    'let constructionEpisodeDownloadUrl;\n' +
+    'let lastFrameTime;\n' +
+    'let running = true;\n' +
+    "let worldSlot = 'prairie';\n" +
+    '\n' +
+    'function interpret(text) {\n' +
+    "  const phrase = text.normalize('NFKC').replace(/[\\s，。！？、,.!?]/gu, '');\n" +
+    '  if (/^(?:请)?(?:帮我)?(?:在我?前面)?(?:建造|造|建|搭)(?:一间|一座|一个)?(?:能走进去的)?(?:小屋|木屋|房子)$/.test(phrase))\n' +
+    "    return { type: 'build' };\n" +
+    '  if (/^(?:(?:给|把)?(?:刚才那间|刚才的小屋|那间小屋|小屋|房子))?(?:再)?加一层(?:保留原来的门|别动门)?$/.test(phrase))\n' +
+    "    return { type: 'add-floor' };\n" +
+    '  if (/^(?:撤销|撤回)(?:刚才(?:的操作|那次)?|上一步|上一笔)?$/.test(phrase))\n' +
+    "    return { type: 'undo' };\n" +
+    '  const paint = phrase.match(/^(?:把|将)(?:刚才那间的|小屋的|房子的)?门(?:改成|刷成|涂成|改为)([红蓝绿黄棕])(?:色)?$/);\n' +
+    "  if (paint) return { type: 'paint-door', color: doorColors[paint[1]] };\n" +
+    '  return null;\n' +
+    '}\n' +
+    '\n' +
+    'function message(kind, text) {\n' +
+    "  const row = document.createElement('p');\n" +
+    '  row.dataset.kind = kind;\n' +
+    '  row.textContent = text;\n' +
+    "  $('messages').append(row);\n" +
+    "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+    '  companionHost?.publish();\n' +
+    '  return row;\n' +
+    '}\n' +
+    '\n' +
+    'const MAX_STANDARD_COMMAND_LENGTH = 140;\n' +
+    'const MAX_SURFACE_COMMAND_LENGTH = 480;\n' +
+    "const pendingReplyStages = new Set(['accepted', 'connected', 'reasoning', 'output', 'checking', 'preview', 'building', 'saving', 'placing', 'cancelling']);\n" +
+    'let cachedPlannerService;\n' +
+    '\n' +
+    'function composerLengthLimit(input, useModel, hasReferences) {\n' +
+    '  if (useModel && !hasReferences && cachedPlannerService?.surfaceAuthorization?.(input)) {\n' +
+    '    return MAX_SURFACE_COMMAND_LENGTH;\n' +
+    '  }\n' +
+    '  return MAX_STANDARD_COMMAND_LENGTH;\n' +
+    '}\n' +
+    '\n' +
+    'function updateMessageRow(row, kind, text, replyState) {\n' +
+    '  if (!row) return message(kind, text);\n' +
+    '  row.dataset.kind = kind;\n' +
+    '  if (replyState !== undefined) row.dataset.replyState = replyState;\n' +
+    '  else delete row.dataset.replyState;\n' +
+    '  row.textContent = text;\n' +
+    "  $('messages').scrollTop = $('messages').scrollHeight;\n" +
+    '  companionHost?.publish();\n' +
+    '  return row;\n' +
+    '}\n' +
+    '\n' +
+    'function resizeCommandField() {\n' +
+    '  if (!field) return;\n' +
+    '  if (!field.value) {\n' +
+    "    field.style.height = '';\n" +
+    "    field.style.overflowY = '';\n" +
+    '    return;\n' +
+    '  }\n' +
+    "  field.style.height = 'auto';\n" +
+    '  const maxHeight = 120;\n' +
+    '  const nextHeight = Math.min(maxHeight, Math.max(36, field.scrollHeight));\n' +
+    "  field.style.height = nextHeight + 'px';"... 139834 more characters,
+  expected: /field\.disabled\s*=\s*!store;/,
+  operator: 'match',
+  diff: 'simple'
+}
+
+Node.js v24.14.1
+✖ composer-cp01-03.test.mjs (140.014833ms)
+✔ H domainModules manifest covers all 90 capabilities with zero missing and zero duplicate assignments (12.856583ms)
+✔ H boots all 22 domain modules and produces identical state regardless of module installation order (11.941709ms)
+✔ E2-11 host translation maps compass wind directions and standing ignition to atomic StoredFireWeatherEditRequest (0.166375ms)
+✔ binds cancelled and committed construction slots to the downloaded world bytes (9.972709ms)
+✔ keeps the base log independent and rejects holes, an open run and premature commit (0.521041ms)
+✔ P0-1 Heart-Wish (心想事成) playable slice: 创造一个小屋 -> 加层 -> 改色 -> 撤销 -> 重开续做 + 视角指代 + 变更流 + 暗色回执 (75.64375ms)
+✔ P0-2 Level Switcher enters Arena & Robocraft from main game entry and completes full player loops (39.585375ms)
+✔ P0-3 & P0-4 Mechanics/Dynamics in main loop + Real Decodable WB-08 WebM + 60-frame 8-Channel Live WebDataset (239.350917ms)
+EW-1206-LOOP-MOTION synthetic fixture & static contract checks passed (realModelCalls=0)
+✔ loop-motion.test.mjs (143.732084ms)
+✔ rejects absent and erroneous budgets instead of creating a no-op run (0.656042ms)
+✔ evaluates nearest-rank frame quantiles and measured cadence against exact thresholds (0.614542ms)
+✔ zero samples, non-finite values and undersampling each fail (0.12925ms)
+✔ P0-READY: slow /doorway.meshbin + settings toggle / catalog refresh cannot enable Send before first real frame (0.629417ms)
+✔ P0-READY: first real frame unlocks local build/structure submission without being blocked by catalog state (0.378375ms)
+✔ P0-READY v2: dual-slot A -> B -> A publishes entityView/companion on new slot while keeping submit gated during switchingLevel (0.128334ms)
+✔ three formal scenes land on real Rapier voxel support, walk along intended routes, preserve controls, and reject unsupported spawns (474.395459ms)
+✔ AI-04 Claude stream-json adapter parses plan coarse bounds, modules, and warm next-turn model switch (1.078792ms)
+✔ query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation (714.814875ms)
+✔ query allow works beside the requested legacy format and preserves an opted-in edit (1018.508709ms)
+✔ query only accepts a clarification and fails closed on writes, world scope, and final text from another turn (2140.269333ms)
+✔ malformed query negotiation and image plus query requests fail before taking the provider budget (374.706334ms)
+✔ same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID (554.382416ms)
+✔ water targeting supports approved aliases and ambiguity, including the combined query and structure schemas (1493.752791ms)
+✔ out-of-scope water replies expose neither raw instructions nor a usable plan (756.006625ms)
+✔ invalid water negotiation stays local and valid maximal aliases fit alongside old structures (331.28775ms)
+✔ one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads (326.403583ms)
+✔ combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model (600.128583ms)
+✔ unresolved teleport destinations allow clarification alone, never a fallback world write (1527.998916ms)
+✔ HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn (309.302875ms)
+✔ BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result (309.49125ms)
+✔ BL-10 no bindings and a conditional material wish receive clarification only (904.25ms)
+✔ BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output (604.064959ms)
+✔ BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken (300.252834ms)
+✔ the model catalog intersects owner approval with current Codex capabilities without starting a turn (291.283041ms)
+✔ each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs (339.242458ms)
+✔ an unapproved, removed or incompatible selection never starts a fallback turn (366.942375ms)
+✔ actual reroute evidence or another completed model produces no planner proposal (359.949583ms)
+✔ an invalid approved-model configuration cannot enable the existing default or the model catalog (5.613792ms)
+✔ disabled configuration is diagnosed and never falls back to local intent handling (3.00425ms)
+✔ one routed turn serves duplicate request IDs and uses the existing palette (284.804459ms)
+✔ a disconnected duplicate leaves the other reader on the same private turn (326.856166ms)
+✔ the last disconnected reader cancels the process and retains a terminal receipt for reconnect (305.87925ms)
+✔ rejects not-logged-in without a command result (305.098084ms)
+✔ rejects different-model without a command result (294.996875ms)
+✔ rejects different-provider without a command result (300.020959ms)
+✔ rejects rerouted without a command result (291.03725ms)
+✔ rejects invalid without a command result (292.635666ms)
+✔ rejects oversized without a command result (294.937791ms)
+✔ ambiguous language yields a structured clarification without a command (284.908458ms)
+✔ private Codex fixture receipt retains verbatim final text and binds it to the validated turn (281.588875ms)
+✔ deadline aborts an app-server that is stuck before login (104.751167ms)
+✔ loopback browser client receives a structured suggestion once from the same fixture turn (301.481375ms)
+✔ rejects legacy-structure without returning a structure or raw output (288.636541ms)
+✔ rejects structured-invalid without returning a structure or raw output (290.172667ms)
+✔ rejects structured-oversized without returning a structure or raw output (286.000667ms)
+✔ negotiated schema accepts existing commands and clarification without geometry (292.852958ms)
+✔ edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers (289.748458ms)
+✔ the edit schema returns an ambiguous request as clarification only (303.274125ms)
+✔ the sidecar rejects edit-unknown-anchor without an executable proposal (291.932292ms)
+✔ the sidecar rejects edit-no-context without an executable proposal (293.825584ms)
+✔ actual multipart sends only normalized private localImage files, with a read-only image-only prompt (308.03ms)
+✔ an explicit image authoring turn yields one structured proposal, from the same private image fixture (306.159959ms)
+✔ image failure image-injection exposes no executable proposal or raw output (314.514042ms)
+✔ image failure image-unsupported exposes no executable proposal or raw output (301.246458ms)
+✔ sidecar rejects a mislabeled image before a model process is launched (4.274ms)
+✔ cancelling the only image caller terminates its child and removes both attachments (294.4165ms)
+✔ seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000 (74.917041ms)
+✔ R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved (2837.664708ms)
+✔ onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure (397.982083ms)
+✔ ordinary startup without ledger env vars persists counts across concurrent processes and restarts (943.614417ms)
+✔ cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict (2042.756375ms)
+✔ pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting (458.96325ms)
+✔ missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed (934.9155ms)
+✔ live pendingReservations blocks concurrent budget exhaustion until released (24.719041ms)
+✔ onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay (23.169083ms)
+✔ config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden (35.653334ms)
+✔ synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup (885.870292ms)
+✔ R1 counterexample: thread/start echoing CLI default high does not block explicit medium/Fast turn override (578.910083ms)
+✔ explicit non-default reasoning efforts and standard/Fast tiers override thread defaults and record effective tier in ledger (768.257375ms)
+✔ catalog never silently substitutes another model when configured default gpt-6.2-sol is absent (564.017208ms)
+✔ rejects thread-model-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (602.488625ms)
+✔ rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (415.729667ms)
+✔ rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (325.370666ms)
+✔ rejects default-upgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (611.254ms)
+✔ rejects turn-start-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (539.033125ms)
+✔ rejects turn-completed-ignores-override with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (443.448ms)
+✔ rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (517.6655ms)
+✔ rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately (442.508375ms)
+✔ rejects unsupported Fast or unsupported reasoningEffort before turn/start and releases ledger slot (419.199584ms)
+✔ synthetic app-server observes persisted call-turn-dispatched externally on turn/start and restart preserves replay and 409 conflicts (434.865041ms)
+✔ ledger rejection (corrupt historical seed or unwritable path) results in 0 turn/start and preserves bad file bytes (80.057209ms)
+✔ A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure (589.883166ms)
+✔ R2 sync failure: degraded ledgerPath after handler registration returns 503 with 0 turn/start, clears active, and recovers on retry (302.521ms)
+✔ R2 ledger serviceTier boundary: thread Fast echo never fabricates verifiedTurnServiceTier, actual turn echo is recorded, and mismatched turn tier is rejected (935.856542ms)
+✔ BE-01..05, PH-05, PL-03, BL-11, RL-02..04 full behavior fault isolation, platform riding, and spatial zones (21.72525ms)
+✔ stateful behavior script supports persistent variables, conditionals, expressions, and PH-05 position guard (0.331708ms)
+✔ capture service finds extensions and rejects incomplete or misaligned output (10.151042ms)
+✔ shares one draw and one worker result across camera and RGB (4.756709ms)
+✔ allows the next GPU readback while an earlier PNG is pending, then encodes in FIFO order (2.45825ms)
+✔ submits both target ticks before either GPU result and validates and encodes in submission order (0.549708ms)
+✔ rejects a third GPU submission and drains the failed episode before admitting a new one (0.383333ms)
+✔ a later GPU failure rejects immediately and prevents the older pending sample from encoding (0.610709ms)
+✔ limits the total to two unfinished frames and stops on a PNG failure (6.809917ms)
+✔ rejects stale metadata, poisoned episodes, reused receipts, and malformed readbacks (0.73525ms)
+✔ captures after the start tick and reserves exactly one draw every two fixed ticks (3.534042ms)
+✔ fails a missed tick or a full queue without filling the gap (1.134959ms)
+✔ holds a complete result until both pending frames settle and returns tick order (1.598709ms)
+✔ reports unavailable channels, explicit cancellation and invalid episode bounds (0.313042ms)
+✔ parses the existing build aliases (1.089375ms)
+✔ parses the one-floor aliases and optional door-preservation wording (2.787542ms)
+✔ parses the existing undo aliases (0.370083ms)
+✔ returns the existing door material for every supported color (0.749ms)
+✔ applies NFKC before removing precisely the existing whitespace and punctuation (0.366667ms)
+✔ leaves blank, ambiguous, unsupported, negated and composite inputs unmatched (0.413292ms)
+✔ supports 创造一个小屋 alongside 建造/造/搭 phrases on the local fast-path (0.155625ms)
+✔ publishes the prairie rule and its local parser through the public tokens (2.126333ms)
+✔ uses normalized input and the first matching registry key after another module extends the rules (1.836208ms)
+✔ moves an asymmetric doorway and turns its ordered material boxes exactly, keeping its ID and air cells (1.649792ms)
+✔ applies the inverse turn and yields the original half-open boxes without drift (1.956834ms)
+✔ resolves left and right against the captured screen direction and rejects unusable anchors (0.299292ms)
+✔ returns stable clarification options, stale/deleted diagnostics and a detached deletion inverse (0.2225ms)
+✔ guards player clearance, world range, overall chunk capacity and exhausted versions (0.336583ms)
+✔ the registered editor passes resolved geometry and trusted pose to the authority (0.993417ms)
+✔ the registered editor fails closed when the legacy parser is installed alone (0.164667ms)
+✔ QS-03 freezes camera view, selects left/right, flags ambiguous or occluded targets, and expires token after 120s (1.238417ms)
+✔ model catalog preserves an unavailable default separately from actually selectable models (17.863042ms)
+✔ explicit model selection cannot accept a different actual route or a model ID with extra URL syntax (2.012166ms)
+✔ edit client verifies the returned references and the exact same-turn edit against its caller snapshot (1.09475ms)
+✔ edit negotiation remains a strict superset of construction and legacy results (0.756083ms)
+✔ client query negotiation requires the same request ID and matching read-only raw answer (1.955208ms)
+✔ BL-10 browser requires the exact same ordered proposal in the verified assistant text (4.434208ms)
+✔ BL-10 ordinary material text without host bindings sends only an empty shortlist (0.443459ms)
+✔ an already cancelled planner call returns its original ID without sending an HTTP request (0.152709ms)
+✔ caller cancellation aborts HTTP and a late response cannot supply an executable proposal (0.352125ms)
+✔ fixture wire retains raw output without normalizing whitespace and still accepts legacy responses (1.276459ms)
+✔ fixture wire keeps Unicode and preserves different display and raw clarification whitespace (0.193833ms)
+✔ fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling (6.5ms)
+✔ fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes (0.316375ms)
+✔ structure is accepted only when the game opts in, with the unchanged same-turn text (0.276666ms)
+✔ structure requires matching raw output, legal bounds, and the configured material (3.781209ms)
+✔ opted-in client retains the existing command and clarification when structure is null (0.273958ms)
+✔ client aborts an oversized HTTP reply before parsing it (0.916125ms)
+✔ E2-11 authorizes ignition, rain, and compass wind directions while isolating coordinates (2.20275ms)
+✔ FX-03 recognizes only implicit or explicit ignition at the player’s actual location (1.883041ms)
+✔ FX-04 start, stop and one combined rain-and-wind transaction retain only the named changes (0.225792ms)
+✔ FX-04 a wind name gives its origin while directed wording gives the destination (0.1175ms)
+✔ FX-03/04 quoted, conditional, mixed or over-specified requests authorize only clarification (0.206292ms)
+✔ FX-03/04 unrelated water, material, object-flame, read and image text stay on their existing routes (0.1755ms)
+✔ FX-03/04 unbound, ambiguous, changed and competing proposals cannot add any authority (0.932583ms)
+✔ FX-03/04 model repeats the exact validated proposal and cannot supply world handles or simulator fields (0.145417ms)
+✔ help aliases and ranked candidate retrieval keep a stable source and a versioned detail (3.635958ms)
+✔ offered topics exclude disabled legacy tools and no roster leaves no usable examples (0.203541ms)
+✔ the planner module follows installed services and registry entries without invoking a compiler or rule write (3.842ms)
+✔ planner service registers before any HTTP request and validates the eventual route (15.165041ms)
+✔ planner service passes its public optional cancellation signal to a legacy-result request (0.882417ms)
+✔ the query mode normalizes the provider shape to the C result and requires identical raw output (14.102167ms)
+✔ query rejects invalid role/sort/scoped names and all coordinates, IDs and mutation shapes (1.944208ms)
+✔ allow accepts query or the pre-existing result set with mutually exclusive payloads (0.201584ms)
+✔ bounded JSON fixture parses half-open negative cells and reordered details (1.1735ms)
+✔ candidate rejects coordinate overflow, fractions, non-positive boxes and escaping extents (0.224916ms)
+✔ candidate rejects outside, empty and malformed cutouts (0.175667ms)
+✔ candidate rejects arbitrary cells, executable fields and host-controlled context (7.340667ms)
+✔ candidate rejects mismatched module rosters and repeated or unknown dependency IDs (2.680042ms)
+✔ candidate rejects a cycle through otherwise valid coarse dependencies (0.116458ms)
+✔ candidate caps UTF-8 bytes, module count and per-module dependencies before expansion (0.288459ms)
+✔ edit parser keeps one opaque target through deletion, a turn and an explicit absolute move (0.930541ms)
+✔ edit parser rejects unknown references, host-owned metadata, empty edits and malformed poses (0.164167ms)
+✔ edit options bind a bounded shortlist and reject data outside the negotiated request shape (0.260125ms)
+✔ reads the original compound material wish in order (4.090958ms)
+✔ finite linear material values belong only to the preceding explicit target and preset (0.392375ms)
+✔ surface conditions, ambiguous roles and mixed writes can only be clarified (0.225167ms)
+✔ ordinary reads, unrelated writes and legacy color commands leave surface negotiation off (0.12875ms)
+✔ partial or unsafely sized wishes cannot authorize any earlier clause (12.821708ms)
+✔ only a full, ordered set of host-resolved pairs or zero pairs fits the original wish (0.396334ms)
+✔ model candidates cannot reorder, omit, switch, duplicate or add any editable values (0.179875ms)
+✔ direct first-person orders name one destination and do not infer an airborne permission (5.407208ms)
+✔ questions, conditionals, negations, quotations, combination and unresolved directions never authorize movement (0.410375ms)
+✔ context rejects durable target identity, coordinates, duplicated references and invented airborne access (0.257167ms)
+✔ exact target and same raw turn protect the write and coexist with legacy query, structure and water (0.545958ms)
+✔ the browser independently blocks unsupported requests before HTTP and verifies the exact raw receipt (48.890916ms)
+✔ temporary water context admits only bounded display labels and unique whitelisted aliases (1.351958ms)
+✔ native water proposals preserve defaults and only resolve edits against the current caller context (0.478542ms)
+✔ wrong scope, injected simulator state and impossible water values fail closed (0.127167ms)
+✔ open query, clarity and legacy commands keep mutually exclusive payloads (0.827625ms)
+✔ browser verifies both the request-bound raw water proposal and selected reference (30.077792ms)
+✔ shared discovery accepts a reader notification and no command (0.414333ms)
+✔ only a bounded scoped text command is returned from browser inputs (0.47375ms)
+✔ browser snapshots and replies expose only the allowed read-only projection (0.1845ms)
+✔ BL-03 structured LGG compiler expands define/use, repeat, and doorway cutouts with stable member paths (1.507583ms)
+✔ BL-05 full town recipe catalog compiles 1-30 floor houses, aliases, arrays, and rejects unsupported air placement (3.832083ms)
+✔ BL-07 asset library validates support, socket mounting, and snapshot restore (10.566583ms)
+✔ cutout partitions a half-open solid exactly without emitting air writes or per-cell objects (1.380875ms)
+✔ dependencies and output are deterministic across differently ordered equivalent inputs (0.312541ms)
+✔ same-compile ranges attribute only solid boxes when coarse module bounds overlap (0.177209ms)
+✔ ambiguous solid overlap exposes no patch or module ranges (1.688542ms)
+✔ exclusive maximum and floor division keep exact negative-edge chunk bounds (0.152083ms)
+✔ rejects untrusted malformed coordinates, writes, materials and cutouts without returning a patch (0.207792ms)
+✔ rejects missing, cyclic and repeated module references (0.15875ms)
+✔ fails closed on coordinate, occupied-cell, operation and touched-chunk budgets (4.85525ms)
+✔ content exposes both services, snapshots queued plans and publishes no world edits (85.469208ms)
+✔ the module exposes all named presets, physical materials and an independent historical revision (3.575625ms)
+✔ the shared catalog gives bronze, brass and limestone distinct exact names and preview appearances (0.809458ms)
+✔ preview, explicit commit preparation and cancellation do not publish or mutate the source (0.64275ms)
+✔ a mixed group keeps the old valid overlay when any material value is invalid (1.719916ms)
+✔ same-revision selection changes and stale world scope never grant a commit (0.92ms)
+✔ recipe names have a canonical spelling, preserve case and allow Chinese names (6.738667ms)
+✔ recipe appearance takes only validated portable fields and freezes the snapshot (6.247709ms)
+✔ revision reads never coerce to a different version (1.075291ms)
+✔ a missing record is distinct from a corrupt or newer stored recipe (0.895709ms)
+✔ legacy command and clarification still narrow to their existing payloads (0.437ms)
+✔ an edit narrows to an operation carrying a host-issued reference (0.065916ms)
+✔ image analysis has a separate read-only result and accepts an immutable attachment snapshot (0.379667ms)
+✔ entity query proposes semantic filters without supplying a location or authority (0.069291ms)
+✔ water proposals use request-local references and permit new sources with an empty roster (0.111959ms)
+✔ a teleport result carries only the host-issued reference and uses the existing clarification kind (0.06725ms)
+✔ a surface proposal carries ordered temporary pairs and keeps authorized values out of the model result (0.1195ms)
+✔ a fire-weather proposal carries only f1 ignition or finite weather directions (0.053042ms)
+✔ a successful structure exposes its plan and modules as a separate result kind (0.095417ms)
+✔ boot ordering considers declared services, then module id, and registry keys are stable (1.572459ms)
+✔ invalid wiring fails clearly and rejected installation disposes earlier modules (0.481625ms)
+✔ fixed phases deliver events in registration order without synchronous event reentry (5.459709ms)
+✔ same input log hashes match under reordered modules and unrelated RNG draws (25.000459ms)
+✔ headless steps and frame clock share phases, cap catch-up and report timings (0.733208ms)
+✔ asynchronous steps fail closed instead of continuing across fixed ticks (0.214459ms)
+✔ preserves episode metadata and exact ordered v1 key, mouse and pause data (9.44325ms)
+✔ refuses missing, reordered, repeated or lossy input and invalid metadata (0.405167ms)
+✔ rejects unsupported input bits, active controls while paused and invalid pointer values (0.493125ms)
+✔ rejects changed versions, truncated data, extra rows and altered tick numbers on decode (0.457666ms)
+✔ EWPI v2 keeps exact initial camera, both wheel boundaries, and a same-tick F6 (0.290875ms)
+✔ encodes v2 for a remembered follow-view FOV or camera inputs alone (0.247917ms)
+✔ rejects unsupported camera values or actions on paused rows before encoding (0.192667ms)
+✔ rejects malformed v2 camera modes, flags, rows, and truncated blocks (0.316083ms)
+✔ teleport companion roundtrips absolute ticks and validates same-tick world and native pose synchronization (18.2745ms)
+✔ teleport companion refuses duplicate or reversed ticks, temporary fields and non-native readings (3.6005ms)
+✔ teleport replay rejects mismatched SDK, scene, exact bytes, EWPS row and world revision at the recorded tick (4.448209ms)
+✔ teleport planning source preserves the actual request and reply bytes through the validated companion (8.353209ms)
+✔ fixed loop delivers integer ticks with one constant step across different groupings (1.101792ms)
+✔ fixed loop refuses to rerun a callback after failure or recursive entry (0.103959ms)
+✔ seeded random accepts seed 0 and preserves the exact uint32 stream (0.13325ms)
+✔ two isolated replays produce 601 equal SHA-256 samples from the same log (633.750542ms)
+✔ replay detects a changed seed and changed same-tick input order (765.104958ms)
+✔ invalid input ticks are rejected before any simulation is created (0.873167ms)
+✔ state hashing normalizes object keys, preserves order and fails on invalid values (1.182833ms)
+✔ the adapter preserves pre-existing checkpoints and two same-tick commits around a new checkpoint (30.972625ms)
+✔ an edited intermediate commit still diverges at the first tick because its checkpoint survives (4.204083ms)
+✔ storage routing identity and checkpoint head pointer do not change the archived world projection (1.991375ms)
+✔ invalid receipts, stale checkpoint versions and duplicate checkpoint names fail closed (0.633916ms)
+✔ stored world, checkpoint and later structure effects survive the archived replay (8.106583ms)
+✔ preserves overview input in the authoritative JSON envelope without adding it to world hashes (5.779125ms)
+✔ legacy input Blob survives world JSON round-trip and same-tick durable operations replay in order (18.632333ms)
+✔ swapped recording order and backwards admitted ticks are rejected instead of repaired (1.556875ms)
+✔ editing a valid payload or its expected world hash produces the first differing logical tick (3.683625ms)
+✔ legacy gaps, retries and writes with last-writer-wins revisions do not enter the log (2.019416ms)
+✔ a replay adapter must check the real authority before input proceeds (1.728166ms)
+✔ observed authoritative intervals produce per-tick rows without requiring per-tick snapshots (5.603625ms)
+✔ CA-01..06 combat arena reset, triggers, crate vs actor capture, locomotion routes, targets, and patrol loop (18.872792ms)
+✔ replays the same ordered input through rules and produces identical per-tick hashes (96.642584ms)
+✔ rejects invalid addresses and quantities, and ignores a score that would overflow (0.355625ms)
+✔ bounds queued inputs, reuses capacity, and keeps input and readback snapshots independent (0.313958ms)
+✔ arena manifest installs and runs its rules system without dependencies (0.585833ms)
+✔ publishes the built-in scene through the kernel registry and public service (5.296ms)
+✔ observes registrations preceding and following the service and preserves old catalog snapshots (1.594708ms)
+✔ reads exact revisions and returns structured preparation failures (1.979166ms)
+✔ rejects colliding registrations and a registry key aliased to a different revision (0.592083ms)
+✔ a switch stages cold geometry and publishes only in fixed admit, preserving two slots on the same revision (11.322792ms)
+✔ superseded tickets, forged copies and duplicate queues cannot apply a candidate (0.700458ms)
+✔ native refusal, thrown publication and runtime disposal leave the prior selection coherent (0.762667ms)
+✔ an exact original slot remains available across sessions without accepting invalid heads or missing dependencies (0.493042ms)
+✔ assembles the original sandbox module and prepares version-locked compressed terrain (2.324208ms)
+✔ keeps scene versions distinct and canonicalizes indexes and dependency lists (0.633167ms)
+✔ preserves fill order and computes exact half-open chunk keys across negative coordinates (0.131ms)
+✔ reports missing service version, material, rule, or panel before returning any patch (0.154458ms)
+✔ validates schema, allowed fields, geometry and explicit IDs (0.29375ms)
+✔ limits source bytes, entries, references, cumulative writes and chunks (0.461917ms)
+✔ detaches input arrays and produces identical logical hashes over multiple loads (0.6145ms)
+✔ WB-01..16 covers S1 RTS framings, red-cliff/flood-lab/flood-town endings, A/B checkpoints, WebM+JSONL, primitives, and counterfactuals (3.7255ms)
+✔ WB-08 produces ffprobe/ffmpeg-decodable VP8 WebM aligned with JSONL events and A/B branches (462.6675ms)
+✔ PH-02..04 compound mass from density, push/roll/sleep, trigger events, and momentum restore (17.058167ms)
+✔ QS-05 capsule sweep distinguishes doorway walk, 0.25m step-up, stair slope, and narrow/low blocks (0.50375ms)
+✔ F6, overview pan and bounded zoom keep avatar inputs isolated across both transitions (2.3555ms)
+✔ complete overview input reproduces the camera and actor across display cadences (0.748542ms)
+✔ ring and ten-minute recording preserve an already panned and zoomed starting overview (83.308125ms)
+✔ replay initialization validates before changing the camera and consumes each overview control once (1.664958ms)
+✔ paused F6 is ignored and malformed replay controls are rejected (1.901041ms)
+✔ successful fixed scene admission clears the old view and queued controls before follow input resumes (0.717709ms)
+✔ isolated Rapier replay matches exact kinematic state and identifies a perturbed input tick (186.301625ms)
+✔ records 36,000 live fixed steps, encodes an episode and replays every sample (312.35175ms)
+✔ episodes fail closed on mouse overflow before or during the recorded range (18.487ms)
+✔ episodes reject dropped fixed steps including the frame that reaches the end (8.624333ms)
+✔ only 60 Hz episodes can be recorded, and replay cannot replace an active recording (8.280959ms)
+✔ samples once per fixed tick and preserves the order of saturating look events (3.065041ms)
+✔ normal input is identical across display cadences and replays at the same ticks (1.169292ms)
+✔ samples both Shift keys independently and replays each held state (0.867375ms)
+✔ replays a version 1 trace recorded before the Shift bits existed (15.49425ms)
+✔ clears pending controls during busy steps and retains the kernel catch-up cap (3.543ms)
+✔ reports input history eviction and excess look events (9.951ms)
+✔ rejects gaps and malformed samples before switching to replay (1.02825ms)
+✔ empty ground, a split solid opening and a sensor preserve the fixed prairie center (87.527292ms)
+✔ a solid over the fixed point selects its top and synchronizes one native character pose (8.151792ms)
+✔ derived voxel overlap with missing contact evidence still blocks that spawn candidate (15.846791ms)
+✔ incomplete down-sweep evidence at a derived floor seam requires a separately supported spawn (4.680125ms)
+✔ an unreachable column uses stable nearby support even when collider creation order changes (4.2725ms)
+✔ a floating solid can support a relocated spawn when the lower part of that column is empty (1.5645ms)
+✔ unsupported space fails with a bounded search and backend failure stops after one query (27.482541ms)
+✔ preserves all finite values including signed zero and captures the initial tick (1.995791ms)
+✔ rejects missing, duplicate and out-of-range ticks and invalid host values (0.562833ms)
+✔ reports the earliest different component before checking a missing tail (0.332917ms)
+✔ writes and compares a full 36,000-step trace with one base tick (26.673541ms)
+✔ validates the entire binary archive before comparing it (0.515917ms)
+✔ reads the prior completed water step in control and composes its scale with intact physics input (2.717125ms)
+✔ unavailable and malformed immersion reads restore baseline speed without carrying the previous sample (0.108375ms)
+✔ shows coarse bounds first and grows independent modules in parallel before releasing dependents (1.230208ms)
+✔ waits for actual readiness, keeps finished modules visible and grows newly arrived modules on the next tick (0.4425ms)
+✔ together mode holds drafts until all arrive and reveals them on the same schedule (0.3495ms)
+✔ skipping ends visual growth without approving missing work or starting an admission (0.300667ms)
+✔ cancellation takes precedence over skip and can still clear a finished unadmitted preview (0.295ms)
+✔ retains immutable plan projection and rejects invalid geometry, dependencies, or clocks (0.586875ms)
+✔ two runs expose identical sampled states for the same fixed step and readiness log (1.5265ms)
+✔ public presenter runs between input and admission and grants permission once (5.426959ms)
+✔ cancel blocks admission immediately, then close retires the handle and frees its slot (0.310125ms)
+✔ presenter bounds active work and rejects late clocks, duplicate plans and dead handles (3.548708ms)
+✔ QS-04 synchronizes semantic tags across two clients, detects stale cursors, and rolls back on undo (1.455583ms)
+✔ observed role and area aliases resolve across exact intersections; ties, unknown positions and pages are stable (3.082084ms)
+✔ changes to bindings, slot epoch, durable revision or view availability invalidate existing selections and cursors (0.314708ms)
+✔ spatial filters apply exact entity bounds even if two filters are disjoint and reject unavailable inputs (0.312917ms)
+✔ normal module pairs queued Rapier publication with mesh replacement, occlusion and clear (254.0295ms)
+✔ returned geometry refusal restores the old visual and native publication and releases provisional assets (7.25025ms)
+✔ the render module installs the shared chunk surface token through bootstrap (2.54675ms)
+✔ prepares a bounded parallel group and retains copied key order and deletion artifacts (21.070667ms)
+✔ a completely enclosed chunk still retains collision despite its empty render surface (11.947875ms)
+✔ fails before starting work for oversized, duplicate or noncanonical keys (0.356ms)
+✔ worker failure rejects the entire batch, preserves the error, and prevents additional groups (0.278167ms)
+✔ rejects a worker artifact from the wrong key or snapshot revision (0.144542ms)
+✔ named touching pillars keep exact exterior geometry and Rapier regions with one selected native slot (37.54425ms)
+✔ owner table ordering does not influence geometry; same-material owner replacement updates IDs (24.318792ms)
+✔ an authored two-material wall has an open passage, exact outward surfaces and SDK mesh bounds (11.300333ms)
+✔ all six chunk seams suppress the shared face even with different adjacent materials (17.221959ms)
+✔ full-chunk RLE and differently ordered dense palettes produce identical geometry and collision bytes (20.142542ms)
+✔ greedy faces and regions merge a solid chunk, while pathological occupancy safely widens its indices (36.329333ms)
+✔ explicit air removes geometry and wrong neighbor identity, palette or incomplete run fails closed (0.33425ms)
+✔ snapshot input only reads center and face neighbours and transfers copies without detaching authority (9.808208ms)
+✔ dirty bounds rebuild only the center and touching valid face neighbours with stable order (0.35025ms)
+✔ registered capture-only boxes retain IDs through growth, omit editor/physics, and clear on cancel (58.24525ms)
+✔ the render ModuleDef provides the construction preview token (2.756708ms)
+✔ publishes 12 world-space edges on the resolved grid and keeps unrelated contributions on cancel (1.282ms)
+✔ a module reveals clipped occupied boxes from anchored bottoms and preserves the empty passage (3.108042ms)
+✔ rejects unknown modules, out-of-bounds solids and oversized overlays before publishing any mesh (0.325625ms)
+✔ inverts a padded reversed-depth attachment in metres, with zero reserved for background (77.500875ms)
+✔ rejects stale identity, insufficient bytes and invalid pixel values before confirming a depth frame (0.802625ms)
+✔ native Fog, Atmosphere, sun and camera columns reflect a preview and exactly restore on cancel (18.821333ms)
+✔ invalid parameters leave the old preview, and only a matching preview version can be committed (1.748583ms)
+✔ previewing a complete saved setting replaces optional fields and cancel restores the durable setting (24.116333ms)
+✔ manual exposure preserves an existing tone map and zero EV preserves the original camera graph (1.344667ms)
+✔ native instance rows mirror wet suppression, real active cells, wind reversal, and stop (12.441542ms)
+✔ rain rows use fixed tick and deterministic focus/seed without changing stable slots (0.288042ms)
+✔ host arms two copies only for its own single draw and returns untouched receipt-bound bytes (7.782ms)
+✔ host rejects same-format bytes from an older graph and duplicate buffer ownership (2.580375ms)
+✔ host bounds reads to two outstanding receipts and returns their independent observations (1.289083ms)
+✔ host warmup timeout does not reopen occupied GPU slots until the pending read settles (15.728459ms)
+✔ normal warmup keeps camera history and explicit pre-roll declares one ready draw with a new version (2.177875ms)
+✔ explicit pre-roll fails a pending render instead of resubmitting a different history frame (5.334125ms)
+✔ FX-05 presets include daylight, golden-hour, night, dense-fog, and capture-neutral (0.6565ms)
+✔ QS-06 & I-04 four-way S3 cameras and fire-weather surface roster produce stable IDs and filter non-sampled frames (0.319166ms)
+✔ reads signed UV from padded half-float rows and separates static surfaces, invalid motion and background (0.800416ms)
+✔ refuses another receipt, truncated rows, unsupported view mapping and nonfinite packed values (0.2715ms)
+✔ fixed SDK Rapier resolves actual blocked and clear rays, excluding the player (120.172375ms)
+✔ busy, broken and stale native ray input returns explicit failure (0.444791ms)
+✔ completed PNG fixtures compare only when the actual fixed projections agree (0.602ms)
+✔ capture does not publish malformed, stale, mismatched or cancelled frames (0.407333ms)
+✔ native material slots isolate parts, cancel, rebase, and retire owned assets (38.972875ms)
+✔ native presentation rejects stale, foreign, unbound, and duplicate targets atomically (2.685583ms)
+✔ native indexed tile includes only wet tops and preserves original column height and winding (2.038708ms)
+✔ bounded native surface rejects invalid coordinates and never rounds wet state into dry state (0.35625ms)
+✔ gravity waterfall drop emits a vertical curtain between wet cliff top and lower pool and clears when dry (0.60175ms)
+✔ cross-tile lower water rise refreshes adjacent high-side tile curtain bottom from 0.25 to 0.75 and decays cleanly on stop (16.841291ms)
+✔ pure water animation advances geometry and normals with zero dirty columns and zero camera/entity displacement (20.687792ms)
+✔ accept re-reads current FixedTime tick after async pipeline prepare while preserving pre-read tick for flow phase (4.238333ms)
+✔ dry-at-step-end cliff crest emits visible +Z falling curtain from real downhill outflow and clears on dry/stop (0.554209ms)
+✔ cross-tile dry-at-step-end crest refreshes curtain bottom on lower pool rise and clears cleanly on stop (12.802125ms)
+✔ preserves accepted candidate per tile until draw receipt, coalesces pending updates, avoids starving other tiles, and releases handles on empty/dispose (2.937917ms)
+✔ enumerates all 24 proper rotations and rejects all 24 reflections (2.109666ms)
+✔ rotates asymmetric occupancy around the vertex and resolves the transformed overlap (0.156209ms)
+✔ uses face contact on all three axes and reports parts disconnected by a missing bridge (0.107958ms)
+✔ checks coordinate boundaries without connecting packed keys across wrapped axes (0.145875ms)
+✔ reads mass and weighted centers in metres and accepts an explicitly chosen assembly grid (0.119625ms)
+✔ rejects invalid coordinates, rotation values, occupancy, material and mass (0.158167ms)
+✔ rejects assemblies exceeding the bounded occupancy budget (12.075666ms)
+✔ two edit replays and a reversed assembly produce identical per-step digests (1.01225ms)
+✔ RC-01..12 34 atomic prefabs, blueprint connectivity, boarding cooldown, flight ground effect, and island severing (4.929291ms)
+✔ periodic requests follow fixed tick and rule ID order with phase-aligned cooldown (1.073292ms)
+✔ a saturated queue preserves older requests and keeps scheduling after the drain (0.88075ms)
+✔ invalid clock inputs leave the schedule unchanged and the last tick never wraps (1.085458ms)
+✔ bad IDs, schema, tick values and capacities fail at construction (0.785042ms)
+✔ caller changes after construction cannot change the schedule (0.231625ms)
+✔ two kernel replays produce the same 241 hashes with shuffled declarations and module inputs (260.61225ms)
+✔ public rules registration configures cold and delivers in the admit phase without submitting commands (0.582125ms)
+✔ a rules module can advance without configuration or a command provider (0.174166ms)
+✔ public registry supports another timing compiler and respects the logical initial tick (0.264417ms)
+✔ the actual Rapier capsule rejects a blocker and missing floor, then lands with the tracked foot position (115.046917ms)
+✔ snap and explicit airborne keep the intended horizontal point and replay with identical native readbacks (5.618125ms)
+✔ a native landing off by more than a centimetre rolls back position and keeps momentum (2.024292ms)
+✔ blank authorizations, changed scope, missing references and teardown preserve native state (1.922959ms)
+﹣ sample the cold submission and native admit latency together (0.052584ms) # SKIP
+✔ DY-01..05 elastic ribbon pool, 3-tier pool buoyancy, shell softening, moving emitter afterglow, and dual particle recall (3.0825ms)
+✔ fixed fire reverses directional advance and exact rain threshold without resetting its age (18.78375ms)
+✔ actual water-world sim suppresses fire from the same tick and uses surface height rather than visual labels (5.597833ms)
+✔ holes and the radius bound constrain spread and dirty terrain retains age (6.790667ms)
+✔ commit rejects stale, invalid, duplicate, out-of-phase and missing source requests (0.370292ms)
+✔ two restarts match the complete live field and replacing/releasing a source resets only the intended source (29.020292ms)
+✔ public session applies a single rain and wind publication after the admitting fixed step (0.484916ms)
+✔ close isolates a new slot, rejects old handles and restores the stored local age on re-open (1.769584ms)
+✔ ordinary here placement snaps actual feet to negative absolute cells and derives a finite deterministic region (5.064541ms)
+✔ authorized source edits retain the same ID and do not move without verified ground (0.6635ms)
+✔ ground failure, blocked columns, player height and unrepresentable rates yield distinct safe refusals (0.426459ms)
+✔ fixed-step accounting preserves mass through saturation, barriers and excess drainage (1.001417ms)
+✔ opening a barrier lets water enter low ground while high ground blocks the route (0.285667ms)
+✔ row boundaries and diagonal corners are sealed and initial arrays are copied (0.107625ms)
+✔ the edge budget retains deterministic pending work without discarding water (0.297709ms)
+✔ internal transfers stop at receiver capacity and retry when a drain makes room (0.098167ms)
+✔ invalid setup, commands, skipped ticks and a full input queue leave valid state intact (2.873875ms)
+✔ two real kernel runs with identical seeded inputs match all 91 full-state hashes (127.955791ms)
+✔ the public service advances only in sim, with a consistent configured clock origin (3.334292ms)
+✔ configuration owns its seed and metadata, and rejected replacement preserves both (0.391833ms)
+✔ the registry creates detached solvers, and a hosted region can be replaced before sim only (0.314584ms)
+✔ the first sim pass closes configuration even when the module has no region (0.169042ms)
+✔ source identity, terrain edits, reopening and deletion change the actual solver with conserved residual water (4.232375ms)
+✔ actual foot interval drives dry, shallow and submerged samples independently of column wetness (0.401417ms)
+✔ lowering only the blocking ridge releases water to the lower basin without adding mass (0.394625ms)
+✔ retained queue, source roster and arrival history replay exactly after JSON reopen; corrupt state is rejected (7.841875ms)
+✔ duplicate and invalid dirty batches do not disturb authority; later sessions reject old prepared handles (0.457917ms)
+✔ a group writes both blobs in one transaction and reads through the existing API (7.834125ms)
+✔ preflighting an invalid group never opens IndexedDB (0.678541ms)
+✔ a collision or late write failure aborts previously queued parts and preserves the old blob (1.667833ms)
+✔ I-04 fire-weather sparse companion validates boundaries, surface bindings, and wet water proof (0.459ms)
+✔ FX-01 seeded prairie terrain generates identical RLE chunks and flat spawn safety (8.776333ms)
+✔ image source checks actual format rather than the name or MIME supplied by the file picker (0.714458ms)
+✔ PNG over the decoding size limit, incomplete PNG and animated PNG stop before normalization (0.447667ms)
+✔ animation signaling in a WebP container blocks decoding (0.351667ms)
+✔ only explicit creation wording opts an image turn into authoring (2.697084ms)
+✔ a cancelled rename or deletion never calls the host apply callback (0.908875ms)
+✔ a changed revision, switched slot or disposed menu cancels a pending confirmation (0.184458ms)
+✔ one confirmed click has one apply, and a late result preserves a different selection (0.129167ms)
+✔ public mount binds form, deletion and Escape, and removes only its own panel on dispose (9.413208ms)
+✔ scale validates exact percentages before confirmation, and publishes the same confirmed fraction (0.79775ms)
+✔ unavailable, invalid and superseded scales never reach confirmation or apply (0.192166ms)
+✔ dark receipt view model tracks stages and Esc skip hint (4.967333ms)
+✔ registers the factory and publishes the prepared state only from the fixed admit phase (3.102917ms)
+✔ negative half-open bounds, overlapping fills, compressed diffs, and old buffers stay consistent (6.403958ms)
+✔ cold inspection reads the next snapshot and the changed keys without exposing authority (3.042458ms)
+✔ foreign, cloned, cancelled and stale prepared handles fail closed (1.162125ms)
+✔ rejects foreign, stale or spent handles and invalid or over-budget patches without partial writes (1.794834ms)
+✔ keeps net no-op chunk versions and never reuses a deleted revision (0.571792ms)
+✔ upgrades 8-bit palette indices without corrupting prior occupied cells (3.489125ms)
+✔ reclaims saturated palette space while preserving existing cell materials (25.4925ms)
+✔ independent fixed-step replays agree at every tick and detect the first changed patch (80.92975ms)
+✔ the public service creates detached revision-zero terrain and rasterizes ordered fills and air (4.844291ms)
+✔ a player overlay followed by undo preserves the base and neighboring surfaces (9.809666ms)
+✔ rejects wrong revision, touched roster, spawn, unstable metadata and combined over-budget terrain (28.089083ms)
+✔ stored episodes preserve checkpoints and verify that level identity, spawn and terrain affect tick hashes (30.31925ms)
+✔ normal placement translates plan, module and opening once and preserves the observed world version (2.227292ms)
+✔ placement rejects invalid bounds, world overflow, materials and solids intersecting the player (0.478917ms)
+✔ prepares initial and changed layers with exact changed keys plus occupied face neighbours (31.407375ms)
+✔ legacy, house-only, and geometrically identical edits skip layer admission (3.068625ms)
+✔ uses same-compile ranges to preserve per-module geometry and returns detached immutable local boxes (0.442416ms)
+✔ rejects mispartitioned or overlapping compiled boxes without producing a durable plan (0.813375ms)
+✔ apply and name persist in one revision, and undo both with the exact old snapshot shape (2.256417ms)
+✔ name-only save, structure edits and house edits follow one undo order (2.252084ms)
+✔ invalid environment, stale revision and duplicate preset name cannot change the world (23.757583ms)
+✔ environment changes and checkpoints survive the authoritative episode codec and replay (23.228917ms)
+✔ fire weather writes rain and wind together, skips noop requests and restarts an explicitly replaced ID (4.396791ms)
+✔ fire weather rejects stale, forged and malformed edits and projects safe detached terrain (0.876041ms)
+✔ fire, water, environment and structure undo follow their durable revision and older house depth (1.802416ms)
+✔ there is a replayable authoritative fire edit and two matching hashes through a saved checkpoint (34.073ms)
+✔ settled fire snapshots require the exact revision and source roster, and keep solver ages separate (8.248208ms)
+✔ same durable order combines structure placement with legacy house append and undo (4.452625ms)
+✔ projects ordered, detached full-layer boxes into the existing publisher (3.509708ms)
+✔ rejects stray fields, non-solid or stale patches, and unprojectable aggregate snapshots (0.391917ms)
+✔ durable material retains full linear values, exact preset version and batch independence across JSON reload (3.323041ms)
+✔ whole objects and parts project in edit order, survive moves and names, and reappear only on a restored live Ref (3.305167ms)
+✔ unauthorized roster, stale fields, unknown catalog versions, oversize batches and changed unrelated state fail closed (1.773167ms)
+✔ surface, water, environment, structure and house histories obey a shared last-edit order (1.942666ms)
+✔ authoritative episode stores material, checkpoints and undo, with identical replay digests (16.32475ms)
+✔ water source and terrain edits are reversible through the registered world service (3.95625ms)
+✔ water, environment, structure and legacy house edits share one undo order (2.356542ms)
+✔ stale, duplicate, cross-region and forged water data fail closed (0.3865ms)
+✔ water configuration is hashed by authoritative episodes; prior water checkpoints remain reproducible (70.861333ms)
+✔ settled water archives verify the durable roster and terrain, and encode as a separate candidate-bound part (1.605625ms)
+✔ one atomic move and positive quarter turn preserve ID, paint precedence and empty cells (8.769667ms)
+✔ delete, house undo, pose undo and creation undo follow one history across the level terrain (14.049375ms)
+✔ a cold candidate or a forged commit cannot substitute different geometry, pose, history or targets (0.57575ms)
+✔ a subsequent inverse rotation uses the saved pivot and the undo payload budget fails closed (187.221458ms)
+✔ authority archives reload a level after delete and replay two runs including undo (55.624708ms)
+✔ a durable display name survives serialization, keeps stable geometry and is reversible (2.205625ms)
+✔ rename cannot forge geometry or allow older pose and delete candidates to overwrite the stored name (0.824208ms)
+✔ exact uniform scale keeps the saved pivot, name, hollow cells and creation precedence (3.9055ms)
+✔ scale rejects non-grid faces, invalid ratios and forged effects without changing authority (1.117125ms)
+✔ QS-01 turn context converts Y-up to Z-up metres and enforces <= 4096 UTF-8 byte cap (4.833458ms)
+✔ publishes a real stored entity roster only from the fixed admit callback (2.633292ms)
+✔ observed parts and relations are detached and stable through a display-name update (0.505083ms)
+✔ stale, foreign, consumed and cleared views cannot overwrite current session identity (19.640375ms)
+✔ invalid entity data and inconsistent provenance leave committed observations readable (7.09725ms)
+✔ R16 PNG distinguishes the background and camera endpoints and rejects invalid metres (1.535583ms)
+✔ motion EXR puts signed X/Y on the correct pixel, leaves static zero, and preserves invalid qNaN (16.818167ms)
+✔ optional ZIP preserves scanline data and stores raw blocks when compression is larger (9.439583ms)
+✔ every half lane retains exact scaled words and zero or missing semantics in decoded EXR (49.656583ms)
+✔ all nonfinite or out-of-contract half patterns still fail at the original checks (666.912666ms)
+✔ construction trace binds source bytes and absolute slots, and checks the compiled result against its only durable commit (3.278667ms)
+✔ offline construction reuses the lease, applies boxes once and removes temporary visuals after commit or cancellation (0.350584ms)
+✔ construction replay unwinds the visual lease on an error and refuses to continue the clip (0.165708ms)
+✔ native construction keeps stable original box identities and disappears before authoritative apply (10.715875ms)
+✔ online plus two replay records compare clean eight channels and separate construction RGB on same receipts (6.963459ms)
+✔ offline loopback accepts only a demanded binary frame within budget and preserves every attachment (59.831ms)
+✔ named world-role IDs survive handle changes and rejects a known same-kind hash collision (0.214709ms)
+✔ records two ordered frames even if readback settles in reverse and encodes all outputs (321.909542ms)
+✔ backpressure stops without a third source submission or a committed archive (0.360209ms)
+✔ two readback slots are independent of a bounded storage queue and writer progress is reported (1.445542ms)
+✔ opt-in 720p burst buffers eight frames across a blocked writer and accounts for every TAR byte (8.069791ms)
+✔ burst refuses a ninth configured frame, a third GPU readback, and oversized record ownership (0.442333ms)
+✔ wrong attachment receipt aborts, and coverage or missing draw rejects offline publication (87.169709ms)
+✔ writes synthetic raw frames directly into shards without prefetch and preserves raw receipt provenance (1712.754208ms)
+✔ live loopback ACKs validated staged writes and publishes the identical WDS only when replay proof is supplied (737.843709ms)
+✔ live loopback rejects missing and corrupt raw attachments, timeout and mismatched replay without publishing (517.780375ms)
+✔ browser live queue stops on backpressure and a missed tick without inventing further draws (15.381375ms)
+✔ I-04 replay orchestrator preserves initial fire age across pre-roll and applies checkpoint restores (0.861ms)
+✔ P1 live 8-channel pipeline sustains >> 30 FPS on 1280x720 payloads and stops cleanly on missed tick (54.821083ms)
+✔ replay restores initial environment, undo defaults and checkpoint state before their fixed inputs (0.870083ms)
+✔ a change first introduced during replay needs the scene port and older unlit logs can omit it (0.266334ms)
+✔ dry old stages omit material render assembly, while active overrides fail closed on a missing stage host (1.158333ms)
+✔ surface and structure draw receipts explain one ordered gap, with an exact material transition and a ready receipt (0.37625ms)
+✔ actor provenance is associated by exact request and absolute tick even when two requests contain identical text (1.235875ms)
+✔ an actor request cannot shadow a durable commit or a checkpoint even if they have no model provenance (0.230792ms)
+✔ legacy stages can omit the camera port, but logs with F6 need the real motion anchor (0.635542ms)
+✔ overview pre-roll requires the recorded D2 camera before consuming any input (0.141833ms)
+✔ teleport consumes only one fixed admit after same-tick world publication and before the record phase (1.009458ms)
+✔ teleport refuses a stale world and a one-bit signed-zero native divergence (0.33525ms)
+✔ offline media preflight rejects water in the rendered timeline and accepts unused wet checkpoints (0.98425ms)
+✔ offline preflight rejects authored rain initially or in an applied commit but accepts an unused rainy checkpoint (0.499625ms)
+✔ offline world schedules publications before their input tick and holds checkpoint state across further edits (0.629333ms)
+✔ offline world stops at the first failed scene publication and cannot resume past it (0.138875ms)
+✔ structure replay settles an initial snapshot, immediate replacement and clear in recorded order before input (0.293208ms)
+✔ episode surface union keeps removed and replacement chunks mapped but rejects unknown identities and collisions (0.324583ms)
+✔ structure preparation only accounts for observed receipt gaps in the matching transactions (0.294917ms)
+✔ a revision-zero level seeds stable surfaces and preparation, while later snapshots keep the same base (0.272167ms)
+✔ world-space normals preserve octahedral signs, position, and background in RGB16 (1.710834ms)
+✔ uses same-frame stable instance, primitive part and semantic IDs as exact uint32 RGB16 samples (0.626791ms)
+✔ fails closed for stale receipts, uncovered flag inconsistencies, and missing visible application IDs (0.272125ms)
+✔ external tar reader extracts complete, byte-reproducible 720p30 WebDataset shards (466.548958ms)
+✔ missing channel, mismatched tick and incorrect encoded size reject export without residue (6.498125ms)
+✔ teleport manifest indexes source bytes while the corresponding planner record preserves the originals (158.218166ms)
+✔ readback failure, dropped frames and divergent tick hashes prevent publication (64.53925ms)
+✔ absolute authoritative hashes require the initial boundary, continuity, and final sampled tick (300.064375ms)
+✔ EWPS evidence rejects bad absolute ticks, bad rows and mismatched proof identity or replay results (1.636375ms)
+✔ another writer cannot replace an already published episode (107.0465ms)
+✔ two independent frame digest records agree until a single RGB pixel changes (189.616792ms)
+✔ accepts contracts, public kernel access and same-module source in nested layer folders (112.062833ms)
+✔ rejects re-export, alias, import type expression and private kernel crossing (128.310791ms)
+✔ rejects incomplete manifests and unknown IDs even when no other file imports the module (202.253542ms)
+✔ checks flagged module and hot paths by AST, with reasoned comment exceptions (57.624375ms)
+✔ scaffolds only new files and refuses duplicate or traversal input (63.981417ms)
+✔ an unbundled model transport fails closed while the normal root and browser assets still load (166.87175ms)
+✔ only the exact same-origin browser POST and local status reach a shared transport (88.953083ms)
+✔ static requests cannot read the server entry or private bundle, even through a stage symlink (139.942958ms)
+✔ transport errors yield a bounded structured failure without exposing exception text (191.813083ms)
+✔ installed ForgeaX SDK matches pinned engine version, WASM, and Rapier SIMD digests (53.087459ms)
+✔ repository module boundaries pass with zero architectural or determinism issues (1323.254625ms)
+✔ O baseline generator builds all 90 original AC parity manifests excluding AI-02 with exact S1 framings (636.937375ms)
+✔ a recipe appearance is validated before any change to the world (1.143083ms)
+✔ placing a recipe creates one independent house and one undo entry (0.225292ms)
+✔ the same house keeps its identity and door color when adding and undoing a floor (1.202875ms)
+✔ undo restores the previous target and never reuses a removed identity (0.172625ms)
+✔ invalid target, occupied footprint and damaged history fail without a new revision (0.101583ms)
+ℹ tests 572
+ℹ suites 0
+ℹ pass 570
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 21542.763875
+
+✖ failing tests:
+
+test at composer-cp01-03.test.mjs:1:1
+✖ composer-cp01-03.test.mjs (140.014833ms)
+  'test failed'

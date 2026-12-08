@@ -1,0 +1,53 @@
+{
+  "observation": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 0,
+    "houses": [],
+    "count": 0,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 6,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 18,
+    "writerEpoch": 1,
+    "tick": 1,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "messages": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在前方建一座带楼梯和窗户的两层木石驿站\n\nInvalid construction preview cell bounds",
+  "modelStatus": "施工范围已显示",
+  "construction": "\n          施工范围已显示。\n          跳过演出\n          取消建造\n        "
+}

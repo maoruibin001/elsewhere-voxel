@@ -1,0 +1,58 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "genuineModelCalls": 0,
+  "blockedModelPosts": 0,
+  "pending": {
+    "navigationMs": 6319.5,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": true
+  },
+  "afterRefresh": {
+    "navigationMs": 6421,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": true
+  },
+  "afterEarlySend": null,
+  "playable": {
+    "navigationMs": 9819.799999982119,
+    "location": "在草原",
+    "save": "本地新档",
+    "feedback": "你可以说“创造一个小屋”，再沿小路走进去。",
+    "disabled": false,
+    "frame": 2,
+    "z": 6.5,
+    "revision": 0,
+    "inputTick": 0
+  },
+  "errors": [],
+  "modelSettingsVisibleWhileHeld": true,
+  "earlySubmitPossible": false,
+  "motion": {
+    "navigationMs": 9957.799999982119,
+    "location": "在草原",
+    "save": "本地新档",
+    "feedback": "你可以说“创造一个小屋”，再沿小路走进去。",
+    "disabled": false,
+    "frame": 2,
+    "z": 6.295957088470459,
+    "revision": 0,
+    "inputTick": 8
+  },
+  "built": {
+    "navigationMs": 10163.40000000596,
+    "location": "在草原",
+    "save": "已保存 · 版本 1",
+    "feedback": "你可以说“创造一个小屋”，再沿小路走进去。\n\n造一间小屋\n\n小屋 1已经建好，沿小路穿过门洞就能进去。",
+    "disabled": false,
+    "frame": 7,
+    "z": 6.295957088470459,
+    "revision": 1,
+    "inputTick": 20
+  }
+}

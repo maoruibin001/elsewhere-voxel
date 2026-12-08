@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: binds cancelled and committed construction slots to the downloaded world bytes
+ok 1 - binds cancelled and committed construction slots to the downloaded world bytes
+  ---
+  duration_ms: 11.343125
+  type: 'test'
+  ...
+# Subtest: keeps the base log independent and rejects holes, an open run and premature commit
+ok 2 - keeps the base log independent and rejects holes, an open run and premature commit
+  ---
+  duration_ms: 0.841833
+  type: 'test'
+  ...
+# Subtest: rebinds an open early coarse preview to repaired geometry under one requestId and keeps skipped monotonic
+ok 3 - rebinds an open early coarse preview to repaired geometry under one requestId and keeps skipped monotonic
+  ---
+  duration_ms: 2.019
+  type: 'test'
+  ...
+# Subtest: courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation
+ok 4 - courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation
+  ---
+  duration_ms: 3.254708
+  type: 'test'
+  ...
+# Subtest: construction coordinator suppresses late coarse/module/commit receipts after cancellation
+ok 5 - construction coordinator suppresses late coarse/module/commit receipts after cancellation
+  ---
+  duration_ms: 0.634625
+  type: 'test'
+  ...
+# Subtest: courtyard inn commits once, keeps gate and two huts open, and persists across reload
+ok 6 - courtyard inn commits once, keeps gate and two huts open, and persists across reload
+  ---
+  duration_ms: 7.624792
+  type: 'test'
+  ...
+# Subtest: planConstructionPresentationTiming keeps staged mode and bounds total build ticks across long DAG chains
+ok 7 - planConstructionPresentationTiming keeps staged mode and bounds total build ticks across long DAG chains
+  ---
+  duration_ms: 0.538291
+  type: 'test'
+  ...
+# Subtest: resolveStreamedModulePreviewBoxes preserves wood and stone multi-cutout openings without collapsing to a closed box
+ok 8 - resolveStreamedModulePreviewBoxes preserves wood and stone multi-cutout openings without collapsing to a closed box
+  ---
+  duration_ms: 0.278209
+  type: 'test'
+  ...
+# Subtest: legacy broken two-storey inn triggers authoritative geometry rebind while preserving render bounds safety
+ok 9 - legacy broken two-storey inn triggers authoritative geometry rebind while preserving render bounds safety
+  ---
+  duration_ms: 15.594958
+  type: 'test'
+  ...
+# Subtest: construction task coordinator rebinds an active request cleanly and commits exactly once
+ok 10 - construction task coordinator rebinds an active request cleanly and commits exactly once
+  ---
+  duration_ms: 5.1585
+  type: 'test'
+  ...
+# Subtest: rebound authoritative stair presentation produces a valid recorded construction episode trace
+ok 11 - rebound authoritative stair presentation produces a valid recorded construction episode trace
+  ---
+  duration_ms: 26.78125
+  type: 'test'
+  ...
+# Subtest: normal-entry 36000-tick recording preserves early coarse preview across stair rebind and cancelled second turn with deterministic dual offline replay
+ok 12 - normal-entry 36000-tick recording preserves early coarse preview across stair rebind and cancelled second turn with deterministic dual offline replay
+  ---
+  duration_ms: 22.629417
+  type: 'test'
+  ...
+# Subtest: game.mjs normal onCoarsePlan and rebind wiring records from first coarse tick without splitting requestId
+ok 13 - game.mjs normal onCoarsePlan and rebind wiring records from first coarse tick without splitting requestId
+  ---
+  duration_ms: 32.207625
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1027.729792

@@ -1,0 +1,474 @@
+TAP version 13
+# composer-cp01-03 integration static contract checks passed
+# Subtest: composer-cp01-03.test.mjs
+ok 1 - composer-cp01-03.test.mjs
+  ---
+  duration_ms: 69.859833
+  type: 'test'
+  ...
+# EW-1206-LOOP-MOTION synthetic fixture & static contract checks passed (realModelCalls=0)
+# Subtest: loop-motion.test.mjs
+ok 2 - loop-motion.test.mjs
+  ---
+  duration_ms: 68.322292
+  type: 'test'
+  ...
+# Subtest: query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation
+ok 3 - query-only browser client and loopback sidecar keep the raw answer and deduplicate only the same negotiation
+  ---
+  duration_ms: 372.669666
+  type: 'test'
+  ...
+# Subtest: query allow works beside the requested legacy format and preserves an opted-in edit
+ok 4 - query allow works beside the requested legacy format and preserves an opted-in edit
+  ---
+  duration_ms: 732.562666
+  type: 'test'
+  ...
+# Subtest: query only accepts a clarification and fails closed on writes, world scope, and final text from another turn
+ok 5 - query only accepts a clarification and fails closed on writes, world scope, and final text from another turn
+  ---
+  duration_ms: 1286.196792
+  type: 'test'
+  ...
+# Subtest: malformed query negotiation and image plus query requests fail before taking the provider budget
+ok 6 - malformed query negotiation and image plus query requests fail before taking the provider budget
+  ---
+  duration_ms: 312.397
+  type: 'test'
+  ...
+# Subtest: same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID
+ok 7 - same-origin water placement fixture has no coordinates, persists only the proposal, and rejects any scope changes for the same ID
+  ---
+  duration_ms: 328.208166
+  type: 'test'
+  ...
+# Subtest: water targeting supports approved aliases and ambiguity, including the combined query and structure schemas
+ok 8 - water targeting supports approved aliases and ambiguity, including the combined query and structure schemas
+  ---
+  duration_ms: 909.321958
+  type: 'test'
+  ...
+# Subtest: out-of-scope water replies expose neither raw instructions nor a usable plan
+ok 9 - out-of-scope water replies expose neither raw instructions nor a usable plan
+  ---
+  duration_ms: 969.734584
+  type: 'test'
+  ...
+# Subtest: invalid water negotiation stays local and valid maximal aliases fit alongside old structures
+ok 10 - invalid water negotiation stays local and valid maximal aliases fit alongside old structures
+  ---
+  duration_ms: 310.837916
+  type: 'test'
+  ...
+# Subtest: one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads
+ok 11 - one scoped HTTP teleport without host identities keeps the same verified turn for duplicate reads
+  ---
+  duration_ms: 325.579083
+  type: 'test'
+  ...
+# Subtest: combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model
+ok 12 - combined scopes preserve all active fields, while an authorized airborne request sends no airborne flag to the model
+  ---
+  duration_ms: 641.364708
+  type: 'test'
+  ...
+# Subtest: unresolved teleport destinations allow clarification alone, never a fallback world write
+ok 13 - unresolved teleport destinations allow clarification alone, never a fallback world write
+  ---
+  duration_ms: 1622.973958
+  type: 'test'
+  ...
+# Subtest: HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn
+ok 14 - HTTP independently denies unauthorized language, artificial air permission, images and query only before opening a turn
+  ---
+  duration_ms: 324.093375
+  type: 'test'
+  ...
+# Subtest: BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result
+ok 15 - BL-10 reuses the same completed material turn and preserves the byte-for-byte ordered assistant result
+  ---
+  duration_ms: 302.545375
+  type: 'test'
+  ...
+# Subtest: BL-10 no bindings and a conditional material wish receive clarification only
+ok 16 - BL-10 no bindings and a conditional material wish receive clarification only
+  ---
+  duration_ms: 948.878459
+  type: 'test'
+  ...
+# Subtest: BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output
+ok 17 - BL-10 rejects reordered proposals and foreign fields without exposing the assistant raw output
+  ---
+  duration_ms: 601.035625
+  type: 'test'
+  ...
+# Subtest: BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken
+ok 18 - BL-10 malformed scope, competing writes, image and query-only are refused before any available turn is taken
+  ---
+  duration_ms: 306.381334
+  type: 'test'
+  ...
+# Subtest: the model catalog intersects owner approval with current Codex capabilities without starting a turn
+ok 19 - the model catalog intersects owner approval with current Codex capabilities without starting a turn
+  ---
+  duration_ms: 293.112875
+  type: 'test'
+  ...
+# Subtest: each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs
+ok 20 - each explicit next turn uses its selected model, including default-compatible reads and duplicate IDs
+  ---
+  duration_ms: 384.489083
+  type: 'test'
+  ...
+# Subtest: an unapproved, removed or incompatible selection never starts a fallback turn
+ok 21 - an unapproved, removed or incompatible selection never starts a fallback turn
+  ---
+  duration_ms: 428.547125
+  type: 'test'
+  ...
+# Subtest: actual reroute evidence or another completed model produces no planner proposal
+ok 22 - actual reroute evidence or another completed model produces no planner proposal
+  ---
+  duration_ms: 439.004625
+  type: 'test'
+  ...
+# Subtest: an invalid approved-model configuration cannot enable the existing default or the model catalog
+ok 23 - an invalid approved-model configuration cannot enable the existing default or the model catalog
+  ---
+  duration_ms: 22.616625
+  type: 'test'
+  ...
+# Subtest: disabled configuration is diagnosed and never falls back to local intent handling
+ok 24 - disabled configuration is diagnosed and never falls back to local intent handling
+  ---
+  duration_ms: 8.888334
+  type: 'test'
+  ...
+# Subtest: one routed turn serves duplicate request IDs and uses the existing palette
+ok 25 - one routed turn serves duplicate request IDs and uses the existing palette
+  ---
+  duration_ms: 310.500542
+  type: 'test'
+  ...
+# Subtest: a disconnected duplicate leaves the other reader on the same private turn
+ok 26 - a disconnected duplicate leaves the other reader on the same private turn
+  ---
+  duration_ms: 330.348458
+  type: 'test'
+  ...
+# Subtest: the last disconnected reader cancels the process and retains a terminal receipt for reconnect
+ok 27 - the last disconnected reader cancels the process and retains a terminal receipt for reconnect
+  ---
+  duration_ms: 317.104625
+  type: 'test'
+  ...
+# Subtest: rejects not-logged-in without a command result
+ok 28 - rejects not-logged-in without a command result
+  ---
+  duration_ms: 307.565584
+  type: 'test'
+  ...
+# Subtest: rejects different-model without a command result
+ok 29 - rejects different-model without a command result
+  ---
+  duration_ms: 371.642083
+  type: 'test'
+  ...
+# Subtest: rejects different-provider without a command result
+ok 30 - rejects different-provider without a command result
+  ---
+  duration_ms: 302.493916
+  type: 'test'
+  ...
+# Subtest: rejects rerouted without a command result
+ok 31 - rejects rerouted without a command result
+  ---
+  duration_ms: 330.8755
+  type: 'test'
+  ...
+# Subtest: rejects invalid without a command result
+ok 32 - rejects invalid without a command result
+  ---
+  duration_ms: 297.858625
+  type: 'test'
+  ...
+# Subtest: rejects oversized without a command result
+ok 33 - rejects oversized without a command result
+  ---
+  duration_ms: 315.805375
+  type: 'test'
+  ...
+# Subtest: ambiguous language yields a structured clarification without a command
+ok 34 - ambiguous language yields a structured clarification without a command
+  ---
+  duration_ms: 310.433042
+  type: 'test'
+  ...
+# Subtest: private Codex fixture receipt retains verbatim final text and binds it to the validated turn
+ok 35 - private Codex fixture receipt retains verbatim final text and binds it to the validated turn
+  ---
+  duration_ms: 294.511459
+  type: 'test'
+  ...
+# Subtest: deadline aborts an app-server that is stuck before login
+ok 36 - deadline aborts an app-server that is stuck before login
+  ---
+  duration_ms: 108.540583
+  type: 'test'
+  ...
+# Subtest: loopback browser client receives a structured suggestion once from the same fixture turn
+ok 37 - loopback browser client receives a structured suggestion once from the same fixture turn
+  ---
+  duration_ms: 306.177458
+  type: 'test'
+  ...
+# Subtest: rejects legacy-structure without returning a structure or raw output
+ok 38 - rejects legacy-structure without returning a structure or raw output
+  ---
+  duration_ms: 290.615833
+  type: 'test'
+  ...
+# Subtest: rejects structured-invalid without returning a structure or raw output
+ok 39 - rejects structured-invalid without returning a structure or raw output
+  ---
+  duration_ms: 317.311416
+  type: 'test'
+  ...
+# Subtest: rejects structured-oversized without returning a structure or raw output
+ok 40 - rejects structured-oversized without returning a structure or raw output
+  ---
+  duration_ms: 312.744833
+  type: 'test'
+  ...
+# Subtest: negotiated schema accepts existing commands and clarification without geometry
+ok 41 - negotiated schema accepts existing commands and clarification without geometry
+  ---
+  duration_ms: 305.196833
+  type: 'test'
+  ...
+# Subtest: edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers
+ok 42 - edit negotiation matches the frozen list and preserves the one-turn reply across duplicate readers
+  ---
+  duration_ms: 308.112292
+  type: 'test'
+  ...
+# Subtest: the edit schema returns an ambiguous request as clarification only
+ok 43 - the edit schema returns an ambiguous request as clarification only
+  ---
+  duration_ms: 313.363167
+  type: 'test'
+  ...
+# Subtest: the sidecar rejects edit-unknown-anchor without an executable proposal
+ok 44 - the sidecar rejects edit-unknown-anchor without an executable proposal
+  ---
+  duration_ms: 305.467667
+  type: 'test'
+  ...
+# Subtest: the sidecar rejects edit-no-context without an executable proposal
+ok 45 - the sidecar rejects edit-no-context without an executable proposal
+  ---
+  duration_ms: 308.488875
+  type: 'test'
+  ...
+# Subtest: actual multipart sends only normalized private localImage files, with a read-only image-only prompt
+ok 46 - actual multipart sends only normalized private localImage files, with a read-only image-only prompt
+  ---
+  duration_ms: 313.007291
+  type: 'test'
+  ...
+# Subtest: an explicit image authoring turn yields one structured proposal, from the same private image fixture
+ok 47 - an explicit image authoring turn yields one structured proposal, from the same private image fixture
+  ---
+  duration_ms: 317.224459
+  type: 'test'
+  ...
+# Subtest: image failure image-injection exposes no executable proposal or raw output
+ok 48 - image failure image-injection exposes no executable proposal or raw output
+  ---
+  duration_ms: 305.759958
+  type: 'test'
+  ...
+# Subtest: image failure image-unsupported exposes no executable proposal or raw output
+ok 49 - image failure image-unsupported exposes no executable proposal or raw output
+  ---
+  duration_ms: 311.0755
+  type: 'test'
+  ...
+# Subtest: sidecar rejects a mislabeled image before a model process is launched
+ok 50 - sidecar rejects a mislabeled image before a model process is launched
+  ---
+  duration_ms: 9.363583
+  type: 'test'
+  ...
+# Subtest: cancelling the only image caller terminates its child and removes both attachments
+ok 51 - cancelling the only image caller terminates its child and removes both attachments
+  ---
+  duration_ms: 324.965959
+  type: 'test'
+  ...
+# Subtest: seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+ok 52 - seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+  ---
+  duration_ms: 16.575709
+  type: 'test'
+  ...
+# Subtest: R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+ok 53 - R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+  ---
+  duration_ms: 1064.294334
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+ok 54 - onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+  ---
+  duration_ms: 57.215916
+  type: 'test'
+  ...
+# Subtest: ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+ok 55 - ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+  ---
+  duration_ms: 484.981166
+  type: 'test'
+  ...
+# Subtest: cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+ok 56 - cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+  ---
+  duration_ms: 867.6095
+  type: 'test'
+  ...
+# Subtest: pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+ok 57 - pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+  ---
+  duration_ms: 228.20675
+  type: 'test'
+  ...
+# Subtest: missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+ok 58 - missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+  ---
+  duration_ms: 849.630625
+  type: 'test'
+  ...
+# Subtest: live pendingReservations blocks concurrent budget exhaustion until released
+ok 59 - live pendingReservations blocks concurrent budget exhaustion until released
+  ---
+  duration_ms: 6.695083
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+ok 60 - onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+  ---
+  duration_ms: 28.591666
+  type: 'test'
+  ...
+# Subtest: config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+ok 61 - config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+  ---
+  duration_ms: 15.420375
+  type: 'test'
+  ...
+# Subtest: synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+ok 62 - synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+  ---
+  duration_ms: 436.488833
+  type: 'test'
+  ...
+# Subtest: R1 counterexample: thread/start echoing CLI default high does not block explicit medium/Fast turn override
+ok 63 - R1 counterexample: thread/start echoing CLI default high does not block explicit medium/Fast turn override
+  ---
+  duration_ms: 348.762542
+  type: 'test'
+  ...
+# Subtest: explicit non-default reasoning efforts and standard/Fast tiers override thread defaults and record effective tier in ledger
+ok 64 - explicit non-default reasoning efforts and standard/Fast tiers override thread defaults and record effective tier in ledger
+  ---
+  duration_ms: 419.261
+  type: 'test'
+  ...
+# Subtest: catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+ok 65 - catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+  ---
+  duration_ms: 339.975334
+  type: 'test'
+  ...
+# Subtest: rejects thread-model-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 66 - rejects thread-model-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 310.490875
+  type: 'test'
+  ...
+# Subtest: rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 67 - rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 290.18
+  type: 'test'
+  ...
+# Subtest: rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 68 - rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 318.81775
+  type: 'test'
+  ...
+# Subtest: rejects default-upgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 69 - rejects default-upgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 358.306625
+  type: 'test'
+  ...
+# Subtest: rejects turn-start-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 70 - rejects turn-start-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 303.965041
+  type: 'test'
+  ...
+# Subtest: rejects turn-completed-ignores-override with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 71 - rejects turn-completed-ignores-override with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 317.587625
+  type: 'test'
+  ...
+# Subtest: rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 72 - rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 299.080208
+  type: 'test'
+  ...
+# Subtest: rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 73 - rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 302.573834
+  type: 'test'
+  ...
+# Subtest: rejects unsupported Fast or unsupported reasoningEffort before turn/start and releases ledger slot
+ok 74 - rejects unsupported Fast or unsupported reasoningEffort before turn/start and releases ledger slot
+  ---
+  duration_ms: 372.745084
+  type: 'test'
+  ...
+# Subtest: synthetic app-server observes persisted call-turn-dispatched externally on turn/start and restart preserves replay and 409 conflicts
+ok 75 - synthetic app-server observes persisted call-turn-dispatched externally on turn/start and restart preserves replay and 409 conflicts
+  ---
+  duration_ms: 494.549916
+  type: 'test'
+  ...
+# Subtest: ledger rejection (corrupt historical seed or unwritable path) results in 0 turn/start and preserves bad file bytes
+ok 76 - ledger rejection (corrupt historical seed or unwritable path) results in 0 turn/start and preserves bad file bytes
+  ---
+  duration_ms: 22.758
+  type: 'test'
+  ...
+# Subtest: A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+ok 77 - A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+  ---
+  duration_ms: 590.319417
+  type: 'test'
+  ...
+1..77
+# tests 77
+# suites 0
+# pass 77
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20012.724916

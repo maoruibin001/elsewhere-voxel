@@ -1,0 +1,15 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: expected player grounded on stair-tread-1 (~0.50m), got {"segment":"2-step-onto-tread-1","key":"KeyD","ticksHeld":66,"startPlayer":{"x":0.126824751496315,"y":0.7499992847442627,"z":0.7068077325820923},"endPlayer":{"x":1.009900689125061,"y":0.740529477596283,"z":0.7068108916282654},"endFeetY":0.25052947759628297}
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/cp04-ordinary-player-review.ts:257:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

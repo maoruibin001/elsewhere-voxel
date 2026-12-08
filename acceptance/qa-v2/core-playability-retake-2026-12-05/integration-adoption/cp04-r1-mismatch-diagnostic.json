@@ -1,0 +1,346 @@
+{
+  "ok": true,
+  "geometryExpandedBeyondOriginalCoarse": [
+    {
+      "id": "stair-step-4",
+      "coarse": {
+        "min": [
+          4,
+          1,
+          -5
+        ],
+        "max": [
+          7,
+          10,
+          -3
+        ]
+      },
+      "repaired": {
+        "min": [
+          4,
+          1,
+          -5
+        ],
+        "max": [
+          7,
+          5,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "stair-step-5",
+      "repaired": {
+        "min": [
+          2,
+          1,
+          -5
+        ],
+        "max": [
+          4,
+          6,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "stair-step-6",
+      "repaired": {
+        "min": [
+          0,
+          1,
+          -5
+        ],
+        "max": [
+          2,
+          7,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "stair-step-7",
+      "repaired": {
+        "min": [
+          -2,
+          1,
+          -5
+        ],
+        "max": [
+          0,
+          8,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "stair-step-8",
+      "repaired": {
+        "min": [
+          -4,
+          1,
+          -5
+        ],
+        "max": [
+          -2,
+          9,
+          -2
+        ]
+      }
+    },
+    {
+      "id": "stair-step-9",
+      "repaired": {
+        "min": [
+          -7,
+          1,
+          -5
+        ],
+        "max": [
+          -4,
+          10,
+          -2
+        ]
+      }
+    }
+  ],
+  "valid": [
+    {
+      "moduleId": "stone-front-wall",
+      "bounds": {
+        "min": [
+          -8,
+          1,
+          5
+        ],
+        "max": [
+          8,
+          10,
+          6
+        ]
+      },
+      "dependsOn": [
+        "stone-foundation"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-1",
+      "bounds": {
+        "min": [
+          4,
+          1,
+          2
+        ],
+        "max": [
+          7,
+          2,
+          4
+        ]
+      },
+      "dependsOn": [
+        "stone-foundation"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-2",
+      "bounds": {
+        "min": [
+          4,
+          1,
+          0
+        ],
+        "max": [
+          7,
+          3,
+          2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-1"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-3",
+      "bounds": {
+        "min": [
+          4,
+          1,
+          -2
+        ],
+        "max": [
+          7,
+          4,
+          0
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-2"
+      ]
+    },
+    {
+      "moduleId": "stair-landing-4",
+      "bounds": {
+        "min": [
+          4,
+          1,
+          -5
+        ],
+        "max": [
+          7,
+          5,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-3"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-5",
+      "bounds": {
+        "min": [
+          2,
+          1,
+          -5
+        ],
+        "max": [
+          4,
+          6,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-landing-4"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-6",
+      "bounds": {
+        "min": [
+          0,
+          1,
+          -5
+        ],
+        "max": [
+          2,
+          7,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-5"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-7",
+      "bounds": {
+        "min": [
+          -2,
+          1,
+          -5
+        ],
+        "max": [
+          0,
+          8,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-6"
+      ]
+    },
+    {
+      "moduleId": "stair-tread-8",
+      "bounds": {
+        "min": [
+          -4,
+          1,
+          -5
+        ],
+        "max": [
+          -2,
+          9,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-7"
+      ]
+    },
+    {
+      "moduleId": "stair-landing-9",
+      "bounds": {
+        "min": [
+          -7,
+          1,
+          -5
+        ],
+        "max": [
+          -4,
+          10,
+          -2
+        ]
+      },
+      "dependsOn": [
+        "stair-tread-8"
+      ]
+    },
+    {
+      "moduleId": "wood-floor-2f-main",
+      "bounds": {
+        "min": [
+          -7,
+          10,
+          -2
+        ],
+        "max": [
+          3,
+          11,
+          5
+        ]
+      },
+      "dependsOn": [
+        "stone-front-wall",
+        "stone-left-wall"
+      ]
+    },
+    {
+      "moduleId": "wood-floor-2f-front",
+      "bounds": {
+        "min": [
+          3,
+          10,
+          1
+        ],
+        "max": [
+          7,
+          11,
+          5
+        ]
+      },
+      "dependsOn": [
+        "stone-front-wall",
+        "stone-right-wall"
+      ]
+    },
+    {
+      "moduleId": "wood-upper-front",
+      "bounds": {
+        "min": [
+          -8,
+          11,
+          5
+        ],
+        "max": [
+          8,
+          19,
+          6
+        ]
+      },
+      "dependsOn": [
+        "wood-floor-2f-main",
+        "wood-floor-2f-front"
+      ]
+    }
+  ]
+}

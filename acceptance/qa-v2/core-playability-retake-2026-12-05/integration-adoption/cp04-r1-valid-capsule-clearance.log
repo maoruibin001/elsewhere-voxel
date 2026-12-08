@@ -1,0 +1,15 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: expected player on corner landing (~1.25m), got {"segment":"3-climb-flight-1","key":"KeyW","ticksHeld":96,"startPlayer":{"x":1.359132170677185,"y":0.9915823936462402,"z":0.9073516130447388},"endPlayer":{"x":1.3591185808181763,"y":1.4924339056015015,"z":-0.2599000930786133},"endFeetY":1.0024339056015015}
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/cp04-ordinary-capsule-clearance.ts:262:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

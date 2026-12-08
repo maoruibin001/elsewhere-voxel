@@ -1,0 +1,261 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "realModelCalls": 0,
+  "scope": "EW-1206-LOOP-ROUTE ordinary player entry synthetic catalog (gpt-6.2-sol/medium/Fast) + mismatch negatives",
+  "requests": [
+    {
+      "requestId": "a404caf5-d873-482a-9ca7-cdd4cc7e04d8",
+      "input": "造一间小屋",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "gpt-6.2-sol",
+      "serviceTier": "priority",
+      "reasoningEffort": "medium",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "f3ab3cec-e546-4808-b43d-61c52525408b",
+      "input": "给刚才那间加一层",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "gpt-6.2-sol",
+      "serviceTier": "priority",
+      "reasoningEffort": "medium",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "c3f666bc-8421-48fe-abe8-cde80b58633d",
+      "input": "给刚才那间加一层",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "gpt-6.2-sol",
+      "serviceTier": "priority",
+      "reasoningEffort": "medium",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "b780fec1-b8ef-483a-9086-a91f7d3a877f",
+      "input": "给刚才那间加一层",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "model": "gpt-5.4-mini",
+      "serviceTier": "default",
+      "reasoningEffort": "low",
+      "water": {
+        "sources": []
+      }
+    }
+  ],
+  "pending": {
+    "movedMeters": 1.988632703624709,
+    "before": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "after": {
+      "x": 0.12468695640563965,
+      "y": 0.4999995529651642,
+      "z": 4.511367321014404
+    },
+    "worldTicks": [
+      1,
+      40
+    ]
+  },
+  "interaction": {
+    "front": 2.75,
+    "strafe": {
+      "x": 1.4995266199111938,
+      "y": 0.4999998211860657,
+      "z": 4.510715007781982
+    },
+    "wall": {
+      "x": 1.4991955757141113,
+      "y": 0.49999943375587463,
+      "z": 2.9870948791503906
+    },
+    "pressure": {
+      "x": 1.4991955757141113,
+      "y": 0.49999943375587463,
+      "z": 2.989292621612549
+    },
+    "retreat": {
+      "x": 1.499155044555664,
+      "y": 0.5000996589660645,
+      "z": 3.8051791191101074
+    },
+    "stillAtWallMeters": 0.002197742462158203,
+    "retreatMeters": 0.8158864974975586
+  },
+  "first": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 1,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.12468695640563965,
+      "y": 0.4999995529651642,
+      "z": 4.511367321014404
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "a404caf5-d873-482a-9ca7-cdd4cc7e04d8",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-loop-route-thread",
+        "turnId": "fixture-loop-route-turn-1",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    },
+    "frame": {
+      "frameId": 34,
+      "geometry": [
+        34
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 66,
+    "writerEpoch": 1,
+    "tick": 43,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "second": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 2,
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 2,
+      "doorColor": "#995d39"
+    },
+    "houses": [
+      {
+        "id": "house-1",
+        "x": 0.25,
+        "z": 0,
+        "floors": 2,
+        "doorColor": "#995d39"
+      }
+    ],
+    "count": 1,
+    "structures": [],
+    "floor": 0,
+    "player": {
+      "x": 0.12468695640563965,
+      "y": 0.4999995529651642,
+      "z": 4.511367321014404
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "add-floor",
+      "houseId": "house-1",
+      "revision": 2,
+      "requestId": "b780fec1-b8ef-483a-9086-a91f7d3a877f",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-5.4-mini",
+        "threadId": "fixture-loop-route-thread",
+        "turnId": "fixture-loop-route-turn-4",
+        "requestedReasoningEffort": "low"
+      }
+    },
+    "frame": {
+      "frameId": 35,
+      "geometry": [
+        35
+      ]
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 85,
+    "writerEpoch": 1,
+    "tick": 45,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 0,
+    "viewMode": "player"
+  },
+  "errors": []
+}

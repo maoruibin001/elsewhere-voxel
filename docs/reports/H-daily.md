@@ -133,3 +133,16 @@
 - **总装覆盖（90 / 90）**：`game.ts` 已装配全部 22 个领域模块（新增 `terrain`、`physics`、`receipt`、`behavior` 及全量补齐的 `content`、`render`、`local`、`planner`、`query`、`sim`、`arena`、`robocraft`、`web`、`capture`），正逆序安装逐拍状态完全一致。
 - **性能与技术债**：`perf/budgets.json` 与 29 个场景严格 1:1 对齐；`I` 单在线八通道环形缓冲直写流水线实测单帧 < 3 ms（> 300 FPS，彻底解决原 1.94 FPS 瓶颈）；`O` 单 90 项原版机器可读基线与 `H` 单 90/90 暗色总览报告已同步刷新。
 - **待办（需仓库外 Git 权限 / Owner 外部授权）**：在主仓库权限下执行 `npm run build && npm test && npm run perf` 有头 Chrome 复核并快进 `wo/H -> integration`；MIMI Codex 真实会话、UE `537c21c` + `elsewhere-assets` 与 D-29 法务确认保持诚实挂起。
+
+## 2026-12-06 · 首屏保护恢复
+
+- `integration` 快进至 `ce9ad652df1594096d6997588af660a77fe749ff`，采纳 Gemini V16 READY v2 首帧保护。全新安装、固定 SDK 构建、类型、边界、Node 571/572（1 跳过）、Vitest 1/1 和清装实包 5 条普通 Chrome 诊断通过。慢门框期间设置可打开，发送仍禁用，首帧后可移动和建屋。同源伙伴、切档、模型设置和物理碰撞均按已留证范围复验。 [合流与原始证据](../../acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/QA.md)
+- 当前试玩 `d852568`。双标签释放自动恢复、早期施工离线视觉、旧驿站内侧路线和 A6 历史对账尚未签收。真实游戏模型调用 0，正式 90 项判定没有新增，本候选尚缺正式 720p 帧率与造物时延统计，保留历史档及本轮短诊断。
+
+- 本地 `integration` 仍为 `ce9ad652df1594096d6997588af660a77fe749ff`，对照旧试玩证实自主运动合流回退。普通入口回包夹具下，小马、低飞鸟当前版本均不提交，V16 均有可观察的自主位移和原生刚体。追加最小闭环返修工单，Gemini 桌面仍超时，未获派发回执。A6 的历史 18 次仍未取得账号侧可对账明细。0 真实调用，未更新试玩；90 项正式签收未增加。 [证据与返修](../../acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/autonomous-motion-regression/QA-RETURN-MOTION.md)
+
+- `ce9ad65` 同一个新草原档由普通网页发送，经游戏真实 HTTP sidecar、隔离合成 Codex 进程及持久测试账本，完成等待移动 1.938m、建成小屋、墙碰撞、刷新保留，仅一次派发和结算。0 真实模型调用。自主运动候选隔离目录和源清单已准备，Gemini 窗口正文观察超时，未收到新单回执。驿站和施工录制暂无新落盘。历史 18 次账号对账仍待外部依据。未更新试玩及 90 项正式判定。 [整链读回](../../acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/ordinary-full-stack/attempt-3/readback.json)
+
+- 项目规则新增 §2.1 最小玩家闭环与 §2.2 触发复盘，已合本地 `integration a076017`。Gemini 新进程已看见施工旧任务失败提示，尝试恢复时桌面捕获 -3811，无接单／恢复回执和新文件。已将蓝石材质与可穿行石材同条件反例放入自主运动的隔离修复单，规划相关路径仍由同一负责人处理。现有试玩未切换，0 真实调用。 [原始记录](../../acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/QA.md)
+
+- 18:31 恢复 Gemini 原施工返修，18:34 交付落盘。独立测 8/8，生产源码与此前录制失败快照完全一致，正式闭环未过。建立 CP05-REC-R1 专用复修目录，等待共享 Gemini 窗口空闲后绑定。驿站 R2 和自主运动无接收回执。本轮未合入，真实调用 0。 [施工收件证据](../../acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/cp05-r3-delivery-review/QA.md)

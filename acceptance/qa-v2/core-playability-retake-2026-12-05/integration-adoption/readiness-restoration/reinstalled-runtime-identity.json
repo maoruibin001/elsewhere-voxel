@@ -1,0 +1,18 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "verifiedFields": {
+    "engineSha": true,
+    "modelingGitlink": true,
+    "sdkDigest": true,
+    "sdkVersion": true,
+    "lockDigest": true,
+    "wasmDigests": true,
+    "sdkJsDigests": true,
+    "shaderDigest": false,
+    "importMapDigest": true,
+    "packDigests": true,
+    "jsDigests": false,
+    "serverDigests": true
+  },
+  "stageTrackedClean": true
+}

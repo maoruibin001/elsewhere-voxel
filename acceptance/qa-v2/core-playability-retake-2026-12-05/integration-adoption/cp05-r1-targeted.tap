@@ -1,0 +1,39 @@
+✔ courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation (1.460916ms)
+✔ construction coordinator suppresses late coarse/module/commit receipts after cancellation (0.176875ms)
+✔ courtyard inn commits once, keeps gate and two huts open, and persists across reload (3.392875ms)
+✔ planConstructionPresentationTiming keeps staged mode and bounds total build ticks across long DAG chains (0.394459ms)
+✔ resolveStreamedModulePreviewBoxes preserves wood and stone multi-cutout openings without collapsing to a closed box (0.221791ms)
+✔ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (2471.689625ms)
+✔ courtyard inn auto-resumes after mid-stream disconnect with monotonic seq, single A6 charge, 409 tier conflict, and zero duplicates (709.247833ms)
+✔ client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation (2.138542ms)
+✔ explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect (343.44175ms)
+✔ malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings (13.030542ms)
+✔ model catalog preserves an unavailable default separately from actually selectable models (14.39ms)
+✔ explicit model selection cannot accept a different actual route or a model ID with extra URL syntax (2.302458ms)
+✔ edit client verifies the returned references and the exact same-turn edit against its caller snapshot (1.18025ms)
+✔ edit negotiation remains a strict superset of construction and legacy results (0.841709ms)
+✔ client query negotiation requires the same request ID and matching read-only raw answer (2.466333ms)
+✔ BL-10 browser requires the exact same ordered proposal in the verified assistant text (4.385083ms)
+✔ BL-10 ordinary material text without host bindings sends only an empty shortlist (0.225541ms)
+✔ an already cancelled planner call returns its original ID without sending an HTTP request (0.095042ms)
+✔ caller cancellation aborts HTTP and a late response cannot supply an executable proposal (0.286416ms)
+✔ fixture wire retains raw output without normalizing whitespace and still accepts legacy responses (0.253459ms)
+✔ fixture wire keeps Unicode and preserves different display and raw clarification whitespace (0.566375ms)
+✔ fixture wire rejects supplied provenance that is malformed, mismatched or beyond the protocol ceiling (3.826166ms)
+✔ fixture wire surfaces a failure without its injected raw text and discards unassociated or unknown routes (0.384084ms)
+✔ structure is accepted only when the game opts in, with the unchanged same-turn text (0.295625ms)
+✔ structure requires matching raw output, legal bounds, and the configured material (1.226875ms)
+✔ opted-in client retains the existing command and clarification when structure is null (0.211125ms)
+✔ client aborts an oversized HTTP reply before parsing it (1.159958ms)
+✔ streaming client accepts wood, stone, and multi-cutout modules and resumes without replaying prior packets (152.82675ms)
+✔ structure stream parser emits coarse plan before final reply and streams wood, stone, and multi-cutout modules once (1.923875ms)
+✔ structure stream parser aligns materials with formal catalog and rejects unknown materials or invalid cutouts (0.463292ms)
+✔ readPlanStageEvent validates turn-started, reasoning, and drafting payloads strictly (0.154084ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3742.893375

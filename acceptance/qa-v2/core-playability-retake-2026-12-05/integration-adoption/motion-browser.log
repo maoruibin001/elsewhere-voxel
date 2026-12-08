@@ -1,0 +1,2 @@
+{"pendingMovement":{"meters":1.9376325860176158,"before":{"player":{"x":0.125,"y":0.5000998377799988,"z":6.3979997634887695},"tick":3,"inputTick":6,"revision":0},"after":{"player":{"x":0.12468695640563965,"y":0.5000995397567749,"z":4.460367202758789},"tick":41,"inputTick":65,"revision":0},"requestStillPending":true,"canvasFocused":true}}
+Integration composer browser regression passed

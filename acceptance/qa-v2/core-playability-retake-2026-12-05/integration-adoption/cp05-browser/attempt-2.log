@@ -1,0 +1,25 @@
+{
+  "debugNet": [
+    [
+      "http://127.0.0.1:49487/sdk/node_modules/@forgeax/modeling-kernel/dist/index.mjs",
+      200
+    ],
+    [
+      "http://127.0.0.1:49487/sdk/node_modules/@forgeax/modeling-kernel-wasm/dist/index.mjs",
+      200
+    ],
+    [
+      "console",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    [
+      "http://127.0.0.1:49487/api/model-plan/status",
+      200
+    ],
+    [
+      "http://127.0.0.1:49487/api/model-plan",
+      200
+    ]
+  ],
+  "text": "ELSEWHERE\n\n草原\n本地新档\n在草原\nWASD 移动 · Shift 慢行 · 拖动转向 · 空格跳跃 · F6 全景\n\nMIMI\n\n说一句，改世界\n草原里还没有小屋\n场景与存档槽\n战术竞技场 · A 档\n战术竞技场 · B 档\n洪水试验槽 · A 档\n洪水试验槽 · B 档\n防洪街区 · A 档\n防洪街区 · B 档\n碎石庭院 · A 档\n碎石庭院 · B 档\n草原\n赤壁风火场 · A 档\n赤壁风火场 · B 档\n机体拼装与试驾场 · A 档\n机体拼装与试驾场 · B 档\n对话\n\n你可以说“创造一个小屋”，再沿小路走进去。\n\n在我前面建一座有院墙和两间木屋的驿站\n\nCodex 未完成本次规划。\n\n指令处理\n真实模型\n本地快道\n世界指令\n发送\n添加参考图\n可选取、拖入或粘贴参考图。\n已拒绝（REJECTED）\n真实模型 · v0 · 314 ms\n收令\n粗框\n生长\n落档\n可见\n\nCodex 未完成本次规划。\n\n真实模型未完成规划\n再试\n模型设置\n打开网页伙伴\n查找场景对象\n创作帮助\n战术竞技场（CA-01..06）\n机体拼装与试驾（RC-01..12）\n机关、受控脚本、规则与动态场\n灾害沙盒、AB 分支与无 HUD 录制（WB-01..16）\n世界检查点\n小屋配方\n场景评审\n环境\n火源与天气\n材质\nRGB 与相机试采集\n开始说话\n\n中文语音在本机识别"
+}

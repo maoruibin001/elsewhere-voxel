@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: negative Rapier physics proof: raw QA-OLD-INN.json first 0.50m tread blocks the fixed 0.30m-step capsule
+ok 1 - negative Rapier physics proof: raw QA-OLD-INN.json first 0.50m tread blocks the fixed 0.30m-step capsule
+  ---
+  duration_ms: 120.1825
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: repaired QA-OLD-INN.json reaches 2F grounded from outside via normal WASD without jumping
+ok 2 - positive Rapier physics proof: repaired QA-OLD-INN.json reaches 2F grounded from outside via normal WASD without jumping
+  ---
+  duration_ms: 69.033167
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: valid authored two-storey inn reaches 2F grounded from outside via normal WASD
+ok 3 - positive Rapier physics proof: valid authored two-storey inn reaches 2F grounded from outside via normal WASD
+  ---
+  duration_ms: 35.164084
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: non-isomorphic authored straight-stair loft reaches 2F grounded from outside via normal WASD
+ok 4 - positive Rapier physics proof: non-isomorphic authored straight-stair loft reaches 2F grounded from outside via normal WASD
+  ---
+  duration_ms: 28.633666
+  type: 'test'
+  ...
+# Subtest: cross-module production pipeline: parseModelOutput -> repairStairTraversalBounded -> compileGridLgg -> placeModelStructure -> reload
+ok 5 - cross-module production pipeline: parseModelOutput -> repairStairTraversalBounded -> compileGridLgg -> placeModelStructure -> reload
+  ---
+  duration_ms: 51.969083
+  type: 'test'
+  ...
+# Subtest: sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks
+ok 6 - sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks
+  ---
+  duration_ms: 0.711458
+  type: 'test'
+  ...
+# Subtest: CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo
+ok 7 - CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo
+  ---
+  duration_ms: 23.286792
+  type: 'test'
+  ...
+# Subtest: undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control
+ok 8 - undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control
+  ---
+  duration_ms: 13.903084
+  type: 'test'
+  ...
+# Subtest: undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing
+ok 9 - undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing
+  ---
+  duration_ms: 9.625416
+  type: 'test'
+  ...
+# Subtest: rotated structure-water aligns real water source cells with rotated 2m stone wall
+ok 10 - rotated structure-water aligns real water source cells with rotated 2m stone wall
+  ---
+  duration_ms: 3.25825
+  type: 'test'
+  ...
+# Subtest: world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water
+ok 11 - world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water
+  ---
+  duration_ms: 41.401333
+  type: 'test'
+  ...
+# Subtest: normal placement translates plan, module and opening once and preserves the observed world version
+ok 12 - normal placement translates plan, module and opening once and preserves the observed world version
+  ---
+  duration_ms: 2.924542
+  type: 'test'
+  ...
+# Subtest: placement rejects invalid bounds, world overflow, materials and solids intersecting the player
+ok 13 - placement rejects invalid bounds, world overflow, materials and solids intersecting the player
+  ---
+  duration_ms: 0.546875
+  type: 'test'
+  ...
+# Subtest: prepares initial and changed layers with exact changed keys plus occupied face neighbours
+ok 14 - prepares initial and changed layers with exact changed keys plus occupied face neighbours
+  ---
+  duration_ms: 16.873583
+  type: 'test'
+  ...
+# Subtest: legacy, house-only, and geometrically identical edits skip layer admission
+ok 15 - legacy, house-only, and geometrically identical edits skip layer admission
+  ---
+  duration_ms: 5.6365
+  type: 'test'
+  ...
+# Subtest: uses same-compile ranges to preserve per-module geometry and returns detached immutable local boxes
+ok 16 - uses same-compile ranges to preserve per-module geometry and returns detached immutable local boxes
+  ---
+  duration_ms: 0.555125
+  type: 'test'
+  ...
+# Subtest: rejects mispartitioned or overlapping compiled boxes without producing a durable plan
+ok 17 - rejects mispartitioned or overlapping compiled boxes without producing a durable plan
+  ---
+  duration_ms: 0.594792
+  type: 'test'
+  ...
+# Subtest: places multi-part static pony, ground-snapped rotated pushable bench, and rejects NO_VALID_PLACEMENT
+ok 18 - places multi-part static pony, ground-snapped rotated pushable bench, and rejects NO_VALID_PLACEMENT
+  ---
+  duration_ms: 6.144583
+  type: 'test'
+  ...
+# Subtest: checks farther clearings, reports oversize, and allows the same plan from a new heading
+ok 19 - checks farther clearings, reports oversize, and allows the same plan from a new heading
+  ---
+  duration_ms: 0.505292
+  type: 'test'
+  ...
+# Subtest: a fitted detail keeps its cells while the containing hull is cut around it
+ok 20 - a fitted detail keeps its cells while the containing hull is cut around it
+  ---
+  duration_ms: 0.611959
+  type: 'test'
+  ...
+# Subtest: flying structure is accepted only in clear air and can be restored and undone without static voxels
+ok 21 - flying structure is accepted only in clear air and can be restored and undone without static voxels
+  ---
+  duration_ms: 0.485625
+  type: 'test'
+  ...
+# Subtest: blue archway preserves per-part blue-stone, blue-glass, stone, and legacy glass materialIds across save/reload and undo
+ok 22 - blue archway preserves per-part blue-stone, blue-glass, stone, and legacy glass materialIds across save/reload and undo
+  ---
+  duration_ms: 1.039125
+  type: 'test'
+  ...
+# Subtest: negative proof: QA-OLD-INN.json fails stair traversal due to 0.50m/0.75m risers and 0m headroom under 2F slab
+ok 23 - negative proof: QA-OLD-INN.json fails stair traversal due to 0.50m/0.75m risers and 0m headroom under 2F slab
+  ---
+  duration_ms: 8.6895
+  type: 'test'
+  ...
+# Subtest: bounded repair transforms QA-OLD-INN.json into a 0.25m-riser traversable staircase with open stairwell and compiles cleanly
+ok 24 - bounded repair transforms QA-OLD-INN.json into a 0.25m-riser traversable staircase with open stairwell and compiles cleanly
+  ---
+  duration_ms: 26.815792
+  type: 'test'
+  ...
+# Subtest: valid authored two-storey inn passes untouched and preserves real window holes through placement and reload
+ok 25 - valid authored two-storey inn passes untouched and preserves real window holes through placement and reload
+  ---
+  duration_ms: 6.971792
+  type: 'test'
+  ...
+# Subtest: non-isomorphic authored straight-stair loft passes untouched and preserves window holes through placement and reload
+ok 26 - non-isomorphic authored straight-stair loft passes untouched and preserves window holes through placement and reload
+  ---
+  duration_ms: 2.39425
+  type: 'test'
+  ...
+# Subtest: placeModelStructure rejects unrepairable stairs instead of silently publishing the broken structure
+ok 27 - placeModelStructure rejects unrepairable stairs instead of silently publishing the broken structure
+  ---
+  duration_ms: 0.741417
+  type: 'test'
+  ...
+# Subtest: placeModelStructure automatically repairs broken stairs and keeps preview consistent with compiled patch
+ok 28 - placeModelStructure automatically repairs broken stairs and keeps preview consistent with compiled patch
+  ---
+  duration_ms: 4.226667
+  type: 'test'
+  ...
+# Subtest: generalization: detects and repairs unnamed stepped modules and headroom-only slab overhang while preserving windows
+ok 29 - generalization: detects and repairs unnamed stepped modules and headroom-only slab overhang while preserving windows
+  ---
+  duration_ms: 0.901125
+  type: 'test'
+  ...
+# Subtest: non-stair structures (wall, archway, bench) are untouched by stair traversal validation
+ok 30 - non-stair structures (wall, archway, bench) are untouched by stair traversal validation
+  ---
+  duration_ms: 0.08375
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 977.967541

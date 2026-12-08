@@ -1,0 +1,316 @@
+[
+  {
+    "build": "integration",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "pony",
+    "input": "生成一匹能自己走的小马",
+    "realCalls": 0,
+    "errors": [
+      "TimeoutError: page.waitForFunction: Timeout 10000ms exceeded."
+    ]
+  },
+  {
+    "build": "integration",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "bird",
+    "input": "生成一只会低空盘旋的鸟",
+    "realCalls": 0,
+    "errors": [
+      "TimeoutError: page.waitForFunction: Timeout 10000ms exceeded."
+    ]
+  },
+  {
+    "build": "trial-control",
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "pony",
+    "input": "生成一匹能自己走的小马",
+    "realCalls": 0,
+    "errors": [],
+    "cleared": false,
+    "wire": {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "accepts": "structure-v1"
+    },
+    "fixtureRawOutput": {
+      "action": "structure",
+      "color": null,
+      "message": null,
+      "structure": {
+        "template": "pony-v1",
+        "size": "small",
+        "coat": "chestnut",
+        "motion": "walk"
+      },
+      "query": null,
+      "water": null
+    },
+    "fixtureMotion": {
+      "kind": "ground-gait",
+      "gaitStyle": "walk",
+      "speedMetersPerSecond": 0.95,
+      "roamRadiusMeters": 3.5,
+      "turnRateRadPerSec": 1.8,
+      "stridePeriodTicks": 48,
+      "stopWhenBlockedTicks": 45
+    },
+    "before": {
+      "revision": 1,
+      "tick": 32,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [
+        {
+          "id": "structure-1",
+          "name": "小马",
+          "kind": "ground-gait",
+          "state": "moving",
+          "phaseTick": 5,
+          "hasNativeBody": true,
+          "renderPos": [
+            0.3678910170689943,
+            0.7646102742962093,
+            1.57877531449103
+          ],
+          "nativePos": [
+            0.36789101362228394,
+            0.7646102905273438,
+            1.5787752866744995
+          ],
+          "headingRadians": -0.14999999999999902,
+          "partCount": 4
+        }
+      ],
+      "frameId": 11,
+      "receipt": {
+        "type": "build-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "2b09af42-dd97-464e-b78b-5c80189d020e",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-dynamic-contrast",
+          "turnId": "pony",
+          "requestedReasoningEffort": "medium",
+          "serviceTier": "priority"
+        }
+      }
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。\n\n生成一匹能自己走的小马\n\n「小马」已经建好。",
+    "after": {
+      "revision": 1,
+      "tick": 92,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [
+        {
+          "id": "structure-1",
+          "name": "小马",
+          "kind": "ground-gait",
+          "state": "moving",
+          "phaseTick": 65,
+          "hasNativeBody": true,
+          "renderPos": [
+            -0.35545102159660136,
+            0.7690404801669897,
+            1.9794002572413179
+          ],
+          "nativePos": [
+            -0.3554510176181793,
+            0.7690404653549194,
+            1.9794002771377563
+          ],
+          "headingRadians": -1.9500000000000066,
+          "partCount": 4
+        }
+      ],
+      "frameId": 11,
+      "receipt": {
+        "type": "build-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "2b09af42-dd97-464e-b78b-5c80189d020e",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-dynamic-contrast",
+          "turnId": "pony",
+          "requestedReasoningEffort": "medium",
+          "serviceTier": "priority"
+        }
+      }
+    },
+    "motion": {
+      "distanceMeters": 0.8268879466884428,
+      "phaseDelta": 60,
+      "nativeBody": true,
+      "parts": 4
+    }
+  },
+  {
+    "build": "trial-control",
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "bird",
+    "input": "生成一只会低空盘旋的鸟",
+    "realCalls": 0,
+    "errors": [],
+    "wire": {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "accepts": "structure-v1"
+    },
+    "fixtureRawOutput": {
+      "action": "structure",
+      "color": null,
+      "message": null,
+      "structure": {
+        "template": "bird-v1",
+        "motion": "orbit"
+      },
+      "query": null,
+      "water": null
+    },
+    "fixtureMotion": {
+      "kind": "low-flight",
+      "pattern": "orbit",
+      "altitudeMeters": 3.2,
+      "radiusMeters": 2.8,
+      "periodTicks": 240,
+      "flapPeriodTicks": 18,
+      "bobAmplitudeMeters": 0.18
+    },
+    "cleared": false,
+    "before": {
+      "revision": 1,
+      "tick": 61,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [
+        {
+          "id": "structure-1",
+          "name": "小鸟",
+          "kind": "low-flight",
+          "state": "moving",
+          "phaseTick": 3,
+          "hasNativeBody": true,
+          "renderPos": [
+            0.5111108805697664,
+            3.9367691453623976,
+            -4.047655828905589
+          ],
+          "nativePos": [
+            0.375,
+            3.625,
+            -3.875
+          ],
+          "headingRadians": 2.434734306532089,
+          "partCount": 2
+        }
+      ],
+      "frameId": 21,
+      "receipt": {
+        "type": "build-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "a04754fb-6c40-4792-b73b-5e74ce2bca10",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-dynamic-contrast",
+          "turnId": "bird",
+          "requestedReasoningEffort": "medium",
+          "serviceTier": "priority"
+        }
+      }
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。\n\n生成一只会低空盘旋的鸟\n\n「小鸟」已经建好。",
+    "after": {
+      "revision": 1,
+      "tick": 123,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [
+        {
+          "id": "structure-1",
+          "name": "小鸟",
+          "kind": "low-flight",
+          "state": "moving",
+          "phaseTick": 65,
+          "hasNativeBody": true,
+          "renderPos": [
+            4.567640396192363,
+            3.393596460512846,
+            -4.260249532415481
+          ],
+          "nativePos": [
+            4.56764030456543,
+            3.3935964107513428,
+            -4.260249614715576
+          ],
+          "headingRadians": 0.8115781021773634,
+          "partCount": 2
+        }
+      ],
+      "frameId": 21,
+      "receipt": {
+        "type": "build-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "a04754fb-6c40-4792-b73b-5e74ce2bca10",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "gpt-6.2-sol",
+          "threadId": "qa-dynamic-contrast",
+          "turnId": "bird",
+          "requestedReasoningEffort": "medium",
+          "serviceTier": "priority"
+        }
+      }
+    },
+    "motion": {
+      "distanceMeters": 4.098251378265616,
+      "phaseDelta": 62,
+      "nativeBody": true,
+      "parts": 2
+    }
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "observedAt": "2026-12-06T18:54:38+0800",
+  "source": "https://chatgpt.com/settings/usage?tab=analytics",
+  "access": "signed-in user-authorized in-app browser",
+  "planVisible": "Pro",
+  "daySelected": "2026-12-04",
+  "modelGrouping": {
+    "gpt_6_2_sol_percent": 51.5
+  },
+  "clientGrouping": {
+    "cli_percent": 10.8
+  },
+  "remainingAllowancePercentAtObservation": 78,
+  "separateGrouping": true,
+  "visibleProjectRequestIds": false,
+  "visibleProviderTurnIds": false,
+  "visibleIndividualCallTimes": false,
+  "matchingEvidenceForSeeded18": false,
+  "projectLedgerChanged": false
+}

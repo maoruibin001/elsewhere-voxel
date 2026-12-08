@@ -1,0 +1,70 @@
+✔ negative Rapier physics proof: raw QA-OLD-INN.json first 0.50m tread blocks the fixed 0.30m-step capsule (111.138875ms)
+✔ positive Rapier physics proof: repaired QA-OLD-INN.json reaches 2F grounded via normal WASD without jumping (80.644708ms)
+✖ positive Rapier physics proof: valid authored two-storey inn reaches 2F grounded from outside via normal WASD (29.907333ms)
+✔ cross-module production pipeline: parseModelOutput -> repairStairTraversalBounded -> compileGridLgg -> placeModelStructure -> reload (20.321208ms)
+✔ sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks (0.564417ms)
+✔ CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo (28.215792ms)
+✔ undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control (13.916583ms)
+✔ undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing (4.270292ms)
+✔ rotated structure-water aligns real water source cells with rotated 2m stone wall (2.224042ms)
+✔ world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water (31.198375ms)
+✔ codexPlanningFormat includes general stair traversal, open stairwell, headroom, and window instructions without prompt-specific hacks (0.661208ms)
+✔ bounded JSON fixture parses half-open negative cells and reordered details (1.310625ms)
+✔ candidate rejects coordinate overflow, fractions, non-positive boxes and escaping extents (8.215375ms)
+✔ candidate rejects outside, empty and malformed cutouts (0.656625ms)
+✔ candidate rejects arbitrary cells, executable fields and host-controlled context (0.969666ms)
+✔ candidate rejects mismatched module rosters and repeated or unknown dependency IDs (0.859875ms)
+✔ candidate rejects a cycle through otherwise valid coarse dependencies (0.149ms)
+✔ candidate caps UTF-8 bytes, module count and per-module dependencies before expansion (0.323375ms)
+✔ candidate accepts valid cutouts array for multi-opening walls and rejects malformed or conflicting cutouts (0.295416ms)
+✔ native indexed tile includes only wet tops and preserves original column height and winding (2.072834ms)
+✔ bounded native surface rejects invalid coordinates and never rounds wet state into dry state (0.359167ms)
+✔ gravity waterfall drop emits a vertical curtain between wet cliff top and lower pool and clears when dry (0.602083ms)
+✔ cross-tile lower water rise refreshes adjacent high-side tile curtain bottom from 0.25 to 0.75 and decays cleanly on stop (7.611084ms)
+✔ pure water animation advances geometry and normals with zero dirty columns and zero camera/entity displacement (1.292084ms)
+✔ accept re-reads current FixedTime tick after async pipeline prepare while preserving pre-read tick for flow phase (1.327209ms)
+✔ dry-at-step-end cliff crest emits visible +Z falling curtain from real downhill outflow and clears on dry/stop (0.402625ms)
+✔ cross-tile dry-at-step-end crest refreshes curtain bottom on lower pool rise and clears cleanly on stop (0.715541ms)
+✔ preserves accepted candidate per tile until draw receipt, coalesces pending updates, avoids starving other tiles, and releases handles on empty/dispose (0.927792ms)
+✔ fixed-step accounting preserves mass through saturation, barriers and excess drainage (1.077375ms)
+✔ opening a barrier lets water enter low ground while high ground blocks the route (0.29925ms)
+✔ row boundaries and diagonal corners are sealed and initial arrays are copied (0.11275ms)
+✔ the edge budget retains deterministic pending work without discarding water (0.294375ms)
+✔ internal transfers stop at receiver capacity and retry when a drain makes room (0.104584ms)
+✔ invalid setup, commands, skipped ticks and a full input queue leave valid state intact (1.048084ms)
+✔ two real kernel runs with identical seeded inputs match all 91 full-state hashes (161.050167ms)
+✔ source identity, terrain edits, reopening and deletion change the actual solver with conserved residual water (11.040208ms)
+✔ actual foot interval drives dry, shallow and submerged samples independently of column wetness (0.426958ms)
+✔ lowering only the blocking ridge releases water to the lower basin without adding mass (0.504209ms)
+✔ retained queue, source roster and arrival history replay exactly after JSON reopen; corrupt state is rejected (22.441ms)
+✔ duplicate and invalid dirty batches do not disturb authority; later sessions reject old prepared handles (0.391292ms)
+✔ negative proof: QA-OLD-INN.json fails stair traversal due to 0.50m/0.75m risers and 0m headroom under 2F slab (13.92225ms)
+✔ bounded repair transforms QA-OLD-INN.json into a 0.25m-riser traversable staircase with open stairwell and compiles cleanly (17.695208ms)
+✔ valid authored two-storey inn passes untouched and preserves real window holes through placement and reload (6.70625ms)
+✔ placeModelStructure automatically repairs broken stairs and keeps preview consistent with compiled patch (3.781667ms)
+✔ generalization: detects and repairs unnamed stepped modules and headroom-only slab overhang while preserving windows (1.132875ms)
+✔ non-stair structures (wall, archway, bench) are untouched by stair traversal validation (0.086834ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 45
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1110.455542
+
+✖ failing tests:
+
+test at game-inn-stairs-rapier.test.ts:158:1
+✖ positive Rapier physics proof: valid authored two-storey inn reaches 2F grounded from outside via normal WASD (29.907333ms)
+  AssertionError [ERR_ASSERTION]: expected feet grounded at 2F deck (~2.75m), got {"x":-1.5099034309387207,"y":0.2601000165939331,"z":1.0098998546600342,"grounded":true}
+      at TestContext.<anonymous> (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/game-inn-stairs-rapier.test.ts:175:12)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:787:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

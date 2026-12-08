@@ -1,0 +1,39 @@
+{
+  "status": "pending_reconciliation",
+  "seedCount": 18,
+  "source": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/docs/reports/EXPERT-analysis-and-plan.md",
+  "locallyIdentifiableExamples": [
+    {
+      "projectRequestId": "1518381f-71e7-4daf-ba2b-98c0d03d825e",
+      "prompt": "在我前方造一座可以走过去的蓝色拱门",
+      "observedModel": "gpt-6.2-sol",
+      "providerTurnIdInSource": null,
+      "readbackFileModifiedAt": "2026-12-04T19:31:49.217190+08:00",
+      "evidence": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v13-player-arch/readback.json",
+      "sha256": "ae17183a88a57cb0a744e1002e968128800c1d181ba50984461d316ae3f23a02"
+    },
+    {
+      "projectRequestId": "9faf2956-7800-4797-a2c3-4ef5fc24ffdb",
+      "prompt": "生成一匹能自己走的小马",
+      "observedModel": "gpt-6.2-sol",
+      "providerTurnIdInSource": null,
+      "readbackFileModifiedAt": "2026-12-04T19:39:13.645659+08:00",
+      "evidence": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v13-shape-intake.07a8EI/.runtime-cache/real-pony/readback.json",
+      "sha256": "672324111a9d9a6f02737a507329602929fe580ad3844af7d780a965a2e25fa5"
+    },
+    {
+      "projectRequestId": "e5a63f90-754a-4976-ab5e-e28f784554f9",
+      "prompt": "在我前方造一座可以走过去的蓝色拱门",
+      "observedModel": "gpt-6.2-sol",
+      "providerTurnIdInSource": null,
+      "readbackFileModifiedAt": "2026-12-04T19:47:47.301968+08:00",
+      "evidence": "/Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/.runtime-cache/qa-v15-candidate.QIWjUA/.runtime-cache/real-blue-arch/readback.json",
+      "sha256": "d3fb489a63269812af331c18309409ee571862a31b3ccba79a89267f6b325fd4"
+    }
+  ],
+  "providerConfirmedMatches": 0,
+  "provenAll18": false,
+  "ledgerModified": false,
+  "newRealModelCalls": 0,
+  "timestampNote": "Local artifact mtime in Asia/Shanghai. These anchors are neither provider billing timestamps nor start/end limits for all 18 turns."
+}

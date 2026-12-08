@@ -1,0 +1,28 @@
+✖ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (964.609416ms)
+✔ two-story wood-and-stone inn auto-resumes after mid-stream disconnect with monotonic incremental seq, zero duplicates, and unchanged 1-request budget (1095.684833ms)
+✔ client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation (2.92775ms)
+✔ explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect (334.671458ms)
+✔ malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings (133.643ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2963.9255
+
+✖ failing tests:
+
+test at server/mimi-sidecar/resumable-progress.test.ts:349:1
+✖ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (964.609416ms)
+  Error: 真实模型规划超时。
+      at aborted (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/codex.ts:240:12)
+      at runCodexPlan (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/codex.ts:264:31)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/server/mimi-sidecar/resumable-progress.test.ts:376:19)
+      at async Test.run (node:internal/test_runner/test:1125:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    code: 'MODEL_PLAN_TIMEOUT',
+    status: 504
+  }

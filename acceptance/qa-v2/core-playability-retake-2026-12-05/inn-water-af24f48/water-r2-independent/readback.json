@@ -1,0 +1,1289 @@
+{
+  "candidate": "af24f4893aaa63a8ad4242e80e65f49b703e836d",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "scope": "ordinary player entry waterfall structure-water fixture (early coarse/module stream, single atomic commit, fixed-camera 3-frame contiguous flow, same-built-view stopped control & upper-wall/pool ROIs, reload, undo-stop, wading, undo-build + reload dry)",
+  "realModelCalls": 0,
+  "frontalFallingWater": {
+    "canvasSize": {
+      "width": 894,
+      "height": 503
+    },
+    "upperWallRoi": {
+      "x0": 418,
+      "x1": 484,
+      "y0": 125,
+      "y1": 210
+    },
+    "poolRoi": {
+      "x0": 380,
+      "x1": 520,
+      "y0": 214,
+      "y1": 251
+    },
+    "stoppedUpperWallBluePixels": 0,
+    "stoppedPoolBluePixels": 2719,
+    "activeUpperWallBluePixels": [
+      2269,
+      2267,
+      2267
+    ],
+    "activePoolBluePixels": [
+      1657,
+      2412,
+      2914
+    ],
+    "changedPixelsInUpperWall": 2586,
+    "changedPixelsVsStoppedUpperWall": [
+      2477,
+      2477,
+      2480
+    ]
+  },
+  "hashes": {
+    "dryHash": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537",
+    "steadyFlowHashA": "f1714efb7f2d31d0c61a2cf6d43f5e3d0cfd6f8bfdae8c277c67b48668c66f0a",
+    "steadyFlowHashB": "4c909674f4402ba37ae883f10a0a7092c52d48a710468f454a9b037880425fe2",
+    "steadyFlowHashC": "4990da070a62c36444373af28bf14e6ee0766dbca48d9757770339722b0684c0",
+    "stoppedHash": "e9d540e7e31ad5c5d85bac0d4cfe7a52b17b6ab20bd0ea588dcfabbdc27fdfcb",
+    "stoppedSettledHashA": "ff097e35b62ea7c691e31b02212877d0372a809e42b51a273e6ea609a508c82f",
+    "stoppedSettledHashB": "ff097e35b62ea7c691e31b02212877d0372a809e42b51a273e6ea609a508c82f",
+    "reopenedHash": "fdaa21d223e6a7f8917360e186f93c2f34469139328190d2365f84eb82f39c3c",
+    "wadingHash": "1ee72dc316f1a5ee3ad39d7176cf3762753e097e1692d5d80e465214310386cb",
+    "undoneHash": "9212e60354cafa7280f563357b8e935ef5bdd0f7c1625de2dd2a33494b05aaac",
+    "undoneReopenedHash": "e40c03d2e04637522fc8d2e663782887a66b4aa2c1e5a2922b881bb122404537"
+  },
+  "requests": [
+    {
+      "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+      "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+      "accepts": "structure-v1",
+      "query": "allow",
+      "water": {
+        "sources": []
+      }
+    },
+    {
+      "requestId": "923d24a2-3beb-47f4-8e84-ef34bd99b064",
+      "input": "把瀑布上的水源停掉",
+      "accepts": "structure-edit-v1",
+      "editContext": {
+        "objects": [
+          {
+            "ref": "object-1",
+            "label": "两米石壁瀑布"
+          }
+        ],
+        "anchors": [
+          {
+            "ref": "front-ground",
+            "label": "玩家前方的地面"
+          }
+        ]
+      },
+      "query": "allow",
+      "water": {
+        "sources": [
+          {
+            "ref": "w1",
+            "label": "水源 1（距发令位置约 5.6 米）"
+          }
+        ]
+      }
+    }
+  ],
+  "telemetry": {
+    "waterfallSample": {
+      "timestampIso": "2026-12-05T14:28:05.724Z",
+      "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+      "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+      "route": "codex",
+      "submitStartedMs": 2149.5,
+      "t1ReceiptMs": 42.7,
+      "tModelTurnStartMs": 52.9,
+      "tModelReasoningMs": 53.3,
+      "tModelFirstDeltaMs": 53.4,
+      "t2CoarseMs": 120.5,
+      "t2FirstBuildMs": 186.9,
+      "t2FirstVisiblePartsMs": 186.9,
+      "t2FirstVisiblePartsKind": "growth",
+      "t2FirstVisiblePartsFrameId": 9,
+      "t2ReadyMs": 495.7,
+      "totalTurnMs": 496.3,
+      "status": "committed",
+      "message": "「两米石壁瀑布」与真实水源已建好。",
+      "entityId": "structure-1",
+      "worldRevision": 1,
+      "t3Interaction": {
+        "entityId": "structure-1",
+        "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+        "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+        "readyAtMs": 2645.9000000059605,
+        "firstMoveInputAtMs": null,
+        "contactAttemptAtMs": null,
+        "travelWalkMs": null,
+        "firstPhysicalResultAtMs": null,
+        "attemptToPhysicalResultMs": null,
+        "physicalResultKind": null,
+        "blockedBySolid": false,
+        "supportedBySolid": false,
+        "pushedDisplacementMeters": 0,
+        "settledGroundedOnTerrain": false,
+        "enteredOpening": false,
+        "exitedOtherSide": false
+      },
+      "provider": "openai",
+      "model": "fixture-water-waterfall"
+    },
+    "commitEvent": {
+      "sequence": 1,
+      "worldRevision": 1,
+      "simTick": 40,
+      "kind": "entity-added",
+      "ref": {
+        "worldId": "prairie",
+        "entityId": "structure-1"
+      },
+      "tags": [],
+      "summary": "「两米石壁瀑布」与真实水源已建好。"
+    }
+  },
+  "motion": {
+    "drySpeedMps": 5.000009536743164,
+    "wadingSpeedMps": 4.800982475280762,
+    "sampleCount": 44
+  },
+  "built": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "build-water-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-water-waterfall",
+          "threadId": "fixture-waterfall-thread",
+          "turnId": "fixture-waterfall-turn-1"
+        }
+      },
+      "frame": {
+        "frameId": 19,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 40,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 51,
+        "totalUnits": 124,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 19,
+        "edgesProcessed": 65,
+        "pendingEdges": 65,
+        "worldRevision": 1
+      },
+      "sources": [
+        "water-9bb83d64-0a8b-459e-82e8-dddb8d7562bd"
+      ],
+      "surfaces": [
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1",
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0"
+      ]
+    }
+  },
+  "steadyT0": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "build-water-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-water-waterfall",
+          "threadId": "fixture-waterfall-thread",
+          "turnId": "fixture-waterfall-turn-1"
+        }
+      },
+      "frame": {
+        "frameId": 19,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 40,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 84,
+        "totalUnits": 256,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 30,
+        "edgesProcessed": 108,
+        "pendingEdges": 114,
+        "worldRevision": 1
+      },
+      "sources": [
+        "water-9bb83d64-0a8b-459e-82e8-dddb8d7562bd"
+      ],
+      "surfaces": [
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1",
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0"
+      ]
+    }
+  },
+  "steadyT1": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "build-water-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-water-waterfall",
+          "threadId": "fixture-waterfall-thread",
+          "turnId": "fixture-waterfall-turn-1"
+        }
+      },
+      "frame": {
+        "frameId": 19,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 40,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 150,
+        "totalUnits": 520,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 26,
+        "edgesProcessed": 83,
+        "pendingEdges": 85,
+        "worldRevision": 1
+      },
+      "sources": [
+        "water-9bb83d64-0a8b-459e-82e8-dddb8d7562bd"
+      ],
+      "surfaces": [
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1",
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0"
+      ]
+    }
+  },
+  "steadyT2": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 1,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "build-water-structure",
+        "revision": 1,
+        "structureId": "structure-1",
+        "requestId": "9bb83d64-0a8b-459e-82e8-dddb8d7562bd",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-water-waterfall",
+          "threadId": "fixture-waterfall-thread",
+          "turnId": "fixture-waterfall-turn-1"
+        }
+      },
+      "frame": {
+        "frameId": 19,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 40,
+      "writerEpoch": 1,
+      "tick": 35,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 217,
+        "totalUnits": 788,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 28,
+        "edgesProcessed": 126,
+        "pendingEdges": 119,
+        "worldRevision": 1
+      },
+      "sources": [
+        "water-9bb83d64-0a8b-459e-82e8-dddb8d7562bd"
+      ],
+      "surfaces": [
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1",
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0"
+      ]
+    }
+  },
+  "stopped": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "edit-water",
+        "revision": 2,
+        "requestId": "923d24a2-3beb-47f4-8e84-ef34bd99b064",
+        "origin": "text",
+        "status": "committed",
+        "modelRoute": {
+          "kind": "codex",
+          "provider": "openai",
+          "model": "fixture-water-waterfall",
+          "threadId": "fixture-waterfall-thread",
+          "turnId": "fixture-waterfall-turn-2"
+        }
+      },
+      "frame": {
+        "frameId": 226,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 249,
+      "writerEpoch": 1,
+      "tick": 241,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 233,
+        "totalUnits": 840,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 17,
+        "edgesProcessed": 115,
+        "pendingEdges": 98,
+        "worldRevision": 2
+      },
+      "sources": [],
+      "surfaces": [
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1",
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0"
+      ]
+    }
+  },
+  "reopened": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 2,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 5,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 1,
+      "writerEpoch": 2,
+      "tick": 4,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 233,
+        "totalUnits": 840,
+        "addedUnits": 0,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 17,
+        "edgesProcessed": 115,
+        "pendingEdges": 98,
+        "worldRevision": 2
+      },
+      "sources": [],
+      "surfaces": [
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0",
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1"
+      ]
+    }
+  },
+  "undoStop": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 3,
+      "houses": [],
+      "count": 0,
+      "structures": [
+        "structure-1"
+      ],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "undo-water",
+        "revision": 3,
+        "requestId": "36ee8990-c549-4ca7-ae83-6f98daf2dcf8",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 19,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 27,
+      "writerEpoch": 2,
+      "tick": 27,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 2,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": [
+          {
+            "id": "structure-1",
+            "name": "两米石壁瀑布",
+            "bounds": {
+              "min": [
+                -0.75,
+                0,
+                0.5
+              ],
+              "max": [
+                2.25,
+                2,
+                2.5
+              ]
+            },
+            "boxCount": 4,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          }
+        ]
+      }
+    },
+    "water": {
+      "account": {
+        "simTick": 259,
+        "totalUnits": 848,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 11,
+        "edgesProcessed": 13,
+        "pendingEdges": 31,
+        "worldRevision": 3
+      },
+      "sources": [
+        "water-9bb83d64-0a8b-459e-82e8-dddb8d7562bd"
+      ],
+      "surfaces": [
+        "water/water-0--16--16/1,0",
+        "water/water-0--16--16/0,0",
+        "water/water-0--16--16/0,1",
+        "water/water-0--16--16/1,1"
+      ]
+    }
+  },
+  "undoBuild": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 4,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.12409953027963638,
+        "y": 0.49789148569107056,
+        "z": 1.4220267534255981
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": {
+        "type": "undo-water-structure",
+        "revision": 4,
+        "structureId": "structure-1",
+        "requestId": "83585d0d-a59d-4e59-9b9b-10bd2b084e90",
+        "origin": "text",
+        "status": "committed"
+      },
+      "frame": {
+        "frameId": 92,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 103,
+      "writerEpoch": 2,
+      "tick": 100,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 1.002,
+        "grounded": true,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "water": {
+      "account": null,
+      "sources": [],
+      "surfaces": []
+    }
+  },
+  "undoneReopened": {
+    "observation": {
+      "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+      "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+      "revision": 4,
+      "houses": [],
+      "count": 0,
+      "structures": [],
+      "floor": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "level": {
+        "level": {
+          "schemaVersion": 1,
+          "id": "prairie",
+          "revision": 1,
+          "title": "草原",
+          "requires": [],
+          "rules": [],
+          "panels": [],
+          "spawn": {
+            "origin": [
+              0.125,
+              0,
+              6.5
+            ],
+            "yawQuarter": 0
+          }
+        },
+        "slotId": "default",
+        "storageSlot": "prairie"
+      },
+      "receipt": null,
+      "frame": {
+        "frameId": 2,
+        "geometry": []
+      },
+      "runtime": "fixed-60hz",
+      "inputTick": 0,
+      "writerEpoch": 3,
+      "tick": 1,
+      "renderError": null,
+      "pendingCandidates": 0,
+      "structureSurfaces": 0,
+      "viewMode": "player",
+      "shadow": {
+        "castShadow": true,
+        "cascadeCount": 3,
+        "mapSize": 2048,
+        "shadowDistance": 72,
+        "contactShadowLength": 0.14000000059604645,
+        "direction": [
+          -0.5199999809265137,
+          -0.8399999737739563,
+          -0.4300000071525574
+        ],
+        "intensity": 3.299999952316284
+      },
+      "humanoid": {
+        "partCount": 14,
+        "locomotionState": "idle",
+        "horizontalSpeedMps": 0,
+        "characterYaw": 0,
+        "walkPhase": 0,
+        "grounded": false,
+        "verticalSpeed": 0
+      },
+      "physicsInteraction": {
+        "lastMoveBlocked": false,
+        "lastBlockedEntityId": null,
+        "lastSupportEntityId": "terrain/soil",
+        "pushableProps": [],
+        "flyingAircraft": [],
+        "autonomousActors": [],
+        "staticStructures": []
+      }
+    },
+    "water": {
+      "account": null,
+      "sources": [],
+      "surfaces": []
+    }
+  },
+  "errors": []
+}

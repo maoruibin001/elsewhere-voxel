@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: P0-1 Heart-Wish (心想事成) playable slice: 创造一个小屋 -> 加层 -> 改色 -> 撤销 -> 重开续做 + 视角指代 + 变更流 + 暗色回执
+ok 1 - P0-1 Heart-Wish (心想事成) playable slice: 创造一个小屋 -> 加层 -> 改色 -> 撤销 -> 重开续做 + 视角指代 + 变更流 + 暗色回执
+  ---
+  duration_ms: 18.016583
+  type: 'test'
+  ...
+# Subtest: P0-2 Level Switcher enters Arena & Robocraft from main game entry and completes full player loops
+ok 2 - P0-2 Level Switcher enters Arena & Robocraft from main game entry and completes full player loops
+  ---
+  duration_ms: 30.310417
+  type: 'test'
+  ...
+# Subtest: P0-3 & P0-4 Mechanics/Dynamics in main loop + Real Decodable WB-08 WebM + 60-frame 8-Channel Live WebDataset
+ok 3 - P0-3 & P0-4 Mechanics/Dynamics in main loop + Real Decodable WB-08 WebM + 60-frame 8-Channel Live WebDataset
+  ---
+  duration_ms: 191.881792
+  type: 'test'
+  ...
+# Subtest: three formal scenes land on real Rapier voxel support, walk along intended routes, preserve controls, and reject unsupported spawns
+ok 4 - three formal scenes land on real Rapier voxel support, walk along intended routes, preserve controls, and reject unsupported spawns
+  ---
+  duration_ms: 446.627708
+  type: 'test'
+  ...
+# Subtest: empty ground, a split solid opening and a sensor preserve the fixed prairie center
+ok 5 - empty ground, a split solid opening and a sensor preserve the fixed prairie center
+  ---
+  duration_ms: 110.626834
+  type: 'test'
+  ...
+# Subtest: a solid over the fixed point selects its top and synchronizes one native character pose
+ok 6 - a solid over the fixed point selects its top and synchronizes one native character pose
+  ---
+  duration_ms: 13.551042
+  type: 'test'
+  ...
+# Subtest: derived voxel overlap with missing contact evidence still blocks that spawn candidate
+ok 7 - derived voxel overlap with missing contact evidence still blocks that spawn candidate
+  ---
+  duration_ms: 19.366833
+  type: 'test'
+  ...
+# Subtest: incomplete down-sweep evidence at a derived floor seam requires a separately supported spawn
+ok 8 - incomplete down-sweep evidence at a derived floor seam requires a separately supported spawn
+  ---
+  duration_ms: 13.08025
+  type: 'test'
+  ...
+# Subtest: an unreachable column uses stable nearby support even when collider creation order changes
+ok 9 - an unreachable column uses stable nearby support even when collider creation order changes
+  ---
+  duration_ms: 8.27625
+  type: 'test'
+  ...
+# Subtest: a floating solid can support a relocated spawn when the lower part of that column is empty
+ok 10 - a floating solid can support a relocated spawn when the lower part of that column is empty
+  ---
+  duration_ms: 13.991875
+  type: 'test'
+  ...
+# Subtest: unsupported space fails with a bounded search and backend failure stops after one query
+ok 11 - unsupported space fails with a bounded search and backend failure stops after one query
+  ---
+  duration_ms: 17.203708
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1310.320375

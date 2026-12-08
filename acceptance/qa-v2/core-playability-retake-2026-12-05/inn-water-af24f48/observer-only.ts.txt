@@ -1,0 +1,522 @@
+import { selectCommandLane } from '../browser-acceptance.model-ui.ts';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { inflateSync } from 'node:zlib';
+import { chromium } from 'playwright';
+import type { LggModule, LggPlan } from './src/contracts/command.ts';
+import type { ModelWaterContext, ModelWaterIntent } from './src/contracts/services/planner.ts';
+
+interface WaterView {
+  readonly account: { readonly worldRevision: number; readonly totalUnits: number } | null;
+  readonly sources: readonly string[];
+  readonly surfaces: readonly string[];
+}
+interface WaterfallObservation {
+  readonly revision: number;
+  readonly inputTick: number;
+  readonly structures: readonly string[];
+  readonly player: { readonly x: number; readonly y: number; readonly z: number };
+}
+interface CreationSample {
+  readonly requestId: string;
+  readonly status: string;
+  readonly entityId: string | null;
+  readonly worldRevision: number;
+  readonly t2CoarseMs: number | null;
+  readonly t2FirstVisiblePartsMs: number | null;
+  readonly t2ReadyMs: number | null;
+}
+interface ChangeStreamEntry {
+  readonly kind: string;
+  readonly worldRevision: number;
+  readonly ref?: { readonly entityId: string };
+}
+type GameWindow = Window & {
+  elsewhereObservation?: WaterfallObservation;
+  elsewhereWaterView?: () => WaterView;
+  elsewhereP0Telemetry?: () => { readonly creationSamples: readonly CreationSample[] };
+  elsewhereChangeStreamPoll?: (cursor?: string | null, limit?: number) => { readonly events: readonly ChangeStreamEntry[] };
+};
+interface RequestPlan {
+  readonly requestId: string;
+  readonly input: string;
+  readonly accepts?: string;
+  readonly query?: 'allow' | 'only';
+  readonly water?: ModelWaterContext;
+}
+
+const waterfallPlan: LggPlan = {
+  planId: 'waterfall-cliff-pool',
+  title: '两米石壁瀑布',
+  mobility: 'static',
+  bounds: { min: [-4, 0, -4], max: [8, 8, 4] },
+  modules: [
+    { moduleId: 'cliff', bounds: { min: [-3, 0, -4], max: [3, 8, -2] }, dependsOn: [] },
+    { moduleId: 'basin-left', bounds: { min: [-4, 0, -4], max: [-3, 2, 4] }, dependsOn: ['cliff'] },
+    { moduleId: 'dry-rim', bounds: { min: [3, 0, -4], max: [4, 2, 4] }, dependsOn: ['cliff'] },
+    { moduleId: 'dry-path', bounds: { min: [4, 0, -4], max: [8, 1, 4] }, dependsOn: ['dry-rim'] },
+  ],
+};
+const waterfallModules: readonly LggModule[] = [
+  { moduleId: 'cliff', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } },
+  { moduleId: 'basin-left', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } },
+  { moduleId: 'dry-rim', revision: 1, description: { kind: 'grid-box-v1', materialId: 'stone' } },
+  { moduleId: 'dry-path', revision: 1, description: { kind: 'grid-box-v1', materialId: 'limestone' } },
+];
+const waterfallSources = [{ localCell: [0, -3] as const, depthMeters: 0.55, inletMetersPerSecond: 2.2 }];
+
+const [stageArg, outArg] = process.argv.slice(2);
+assert.ok(stageArg && outArg, 'Use: node browser-acceptance.water-waterfall.ts STAGE OUTPUT');
+const stage = resolve(stageArg), out = resolve(outArg);
+const candidate = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
+assert.equal(candidate.trackedClean, true);
+await mkdir(out, { recursive: true });
+const server = spawn(process.execPath, ['serve.mjs'], {
+  cwd: stage, env: { ...process.env, EW_PROBE_PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+});
+const lines = createInterface({ input: server.stdout! });
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+
+try {
+  const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
+  const origin = `http://127.0.0.1:${Number(port)}`;
+  browser = await chromium.launch({ channel: 'chrome', headless: process.env.EW_ACCEPTANCE_HEADED !== '1' });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(30_000);
+  const errors: string[] = [];
+  const requests: RequestPlan[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.route(origin + '/api/model-plan', async route => {
+    const request = route.request().postDataJSON() as RequestPlan;
+    assert.ok(request.water);
+    requests.push(request);
+    const scope = {
+      color: null,
+      message: null,
+      ...(request.accepts && { structure: null }),
+      ...(request.accepts === 'structure-edit-v1' && { edit: null }),
+      ...(request.query === 'allow' && { query: null }),
+    };
+    const modelRoute = {
+      kind: 'codex' as const,
+      provider: 'openai' as const,
+      model: 'fixture-water-waterfall',
+      threadId: 'fixture-waterfall-thread',
+      turnId: 'fixture-waterfall-turn-' + requests.length,
+    };
+    if (request.input.includes('瀑布') && !request.input.includes('停掉')) {
+      const water: ModelWaterIntent = {
+        kind: 'structure-water',
+        structure: { plan: waterfallPlan, modules: waterfallModules },
+        sources: waterfallSources,
+      };
+      const raw = { ...scope, action: 'water', water };
+      const finalBody = {
+        ok: true,
+        requestId: request.requestId,
+        route: modelRoute,
+        result: { kind: 'water', water },
+        rawOutput: JSON.stringify(raw),
+      };
+      const accept = route.request().headers()['accept'] ?? '';
+      if (accept.includes('application/x-ndjson')) {
+        const packets = [
+          { kind: 'plan-stage', requestId: request.requestId, event: { stage: 'turn-started', model: modelRoute.model } },
+          { kind: 'plan-stage', requestId: request.requestId, event: { stage: 'reasoning' } },
+          { kind: 'plan-stage', requestId: request.requestId, event: { stage: 'drafting' } },
+          { kind: 'coarse-plan', requestId: request.requestId, plan: waterfallPlan },
+          ...waterfallModules.map(mod => ({ kind: 'module-ready', requestId: request.requestId, module: mod })),
+          { kind: 'final', status: 200, body: finalBody },
+        ];
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/x-ndjson; charset=utf-8',
+          body: packets.map(packet => JSON.stringify(packet)).join('\n') + '\n',
+        });
+      } else {
+        await route.fulfill({ json: finalBody });
+      }
+      return;
+    }
+
+    const sourceRef = request.water.sources[0]?.ref ?? 'w1';
+    const water: ModelWaterIntent = { kind: 'remove', sourceRef };
+    const raw = { ...scope, action: 'water', water };
+    await route.fulfill({
+      json: {
+        ok: true,
+        requestId: request.requestId,
+        route: modelRoute,
+        result: { kind: 'water', water },
+        rawOutput: JSON.stringify(raw),
+      },
+    });
+  });
+
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  const log = page.getByRole('log');
+  const input = page.getByLabel('世界指令');
+  const send = page.getByRole('button', { name: '发送', exact: true });
+  const canvas = page.locator('#world');
+
+  async function submit(words: string) {
+    await input.fill(words);
+    await send.click();
+  }
+  async function readState(revision: number, wet: boolean, minUnits = 1) {
+    await page.waitForFunction(({ revision, wet, minUnits }) => {
+      const game = window as GameWindow;
+      const obs = game.elsewhereObservation;
+      const water = game.elsewhereWaterView?.();
+      if (obs?.revision !== revision || !water) return false;
+      if (!wet) return water.account === null && water.surfaces.length === 0;
+      return water.account?.worldRevision === revision && water.account.totalUnits >= minUnits && water.surfaces.length > 0;
+    }, { revision, wet, minUnits });
+    return page.evaluate(() => {
+      const game = window as GameWindow;
+      return {
+        observation: game.elsewhereObservation!,
+        water: game.elsewhereWaterView!(),
+      };
+    });
+  }
+  interface DecodedPng {
+    readonly width: number;
+    readonly height: number;
+    readonly bpp: number;
+    readonly data: Uint8Array;
+  }
+
+  function decodePng(png: Buffer): DecodedPng {
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Expected valid PNG signature');
+    let width = 0;
+    let height = 0;
+    let colorType = 0;
+    const idat: Buffer[] = [];
+    for (let offset = 8; offset + 8 <= png.length;) {
+      const length = png.readUInt32BE(offset);
+      const type = png.subarray(offset + 4, offset + 8).toString('ascii');
+      const chunk = png.subarray(offset + 8, offset + 8 + length);
+      if (type === 'IHDR') {
+        width = chunk.readUInt32BE(0);
+        height = chunk.readUInt32BE(4);
+        assert.equal(chunk[8], 8, 'Expected 8-bit PNG');
+        colorType = chunk[9]!;
+        assert.equal(chunk[12], 0, 'Expected non-interlaced PNG');
+      } else if (type === 'IDAT') {
+        idat.push(chunk);
+      } else if (type === 'IEND') {
+        break;
+      }
+      offset += 12 + length;
+    }
+    const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+    assert.ok(width > 0 && height > 0 && bpp > 0, `Unsupported PNG format ${width}x${height} colorType=${colorType}`);
+    const stride = width * bpp;
+    const raw = inflateSync(Buffer.concat(idat));
+    const data = new Uint8Array(height * stride);
+    const paeth = (a: number, b: number, c: number) => {
+      const p = a + b - c;
+      const pa = Math.abs(p - a);
+      const pb = Math.abs(p - b);
+      const pc = Math.abs(p - c);
+      return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    };
+    for (let y = 0; y < height; y++) {
+      const filter = raw[y * (stride + 1)]!;
+      const srcRow = y * (stride + 1) + 1;
+      const dstRow = y * stride;
+      for (let x = 0; x < stride; x++) {
+        const left = x >= bpp ? data[dstRow + x - bpp]! : 0;
+        const up = y > 0 ? data[dstRow - stride + x]! : 0;
+        const upLeft = y > 0 && x >= bpp ? data[dstRow - stride + x - bpp]! : 0;
+        const val = raw[srcRow + x]!;
+        let recon = val;
+        if (filter === 1) recon = (val + left) & 0xff;
+        else if (filter === 2) recon = (val + up) & 0xff;
+        else if (filter === 3) recon = (val + ((left + up) >> 1)) & 0xff;
+        else if (filter === 4) recon = (val + paeth(left, up, upLeft)) & 0xff;
+        data[dstRow + x] = recon;
+      }
+    }
+    return { width, height, bpp, data };
+  }
+
+  function inspectSameStructureWaterfallRois(
+    stoppedControl: DecodedPng,
+    activeFrames: readonly DecodedPng[],
+  ) {
+    assert.ok(activeFrames.length >= 2, 'Expected at least two built active waterfall frames');
+    for (const frame of activeFrames) {
+      assert.equal(frame.width, stoppedControl.width);
+      assert.equal(frame.height, stoppedControl.height);
+    }
+    // Same-structure frontal ROIs on the built 2m cliff & pool (coordinates scaled from 894x503 canvas):
+    // Upper-wall curtain ROI (y126..210) is occluded by the built stone cliff in both active and stopped views (not pre-build sky).
+    // Pool ROI (y214..251) is strictly disjoint below the cliff wall.
+    const wallRoi = {
+      x0: Math.floor(stoppedControl.width * (418 / 894)),
+      x1: Math.ceil(stoppedControl.width * (484 / 894)),
+      y0: Math.floor(stoppedControl.height * (126 / 503)),
+      y1: Math.floor(stoppedControl.height * (210 / 503)),
+    };
+    const poolRoi = {
+      x0: Math.floor(stoppedControl.width * (380 / 894)),
+      x1: Math.ceil(stoppedControl.width * (520 / 894)),
+      y0: Math.floor(stoppedControl.height * (214 / 503)),
+      y1: Math.ceil(stoppedControl.height * (251 / 503)),
+    };
+    const isWaterBlue = (img: DecodedPng, idx: number) => {
+      const r = img.data[idx]!;
+      const g = img.data[idx + 1]!;
+      const b = img.data[idx + 2]!;
+      return b >= r + 18 && b > g;
+    };
+    const countBlueInRoi = (img: DecodedPng, roi: { x0: number; x1: number; y0: number; y1: number }) => {
+      let blue = 0;
+      for (let y = roi.y0; y < roi.y1; y++) {
+        for (let x = roi.x0; x < roi.x1; x++) {
+          const idx = (y * img.width + x) * img.bpp;
+          if (isWaterBlue(img, idx)) blue++;
+        }
+      }
+      return blue;
+    };
+    const countChangedInRoi = (a: DecodedPng, b: DecodedPng, roi: { x0: number; x1: number; y0: number; y1: number }) => {
+      let changed = 0;
+      for (let y = roi.y0; y < roi.y1; y++) {
+        for (let x = roi.x0; x < roi.x1; x++) {
+          const idx = (y * a.width + x) * a.bpp;
+          if (a.data[idx] !== b.data[idx] || a.data[idx + 1] !== b.data[idx + 1] || a.data[idx + 2] !== b.data[idx + 2]) {
+            changed++;
+          }
+        }
+      }
+      return changed;
+    };
+    const stoppedUpperWallBluePixels = countBlueInRoi(stoppedControl, wallRoi);
+    const stoppedPoolBluePixels = countBlueInRoi(stoppedControl, poolRoi);
+    const activeUpperWallBluePixels = activeFrames.map(frame => countBlueInRoi(frame, wallRoi));
+    const activePoolBluePixels = activeFrames.map(frame => countBlueInRoi(frame, poolRoi));
+    const changedPixelsInUpperWall = countChangedInRoi(activeFrames[0]!, activeFrames[activeFrames.length - 1]!, wallRoi);
+    const changedPixelsVsStoppedUpperWall = activeFrames.map(frame => countChangedInRoi(stoppedControl, frame, wallRoi));
+    return {
+      canvasSize: { width: stoppedControl.width, height: stoppedControl.height },
+      upperWallRoi: wallRoi,
+      poolRoi,
+      stoppedUpperWallBluePixels,
+      stoppedPoolBluePixels,
+      activeUpperWallBluePixels,
+      activePoolBluePixels,
+      changedPixelsInUpperWall,
+      changedPixelsVsStoppedUpperWall,
+    };
+  }
+
+  async function screenshot(name: string) {
+    const buffer = await canvas.screenshot({ path: join(out, name) });
+    return {
+      hash: createHash('sha256').update(buffer).digest('hex'),
+      buffer,
+    };
+  }
+
+  assert.equal(await page.locator('#command-route').inputValue(), 'codex');
+  await readState(0, false);
+  const dryShot = await screenshot('01-initial-dry.png');
+  const dryHash = dryShot.hash;
+
+  // 1. Ordinary player entry waterfall creation: coarse-plan/construction precedes single atomic commit (revision 1).
+  await submit('在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路');
+  await log.getByText('「两米石壁瀑布」与真实水源已建好。', { exact: true }).waitFor();
+  const built = await readState(1, true, 120);
+  assert.equal(built.observation.structures.length, 1);
+  assert.equal(built.water.sources.length, 1);
+  assert.ok(built.water.surfaces.length > 0);
+  const createdEntityId = built.observation.structures[0]!;
+
+  const telemetry = await page.evaluate(() => {
+    const game = window as GameWindow;
+    return {
+      samples: game.elsewhereP0Telemetry?.().creationSamples ?? [],
+      changeStream: game.elsewhereChangeStreamPoll?.(null, 32).events ?? [],
+    };
+  });
+  const waterfallSample = telemetry.samples.find(sample => sample.entityId === createdEntityId);
+  assert.ok(waterfallSample && waterfallSample.status === 'committed' && waterfallSample.worldRevision === 1);
+  assert.ok(waterfallSample.t2CoarseMs !== null, 'Expected coarse preview before final commit');
+  assert.ok(waterfallSample.t2ReadyMs !== null && waterfallSample.t2CoarseMs <= waterfallSample.t2ReadyMs);
+  const commitEvents = telemetry.changeStream.filter(entry => entry.worldRevision === 1 && entry.ref?.entityId === createdEntityId);
+  assert.equal(commitEvents.length, 1, 'Expected single atomic world commit event for waterfall structure + water');
+
+  // 2. Fixed-camera multi-frame contiguous active waterfall proof (t0, t1s, t2s) with player & camera strictly fixed.
+  const steadyT0 = await readState(1, true, Math.max(250, built.water.account!.totalUnits + 40));
+  const steadyFlowShotA = await screenshot('02a-waterfall-steady-t0.png');
+  const steadyFlowHashA = steadyFlowShotA.hash;
+  await page.waitForTimeout(1_000);
+  const steadyT1 = await readState(1, true, steadyT0.water.account!.totalUnits);
+  const steadyFlowShotB = await screenshot('02b-waterfall-steady-t1s.png');
+  const steadyFlowHashB = steadyFlowShotB.hash;
+  await page.waitForTimeout(1_000);
+  const steadyT2 = await readState(1, true, steadyT1.water.account!.totalUnits);
+  const steadyFlowShotC = await screenshot('02c-waterfall-steady-t2s.png');
+  const steadyFlowHashC = steadyFlowShotC.hash;
+  assert.deepEqual(steadyT1.observation.player, steadyT0.observation.player, 'Player position must stay strictly fixed during water animation check');
+  assert.deepEqual(steadyT2.observation.player, steadyT0.observation.player, 'Player position must stay strictly fixed during water animation check');
+  assert.deepEqual(steadyT2.observation.structures, steadyT0.observation.structures);
+  assert.notEqual(steadyFlowHashA, dryHash, 'Waterfall curtain and pool must appear in the WebGPU canvas');
+  assert.notEqual(steadyFlowHashA, steadyFlowHashC, 'Fixed-camera waterfall curtain & plunge pool must show continuous visible motion over 2 seconds');
+
+  // 3. Same-built-view stopped control (captured before moving the player so cliff geometry & camera match 02a/02b/02c identically).
+  await submit('把瀑布上的水源停掉');
+  await log.getByText('已移除水源，已有的水仍会流动。', { exact: true }).waitFor();
+  const stopped = await readState(2, true, 1);
+  assert.deepEqual(stopped.water.sources, []);
+  assert.ok(stopped.water.account!.totalUnits > 0);
+  assert.deepEqual(stopped.observation.structures, [createdEntityId]);
+  const stoppedHash = (await screenshot('03-source-stopped.png')).hash;
+  await page.waitForTimeout(1_200);
+  const stoppedSettledT0 = await readState(2, true, 1);
+  const stoppedSettledShotA = await screenshot('04a-stopped-settled-t0.png');
+  const stoppedSettledHashA = stoppedSettledShotA.hash;
+  await page.waitForTimeout(1_000);
+  const stoppedSettledT1 = await readState(2, true, 1);
+  const stoppedSettledHashB = (await screenshot('04b-stopped-settled-t1s.png')).hash;
+  assert.deepEqual(stoppedSettledT0.observation.player, steadyT0.observation.player, 'Stopped control must share identical frontal camera with active frames');
+  assert.deepEqual(stoppedSettledT1.observation.player, stoppedSettledT0.observation.player);
+  assert.equal(stoppedSettledHashA, stoppedSettledHashB, 'Stopped settled pool with fixed camera must produce identical frames (rules out camera/lighting drift)');
+
+  const frontalFallingWater = inspectSameStructureWaterfallRois(
+    decodePng(stoppedSettledShotA.buffer),
+    [decodePng(steadyFlowShotA.buffer), decodePng(steadyFlowShotB.buffer), decodePng(steadyFlowShotC.buffer)],
+  );
+  assert.equal(
+    frontalFallingWater.stoppedUpperWallBluePixels,
+    0,
+    `Same-structure stopped upper-wall control must contain zero water-blue pixels, got ${frontalFallingWater.stoppedUpperWallBluePixels}`,
+  );
+  for (const [idx, blueCount] of frontalFallingWater.activeUpperWallBluePixels.entries()) {
+    assert.ok(
+      blueCount >= 24,
+      `Expected contiguous visible falling water in same-structure upper-wall ROI at active frame ${idx}, got ${blueCount} blue pixels`,
+    );
+  }
+  assert.ok(
+    frontalFallingWater.changedPixelsInUpperWall > 0,
+    'Same-structure upper-wall falling-water ROI must show visible motion between t0 and t2s',
+  );
+  for (const [idx, blueCount] of frontalFallingWater.activePoolBluePixels.entries()) {
+    assert.ok(
+      blueCount >= 24,
+      `Expected contiguous visible pool water in lower pool ROI at active frame ${idx}, got ${blueCount} blue pixels`,
+    );
+  }
+  assert.ok(
+    frontalFallingWater.stoppedPoolBluePixels >= 24,
+    `Expected settled residual pool water to remain visible after stop, got ${frontalFallingWater.stoppedPoolBluePixels} blue pixels`,
+  );
+
+  // 4. Reload persistence: structure entity and settled residual water restore identically.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const reopened = await readState(2, true, 1);
+  assert.deepEqual(reopened.observation.structures, [createdEntityId]);
+  assert.deepEqual(reopened.water.sources, []);
+  assert.equal(reopened.water.account!.totalUnits, stopped.water.account!.totalUnits);
+  const reopenedHash = (await screenshot('05-reopened-persisted.png')).hash;
+
+  // 5. Undo stop (restores source) -> Player dry walk vs wading drag observation -> Undo waterfall build.
+  await selectCommandLane(page, 'local');
+  await submit('撤销刚才的操作');
+  await log.getByText('已撤销刚才的水场修改。', { exact: true }).waitFor();
+  const undoStop = await readState(3, true, 1);
+  assert.equal(undoStop.water.sources.length, 1);
+  assert.deepEqual(undoStop.observation.structures, [createdEntityId]);
+
+  await canvas.focus();
+  const walkSamples = page.evaluate(() => new Promise<WaterfallObservation[]>(resolve => {
+    const samples: WaterfallObservation[] = [];
+    let startTime: number | undefined;
+    function next(now: number) {
+      startTime ??= now;
+      const obs = (window as GameWindow).elsewhereObservation;
+      if (obs && obs.inputTick !== samples.at(-1)?.inputTick) samples.push(obs);
+      if (obs && obs.player.z <= 1.65) resolve(samples);
+      else if (now - startTime > 8_000) resolve(samples);
+      else requestAnimationFrame(next);
+    }
+    requestAnimationFrame(next);
+  }));
+  await page.keyboard.down('KeyW');
+  let walked: WaterfallObservation[];
+  try { walked = await walkSamples; }
+  finally { await page.keyboard.up('KeyW'); }
+  const wadingHash = (await screenshot('06-player-wading.png')).hash;
+
+  function medianSpeedIn(minZ: number, maxZ: number) {
+    const inside = (entry: WaterfallObservation) => entry.player.z >= minZ && entry.player.z <= maxZ;
+    const speeds = walked.slice(1).flatMap((next, idx) => {
+      const prior = walked[idx]!;
+      if (!inside(prior) || !inside(next) || next.inputTick <= prior.inputTick) return [];
+      return [(prior.player.z - next.player.z) * 60 / (next.inputTick - prior.inputTick)];
+    });
+    if (speeds.length < 3) return null;
+    const sorted = [...speeds].sort((a, b) => a - b);
+    return sorted[Math.ceil(sorted.length / 2) - 1]!;
+  }
+  const drySpeedMps = medianSpeedIn(4.6, 6.2);
+  const wadingSpeedMps = medianSpeedIn(1.7, 3.0);
+  assert.ok(drySpeedMps !== null && drySpeedMps > 2.4, `Expected normal dry walk speed, got ${drySpeedMps}`);
+  assert.ok(wadingSpeedMps !== null && wadingSpeedMps < drySpeedMps, `Expected wading drag (${wadingSpeedMps}) < dry speed (${drySpeedMps})`);
+
+  await submit('撤销刚才的操作');
+  await log.getByText('已撤销刚才的水景结构与水源。', { exact: true }).waitFor();
+  const undoBuild = await readState(4, false);
+  assert.equal(undoBuild.water.account, null, 'Live runtime must have zero residual water after undoing waterfall');
+  assert.deepEqual(undoBuild.water.sources, []);
+  assert.deepEqual(undoBuild.water.surfaces, []);
+  assert.deepEqual(undoBuild.observation.structures, []);
+  const undoneHash = (await screenshot('07-undone.png')).hash;
+
+  // 6. Reopen after undo: must also stay completely dry with zero waterfall residue
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const undoneReopened = await readState(4, false);
+  assert.equal(undoneReopened.water.account, null, 'Reopened world after waterfall undo must remain dry');
+  assert.deepEqual(undoneReopened.water.sources, []);
+  assert.deepEqual(undoneReopened.water.surfaces, []);
+  assert.deepEqual(undoneReopened.observation.structures, []);
+  const undoneReopenedHash = (await screenshot('08-undone-reopened.png')).hash;
+
+  assert.deepEqual(errors, []);
+  await writeFile(join(out, 'readback.json'), JSON.stringify({
+    candidate: candidate.gameSha,
+    sdkSha256: candidate.sdkDigest,
+    chrome: browser.version(),
+    scope: 'ordinary player entry waterfall structure-water fixture (early coarse/module stream, single atomic commit, fixed-camera 3-frame contiguous flow, same-built-view stopped control & upper-wall/pool ROIs, reload, undo-stop, wading, undo-build + reload dry)',
+    realModelCalls: 0,
+    frontalFallingWater,
+    hashes: { dryHash, steadyFlowHashA, steadyFlowHashB, steadyFlowHashC, stoppedHash, stoppedSettledHashA, stoppedSettledHashB, reopenedHash, wadingHash, undoneHash, undoneReopenedHash },
+    requests,
+    telemetry: { waterfallSample, commitEvent: commitEvents[0] },
+    motion: { drySpeedMps, wadingSpeedMps, sampleCount: walked.length },
+    built,
+    steadyT0,
+    steadyT1,
+    steadyT2,
+    stopped,
+    reopened,
+    undoStop,
+    undoBuild,
+    undoneReopened,
+    errors,
+  }, null, 2) + '\n');
+} finally {
+  await browser?.close();
+  lines.close();
+  server.kill('SIGTERM');
+}

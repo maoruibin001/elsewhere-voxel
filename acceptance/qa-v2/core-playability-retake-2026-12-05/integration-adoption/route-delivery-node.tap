@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+ok 1 - config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+  ---
+  duration_ms: 54.197875
+  type: 'test'
+  ...
+# Subtest: synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+ok 2 - synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+  ---
+  duration_ms: 1082.728459
+  type: 'test'
+  ...
+# Subtest: catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+ok 3 - catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+  ---
+  duration_ms: 393.274833
+  type: 'test'
+  ...
+# Subtest: rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+ok 4 - rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+  ---
+  duration_ms: 411.659958
+  type: 'test'
+  ...
+# Subtest: rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+ok 5 - rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+  ---
+  duration_ms: 390.569125
+  type: 'test'
+  ...
+# Subtest: rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+ok 6 - rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+  ---
+  duration_ms: 466.3025
+  type: 'test'
+  ...
+# Subtest: rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+ok 7 - rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED (no silent downgrade)
+  ---
+  duration_ms: 392.012958
+  type: 'test'
+  ...
+# Subtest: rejects unsupported Fast or unsupported reasoningEffort before turn/start
+ok 8 - rejects unsupported Fast or unsupported reasoningEffort before turn/start
+  ---
+  duration_ms: 493.497625
+  type: 'test'
+  ...
+# Subtest: A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+ok 9 - A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+  ---
+  duration_ms: 797.616625
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4938.956583

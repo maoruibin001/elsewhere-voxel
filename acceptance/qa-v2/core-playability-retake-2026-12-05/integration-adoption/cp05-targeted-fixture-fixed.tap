@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation
+ok 1 - courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation
+  ---
+  duration_ms: 1.402375
+  type: 'test'
+  ...
+# Subtest: construction coordinator suppresses late coarse/module/commit receipts after cancellation
+ok 2 - construction coordinator suppresses late coarse/module/commit receipts after cancellation
+  ---
+  duration_ms: 0.2685
+  type: 'test'
+  ...
+# Subtest: courtyard inn commits once, keeps gate and two huts open, and persists across reload
+ok 3 - courtyard inn commits once, keeps gate and two huts open, and persists across reload
+  ---
+  duration_ms: 2.023958
+  type: 'test'
+  ...
+# Subtest: bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs
+ok 4 - bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs
+  ---
+  duration_ms: 2468.562208
+  type: 'test'
+  ...
+# Subtest: courtyard inn auto-resumes after mid-stream disconnect with monotonic seq, single A6 charge, 409 tier conflict, and zero duplicates
+ok 5 - courtyard inn auto-resumes after mid-stream disconnect with monotonic seq, single A6 charge, 409 tier conflict, and zero duplicates
+  ---
+  duration_ms: 694.789084
+  type: 'test'
+  ...
+# Subtest: client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation
+ok 6 - client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation
+  ---
+  duration_ms: 3.301916
+  type: 'test'
+  ...
+# Subtest: explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect
+ok 7 - explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect
+  ---
+  duration_ms: 336.092583
+  type: 'test'
+  ...
+# Subtest: malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings
+ok 8 - malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings
+  ---
+  duration_ms: 13.333125
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3690.084125

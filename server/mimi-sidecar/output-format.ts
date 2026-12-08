@@ -1,7 +1,7 @@
 import type {
   ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
-import { doorColors, structureMaterial, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
+import { doorColors, openCreationMaterials, type ModelImageMode, type ModelQueryMode, type ModelWireFormat } from '../../src/command/planner/protocol.ts';
 
 const actions = ['build', 'add-floor', 'paint-door', 'undo', 'clarify'];
 const text = { type: 'string' };
@@ -19,12 +19,15 @@ const message = { type: ['string', 'null'] };
 const bounds = objectOf({ min: arrayOf(integer), max: arrayOf(integer) });
 const plan = objectOf({
   planId: text,
+  title: message,
+  mobility: { type: ['string', 'null'], enum: ['static', 'pushable', null] },
+  massKg: { type: ['number', 'null'] },
   bounds,
   modules: arrayOf(objectOf({ moduleId: text, bounds, dependsOn: arrayOf(text) })),
 });
 const material = {
   kind: { type: 'string', enum: ['grid-box-v1'] },
-  materialId: { type: 'string', enum: [structureMaterial] },
+  materialId: { type: 'string', enum: [...openCreationMaterials] },
 };
 const modules = arrayOf(objectOf({
   moduleId: text,
@@ -56,26 +59,29 @@ const legacyFormat = {
 };
 
 const structureInstructions = [
-  'You plan one unambiguous player request in a voxel editor. Return only the provided schema.',
+  'You plan one unambiguous player request in a 3D voxel world. Return only the provided schema.',
   ...commandInstructions,
-  'For those exact supported house actions use the existing action and set structure to null.',
-  'For a new, standalone, static construction that can be expressed by a set of solid rectangular modules, use action structure.',
-  'Set color and message to null and provide a complete structure with a coarse plan and one detailed entry per coarse module.',
-  'Placement is controlled by the game. Give XYZ integer cell coordinates relative to the game-selected placement point.',
+  'Use action build ONLY when the player specifically asks for a default small house/cabin (小屋/木屋/房子).',
+  'For ANY other open-ended 3D creation—including animals/creatures (e.g. pony/horse/dog), furniture/props (e.g. bench/chair/table/crate/cart/lamp), gates/archways/bridges/fountains/statues/trees/vehicles, or custom architecture—use action structure!',
+  'Set color and message to null and provide a complete compositional voxel structure with a coarse plan and one detailed entry per coarse module.',
+  'Set plan.title to a concise display name in the player’s language (e.g. "小马", "木长椅", "石拱门").',
+  'Set plan.mobility to "pushable" (and massKg between 12 and 80) for movable standalone props, furniture, benches, chairs, crates, or handcarts that a player could physically push across the ground. Set plan.mobility to "static" (and massKg to null) for buildings, gates, arches, monuments, trees, and static voxel animals/figures (such as "生成一个小马" when autonomous locomotion is not requested).',
+  'Placement, ground-snapping, player-facing rotation and obstacle avoidance are handled by the game. Give XYZ integer cell coordinates relative to [0, 0, 0] with the base resting on Y = 0 (min[1] = 0 for ground-touching legs/supports/walls) and +Z facing the player.',
   'One cell is 0.25 m. X and Z are horizontal; Y is up. Bounds are inclusive min and exclusive max.',
-  'Use compact positive-size boxes above the placement surface, and fit every module inside the overall plan bounds.',
-  'Use at most 64 modules with distinct lowercase letter/digit/hyphen identifiers starting with a letter.',
-  'Declare dependencies by module ID without cycles. Each detail uses revision 1 and kind grid-box-v1.',
-  'The only available structure material is ' + structureMaterial + '. Supply no other material.',
-  'When a module needs an opening, optionally add a half-open cutout inside its bounds; leave some part of the module solid.',
-  'Use non-overlapping solid modules. Propose boxes and openings only, with no cell lists, executable code or world metadata.',
+  'Player capsule clearance: the player is 0.46 m wide and 0.98 m tall (2x4 cells). For any walkable doorway, gate or archway (拱洞/石门/能走过去), leave a completely clear opening from Y = 0 to at least Y = 9 (2.25 m tall) and at least 6 cells (1.5 m) wide along X, open all the way through Z (via separate left/right pillar modules + lintel/arch modules, or a full-depth Z cutout).',
+  'Compose recognizable multi-part silhouettes with contrasting materials instead of a single block: e.g. a pony/horse needs 4 distinct legs on Y=0, barrel torso, neck, head, muzzle, ears, mane and tail; a bench needs legs on Y=0, seat planks and backrest.',
+  'STRICT FLUSH ADJACENCY (NO SOLID OVERLAP): Half-open [min, max) boxes of different modules MUST touch flush at shared integer faces (partA.max[axis] === partB.min[axis]) and MUST NEVER share interior cells! Example flush pony layout: 4 legs at Y:[0,3], torso at Y:[3,6] Z:[-3,3] (starts at Y=3, NOT 2), neck at Y:[6,8] Z:[-3,-1] (starts at Y=6, NOT 5), head in front of neck at Z:[-5,-3] Y:[6,8], mane behind neck at Z:[-1,0] Y:[6,8], ears at Y:[8,9], tail behind torso at Z:[3,4] Y:[4,6].',
+  'Fit every module inside plan.bounds using 1..32 non-overlapping solid modules (max 64) with lowercase letter/digit/hyphen IDs starting with a letter, acyclic dependsOn, revision 1, and kind grid-box-v1.',
+  'Available materials: ' + openCreationMaterials.join(', ') + '. Choose realistic materials per part.',
+  'When a module needs an opening, optionally add a half-open cutout inside its bounds; leave some part of the module solid, and ensure final solid pieces never overlap each other.',
+  'If the player explicitly demands autonomous AI behavior, self-propelled walking/running, or skeletal animation (e.g. a living horse that runs around on its own), do NOT fake success—return clarify explaining concisely in the player’s language that autonomous creature locomotion is not yet supported and asking whether to generate a touchable static voxel version or pushable prop instead.',
 ];
 
 const structureFormat = {
   outputSchema: objectOf({ action: action([...actions, 'structure']), color, message, structure }),
   instructions: [
     ...structureInstructions,
-    'For unclear relative placement, missing details, unsupported materials, animation, changes to another existing object,',
+    'For genuinely ambiguous targets, missing edit anchors, self-propelled AI animation, or requests combining incompatible operations,',
     'or requests combining multiple actions, use clarify, set structure and color to null, and ask one concise question or state',
     'one limitation in the player’s language. Do not choose arbitrary targets or ignore an unsupported requested capability.',
     inputBoundary,
@@ -140,7 +146,7 @@ function imageAuthorFormat(format: ModelWireFormat) {
       'Produce only a new structure or a short clarification. For a structure set color and message to null; for clarification set structure to null.',
       'Placement is controlled by the game. One cell is 0.25 m, X and Z are horizontal and Y is up.',
       'Use half-open anchor-relative integer bounds. Produce one detail per coarse module, at most 64 modules.',
-      'Use distinct lowercase module IDs, no dependency cycles, only revision 1, kind grid-box-v1 and material stone.',
+      'Use distinct lowercase module IDs, no dependency cycles, only revision 1, kind grid-box-v1 and materials from: ' + openCreationMaterials.join(', ') + '.',
       'An optional half-open cutout can make an opening. Keep solid boxes within overall bounds and prevent solid overlaps.',
       'If editable requirements or important missing measurements need clarification, say so instead of guessing.',
       ...imageBoundary,

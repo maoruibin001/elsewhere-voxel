@@ -1,0 +1,74 @@
+{
+  "candidate": "6ed785d11a912c29820baddbb37fe19cec9a5b37",
+  "moved": 1.325798036147605,
+  "start": {
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "revision": 0,
+    "structures": [],
+    "tick": 1
+  },
+  "walked": {
+    "player": {
+      "x": 0.12493736296892166,
+      "y": 0.49965450167655945,
+      "z": 5.174201965332031
+    },
+    "revision": 0,
+    "structures": [],
+    "tick": 27
+  },
+  "built": {
+    "player": {
+      "x": 0.12493736296892166,
+      "y": 0.49965450167655945,
+      "z": 5.174201965332031
+    },
+    "revision": 1,
+    "structures": [
+      "structure-1"
+    ],
+    "tick": 29
+  },
+  "cancelled": {
+    "player": {
+      "x": 0.12493736296892166,
+      "y": 0.49965450167655945,
+      "z": 5.174201965332031
+    },
+    "revision": 1,
+    "structures": [
+      "structure-1"
+    ],
+    "tick": 29
+  },
+  "realModelCalls": 0,
+  "fixtureTurns": [
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "279f4f1e-59ae-4a7f-9536-000ee544516b"
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "2f31a7d3-59c9-477e-83f7-7d713ff9d25a"
+    }
+  ],
+  "ledgerRecordKinds": [
+    "historical-seed",
+    "call-reserved",
+    "call-turn-dispatched",
+    "call-settled",
+    "call-reserved",
+    "call-turn-dispatched",
+    "call-settled"
+  ],
+  "stage": "已取消规划",
+  "errors": []
+}

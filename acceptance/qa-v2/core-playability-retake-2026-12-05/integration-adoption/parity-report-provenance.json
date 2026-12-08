@@ -1,0 +1,18 @@
+{
+  "integration": "be35c2a0e5979a978d39b47aa1d994a75569ffa4",
+  "historicalLedgers": {
+    "htmlCompanionLedgerCandidate": "250fcfae00e6aa1f77ff33d688e1a791137a6e71",
+    "ledgerRows": 90,
+    "coverageRecords": 90,
+    "hasExcludedVoiceEntry": false,
+    "b3RegistryRows": 90,
+    "b3SignedRows": 0,
+    "c1V16Rows": 90,
+    "c1V16Observations": {
+      "未运行": 76,
+      "正向片段": 11,
+      "尝试未证明": 3
+    }
+  },
+  "status": "Archive provenance only. These historical and registry counts do not sign the current integration."
+}

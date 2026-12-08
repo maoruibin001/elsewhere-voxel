@@ -1,0 +1,22 @@
+{
+  "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "modelBackend": "synthetic app-server via production HTTP sidecar and persistent test ledger",
+  "realModelCalls": 0,
+  "noBrowserRouteOverrides": true,
+  "browserErrors": [],
+  "start": {
+    "revision": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 1,
+    "receipt": null
+  },
+  "error": "TimeoutError: locator.waitFor: Timeout 12000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#model-settings').getByText('已选择 GPT-6.2 Sol。', { exact: true }) to be visible\u001b[22m\n"
+}

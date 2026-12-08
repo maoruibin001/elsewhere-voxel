@@ -1,0 +1,147 @@
+import { selectCommandLane } from '../browser-acceptance.model-ui.ts';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
+import { chromium, type Page } from 'playwright';
+import { validTwoStoreyInnFixture } from '../src/world/internal/stair-traversal-fixtures.ts';
+
+interface Observation {
+  readonly revision: number;
+  readonly structures: readonly string[];
+  readonly structureSurfaces: number;
+  readonly player: { readonly x: number; readonly y: number; readonly z: number };
+  readonly inputTick: number;
+  readonly receipt?: { readonly type: string; readonly requestId: string; readonly structureId?: string };
+}
+
+function observe(page: Page) {
+  return page.evaluate(() => (window as unknown as { elsewhereObservation: Observation }).elsewhereObservation);
+}
+
+async function waitRevision(page: Page, revision: number) {
+  await page.waitForFunction(expected => (window as unknown as { elsewhereObservation?: Observation })
+    .elsewhereObservation?.revision === expected, revision, { timeout: 25_000 });
+  return observe(page);
+}
+
+async function holdKey(page: Page, key: 'KeyW' | 'KeyA' | 'KeyS' | 'KeyD', ticks: number) {
+  await page.locator('#world').focus();
+  const start = (await observe(page)).inputTick;
+  await page.keyboard.down(key);
+  try {
+    await page.waitForFunction(target => (window as unknown as { elsewhereObservation: Observation })
+      .elsewhereObservation.inputTick >= target, start + ticks, { timeout: 15_000 });
+  } finally {
+    await page.keyboard.up(key);
+  }
+  return observe(page);
+}
+
+const [stageArg, outputArg, variant = 'valid'] = process.argv.slice(2);
+assert.ok(stageArg && outputArg && (variant === 'valid' || variant === 'repaired-old'),
+  'Use: node browser-acceptance.inn-stairs.ts STAGE OUTPUT [valid | repaired-old]');
+const stage = resolve(stageArg), out = resolve(outputArg);
+const headed = process.env.EW_ACCEPTANCE_HEADED === '1';
+const identity = JSON.parse(await readFile(join(stage, 'candidate-manifest.json'), 'utf8'));
+await mkdir(out, { recursive: true });
+
+const fixtureStructure = variant === 'repaired-old'
+  ? JSON.parse(await readFile(resolve(import.meta.dirname, '../QA-OLD-INN.json'), 'utf8'))
+  : validTwoStoreyInnFixture();
+
+const server = spawn(process.execPath, ['serve.mjs'], {
+  cwd: stage, env: { ...process.env, EW_PROBE_PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+});
+const lines = createInterface({ input: server.stdout! });
+let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
+try {
+  const [port] = await once(lines, 'line', { signal: AbortSignal.timeout(10_000) });
+  const origin = 'http://127.0.0.1:' + Number(port);
+  browser = await chromium.launch({ channel: 'chrome', headless: !headed });
+  const chrome = browser.version();
+  const page = await browser.newPage({ viewport: { width: 1320, height: 900 } });
+  const pageErrors: string[] = [];
+  const requests: { requestId: string; input: string }[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  // Synthetic provider via existing /api/model-plan route (0 live model calls)
+  await page.route(origin + '/api/model-plan', async route => {
+    const request = route.request().postDataJSON();
+    requests.push({ requestId: request.requestId, input: request.input });
+    const routeIdentity = {
+      kind: 'codex', provider: 'openai', model: 'local-inn-stairs-fixture',
+      threadId: 'fixture-thread', turnId: 'fixture-turn-' + requests.length,
+    };
+    const result = { kind: 'structure', ...fixtureStructure };
+    const rawOutput = JSON.stringify({
+      action: 'structure', color: null, message: null, structure: fixtureStructure,
+      ...(request.accepts === 'structure-edit-v1' && { edit: null }),
+      ...(request.query === 'allow' && { query: null }),
+      ...(request.water && { water: null }),
+    });
+    await route.fulfill({ json: { ok: true, requestId: request.requestId, route: routeIdentity, result, rawOutput } });
+  });
+
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  const start = await waitRevision(page, 0);
+  const startFeetY = start.player.y - 0.49;
+
+  // Ordinary browser UI submission with staged construction preserved
+  await selectCommandLane(page, 'codex');
+  await page.getByRole('textbox', { name: '世界指令' }).fill('在前方建一座带楼梯和窗户的两层木石驿站');
+  await page.getByRole('button', { name: '发送', exact: true }).click();
+  // The legacy output is intentionally hidden while pending. Do not skip construction.
+  const buildLog = page.getByRole('log');
+  await buildLog.waitFor();
+  await page.screenshot({ path: join(out, '00-after-normal-submit.png') });
+  const built = await waitRevision(page, 1);
+  assert.deepEqual(built.structures, ['structure-1']);
+  assert.ok(built.structureSurfaces > 0);
+  await page.screenshot({ path: join(out, '01-built.png') });
+
+  // Normal WASD traversal (no jump, no crouch, no special commands):
+  // 1. Walk forward (-Z) through front doorway into 1F
+  const entered1F = await holdKey(page, 'KeyW', 65);
+  const enteredFeetY = entered1F.player.y - 0.49;
+  await writeFile(join(out, 'readback-partial.json'), JSON.stringify({
+    scope: 'physical start and entrance after normal UI submission; synthetic model',
+    sha: identity.gameSha, variant, playerStart: start.player, playerAtEndOfW: entered1F.player,
+    startFeetY, enteredFeetY, pageErrors, browserLog: await buildLog.innerText(),
+  }, null, 2)+'\n');
+  await page.screenshot({ path: join(out, '02-entered-1f.png') });
+
+  // 2. Strafe right (+X) to Flight 1, climb (-Z) to corner landing, strafe left (-X) up Flight 2, step back (+Z) onto 2F deck
+  await holdKey(page, 'KeyD', 24);
+  await holdKey(page, 'KeyW', 45);
+  await holdKey(page, 'KeyA', 55);
+  const onUpperDeck = await holdKey(page, 'KeyS', 25);
+  const upperFeetY = onUpperDeck.player.y - 0.49;
+  const climbDelta = upperFeetY - startFeetY;
+  await writeFile(join(out, 'trajectory.json'), JSON.stringify({
+    sha: identity.gameSha, variant, playerStart: start.player, playerAtEndOfW: entered1F.player,
+    playerAtEndOfWASD: onUpperDeck.player, climbDelta, pageErrors,
+  }, null, 2)+'\n');
+  assert.ok(climbDelta >= 2.65 && climbDelta <= 2.90,
+    `expected player feet grounded at 2F deck (+2.75m relative to start), got delta=${climbDelta.toFixed(3)}m (${JSON.stringify(onUpperDeck.player)})`);
+  await page.screenshot({ path: join(out, '03-upper-deck.png') });
+
+  // Confirm save refresh retains structure
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const reopened = await waitRevision(page, 1);
+  assert.deepEqual(reopened.structures, ['structure-1']);
+  assert.ok(reopened.structureSurfaces > 0);
+  assert.deepEqual(pageErrors, []);
+
+  await writeFile(join(out, 'readback.json'), JSON.stringify({
+    scope: `ordinary browser UI (${variant}); synthetic /api/model-plan fixture; 0 live model calls; normal WASD without jump`,
+    candidate: identity.gameSha, chrome, variant, startFeetY, enteredFeetY, upperFeetY, climbDelta,
+    built, reopened, pageErrors,
+  }, null, 2) + '\n');
+} finally {
+  await browser?.close();
+  lines.close();
+  server.kill('SIGTERM');
+}

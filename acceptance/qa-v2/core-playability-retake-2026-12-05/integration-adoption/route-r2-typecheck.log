@@ -1,0 +1,4 @@
+server/mimi-sidecar/loop-route.test.ts(677,110): error TS2339: Property 'entryId' does not exist on type 'LedgerRecord'.
+  Property 'entryId' does not exist on type 'LedgerHistoricalSeedRecord'.
+server/mimi-sidecar/loop-route.test.ts(703,112): error TS2339: Property 'entryId' does not exist on type 'LedgerRecord'.
+  Property 'entryId' does not exist on type 'LedgerHistoricalSeedRecord'.

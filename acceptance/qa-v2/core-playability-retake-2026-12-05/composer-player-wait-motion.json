@@ -1,0 +1,22 @@
+{
+  "candidate": "7fc050d87a9ed6d490ab437188382657745eb944",
+  "chrome": "158.0.8127.108",
+  "immediatePending": "正在等待真实模型",
+  "controlMovementM": 0.10200023651123047,
+  "pendingMovedM": 0,
+  "keyHoldMs": 650,
+  "before": {
+    "x": 0.125,
+    "y": 0.5000998377799988,
+    "z": 6.3979997634887695
+  },
+  "after": {
+    "x": 0.125,
+    "y": 0.5000998377799988,
+    "z": 6.3979997634887695
+  },
+  "turnStillPending": true,
+  "modelEffortRequested": null,
+  "modelTierRequested": null,
+  "realModelCalls": 0
+}

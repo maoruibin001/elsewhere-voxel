@@ -3,10 +3,12 @@ import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
+import type { LggPlan } from '../../src/contracts/command.ts';
 import type {
   ModelCatalogStatus, ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from '../../src/command/planner/fire-weather-candidate.ts';
+import { maxGridCandidateBytes, readLggCoarsePlan } from '../../src/command/planner/structure-candidate.ts';
 import {
   isRecord, maxModelProtocolBytes, parseModelOutput, type ModelImageMode, type ModelQueryMode, type ModelResult, type ModelRoute, type ModelWireFormat,
 } from '../../src/command/planner/protocol.ts';
@@ -75,10 +77,45 @@ interface ImageTurn {
   readonly references: readonly ReferenceImage[];
 }
 
+function tryExtractStreamedCoarsePlan(streamed: string): LggPlan | undefined {
+  if (!/"action"\s*:\s*"structure"/.test(streamed)) return undefined;
+  const match = /"plan"\s*:\s*\{/.exec(streamed);
+  if (!match) return undefined;
+  const start = streamed.indexOf('{', match.index);
+  if (start < 0) return undefined;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < streamed.length; i++) {
+    const ch = streamed[i]!;
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        try {
+          const parsed: unknown = JSON.parse(streamed.slice(start, i + 1));
+          return readLggCoarsePlan(parsed);
+        } catch {
+          return undefined;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
 export async function runCodexPlan(
   config: CodexConfig, requestId: string, input: string, env: NodeJS.ProcessEnv, format: ModelWireFormat = false,
   cancellation?: AbortSignal, image?: ImageTurn, query?: ModelQueryMode, selectedModel?: string, water?: ModelWaterContext,
   teleport?: ModelTeleportContext, surface?: ModelSurfaceContext, fireWeather?: ModelFireWeatherContext,
+  onCoarsePlan?: (plan: LggPlan) => void,
 ): Promise<CodexPlanReceipt> {
   const fireWeatherScope = readModelFireWeatherContext(fireWeather, input);
   if ((fireWeather && !fireWeatherScope) || (fireWeatherScope && (image || query === 'only' || water || teleport || surface ||
@@ -120,7 +157,7 @@ export async function runCodexPlan(
     }
     if (signal.aborted) throw aborted();
     const receipt = await runPrivateTurn(config, requestId, input, env, format, cwd, signal, image?.mode, attachments, query,
-      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope);
+      model, verifyCatalog, water, teleport, surfaceScope, fireWeatherScope, onCoarsePlan);
     if (signal.aborted) throw aborted();
     return receipt;
   } catch (error) {
@@ -233,6 +270,7 @@ async function runPrivateTurn(
   query: ModelQueryMode | undefined, model: string, verifyCatalog: boolean, water: ModelWaterContext | undefined,
   teleport: ModelTeleportContext | undefined, surface: ModelSurfaceContext | undefined,
   fireWeather: ModelFireWeatherContext | undefined,
+  onCoarsePlan?: (plan: LggPlan) => void,
 ): Promise<CodexPlanReceipt> {
   const { instructions, outputSchema } = codexPlanningFormat(format, imageMode, query, water, teleport, surface, fireWeather);
   const userText = input || '仅分析这些参考图的构图、布局和可见细节。';
@@ -281,6 +319,8 @@ async function runPrivateTurn(
     verifyTurnRoute(turn, model);
     const turnId = turn.id;
     let output: string | undefined;
+    let streamedText = '';
+    let coarseEmitted = false;
     let cursor = 0;
 
     for (;;) {
@@ -288,6 +328,17 @@ async function runPrivateTurn(
       const { method, params } = packet;
       if (!isRecord(params) || params.threadId !== threadId) continue;
       if (method === 'model/rerouted' && params.turnId === turnId) throw unverifiedRoute();
+      if (!coarseEmitted && onCoarsePlan && format !== false && method === 'item/agentMessage/delta' &&
+          params.turnId === turnId && typeof params.delta === 'string') {
+        if (streamedText.length + params.delta.length <= maxGridCandidateBytes) {
+          streamedText += params.delta;
+          const earlyPlan = tryExtractStreamedCoarsePlan(streamedText);
+          if (earlyPlan) {
+            coarseEmitted = true;
+            try { onCoarsePlan(earlyPlan); } catch {}
+          }
+        }
+      }
       if ((method === 'item/started' || method === 'item/completed') && params.turnId === turnId) {
         if (!isRecord(params.item)) throw providerFailed();
         const { type, text, phase } = params.item;

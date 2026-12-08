@@ -1,8 +1,8 @@
 import type { LggModule, LggPlan, WorldPatch } from '../../contracts/command.ts';
 import type { ModelStructureResult } from '../../contracts/services/planner.ts';
 import type { ModelStructureAnchor, ModelStructurePlacementContext, ModelStructurePreview } from '../../contracts/services/stored-structures.ts';
-import type { WorldStoreFailure } from '../../contracts/services/world.ts';
-import type { Aabb, Vec3 } from '../../contracts/world.ts';
+import type { StructureCompileDiagnostic, WorldStoreFailure } from '../../contracts/services/world.ts';
+import type { Aabb, JsonObject, Vec3 } from '../../contracts/world.ts';
 import { measureStructureBoxes, StructureDataError } from '../../kernel/index.ts';
 import { cellCoordinateLimit, cellSizeMeters } from './chunk-grid.ts';
 import { projectCompiledStructurePreview } from './compiled-structure-preview.ts';
@@ -10,9 +10,17 @@ import { intersectsPlayer, validPlayerBounds } from './structure-clearance.ts';
 
 const axes = [0, 1, 2] as const;
 const maxModules = 64;
+const maxReconciledCutoutsPerModule = 24;
+const maxTotalCompiledBoxes = 256;
 
-type PlacementPatch =
-  | { readonly ok: true; readonly patch: WorldPatch; readonly pivotCells: Vec3; readonly preview?: ModelStructurePreview }
+export type PlacementPatch =
+  | {
+      readonly ok: true;
+      readonly patch: WorldPatch;
+      readonly pivotCells: Vec3;
+      readonly yawQuarter: 0 | 1 | 2 | 3;
+      readonly preview?: ModelStructurePreview;
+    }
   | WorldStoreFailure;
 
 function invalid(message: string): never {
@@ -27,13 +35,358 @@ function box(value: Aabb): boolean {
   return !!value && coordinates(value.min) && coordinates(value.max) && axes.every(axis => value.min[axis] < value.max[axis]);
 }
 
+function containsBox(outer: Aabb, inner: Aabb): boolean {
+  return axes.every(axis => outer.min[axis] <= inner.min[axis] && inner.max[axis] <= outer.max[axis]);
+}
+
+function intersectCells(a: Aabb, b: Aabb): Aabb | null {
+  const min: Vec3 = [Math.max(a.min[0], b.min[0]), Math.max(a.min[1], b.min[1]), Math.max(a.min[2], b.min[2])];
+  const max: Vec3 = [Math.min(a.max[0], b.max[0]), Math.min(a.max[1], b.max[1]), Math.min(a.max[2], b.max[2])];
+  if (min[0] >= max[0] || min[1] >= max[1] || min[2] >= max[2]) return null;
+  return { min, max };
+}
+
+function partitionAroundCutout(bounds: Aabb, cutout: Aabb): Aabb[] {
+  const min: [number, number, number] = [...bounds.min];
+  const max: [number, number, number] = [...bounds.max];
+  const pieces: Aabb[] = [];
+  for (const axis of axes) {
+    if (min[axis] < cutout.min[axis]) {
+      const face: [number, number, number] = [...max];
+      face[axis] = cutout.min[axis];
+      pieces.push({ min: [...min], max: face });
+      min[axis] = face[axis];
+    }
+    if (cutout.max[axis] < max[axis]) {
+      const face: [number, number, number] = [...min];
+      face[axis] = cutout.max[axis];
+      pieces.push({ min: face, max: [...max] });
+      max[axis] = face[axis];
+    }
+  }
+  return pieces;
+}
+
+function subtractCutoutList(bounds: Aabb, cutouts: readonly Aabb[]): Aabb[] | null {
+  let pieces: Aabb[] = [bounds];
+  for (const cut of cutouts) {
+    const next: Aabb[] = [];
+    for (const piece of pieces) {
+      const sub = intersectCells(piece, cut);
+      if (!sub) next.push(piece);
+      else next.push(...partitionAroundCutout(piece, sub));
+    }
+    pieces = next;
+    if (pieces.length > maxTotalCompiledBoxes) return null;
+  }
+  return pieces;
+}
+
+function orderedModuleIds(plan: LggPlan): string[] | null {
+  const byId = new Map(plan.modules.map(m => [m.moduleId, m]));
+  const ordered: string[] = [];
+  const active = new Set<string>();
+  const visited = new Set<string>();
+  function visit(id: string): boolean {
+    if (visited.has(id)) return true;
+    const mod = byId.get(id);
+    if (!mod || active.has(id)) return false;
+    active.add(id);
+    const deps = [...mod.dependsOn].sort();
+    for (const dep of deps) {
+      if (!visit(dep)) return false;
+    }
+    active.delete(id);
+    visited.add(id);
+    ordered.push(id);
+    return true;
+  }
+  for (const id of [...byId.keys()].sort()) {
+    if (!visit(id)) return null;
+  }
+  return ordered;
+}
+
+function moduleInitialPieces(coarseBounds: Aabb, detail: LggModule): Aabb[] | null {
+  const desc = detail?.description;
+  if (!desc || desc.kind !== 'grid-box-v1') return null;
+  if (Object.hasOwn(desc, 'cutout')) {
+    const cut = desc.cutout as unknown as Aabb;
+    if (!box(cut) || !containsBox(coarseBounds, cut)) return null;
+    return partitionAroundCutout(coarseBounds, cut);
+  }
+  if (Object.hasOwn(desc, 'cutouts') && Array.isArray(desc.cutouts)) {
+    const cuts = desc.cutouts as unknown as readonly Aabb[];
+    if (cuts.some(c => !box(c) || !containsBox(coarseBounds, c))) return null;
+    return subtractCutoutList(coarseBounds, cuts);
+  }
+  return [coarseBounds];
+}
+
+export function detectSolidModuleOverlaps(
+  plan: LggPlan,
+  modules: readonly LggModule[],
+): NonNullable<StructureCompileDiagnostic['overlappingModules']> {
+  const order = orderedModuleIds(plan);
+  if (!order) return [];
+  const coarseMap = new Map(plan.modules.map(m => [m.moduleId, m]));
+  const detailMap = new Map(modules.map(m => [m.moduleId, m]));
+  const prior: { moduleId: string; aabb: Aabb }[] = [];
+  const overlaps: { moduleId: string; overlapsWith: string; overlapCells: Aabb }[] = [];
+  const seenPairs = new Set<string>();
+
+  for (const moduleId of order) {
+    const coarse = coarseMap.get(moduleId);
+    const detail = detailMap.get(moduleId);
+    if (!coarse || !detail || !box(coarse.bounds)) continue;
+    const pieces = moduleInitialPieces(coarse.bounds, detail);
+    if (!pieces) continue;
+    for (const piece of pieces) {
+      for (const prev of prior) {
+        const inter = intersectCells(piece, prev.aabb);
+        if (inter) {
+          const key = `${moduleId}::${prev.moduleId}`;
+          if (!seenPairs.has(key)) {
+            seenPairs.add(key);
+            overlaps.push({ moduleId, overlapsWith: prev.moduleId, overlapCells: inter });
+          }
+        }
+      }
+    }
+    for (const piece of pieces) prior.push({ moduleId, aabb: piece });
+  }
+  return overlaps;
+}
+
+export function reconcileModuleOverlapsBounded(
+  plan: LggPlan,
+  modules: readonly LggModule[],
+): {
+  readonly ok: true;
+  readonly plan: LggPlan;
+  readonly modules: readonly LggModule[];
+  readonly reconciledModuleIds: readonly string[];
+} | { readonly ok: false } {
+  const order = orderedModuleIds(plan);
+  if (!order) return { ok: false };
+  const coarseMap = new Map(plan.modules.map(m => [m.moduleId, m]));
+  const detailMap = new Map(modules.map(m => [m.moduleId, m]));
+  if (coarseMap.size !== plan.modules.length || detailMap.size !== modules.length) return { ok: false };
+
+  const accepted: { moduleId: string; aabb: Aabb }[] = [];
+  const updatedBounds = new Map<string, Aabb>();
+  const updatedDetails = new Map<string, LggModule>();
+  const reconciledIds: string[] = [];
+
+  for (const moduleId of order) {
+    const coarse = coarseMap.get(moduleId);
+    const detail = detailMap.get(moduleId);
+    if (!coarse || !detail || !box(coarse.bounds)) return { ok: false };
+    const desc = detail.description;
+    if (!desc || desc.kind !== 'grid-box-v1' || typeof desc.materialId !== 'string') return { ok: false };
+
+    let curBounds: Aabb = { min: [...coarse.bounds.min], max: [...coarse.bounds.max] };
+    let baseCutouts: Aabb[] = [];
+    if (Object.hasOwn(desc, 'cutout')) {
+      const cut = desc.cutout as unknown as Aabb;
+      if (!box(cut) || !containsBox(curBounds, cut)) return { ok: false };
+      baseCutouts = [cut];
+    } else if (Object.hasOwn(desc, 'cutouts') && Array.isArray(desc.cutouts)) {
+      const cuts = desc.cutouts as unknown as readonly Aabb[];
+      if (cuts.some(c => !box(c) || !containsBox(curBounds, c))) return { ok: false };
+      baseCutouts = [...cuts];
+    }
+
+    const initialPieces = subtractCutoutList(curBounds, baseCutouts);
+    if (!initialPieces || initialPieces.length === 0) return { ok: false };
+
+    const hasAnyOverlap = initialPieces.some(p => accepted.some(prev => intersectCells(p, prev.aabb) !== null));
+    if (!hasAnyOverlap) {
+      if (accepted.length + initialPieces.length > maxTotalCompiledBoxes) return { ok: false };
+      for (const p of initialPieces) accepted.push({ moduleId, aabb: p });
+      updatedBounds.set(moduleId, curBounds);
+      updatedDetails.set(moduleId, detail);
+      continue;
+    }
+
+    reconciledIds.push(moduleId);
+
+    // Phase 1: Clean full-face flush trim (e.g. neck Y=[4,7) overlapping torso Y=[2,5) trims flush to Y=[5,7) as 1 box)
+    for (let pass = 0; pass < 6; pass++) {
+      let trimmedFace = false;
+      for (const prev of accepted) {
+        const ov = intersectCells(curBounds, prev.aabb);
+        if (!ov) continue;
+        for (const axis of axes) {
+          const o1 = ((axis + 1) % 3) as 0 | 1 | 2;
+          const o2 = ((axis + 2) % 3) as 0 | 1 | 2;
+          const spansCrossSection =
+            ov.min[o1] === curBounds.min[o1] && ov.max[o1] === curBounds.max[o1] &&
+            ov.min[o2] === curBounds.min[o2] && ov.max[o2] === curBounds.max[o2];
+          if (!spansCrossSection) continue;
+          let nextBounds: Aabb | null = null;
+          if (ov.min[axis] === curBounds.min[axis] && ov.max[axis] < curBounds.max[axis]) {
+            const nextMin: Vec3 = [curBounds.min[0], curBounds.min[1], curBounds.min[2]];
+            (nextMin as number[])[axis] = ov.max[axis];
+            nextBounds = { min: nextMin, max: [...curBounds.max] };
+          } else if (ov.max[axis] === curBounds.max[axis] && ov.min[axis] > curBounds.min[axis]) {
+            const nextMax: Vec3 = [curBounds.max[0], curBounds.max[1], curBounds.max[2]];
+            (nextMax as number[])[axis] = ov.min[axis];
+            nextBounds = { min: [...curBounds.min], max: nextMax };
+          }
+          if (nextBounds && box(nextBounds)) {
+            const clippedBase = baseCutouts
+              .map(c => intersectCells(nextBounds!, c))
+              .filter((c): c is Aabb => c !== null);
+            const testPieces = subtractCutoutList(nextBounds, clippedBase);
+            if (testPieces && testPieces.length > 0) {
+              curBounds = nextBounds;
+              baseCutouts = clippedBase;
+              trimmedFace = true;
+              break;
+            }
+          }
+        }
+        if (trimmedFace) break;
+      }
+      if (!trimmedFace) break;
+    }
+
+    // Phase 2: Bounded sub-box cutouts for remaining corner / socket overlaps
+    const extraCuts: Aabb[] = [];
+    for (const prev of accepted) {
+      const ov = intersectCells(curBounds, prev.aabb);
+      if (!ov) continue;
+      const dup = [...baseCutouts, ...extraCuts].some(c =>
+        c.min[0] === ov.min[0] && c.min[1] === ov.min[1] && c.min[2] === ov.min[2] &&
+        c.max[0] === ov.max[0] && c.max[1] === ov.max[1] && c.max[2] === ov.max[2]);
+      if (!dup) extraCuts.push(ov);
+    }
+
+    const allCuts = [...baseCutouts, ...extraCuts];
+    if (allCuts.length > maxReconciledCutoutsPerModule) return { ok: false };
+    const finalPieces = subtractCutoutList(curBounds, allCuts);
+    if (!finalPieces || finalPieces.length === 0) return { ok: false };
+    if (accepted.length + finalPieces.length > maxTotalCompiledBoxes) return { ok: false };
+
+    let nextDescription: JsonObject;
+    if (allCuts.length === 0) {
+      nextDescription = { kind: 'grid-box-v1', materialId: desc.materialId };
+    } else if (allCuts.length === 1) {
+      const cutJson: JsonObject = { min: [...allCuts[0]!.min], max: [...allCuts[0]!.max] };
+      nextDescription = { kind: 'grid-box-v1', materialId: desc.materialId, cutout: cutJson };
+    } else {
+      const cutsJson: JsonObject[] = allCuts.map(c => ({ min: [...c.min], max: [...c.max] }));
+      nextDescription = { kind: 'grid-box-v1', materialId: desc.materialId, cutouts: cutsJson };
+    }
+
+    updatedBounds.set(moduleId, curBounds);
+    updatedDetails.set(moduleId, {
+      moduleId: detail.moduleId,
+      revision: detail.revision,
+      description: nextDescription,
+    });
+    for (const p of finalPieces) accepted.push({ moduleId, aabb: p });
+  }
+
+  const nextPlan: LggPlan = {
+    ...plan,
+    modules: plan.modules.map(m => ({
+      ...m,
+      bounds: updatedBounds.get(m.moduleId) ?? m.bounds,
+      dependsOn: [...m.dependsOn],
+    })),
+  };
+  const nextModules: LggModule[] = modules.map(m => updatedDetails.get(m.moduleId) ?? m);
+  return {
+    ok: true,
+    plan: nextPlan,
+    modules: nextModules,
+    reconciledModuleIds: Object.freeze(reconciledIds),
+  };
+}
+
+function metersToCell(value: number): number {
+  return Math.round(value / cellSizeMeters) || 0;
+}
+
 function anchorOffset(anchor: ModelStructureAnchor): Vec3 {
   const metres: Vec3 = [anchor?.x, anchor?.y === undefined ? 0 : anchor.y, anchor?.z];
   if (!coordinates(metres)) invalid('请面向一处可建造的空地。');
-  const metersToCell = (value: number) => Math.round(value / cellSizeMeters) || 0;
   const offset: Vec3 = [metersToCell(metres[0]), metersToCell(metres[1]), metersToCell(metres[2])];
   if (!offset.every(value => Math.abs(value) <= cellCoordinateLimit)) invalid('构建锚点超出世界范围。');
   return offset;
+}
+
+function rotatePointQuarter(point: Vec3, yawQuarter: 0 | 1 | 2 | 3): Vec3 {
+  const [x, y, z] = point;
+  switch (yawQuarter) {
+    case 0: return [x || 0, y || 0, z || 0];
+    case 1: return [z || 0, y || 0, (-x) || 0];
+    case 2: return [(-x) || 0, y || 0, (-z) || 0];
+    case 3: return [(-z) || 0, y || 0, x || 0];
+  }
+}
+
+export function rotateLocalBoxQuarter(bounds: Aabb, yawQuarter: 0 | 1 | 2 | 3, yShiftCells = 0): Aabb {
+  if (!box(bounds)) invalid('结构包围盒无效。');
+  if (!bounds.min.every(Number.isInteger) || !bounds.max.every(Number.isInteger)) {
+    invalid('结构包围盒必须使用整数格点。');
+  }
+  const shiftedMin: Vec3 = [bounds.min[0], bounds.min[1] + yShiftCells, bounds.min[2]];
+  const shiftedMax: Vec3 = [bounds.max[0], bounds.max[1] + yShiftCells, bounds.max[2]];
+  if (yawQuarter === 0) return { min: shiftedMin, max: shiftedMax };
+  const a = rotatePointQuarter(shiftedMin, yawQuarter);
+  const b = rotatePointQuarter(shiftedMax, yawQuarter);
+  return {
+    min: [Math.min(a[0], b[0]) || 0, Math.min(a[1], b[1]) || 0, Math.min(a[2], b[2]) || 0],
+    max: [Math.max(a[0], b[0]) || 0, Math.max(a[1], b[1]) || 0, Math.max(a[2], b[2]) || 0],
+  };
+}
+
+export function orientLocalPlanAndModules(
+  plan: LggPlan,
+  modules: readonly LggModule[],
+  yawQuarter: 0 | 1 | 2 | 3,
+  groundSnap = true,
+): { readonly plan: LggPlan; readonly modules: readonly LggModule[] } {
+  if (!Array.isArray(plan?.modules) || plan.modules.length === 0) invalid('缺少可编译的结构建议。');
+  let minY = Infinity;
+  for (const mod of plan.modules) {
+    if (!box(mod?.bounds) || !mod.bounds.min.every(Number.isInteger) || !mod.bounds.max.every(Number.isInteger)) {
+      invalid('结构包围盒必须使用整数格点。');
+    }
+    minY = Math.min(minY, mod.bounds.min[1]);
+  }
+  const yShift = groundSnap && Number.isFinite(minY) && minY !== 0 ? -minY : 0;
+  if (yawQuarter === 0 && yShift === 0) return { plan, modules };
+  const orientedPlan: LggPlan = {
+    ...plan,
+    bounds: rotateLocalBoxQuarter(plan.bounds, yawQuarter, yShift),
+    modules: plan.modules.map(mod => ({
+      ...mod,
+      bounds: rotateLocalBoxQuarter(mod.bounds, yawQuarter, yShift),
+      dependsOn: Array.isArray(mod.dependsOn) ? mod.dependsOn.slice() : mod.dependsOn,
+    })),
+  };
+  const orientedModules: LggModule[] = modules.map(mod => {
+    const description = mod?.description;
+    if (!description || description.kind !== 'grid-box-v1') invalid('结构模块需要 grid-box-v1 格点盒。');
+    if (Object.hasOwn(description, 'cutout')) {
+      const cutout = rotateLocalBoxQuarter(description.cutout as unknown as Aabb, yawQuarter, yShift);
+      const cutoutJson: JsonObject = { min: [...cutout.min], max: [...cutout.max] };
+      return { ...mod, description: { ...description, cutout: cutoutJson } };
+    }
+    if (Object.hasOwn(description, 'cutouts') && Array.isArray(description.cutouts)) {
+      const cuts = (description.cutouts as unknown as readonly Aabb[]).map(c => {
+        const r = rotateLocalBoxQuarter(c, yawQuarter, yShift);
+        return { min: [...r.min], max: [...r.max] } as JsonObject;
+      });
+      return { ...mod, description: { ...description, cutouts: cuts } };
+    }
+    return { ...mod, description: { ...description } };
+  });
+  return { plan: orientedPlan, modules: orientedModules };
 }
 
 function translatedBox(bounds: Aabb, offset: Vec3): Aabb {
@@ -52,56 +405,268 @@ function translatedBox(bounds: Aabb, offset: Vec3): Aabb {
 function translatedModule(module: LggModule, offset: Vec3): LggModule {
   const description = module?.description;
   if (!description || description.kind !== 'grid-box-v1') invalid('结构模块需要 grid-box-v1 格点盒。');
-  if (!Object.hasOwn(description, 'cutout')) return { ...module, description: { ...description } };
-  const cutout = translatedBox(description.cutout as unknown as Aabb, offset);
-  return { ...module, description: { ...description, cutout: { ...cutout } } };
+  if (Object.hasOwn(description, 'cutout')) {
+    const cutout = translatedBox(description.cutout as unknown as Aabb, offset);
+    const cutoutJson: JsonObject = { min: [...cutout.min], max: [...cutout.max] };
+    return { ...module, description: { ...description, cutout: cutoutJson } };
+  }
+  if (Object.hasOwn(description, 'cutouts') && Array.isArray(description.cutouts)) {
+    const cuts = (description.cutouts as unknown as readonly Aabb[]).map(c => {
+      const t = translatedBox(c, offset);
+      return { min: [...t.min], max: [...t.max] } as JsonObject;
+    });
+    return { ...module, description: { ...description, cutouts: cuts } };
+  }
+  return { ...module, description: { ...description } };
 }
 
-function placement(result: ModelStructureResult, offset: Vec3): { plan: LggPlan; modules: readonly LggModule[] } {
+function aabbOverlapMeters(a: Aabb, b: Aabb, padMeters = 0): boolean {
+  return (
+    a.min[0] - padMeters < b.max[0] && b.min[0] < a.max[0] + padMeters &&
+    a.min[1] - padMeters < b.max[1] && b.min[1] < a.max[1] + padMeters &&
+    a.min[2] - padMeters < b.max[2] && b.min[2] < a.max[2] + padMeters
+  );
+}
+
+function worldBoundsForCells(localBounds: Aabb, offsetCells: Vec3): Aabb {
+  return {
+    min: [
+      (localBounds.min[0] + offsetCells[0]) * cellSizeMeters,
+      (localBounds.min[1] + offsetCells[1]) * cellSizeMeters,
+      (localBounds.min[2] + offsetCells[2]) * cellSizeMeters,
+    ],
+    max: [
+      (localBounds.max[0] + offsetCells[0]) * cellSizeMeters,
+      (localBounds.max[1] + offsetCells[1]) * cellSizeMeters,
+      (localBounds.max[2] + offsetCells[2]) * cellSizeMeters,
+    ],
+  };
+}
+
+function offsetToMeters(offset: Vec3): Vec3 {
+  return [offset[0] * cellSizeMeters, offset[1] * cellSizeMeters, offset[2] * cellSizeMeters];
+}
+
+export function resolveCandidateAnchorOffset(
+  localPlanBounds: Aabb,
+  primaryAnchor: ModelStructureAnchor,
+  context: ModelStructurePlacementContext,
+): { readonly ok: true; readonly offset: Vec3; readonly anchorMeters: Vec3 } | WorldStoreFailure {
+  const primaryOffset = anchorOffset(primaryAnchor);
+  const hasWorldPlacementChecks = Boolean(
+    context.sampleGroundHeight || context.obstaclesMeters?.length || context.worldBoundsMeters,
+  );
+  if (!hasWorldPlacementChecks) {
+    return { ok: true, offset: primaryOffset, anchorMeters: offsetToMeters(primaryOffset) };
+  }
+
+  const obstacles = context.obstaclesMeters ?? [];
+  const worldBounds = context.worldBoundsMeters;
+  const player = context.playerBoundsMeters;
+  const sampleGround = context.sampleGroundHeight;
+
+  function checkCandidate(candX: number, candZ: number): Vec3 | null {
+    let groundY = primaryAnchor.y ?? 0;
+    if (sampleGround) {
+      const centerGround = sampleGround(candX, candZ);
+      if (centerGround === null || !Number.isFinite(centerGround)) return null;
+      groundY = centerGround;
+    }
+    const cellOffset: Vec3 = [metersToCell(candX), metersToCell(groundY), metersToCell(candZ)];
+    if (!cellOffset.every(v => Math.abs(v) <= cellCoordinateLimit)) return null;
+    const candidateWorld = worldBoundsForCells(localPlanBounds, cellOffset);
+    if (worldBounds) {
+      if (candidateWorld.min[0] < worldBounds.min[0] || candidateWorld.max[0] > worldBounds.max[0] ||
+          candidateWorld.min[1] < worldBounds.min[1] || candidateWorld.max[1] > worldBounds.max[1] ||
+          candidateWorld.min[2] < worldBounds.min[2] || candidateWorld.max[2] > worldBounds.max[2]) {
+        return null;
+      }
+    }
+    if (sampleGround) {
+      const corners: readonly [number, number][] = [
+        [candidateWorld.min[0], candidateWorld.min[2]],
+        [candidateWorld.max[0], candidateWorld.min[2]],
+        [candidateWorld.min[0], candidateWorld.max[2]],
+        [candidateWorld.max[0], candidateWorld.max[2]],
+      ];
+      for (const [cx, cz] of corners) {
+        const gy = sampleGround(cx, cz);
+        if (gy === null || !Number.isFinite(gy) || Math.abs(gy - groundY) > 0.55) return null;
+      }
+    }
+    if (aabbOverlapMeters(candidateWorld, player, 0.35)) return null;
+    for (const obs of obstacles) {
+      if (aabbOverlapMeters(candidateWorld, obs, 0.2)) return null;
+    }
+    return cellOffset;
+  }
+
+  const firstTry = checkCandidate(primaryAnchor.x, primaryAnchor.z);
+  if (firstTry) return { ok: true, offset: firstTry, anchorMeters: offsetToMeters(firstTry) };
+
+  if (context.playerOriginMeters && context.lookForwardXZ) {
+    const [px, , pz] = context.playerOriginMeters;
+    const [fx, fz] = context.lookForwardXZ;
+    const rx = -fz;
+    const rz = fx;
+    const widthM = (localPlanBounds.max[0] - localPlanBounds.min[0]) * cellSizeMeters;
+    const depthM = (localPlanBounds.max[2] - localPlanBounds.min[2]) * cellSizeMeters;
+    const minDist = Math.max(2.5, Math.hypot(widthM, depthM) * 0.5 + 1.25);
+    const distances = [minDist, minDist + 1.25, minDist + 2.5, minDist + 4.0, minDist + 5.5];
+    const laterals = [0, 1.5, -1.5, 3.0, -3.0];
+    for (const dist of distances) {
+      for (const lat of laterals) {
+        const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
+        const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
+        const found = checkCandidate(cx, cz);
+        if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    reason: 'NO_VALID_PLACEMENT',
+    message: '前方空地不足或被已有物体阻挡，找不到可用落点，请面向开阔空地后再试。',
+  };
+}
+
+function placement(result: ModelStructureResult, offset: Vec3, yawQuarter: 0 | 1 | 2 | 3, groundSnap: boolean): {
+  plan: LggPlan;
+  modules: readonly LggModule[];
+  localOrientedPlan: LggPlan;
+} {
   if (result?.kind !== 'structure' || !Array.isArray(result.plan?.modules) || !Array.isArray(result.modules)) {
     invalid('缺少可编译的结构建议。');
   }
   if (result.plan.modules.length > maxModules || result.modules.length > maxModules) {
     throw new StructureDataError('RESOURCE_LIMIT', '结构模块数量超出上限。');
   }
+  const oriented = orientLocalPlanAndModules(result.plan, result.modules, yawQuarter, groundSnap);
   return {
+    localOrientedPlan: oriented.plan,
     plan: {
-      ...result.plan,
-      bounds: translatedBox(result.plan.bounds, offset),
-      modules: result.plan.modules.map(module => ({
+      ...oriented.plan,
+      bounds: translatedBox(oriented.plan.bounds, offset),
+      modules: oriented.plan.modules.map(module => ({
         ...module, bounds: translatedBox(module?.bounds, offset), dependsOn: Array.isArray(module?.dependsOn)
           ? module.dependsOn.slice() : module?.dependsOn,
       })),
     },
-    modules: result.modules.map(module => translatedModule(module, offset)),
+    modules: oriented.modules.map(module => translatedModule(module, offset)),
   };
+}
+
+function playerCompileFailureMessage(
+  code: string,
+  path: string | undefined,
+  rawMessage: string,
+  overlaps: NonNullable<StructureCompileDiagnostic['overlappingModules']>,
+): string {
+  if (overlaps.length > 0 || /overlaps/i.test(rawMessage) || /removes the whole module/i.test(rawMessage)) {
+    const conflictIds = overlaps.length > 0
+      ? [...new Set(overlaps.flatMap(o => [o.moduleId, o.overlapsWith]))].slice(0, 4).join('、')
+      : (path?.startsWith('modules.') ? path.slice('modules.'.length) : '局部构件');
+    return `生成方案中部件（${conflictIds}）几何完全重合，无法自动消解，未修改当前世界；请换个描述或简化部件关系后重试。`;
+  }
+  if (code === 'RESOURCE_LIMIT') {
+    return '生成的物体体积或构件数量超出单次建造预算，未修改当前世界；请缩小尺寸或减少部件后重试。';
+  }
+  return '生成方案的几何结构未通过校验，未修改当前世界；请换一种描述方式重试。';
 }
 
 export async function compileModelStructure(worldRevision: number, result: ModelStructureResult,
   anchor: ModelStructureAnchor, context: ModelStructurePlacementContext): Promise<PlacementPatch> {
-  const offset = anchorOffset(anchor);
-  const { plan, modules } = placement(result, offset);
+  if (result?.kind !== 'structure' || !Array.isArray(result.plan?.modules) || !Array.isArray(result.modules)) {
+    invalid('缺少可编译的结构建议。');
+  }
+  if (result.plan.modules.length > maxModules || result.modules.length > maxModules) {
+    throw new StructureDataError('RESOURCE_LIMIT', '结构模块数量超出上限。');
+  }
+  const yawQuarter: 0 | 1 | 2 | 3 = context?.yawQuarter ?? 0;
+  const groundSnap = Boolean(context?.sampleGroundHeight);
+  const preOriented = orientLocalPlanAndModules(result.plan, result.modules, yawQuarter, groundSnap);
+  const resolved = resolveCandidateAnchorOffset(preOriented.plan.bounds, anchor, context);
+  if (!resolved.ok) return resolved;
+  const offset = resolved.offset;
+  const translated = placement(result, offset, yawQuarter, groundSnap);
   if (!validPlayerBounds(context?.playerBoundsMeters)) invalid('无法确认玩家的安全空间。');
   const player = structuredClone(context.playerBoundsMeters);
   const allowedMaterials = new Set(context.allowedMaterials);
+
+  let activePlan = translated.plan;
+  let reconciledModuleIds: readonly string[] | undefined;
   let compiled: Awaited<ReturnType<ModelStructurePlacementContext['compiler']['compile']>>;
   try {
-    compiled = await context.compiler.compile(plan, modules, { worldRevision, allowedMaterials: new Set(allowedMaterials) });
+    compiled = await context.compiler.compile(translated.plan, translated.modules, {
+      worldRevision, allowedMaterials: new Set(allowedMaterials),
+    });
   } catch {
     return { ok: false, reason: 'PUBLISH_REJECTED', message: '结构编译未完成，请重试。' };
   }
-  if (!compiled.ok) return { ok: false, reason: compiled.code, message: compiled.message };
+
+  if (!compiled.ok) {
+    const overlaps = detectSolidModuleOverlaps(translated.plan, translated.modules);
+    if (compiled.code === 'INVALID_INPUT' && compiled.path.startsWith('modules.') && overlaps.length > 0) {
+      const reconciled = reconcileModuleOverlapsBounded(translated.plan, translated.modules);
+      if (reconciled.ok && reconciled.reconciledModuleIds.length > 0) {
+        try {
+          const retried = await context.compiler.compile(reconciled.plan, reconciled.modules, {
+            worldRevision, allowedMaterials: new Set(allowedMaterials),
+          });
+          if (retried.ok) {
+            compiled = retried;
+            activePlan = reconciled.plan;
+            reconciledModuleIds = reconciled.reconciledModuleIds;
+          } else {
+            return {
+              ok: false,
+              reason: retried.code,
+              message: playerCompileFailureMessage(retried.code, retried.path || compiled.path, retried.message, overlaps),
+              diagnostic: Object.freeze({
+                code: retried.code,
+                path: retried.path || compiled.path,
+                rawMessage: retried.message,
+                overlappingModules: overlaps,
+              }),
+            };
+          }
+        } catch {
+          return { ok: false, reason: 'PUBLISH_REJECTED', message: '结构编译未完成，请重试。' };
+        }
+      }
+    }
+
+    if (!compiled.ok) {
+      return {
+        ok: false,
+        reason: compiled.code,
+        message: playerCompileFailureMessage(compiled.code, compiled.path, compiled.message, overlaps),
+        diagnostic: Object.freeze({
+          code: compiled.code,
+          path: compiled.path,
+          rawMessage: compiled.message,
+          ...(overlaps.length ? { overlappingModules: overlaps } : {}),
+        }),
+      };
+    }
+  }
 
   const { ops } = measureStructureBoxes(compiled.patch.ops);
   if (ops.some(op => !allowedMaterials.has(op.materialId))) invalid('结构使用了当前不可选的材质。');
   if (intersectsPlayer(ops, player)) {
     return { ok: false, reason: 'UNSAFE_PLAYER_POSITION', message: '请先离开将被占用的空间，再建造结构。' };
   }
-  if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch, pivotCells: offset };
+  if (compiled.moduleRanges === undefined) return { ok: true, patch: compiled.patch, pivotCells: offset, yawQuarter };
+  const basePreview = projectCompiledStructurePreview(activePlan, ops, compiled.moduleRanges, offset);
+  const preview: ModelStructurePreview = reconciledModuleIds?.length
+    ? Object.freeze({ ...basePreview, reconciledModuleIds })
+    : basePreview;
   return {
     ok: true,
     patch: compiled.patch,
     pivotCells: offset,
-    preview: projectCompiledStructurePreview(plan, ops, compiled.moduleRanges, offset),
+    yawQuarter,
+    preview,
   };
 }

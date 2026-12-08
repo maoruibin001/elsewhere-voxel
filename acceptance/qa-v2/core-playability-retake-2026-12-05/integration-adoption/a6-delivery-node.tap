@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+ok 1 - seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+  ---
+  duration_ms: 8.215583
+  type: 'test'
+  ...
+# Subtest: R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+ok 2 - R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+  ---
+  duration_ms: 796.694208
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+ok 3 - onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+  ---
+  duration_ms: 15.256459
+  type: 'test'
+  ...
+# Subtest: ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+ok 4 - ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+  ---
+  duration_ms: 455.880583
+  type: 'test'
+  ...
+# Subtest: cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+ok 5 - cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+  ---
+  duration_ms: 754.896708
+  type: 'test'
+  ...
+# Subtest: pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+ok 6 - pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+  ---
+  duration_ms: 164.917958
+  type: 'test'
+  ...
+# Subtest: missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+ok 7 - missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+  ---
+  duration_ms: 689.001166
+  type: 'test'
+  ...
+# Subtest: live pendingReservations blocks concurrent budget exhaustion until released
+ok 8 - live pendingReservations blocks concurrent budget exhaustion until released
+  ---
+  duration_ms: 5.833292
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+ok 9 - onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+  ---
+  duration_ms: 6.713916
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3026.053416

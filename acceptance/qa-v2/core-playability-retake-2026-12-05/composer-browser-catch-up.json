@@ -1,0 +1,73 @@
+{
+  "test": "composer using real Chromium/WebGPU and an isolated model transport fixture",
+  "chrome": "158.0.8127.108",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stage": "/Users/maoruibin/.codex/worktrees/elsewhere-core-composer/elsewhere-voxel/.runtime-cache/sdk-stage-HBafbC",
+  "fixtureTurns": 3,
+  "statuses": [
+    "accepted",
+    "connected",
+    "output",
+    "timeout",
+    "cancelled",
+    "preview",
+    "complete"
+  ],
+  "viewports": [
+    320,
+    390,
+    768,
+    1280
+  ],
+  "mode": "--catch-up",
+  "sample": {
+    "timestampIso": "2026-12-05T08:45:32.980Z",
+    "requestId": "b4c4c5d8-ac92-4cb9-8770-c6812f0fd060",
+    "input": "生成一个拼装台",
+    "route": "codex",
+    "submitStartedMs": 4410.700000017881,
+    "t1ReceiptMs": 1.1,
+    "tModelTurnStartMs": null,
+    "tModelReasoningMs": null,
+    "tModelFirstDeltaMs": null,
+    "t2CoarseMs": 86.1,
+    "t2FirstBuildMs": null,
+    "t2FirstVisiblePartsMs": 274.4,
+    "t2FirstVisiblePartsKind": "completed-preview",
+    "t2FirstVisiblePartsFrameId": 11,
+    "t2ReadyMs": 552.7,
+    "totalTurnMs": 553,
+    "status": "committed",
+    "message": "结构已经建好。",
+    "entityId": "structure-1",
+    "worldRevision": 1,
+    "t3Interaction": {
+      "entityId": "structure-1",
+      "requestId": "b4c4c5d8-ac92-4cb9-8770-c6812f0fd060",
+      "input": "生成一个拼装台",
+      "readyAtMs": 4963.800000011921,
+      "firstMoveInputAtMs": null,
+      "contactAttemptAtMs": null,
+      "travelWalkMs": null,
+      "firstPhysicalResultAtMs": null,
+      "attemptToPhysicalResultMs": null,
+      "physicalResultKind": null,
+      "blockedBySolid": false,
+      "supportedBySolid": false,
+      "pushedDisplacementMeters": 0,
+      "settledGroundedOnTerrain": false,
+      "enteredOpening": false,
+      "exitedOtherSide": false
+    },
+    "provider": "openai",
+    "model": "gpt-6.2-sol"
+  },
+  "frameProof": {
+    "delayedFrames": 4,
+    "transitions": [
+      "saving",
+      "complete"
+    ]
+  },
+  "errors": []
+}

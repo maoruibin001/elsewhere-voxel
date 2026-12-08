@@ -1,0 +1,522 @@
+{
+  "candidate": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "chrome": "158.0.8127.108",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "modelCalls": 0,
+  "journeys": [
+    {
+      "label": "战术竞技场 · A 档",
+      "status": "已进入战术竞技场 · A 档",
+      "title": "战术竞技场",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:combat-arena@1:A"
+        },
+        "player": {
+          "x": -26,
+          "y": 0.5400000214576721,
+          "z": 0.5
+        },
+        "inputTick": 52,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:combat-arena@1:A"
+        },
+        "player": {
+          "x": -23.862167358398438,
+          "y": 0.4939996302127838,
+          "z": 0.5
+        },
+        "inputTick": 113,
+        "tick": 45
+      },
+      "movedMeters": 2.1378326416015625
+    },
+    {
+      "label": "战术竞技场 · B 档",
+      "status": "已进入战术竞技场 · B 档",
+      "title": "战术竞技场",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:combat-arena@1:B"
+        },
+        "player": {
+          "x": -26,
+          "y": 0.5400000214576721,
+          "z": 0.5
+        },
+        "inputTick": 203,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "combat-arena",
+            "revision": 1,
+            "title": "战术竞技场",
+            "requires": [
+              "arena@1"
+            ],
+            "rules": [],
+            "panels": [
+              "arena-hud"
+            ],
+            "spawn": {
+              "origin": [
+                -26,
+                0,
+                0.5
+              ],
+              "yawQuarter": 3
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:combat-arena@1:B"
+        },
+        "player": {
+          "x": -23.91316795349121,
+          "y": 0.4969996213912964,
+          "z": 0.5
+        },
+        "inputTick": 271,
+        "tick": 44
+      },
+      "movedMeters": 2.086832046508789
+    },
+    {
+      "label": "机体拼装与试驾场 · A 档",
+      "status": "已进入机体拼装与试驾场 · A 档",
+      "title": "机体拼装与试驾场",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:robocraft-proving-ground@1:A"
+        },
+        "player": {
+          "x": 0.5,
+          "y": 0.5400000214576721,
+          "z": 12
+        },
+        "inputTick": 320,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:robocraft-proving-ground@1:A"
+        },
+        "player": {
+          "x": 0.5,
+          "y": 0.4933690130710602,
+          "z": 9.92255973815918
+        },
+        "inputTick": 391,
+        "tick": 44
+      },
+      "movedMeters": 2.0774402618408203
+    },
+    {
+      "label": "机体拼装与试驾场 · B 档",
+      "status": "已进入机体拼装与试驾场 · B 档",
+      "title": "机体拼装与试驾场",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:robocraft-proving-ground@1:B"
+        },
+        "player": {
+          "x": 0.5,
+          "y": 0.5400000214576721,
+          "z": 12
+        },
+        "inputTick": 449,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "robocraft-proving-ground",
+            "revision": 1,
+            "title": "机体拼装与试驾场",
+            "requires": [
+              "robocraft@1"
+            ],
+            "rules": [],
+            "panels": [
+              "robocraft-hud"
+            ],
+            "spawn": {
+              "origin": [
+                0.5,
+                0,
+                12
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:robocraft-proving-ground@1:B"
+        },
+        "player": {
+          "x": 0.5,
+          "y": 0.4933690130710602,
+          "z": 9.92255973815918
+        },
+        "inputTick": 518,
+        "tick": 44
+      },
+      "movedMeters": 2.0774402618408203
+    },
+    {
+      "label": "防洪街区 · A 档",
+      "status": "已进入防洪街区 · A 档",
+      "title": "防洪街区",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:flood-town@1:A"
+        },
+        "player": {
+          "x": -5,
+          "y": 0.5400000214576721,
+          "z": -7.5
+        },
+        "inputTick": 590,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:flood-town@1:A"
+        },
+        "player": {
+          "x": -5,
+          "y": 0.49250978231430054,
+          "z": -9.578426361083984
+        },
+        "inputTick": 652,
+        "tick": 44
+      },
+      "movedMeters": 2.0784263610839844
+    },
+    {
+      "label": "防洪街区 · B 档",
+      "status": "已进入防洪街区 · B 档",
+      "title": "防洪街区",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:flood-town@1:B"
+        },
+        "player": {
+          "x": -5,
+          "y": 0.5400000214576721,
+          "z": -7.5
+        },
+        "inputTick": 726,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "flood-town",
+            "revision": 1,
+            "title": "防洪街区",
+            "requires": [],
+            "rules": [],
+            "panels": [
+              "web-rts"
+            ],
+            "spawn": {
+              "origin": [
+                -5,
+                0,
+                -7.5
+              ],
+              "yawQuarter": 0
+            }
+          },
+          "slotId": "B",
+          "storageSlot": "level:flood-town@1:B"
+        },
+        "player": {
+          "x": -5,
+          "y": 0.49250978231430054,
+          "z": -9.578426361083984
+        },
+        "inputTick": 797,
+        "tick": 44
+      },
+      "movedMeters": 2.0784263610839844
+    },
+    {
+      "label": "碎石庭院 · A 档",
+      "status": "已进入碎石庭院 · A 档",
+      "title": "碎石庭院",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "gravel-court",
+            "revision": 1,
+            "title": "碎石庭院",
+            "requires": [
+              "chunk-patch@1"
+            ],
+            "rules": [],
+            "panels": [],
+            "spawn": {
+              "origin": [
+                0,
+                0,
+                2
+              ],
+              "yawQuarter": 2
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:gravel-court@1:A"
+        },
+        "player": {
+          "x": -0.5,
+          "y": 0.5400390625,
+          "z": 2
+        },
+        "inputTick": 857,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "gravel-court",
+            "revision": 1,
+            "title": "碎石庭院",
+            "requires": [
+              "chunk-patch@1"
+            ],
+            "rules": [],
+            "panels": [],
+            "spawn": {
+              "origin": [
+                0,
+                0,
+                2
+              ],
+              "yawQuarter": 2
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:gravel-court@1:A"
+        },
+        "player": {
+          "x": -0.5,
+          "y": 0.4969998896121979,
+          "z": 4.086810111999512
+        },
+        "inputTick": 900,
+        "tick": 44
+      },
+      "movedMeters": 2.0868101119995117
+    }
+  ],
+  "errors": []
+}

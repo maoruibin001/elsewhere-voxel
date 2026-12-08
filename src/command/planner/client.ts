@@ -1,5 +1,6 @@
 import type { ModelCatalogStatus } from '../../contracts/services/planner.ts';
 import { fireWeatherAuthorizationFailure, readModelFireWeatherContext } from './fire-weather-candidate.ts';
+import { readLggCoarsePlan } from './structure-candidate.ts';
 import {
   isModelId, isModelImageMode, isModelOutputFor, isModelQueryMode, isRecord, isRoute, maxModelProtocolBytes, readModelResult, readModelWireFormat,
   type ModelPlanOptions, type ModelPlanResponse, type ModelPlanStatus,
@@ -127,21 +128,72 @@ export async function requestModelPlan(requestId: string, input: string, options
   }
   const timeout = AbortSignal.timeout(31_000);
   const signal = cancellation ? AbortSignal.any([cancellation, timeout]) : timeout;
+  const onCoarsePlan = options?.onCoarsePlan;
+  const headers: Record<string, string> = {};
+  if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+  if (onCoarsePlan) headers['Accept'] = 'application/x-ndjson';
   try {
     const response = await fetch('/api/model-plan', {
       method: 'POST',
-      headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+      ...(Object.keys(headers).length ? { headers } : {}),
       body,
       signal,
     });
     if (cancellation?.aborted) return cancelled;
-    const data = await readPlanResponse(response);
+    let httpOk = response.ok;
+    let data: unknown;
+    if (onCoarsePlan && response.headers.get('content-type')?.includes('application/x-ndjson') && response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8', { fatal: true });
+      let total = 0;
+      let rest = '';
+      let coarseDelivered = false;
+      try {
+        for (;;) {
+          const chunk = await reader.read();
+          if (chunk.done) {
+            rest += decoder.decode();
+          } else {
+            total += chunk.value.byteLength;
+            if (total > maxHttpReplyBytes) {
+              await reader.cancel();
+              return failure;
+            }
+            rest += decoder.decode(chunk.value, { stream: true });
+          }
+          let nl = rest.indexOf('\n');
+          while (nl >= 0) {
+            const line = rest.slice(0, nl).trim();
+            rest = rest.slice(nl + 1);
+            if (line) {
+              const packet: unknown = JSON.parse(line);
+              if (isRecord(packet) && packet.kind === 'coarse-plan' && packet.requestId === requestId && !coarseDelivered) {
+                try {
+                  const validCoarse = readLggCoarsePlan(packet.plan);
+                  coarseDelivered = true;
+                  onCoarsePlan(validCoarse);
+                } catch {}
+              } else if (isRecord(packet) && packet.kind === 'final') {
+                httpOk = packet.status === 200;
+                data = packet.body;
+              }
+            }
+            nl = rest.indexOf('\n');
+          }
+          if (chunk.done) break;
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    } else {
+      data = await readPlanResponse(response);
+    }
     if (cancellation?.aborted) return cancelled;
     if (!isRecord(data) || (data.requestId !== undefined && data.requestId !== requestId)) return failure;
-    if (!response.ok && data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
+    if (!httpOk && data.ok === false && typeof data.code === 'string' && typeof data.message === 'string') {
       return { ok: false, requestId, code: data.code, message: data.message };
     }
-    if (!response.ok || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
+    if (!httpOk || data.ok !== true || data.requestId !== requestId || !isRoute(data.route)) return failure;
     if (model && data.route.model !== model) {
       return { ok: false, requestId, code: 'MODEL_PLAN_ROUTE_UNVERIFIED', message: '回执中的实际模型与本次所选模型不同。' };
     }

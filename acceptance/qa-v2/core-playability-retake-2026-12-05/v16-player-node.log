@@ -1,0 +1,12 @@
+composer-cp01-03 static contract checks passed
+✔ composer-cp01-03.test.mjs (736.440834ms)
+cp02-05-unblocked synthetic verification passed (0 real model calls)
+✔ cp02-05-unblocked.test.mjs (6417.496667ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6431.005292

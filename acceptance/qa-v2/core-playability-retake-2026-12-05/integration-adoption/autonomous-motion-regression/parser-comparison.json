@@ -1,0 +1,46 @@
+[
+  {
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "case": "pony",
+    "scope": "structure-only, no query or water extension",
+    "accepted": true,
+    "intent": {
+      "kind": "ground-gait",
+      "gaitStyle": "walk",
+      "speedMetersPerSecond": 0.95,
+      "roamRadiusMeters": 3.5,
+      "turnRateRadPerSec": 1.8,
+      "stridePeriodTicks": 48,
+      "stopWhenBlockedTicks": 45
+    }
+  },
+  {
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "case": "bird",
+    "scope": "structure-only, no query or water extension",
+    "accepted": true,
+    "intent": {
+      "kind": "low-flight",
+      "pattern": "orbit",
+      "altitudeMeters": 3.2,
+      "radiusMeters": 2.8,
+      "periodTicks": 240,
+      "flapPeriodTicks": 18,
+      "bobAmplitudeMeters": 0.18
+    }
+  },
+  {
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "case": "pony",
+    "scope": "structure-only, no query or water extension",
+    "accepted": false,
+    "intent": null
+  },
+  {
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "case": "bird",
+    "scope": "structure-only, no query or water extension",
+    "accepted": false,
+    "intent": null
+  }
+]

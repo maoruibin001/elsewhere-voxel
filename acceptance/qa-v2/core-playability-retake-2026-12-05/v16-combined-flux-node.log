@@ -1,0 +1,29 @@
+✔ sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks (0.562292ms)
+✔ CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo (20.320458ms)
+✔ undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control (11.323375ms)
+✔ undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing (4.415042ms)
+✔ rotated structure-water aligns real water source cells with rotated 2m stone wall (1.467916ms)
+✔ world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water (26.884583ms)
+✔ native indexed tile includes only wet tops and preserves original column height and winding (2.253041ms)
+✔ bounded native surface rejects invalid coordinates and never rounds wet state into dry state (0.364917ms)
+✔ gravity waterfall drop emits a vertical curtain between wet cliff top and lower pool and clears when dry (0.602667ms)
+✔ cross-tile lower water rise refreshes adjacent high-side tile curtain bottom from 0.25 to 0.75 and decays cleanly on stop (3.207584ms)
+✔ pure water animation advances geometry and normals with zero dirty columns and zero camera/entity displacement (0.944333ms)
+✔ accept re-reads current FixedTime tick after async pipeline prepare while preserving pre-read tick for flow phase (1.195125ms)
+✔ dry-at-step-end cliff crest emits visible +Z falling curtain from real downhill outflow and clears on dry/stop (0.529917ms)
+✔ cross-tile dry-at-step-end crest refreshes curtain bottom on lower pool rise and clears cleanly on stop (0.941583ms)
+✔ fixed-step accounting preserves mass through saturation, barriers and excess drainage (1.029959ms)
+✔ opening a barrier lets water enter low ground while high ground blocks the route (0.300084ms)
+✔ row boundaries and diagonal corners are sealed and initial arrays are copied (0.119375ms)
+✔ the edge budget retains deterministic pending work without discarding water (0.308875ms)
+✔ internal transfers stop at receiver capacity and retry when a drain makes room (0.115167ms)
+✔ invalid setup, commands, skipped ticks and a full input queue leave valid state intact (1.231708ms)
+✔ two real kernel runs with identical seeded inputs match all 91 full-state hashes (45.57ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 622.83575

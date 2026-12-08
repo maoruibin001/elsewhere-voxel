@@ -1,0 +1,66 @@
+[
+  {
+    "frame": "00-outdoor-before",
+    "viewportPx": [
+      1320,
+      900
+    ],
+    "canvasInteriorThisScreenshotPx": [
+      45,
+      112,
+      946,
+      615
+    ],
+    "nearBlackPixels": 0,
+    "totalPixels": 453203,
+    "nearBlackRatioPct": 0.0
+  },
+  {
+    "frame": "02-entered-1f",
+    "viewportPx": [
+      1320,
+      900
+    ],
+    "canvasInteriorThisScreenshotPx": [
+      45,
+      112,
+      946,
+      615
+    ],
+    "nearBlackPixels": 0,
+    "totalPixels": 453203,
+    "nearBlackRatioPct": 0.0
+  },
+  {
+    "frame": "04-upper-deck-settled",
+    "viewportPx": [
+      1320,
+      900
+    ],
+    "canvasInteriorThisScreenshotPx": [
+      45,
+      112,
+      946,
+      615
+    ],
+    "nearBlackPixels": 0,
+    "totalPixels": 453203,
+    "nearBlackRatioPct": 0.0
+  },
+  {
+    "frame": "05-upper-deck-after-ordinary-drag",
+    "viewportPx": [
+      1320,
+      900
+    ],
+    "canvasInteriorThisScreenshotPx": [
+      45,
+      112,
+      946,
+      615
+    ],
+    "nearBlackPixels": 0,
+    "totalPixels": 453203,
+    "nearBlackRatioPct": 0.0
+  }
+]

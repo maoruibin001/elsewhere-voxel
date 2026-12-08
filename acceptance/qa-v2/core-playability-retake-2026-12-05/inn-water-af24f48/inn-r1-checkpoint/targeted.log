@@ -1,0 +1,109 @@
+TAP version 13
+# file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/game-inn-stairs-rapier.test.ts:16
+# import { validStraightStairLoftFixture, validTwoStoreyInnFixture } from './src/world/internal/stair-traversal-fixtures.ts';
+#          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# SyntaxError: The requested module './src/world/internal/stair-traversal-fixtures.ts' does not provide an export named 'validStraightStairLoftFixture'
+#     at \#asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+# Node.js v24.14.1
+# Subtest: game-inn-stairs-rapier.test.ts
+not ok 1 - game-inn-stairs-rapier.test.ts
+  ---
+  duration_ms: 259.530375
+  type: 'test'
+  location: '/Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/game-inn-stairs-rapier.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/game-inn-stairs.test.ts:14
+#   unrepairableCrampedStairTowerFixture,
+#   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# SyntaxError: The requested module './src/world/internal/stair-traversal-fixtures.ts' does not provide an export named 'unrepairableCrampedStairTowerFixture'
+#     at \#asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+# Node.js v24.14.1
+# Subtest: game-inn-stairs.test.ts
+not ok 2 - game-inn-stairs.test.ts
+  ---
+  duration_ms: 177.514917
+  type: 'test'
+  location: '/Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/game-inn-stairs.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks
+ok 3 - sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks
+  ---
+  duration_ms: 0.581334
+  type: 'test'
+  ...
+# Subtest: CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo
+ok 4 - CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo
+  ---
+  duration_ms: 21.247917
+  type: 'test'
+  ...
+# Subtest: undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control
+ok 5 - undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control
+  ---
+  duration_ms: 9.766583
+  type: 'test'
+  ...
+# Subtest: undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing
+ok 6 - undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing
+  ---
+  duration_ms: 6.94125
+  type: 'test'
+  ...
+# Subtest: rotated structure-water aligns real water source cells with rotated 2m stone wall
+ok 7 - rotated structure-water aligns real water source cells with rotated 2m stone wall
+  ---
+  duration_ms: 2.602375
+  type: 'test'
+  ...
+# Subtest: world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water
+ok 8 - world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water
+  ---
+  duration_ms: 26.606417
+  type: 'test'
+  ...
+# file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/src/world/stair-traversal.test.ts:18
+#   unrepairableCrampedStairTowerFixture,
+#   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+# SyntaxError: The requested module './internal/stair-traversal-fixtures.ts' does not provide an export named 'unrepairableCrampedStairTowerFixture'
+#     at \#asyncInstantiate (node:internal/modules/esm/module_job:319:21)
+#     at async ModuleJob.run (node:internal/modules/esm/module_job:422:5)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:661:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+# Node.js v24.14.1
+# Subtest: src/world/stair-traversal.test.ts
+not ok 4 - src/world/stair-traversal.test.ts
+  ---
+  duration_ms: 174.665291
+  type: 'test'
+  location: '/Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/src/world/stair-traversal.test.ts:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 6
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 293.680167

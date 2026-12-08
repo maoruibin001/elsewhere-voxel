@@ -1,0 +1,38 @@
+{
+  "candidate": "6ed785d11a912c29820baddbb37fe19cec9a5b37",
+  "moved": 1.1219530112560894,
+  "replyMs": 23,
+  "stillPendingAfterMs": 1350,
+  "first": {
+    "tick": 28,
+    "inputTick": 40,
+    "revision": 1,
+    "player": {
+      "x": 0.12536153197288513,
+      "y": 0.5000995993614197,
+      "z": 7.876387596130371
+    }
+  },
+  "second": {
+    "tick": 28,
+    "inputTick": 40,
+    "revision": 1,
+    "player": {
+      "x": 0.12536153197288513,
+      "y": 0.5000995993614197,
+      "z": 7.876387596130371
+    }
+  },
+  "third": {
+    "tick": 50,
+    "inputTick": 203,
+    "revision": 1,
+    "player": {
+      "x": 0.12532198429107666,
+      "y": 0.49869945645332336,
+      "z": 8.998340606689453
+    }
+  },
+  "realModelCalls": 0,
+  "errors": []
+}

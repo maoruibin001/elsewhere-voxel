@@ -1,0 +1,74 @@
+{
+  "test": "composer using real Chromium/WebGPU and an isolated model transport fixture",
+  "chrome": "158.0.8127.108",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stage": "/Users/maoruibin/.codex/worktrees/elsewhere-core-composer/elsewhere-voxel/.runtime-cache/sdk-stage-HBafbC",
+  "fixtureTurns": 3,
+  "statuses": [
+    "accepted",
+    "connected",
+    "output",
+    "timeout",
+    "cancelled",
+    "preview",
+    "complete"
+  ],
+  "viewports": [
+    320,
+    390,
+    768,
+    1280
+  ],
+  "mode": "normal-growth",
+  "sample": {
+    "timestampIso": "2026-12-05T08:44:06.413Z",
+    "requestId": "d32062d4-8a36-4c50-9eb8-eb722f0b9326",
+    "input": "生成一个飞机",
+    "route": "codex",
+    "submitStartedMs": 2889.699999988079,
+    "t1ReceiptMs": 12.3,
+    "tModelTurnStartMs": null,
+    "tModelReasoningMs": null,
+    "tModelFirstDeltaMs": null,
+    "t2CoarseMs": 95.2,
+    "t2FirstBuildMs": 182.9,
+    "t2FirstVisiblePartsMs": 182.9,
+    "t2FirstVisiblePartsKind": "growth",
+    "t2FirstVisiblePartsFrameId": 12,
+    "t2ReadyMs": 605.6,
+    "totalTurnMs": 606,
+    "status": "committed",
+    "message": "「飞机」已到前方上空，准备盘旋。",
+    "entityId": "structure-1",
+    "worldRevision": 1,
+    "t3Interaction": {
+      "entityId": "structure-1",
+      "requestId": "d32062d4-8a36-4c50-9eb8-eb722f0b9326",
+      "input": "生成一个飞机",
+      "readyAtMs": 3495.9000000059605,
+      "firstMoveInputAtMs": 3504.0999999940395,
+      "contactAttemptAtMs": null,
+      "travelWalkMs": null,
+      "firstPhysicalResultAtMs": null,
+      "attemptToPhysicalResultMs": null,
+      "physicalResultKind": null,
+      "blockedBySolid": false,
+      "supportedBySolid": false,
+      "pushedDisplacementMeters": 0,
+      "settledGroundedOnTerrain": false,
+      "enteredOpening": false,
+      "exitedOtherSide": false
+    },
+    "provider": "openai",
+    "model": "gpt-6.2-sol"
+  },
+  "frameProof": {
+    "delayedFrames": 0,
+    "transitions": [
+      "building",
+      "saving",
+      "complete"
+    ]
+  },
+  "errors": []
+}

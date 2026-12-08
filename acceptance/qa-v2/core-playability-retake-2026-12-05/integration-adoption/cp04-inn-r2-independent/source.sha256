@@ -1,0 +1,5 @@
+0cbef986f2f56730eae1e85ef29f8f01f1020928604251522601dd120bc142c0  game-inn-stairs-rapier.test.ts
+24893f4cd542e767f577cc6cee974192908fa6ea99e5e1f1a9ca5017d8b0c4bd  browser-acceptance.inn-stairs.ts
+de3cfaa7f9014aac34d79dc6fa94af965e65314c7cc1101531485df966531550  src/world/internal/stair-traversal.ts
+4197998f1117f3c20e0f6f455ceb682de6becf2c551acac73ee3c62187c965fd  src/world/internal/stair-traversal-fixtures.ts
+8976f099da90502bb2fab3111031dea33adfa284801abab60ee2375629f0fbf7  src/world/stair-traversal.test.ts

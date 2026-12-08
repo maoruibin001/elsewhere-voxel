@@ -42,8 +42,24 @@ const presets = Object.freeze(([
 function nativeEnvironment({ world, sun, camera }: EnvironmentRenderHost) {
   function lightFields() {
     const current = world.get(sun, DirectionalLight).unwrap();
-    return { direction: [current.direction[0]!, current.direction[1]!, current.direction[2]!] as [number, number, number],
-      color: [current.color[0]!, current.color[1]!, current.color[2]!] as [number, number, number], intensity: current.intensity };
+    return {
+      direction: [current.direction[0]!, current.direction[1]!, current.direction[2]!] as [number, number, number],
+      color: [current.color[0]!, current.color[1]!, current.color[2]!] as [number, number, number],
+      intensity: current.intensity,
+      castShadow: current.castShadow,
+      cascadeCount: current.cascadeCount,
+      splitLambda: current.splitLambda,
+      cascadeBlend: current.cascadeBlend,
+      mapSize: current.mapSize,
+      depthBias: current.depthBias,
+      normalBias: current.normalBias,
+      shadowDistance: current.shadowDistance,
+      shadowFilter: current.shadowFilter,
+      shadowAngularRadius: current.shadowAngularRadius,
+      maxPenumbraTexels: current.maxPenumbraTexels,
+      contactShadowLength: current.contactShadowLength,
+      sourceAngle: current.sourceAngle,
+    };
   }
 
   function exposureFields() {
@@ -82,6 +98,7 @@ function nativeEnvironment({ world, sun, camera }: EnvironmentRenderHost) {
         const { sunAzimuth, sunElevation } = environment;
         const horizontal = Math.cos(sunElevation);
         world.set(sun, DirectionalLight, {
+          ...light,
           direction: [-Math.cos(sunAzimuth) * horizontal, -Math.sin(sunElevation), -Math.sin(sunAzimuth) * horizontal],
           color: [...(environment.sunColor ?? originalLight.color)], intensity: environment.sunIntensity ?? originalLight.intensity,
         }).unwrap();

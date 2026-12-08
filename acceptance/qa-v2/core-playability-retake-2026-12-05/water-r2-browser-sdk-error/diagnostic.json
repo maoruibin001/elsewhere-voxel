@@ -1,0 +1,452 @@
+{
+  "candidate": "20927198bb4793d67eae0cf4bdb83ddc8f8aea92",
+  "diag": [
+    {
+      "revision": 1,
+      "tick": 30,
+      "structures": [
+        "structure-1"
+      ],
+      "account": {
+        "simTick": 43,
+        "totalUnits": 84,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 17,
+        "edgesProcessed": 48,
+        "pendingEdges": 59,
+        "worldRevision": 1
+      },
+      "sources": 1,
+      "surfaces": 0,
+      "creationSamples": [
+        {
+          "timestampIso": "2026-12-05T10:04:02.401Z",
+          "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+          "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+          "route": "codex",
+          "submitStartedMs": 1887.1000000238419,
+          "t1ReceiptMs": 37.5,
+          "tModelTurnStartMs": 45.4,
+          "tModelReasoningMs": 45.5,
+          "tModelFirstDeltaMs": 45.6,
+          "t2CoarseMs": 99.3,
+          "t2FirstBuildMs": 157.5,
+          "t2FirstVisiblePartsMs": 157.5,
+          "t2FirstVisiblePartsKind": "growth",
+          "t2FirstVisiblePartsFrameId": 9,
+          "t2ReadyMs": 494.8,
+          "totalTurnMs": 495.3,
+          "status": "committed",
+          "message": "「两米石壁瀑布」与真实水源已建好。",
+          "entityId": "structure-1",
+          "worldRevision": 1,
+          "t3Interaction": {
+            "entityId": "structure-1",
+            "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+            "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+            "readyAtMs": 2382.5,
+            "firstMoveInputAtMs": null,
+            "contactAttemptAtMs": null,
+            "travelWalkMs": null,
+            "firstPhysicalResultAtMs": null,
+            "attemptToPhysicalResultMs": null,
+            "physicalResultKind": null,
+            "blockedBySolid": false,
+            "supportedBySolid": false,
+            "pushedDisplacementMeters": 0,
+            "settledGroundedOnTerrain": false,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          },
+          "provider": "openai",
+          "model": "fixture-water-waterfall"
+        }
+      ],
+      "stream": {
+        "status": "ok",
+        "worldId": "prairie/default",
+        "sessionEpoch": 1,
+        "worldRevision": 1,
+        "events": [
+          {
+            "sequence": 1,
+            "worldRevision": 1,
+            "simTick": 36,
+            "kind": "entity-added",
+            "ref": {
+              "worldId": "prairie",
+              "entityId": "structure-1"
+            },
+            "tags": [],
+            "summary": "「两米石壁瀑布」与真实水源已建好。"
+          }
+        ],
+        "nextCursor": "cur:prairie/default:1:1",
+        "hasMore": false
+      },
+      "visibleStatus": "已完成，场景已更新",
+      "chatText": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路\n\n「两米石壁瀑布」与真实水源已建好。\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation"
+    },
+    {
+      "revision": 1,
+      "tick": 30,
+      "structures": [
+        "structure-1"
+      ],
+      "account": {
+        "simTick": 82,
+        "totalUnits": 240,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 22,
+        "edgesProcessed": 63,
+        "pendingEdges": 67,
+        "worldRevision": 1
+      },
+      "sources": 1,
+      "surfaces": 0,
+      "creationSamples": [
+        {
+          "timestampIso": "2026-12-05T10:04:02.401Z",
+          "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+          "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+          "route": "codex",
+          "submitStartedMs": 1887.1000000238419,
+          "t1ReceiptMs": 37.5,
+          "tModelTurnStartMs": 45.4,
+          "tModelReasoningMs": 45.5,
+          "tModelFirstDeltaMs": 45.6,
+          "t2CoarseMs": 99.3,
+          "t2FirstBuildMs": 157.5,
+          "t2FirstVisiblePartsMs": 157.5,
+          "t2FirstVisiblePartsKind": "growth",
+          "t2FirstVisiblePartsFrameId": 9,
+          "t2ReadyMs": 494.8,
+          "totalTurnMs": 495.3,
+          "status": "committed",
+          "message": "「两米石壁瀑布」与真实水源已建好。",
+          "entityId": "structure-1",
+          "worldRevision": 1,
+          "t3Interaction": {
+            "entityId": "structure-1",
+            "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+            "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+            "readyAtMs": 2382.5,
+            "firstMoveInputAtMs": null,
+            "contactAttemptAtMs": null,
+            "travelWalkMs": null,
+            "firstPhysicalResultAtMs": null,
+            "attemptToPhysicalResultMs": null,
+            "physicalResultKind": null,
+            "blockedBySolid": false,
+            "supportedBySolid": false,
+            "pushedDisplacementMeters": 0,
+            "settledGroundedOnTerrain": false,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          },
+          "provider": "openai",
+          "model": "fixture-water-waterfall"
+        }
+      ],
+      "stream": {
+        "status": "ok",
+        "worldId": "prairie/default",
+        "sessionEpoch": 1,
+        "worldRevision": 1,
+        "events": [
+          {
+            "sequence": 1,
+            "worldRevision": 1,
+            "simTick": 36,
+            "kind": "entity-added",
+            "ref": {
+              "worldId": "prairie",
+              "entityId": "structure-1"
+            },
+            "tags": [],
+            "summary": "「两米石壁瀑布」与真实水源已建好。"
+          }
+        ],
+        "nextCursor": "cur:prairie/default:1:1",
+        "hasMore": false
+      },
+      "visibleStatus": "已完成，场景已更新",
+      "chatText": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路\n\n「两米石壁瀑布」与真实水源已建好。\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation"
+    },
+    {
+      "revision": 1,
+      "tick": 30,
+      "structures": [
+        "structure-1"
+      ],
+      "account": {
+        "simTick": 121,
+        "totalUnits": 396,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 35,
+        "edgesProcessed": 115,
+        "pendingEdges": 124,
+        "worldRevision": 1
+      },
+      "sources": 1,
+      "surfaces": 0,
+      "creationSamples": [
+        {
+          "timestampIso": "2026-12-05T10:04:02.401Z",
+          "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+          "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+          "route": "codex",
+          "submitStartedMs": 1887.1000000238419,
+          "t1ReceiptMs": 37.5,
+          "tModelTurnStartMs": 45.4,
+          "tModelReasoningMs": 45.5,
+          "tModelFirstDeltaMs": 45.6,
+          "t2CoarseMs": 99.3,
+          "t2FirstBuildMs": 157.5,
+          "t2FirstVisiblePartsMs": 157.5,
+          "t2FirstVisiblePartsKind": "growth",
+          "t2FirstVisiblePartsFrameId": 9,
+          "t2ReadyMs": 494.8,
+          "totalTurnMs": 495.3,
+          "status": "committed",
+          "message": "「两米石壁瀑布」与真实水源已建好。",
+          "entityId": "structure-1",
+          "worldRevision": 1,
+          "t3Interaction": {
+            "entityId": "structure-1",
+            "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+            "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+            "readyAtMs": 2382.5,
+            "firstMoveInputAtMs": null,
+            "contactAttemptAtMs": null,
+            "travelWalkMs": null,
+            "firstPhysicalResultAtMs": null,
+            "attemptToPhysicalResultMs": null,
+            "physicalResultKind": null,
+            "blockedBySolid": false,
+            "supportedBySolid": false,
+            "pushedDisplacementMeters": 0,
+            "settledGroundedOnTerrain": false,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          },
+          "provider": "openai",
+          "model": "fixture-water-waterfall"
+        }
+      ],
+      "stream": {
+        "status": "ok",
+        "worldId": "prairie/default",
+        "sessionEpoch": 1,
+        "worldRevision": 1,
+        "events": [
+          {
+            "sequence": 1,
+            "worldRevision": 1,
+            "simTick": 36,
+            "kind": "entity-added",
+            "ref": {
+              "worldId": "prairie",
+              "entityId": "structure-1"
+            },
+            "tags": [],
+            "summary": "「两米石壁瀑布」与真实水源已建好。"
+          }
+        ],
+        "nextCursor": "cur:prairie/default:1:1",
+        "hasMore": false
+      },
+      "visibleStatus": "已完成，场景已更新",
+      "chatText": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路\n\n「两米石壁瀑布」与真实水源已建好。\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation"
+    },
+    {
+      "revision": 1,
+      "tick": 30,
+      "structures": [
+        "structure-1"
+      ],
+      "account": {
+        "simTick": 161,
+        "totalUnits": 556,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 36,
+        "edgesProcessed": 163,
+        "pendingEdges": 134,
+        "worldRevision": 1
+      },
+      "sources": 1,
+      "surfaces": 0,
+      "creationSamples": [
+        {
+          "timestampIso": "2026-12-05T10:04:02.401Z",
+          "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+          "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+          "route": "codex",
+          "submitStartedMs": 1887.1000000238419,
+          "t1ReceiptMs": 37.5,
+          "tModelTurnStartMs": 45.4,
+          "tModelReasoningMs": 45.5,
+          "tModelFirstDeltaMs": 45.6,
+          "t2CoarseMs": 99.3,
+          "t2FirstBuildMs": 157.5,
+          "t2FirstVisiblePartsMs": 157.5,
+          "t2FirstVisiblePartsKind": "growth",
+          "t2FirstVisiblePartsFrameId": 9,
+          "t2ReadyMs": 494.8,
+          "totalTurnMs": 495.3,
+          "status": "committed",
+          "message": "「两米石壁瀑布」与真实水源已建好。",
+          "entityId": "structure-1",
+          "worldRevision": 1,
+          "t3Interaction": {
+            "entityId": "structure-1",
+            "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+            "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+            "readyAtMs": 2382.5,
+            "firstMoveInputAtMs": null,
+            "contactAttemptAtMs": null,
+            "travelWalkMs": null,
+            "firstPhysicalResultAtMs": null,
+            "attemptToPhysicalResultMs": null,
+            "physicalResultKind": null,
+            "blockedBySolid": false,
+            "supportedBySolid": false,
+            "pushedDisplacementMeters": 0,
+            "settledGroundedOnTerrain": false,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          },
+          "provider": "openai",
+          "model": "fixture-water-waterfall"
+        }
+      ],
+      "stream": {
+        "status": "ok",
+        "worldId": "prairie/default",
+        "sessionEpoch": 1,
+        "worldRevision": 1,
+        "events": [
+          {
+            "sequence": 1,
+            "worldRevision": 1,
+            "simTick": 36,
+            "kind": "entity-added",
+            "ref": {
+              "worldId": "prairie",
+              "entityId": "structure-1"
+            },
+            "tags": [],
+            "summary": "「两米石壁瀑布」与真实水源已建好。"
+          }
+        ],
+        "nextCursor": "cur:prairie/default:1:1",
+        "hasMore": false
+      },
+      "visibleStatus": "已完成，场景已更新",
+      "chatText": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路\n\n「两米石壁瀑布」与真实水源已建好。\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation"
+    },
+    {
+      "revision": 1,
+      "tick": 30,
+      "structures": [
+        "structure-1"
+      ],
+      "account": {
+        "simTick": 200,
+        "totalUnits": 712,
+        "addedUnits": 4,
+        "drainedUnits": 0,
+        "unfulfilledAddUnits": 0,
+        "unfulfilledDrainUnits": 0,
+        "transferredUnits": 37,
+        "edgesProcessed": 117,
+        "pendingEdges": 135,
+        "worldRevision": 1
+      },
+      "sources": 1,
+      "surfaces": 0,
+      "creationSamples": [
+        {
+          "timestampIso": "2026-12-05T10:04:02.401Z",
+          "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+          "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+          "route": "codex",
+          "submitStartedMs": 1887.1000000238419,
+          "t1ReceiptMs": 37.5,
+          "tModelTurnStartMs": 45.4,
+          "tModelReasoningMs": 45.5,
+          "tModelFirstDeltaMs": 45.6,
+          "t2CoarseMs": 99.3,
+          "t2FirstBuildMs": 157.5,
+          "t2FirstVisiblePartsMs": 157.5,
+          "t2FirstVisiblePartsKind": "growth",
+          "t2FirstVisiblePartsFrameId": 9,
+          "t2ReadyMs": 494.8,
+          "totalTurnMs": 495.3,
+          "status": "committed",
+          "message": "「两米石壁瀑布」与真实水源已建好。",
+          "entityId": "structure-1",
+          "worldRevision": 1,
+          "t3Interaction": {
+            "entityId": "structure-1",
+            "requestId": "efe21f4e-7567-4c2e-8508-b33745c3c2a8",
+            "input": "在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路",
+            "readyAtMs": 2382.5,
+            "firstMoveInputAtMs": null,
+            "contactAttemptAtMs": null,
+            "travelWalkMs": null,
+            "firstPhysicalResultAtMs": null,
+            "attemptToPhysicalResultMs": null,
+            "physicalResultKind": null,
+            "blockedBySolid": false,
+            "supportedBySolid": false,
+            "pushedDisplacementMeters": 0,
+            "settledGroundedOnTerrain": false,
+            "enteredOpening": false,
+            "exitedOtherSide": false
+          },
+          "provider": "openai",
+          "model": "fixture-water-waterfall"
+        }
+      ],
+      "stream": {
+        "status": "ok",
+        "worldId": "prairie/default",
+        "sessionEpoch": 1,
+        "worldRevision": 1,
+        "events": [
+          {
+            "sequence": 1,
+            "worldRevision": 1,
+            "simTick": 36,
+            "kind": "entity-added",
+            "ref": {
+              "worldId": "prairie",
+              "entityId": "structure-1"
+            },
+            "tags": [],
+            "summary": "「两米石壁瀑布」与真实水源已建好。"
+          }
+        ],
+        "nextCursor": "cur:prairie/default:1:1",
+        "hasMore": false
+      },
+      "visibleStatus": "已完成，场景已更新",
+      "chatText": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我面前造一座两米石壁瀑布、浅水池，旁边留一条干路\n\n「两米石壁瀑布」与真实水源已建好。\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation\n\ndynamic-geometry-ordering-required: ordering matches the current World tick, no earlier than preparation"
+    }
+  ],
+  "errors": [],
+  "realModelCalls": 0
+}

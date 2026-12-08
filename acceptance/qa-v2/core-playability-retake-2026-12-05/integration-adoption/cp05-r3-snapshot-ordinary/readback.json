@@ -1,0 +1,55 @@
+{
+  "scope": "EW-1206-CP05-R1 ordinary entry synthetic stream (wood + stone + two cutouts), zero real calls",
+  "realModelCalls": 0,
+  "moved": 1.325798036147605,
+  "localTailLatencyMs": 2209,
+  "built": {
+    "player": {
+      "x": 0.12493736296892166,
+      "y": 0.49965450167655945,
+      "z": 5.174201965332031
+    },
+    "revision": 1,
+    "structures": [
+      "structure-1"
+    ],
+    "tick": 29
+  },
+  "cancelled": {
+    "player": {
+      "x": 0.12493736296892166,
+      "y": 0.49965450167655945,
+      "z": 5.174201965332031
+    },
+    "revision": 1,
+    "structures": [
+      "structure-1"
+    ],
+    "tick": 29
+  },
+  "fixtureTurns": [
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "f7d4c5ba-8468-4edd-a2d5-4197e6e2e46a"
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "0036ca4f-a2e1-4e94-809a-ae78bcea6ab2"
+    }
+  ],
+  "ledgerRecordKinds": [
+    "historical-seed",
+    "call-reserved",
+    "call-turn-dispatched",
+    "call-settled",
+    "call-reserved",
+    "call-turn-dispatched",
+    "call-settled"
+  ],
+  "stage": "已取消规划",
+  "errors": []
+}

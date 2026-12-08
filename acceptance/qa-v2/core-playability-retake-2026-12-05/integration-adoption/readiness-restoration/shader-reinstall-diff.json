@@ -1,0 +1,15 @@
+{
+  "shaderChangedPathCount": 5,
+  "shaderFirstChangedPaths": [
+    ".entries[74].hash",
+    ".entries[74].identifier",
+    ".entries[74].program",
+    ".library.programs./Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/node_modules/.pnpm/@forgeax+engine@file+..+..+..+..+extensions+github+elsewhere-voxel+.runtime-cache+engin_3494d348708176fc8f663439b7e6b8d6/node_modules/@forgeax/engine/node_modules/@forgeax/engine-shader/src/ray-screen-probe-atlas.wgsl#6ca07c813e36c78c4e05dd8457e5bc2b17814a2410b1921f634d388b2886c548 (presence)",
+    ".library.programs./Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/node_modules/@forgeax/engine/node_modules/@forgeax/engine-shader/src/ray-screen-probe-atlas.wgsl#5324b4d6461742f99e7765c519f161db4ecba425a92f096a99db592301bc67dc (presence)"
+  ],
+  "entryCount": [
+    98,
+    98
+  ],
+  "cordisExecutableTextEqualAfterPathComments": true
+}

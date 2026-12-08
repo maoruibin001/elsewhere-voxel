@@ -1,0 +1,17 @@
+[
+  {
+    "test": "stone",
+    "final": "accepted",
+    "stream": "accepted"
+  },
+  {
+    "test": "wood",
+    "final": "accepted",
+    "stream": "Unsupported material"
+  },
+  {
+    "test": "two-openings",
+    "final": "accepted",
+    "stream": "Unexpected object fields"
+  }
+]

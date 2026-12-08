@@ -1,0 +1,15 @@
+✔ binds cancelled and committed construction slots to the downloaded world bytes (5.595792ms)
+✔ keeps the base log independent and rejects holes, an open run and premature commit (0.446167ms)
+✔ courtyard inn shows coarse frame before real modules, then grows components sequentially with strict task correlation (1.578583ms)
+✔ construction coordinator suppresses late coarse/module/commit receipts after cancellation (0.228667ms)
+✔ courtyard inn commits once, keeps gate and two huts open, and persists across reload (4.416542ms)
+✔ planConstructionPresentationTiming keeps staged mode and bounds total build ticks across long DAG chains (0.871917ms)
+✔ resolveStreamedModulePreviewBoxes preserves wood and stone multi-cutout openings without collapsing to a closed box (0.251084ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 328.068458

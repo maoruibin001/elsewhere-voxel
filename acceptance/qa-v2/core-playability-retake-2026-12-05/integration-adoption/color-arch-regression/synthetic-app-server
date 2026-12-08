@@ -1,0 +1,72 @@
+#!/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+import assert from 'node:assert/strict';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+
+const send = value => process.stdout.write(JSON.stringify(value) + '\n');
+const model = 'gpt-6.2-sol';
+assert.ok(process.env.CODEX_HOME);
+const output = dirname(process.env.CODEX_HOME);
+const ledger = join(output, 'fixture-ledger.jsonl');
+const trace = join(output, 'synthetic-turns.jsonl');
+const requestedMaterial = JSON.parse(readFileSync(join(output, 'fixture-options.json'), 'utf8')).material;
+const fixtureThread = 'fixture-browser-thread';
+for await (const line of createInterface({ input: process.stdin })) {
+  const { id, method, params } = JSON.parse(line);
+  const respond = result => send({ id, result });
+  switch (method) {
+    case 'initialize':
+      respond({ userAgent: 'qa-synthetic-browser-app-server' });
+      break;
+    case 'account/read':
+      respond({ account: { type: 'chatgpt', email: 'synthetic-fixture' } });
+      break;
+    case 'model/list':
+      respond({ data: [{ model, displayName: 'GPT-6.2 Sol', inputModalities: ['text', 'image'],
+        additionalSpeedTiers: ['fast'], defaultReasoningEffort: 'medium',
+        supportedReasoningEfforts: ['low', 'medium', 'high'].map(reasoningEffort => ({ reasoningEffort })) }], nextCursor: null });
+      break;
+    case 'thread/start':
+      assert.equal(params.allowProviderModelFallback, false);
+      assert.equal(params.serviceTier, 'priority');
+      assert.equal(params.model, model);
+      respond({ model, modelProvider: 'openai', serviceTier: params.serviceTier,
+        cwd: params.cwd, approvalPolicy: 'never', sandbox: { type: 'readOnly', networkAccess: false },
+        thread: { id: fixtureThread, ephemeral: true } });
+      break;
+    case 'turn/start': {
+      const requestId = params.clientUserMessageId;
+      const turnId = 'fixture-' + requestId;
+      const playerInput = params.input.at(0).text;
+      const prompt = playerInput.startsWith('{') ? JSON.parse(playerInput).playerRequest : playerInput;
+      assert.equal(prompt, '在我前方造一座可以走过去的蓝色拱门');
+      const records = readFileSync(ledger, 'utf8').trim().split('\n').map(JSON.parse);
+      assert.ok(records.some(row => row.kind === 'call-turn-dispatched' && row.requestId === requestId));
+      const shapes = params.outputSchema.properties.structure.anyOf;
+      const structure = shapes.find(node => node.properties?.plan);
+      const details = structure.properties.modules.items.properties.description.anyOf;
+      const permittedMaterials = [...new Set(details.flatMap(node => node.properties.materialId.enum))];
+      appendFileSync(trace, JSON.stringify({ requestId, turnId,
+        model: params.model, effort: params.effort, tier: params.serviceTierForTurn, permittedMaterials, requestedMaterial,
+        ledgerKindsAtTurnStart: records.map(row => row.kind) }) + '\n');
+      respond({ turn: { id: turnId, model, serviceTierForTurn: params.serviceTierForTurn } });
+      const answer = Object.fromEntries(Object.keys(params.outputSchema.properties).map(key => [key, null]));
+      answer.action = 'structure';
+      const modules = [
+        { moduleId: 'left', bounds: { min: [-5, 0, 0], max: [-3, 9, 2] }, dependsOn: [] },
+        { moduleId: 'right', bounds: { min: [3, 0, 0], max: [5, 9, 2] }, dependsOn: [] },
+        { moduleId: 'cap', bounds: { min: [-5, 9, 0], max: [5, 11, 2] }, dependsOn: ['left', 'right'] },
+      ];
+      answer.structure = { plan: { planId: 'blue-arch', bounds: { min: [-5, 0, 0], max: [5, 11, 2] }, modules },
+        modules: modules.map(({ moduleId }) => ({ moduleId, revision: 1,
+          description: { kind: 'grid-box-v1', materialId: requestedMaterial } })) };
+      send({ method: 'item/completed', params: { threadId: fixtureThread, turnId,
+        item: { type: 'agentMessage', phase: 'final_answer', text: JSON.stringify(answer) } } });
+      send({ method: 'turn/completed', params: { threadId: fixtureThread,
+        turn: { id: turnId, status: 'completed', model, serviceTierForTurn: params.serviceTierForTurn,
+          reasoningEffort: params.effort } } });
+      break;
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "candidate": "d85256827169d3d94e91296aeed10276f79b841f",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "genuineModelCalls": 0,
+  "blockedModelPosts": 0,
+  "pending": {
+    "navigationMs": 379.5,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": true
+  },
+  "afterRefresh": {
+    "navigationMs": 467.80000001192093,
+    "location": "正在进入草原",
+    "save": "正在打开存档",
+    "feedback": "",
+    "disabled": true
+  },
+  "afterEarlySend": null,
+  "playable": {
+    "navigationMs": 1886.9000000059605,
+    "location": "在草原",
+    "save": "本地新档",
+    "feedback": "你可以说“创造一个小屋”，再沿小路走进去。",
+    "disabled": false,
+    "frame": 2,
+    "z": 6.5,
+    "revision": 0,
+    "inputTick": 0
+  },
+  "errors": [],
+  "modelSettingsVisibleWhileHeld": false,
+  "earlySubmitPossible": false
+}

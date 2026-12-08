@@ -1,0 +1,22 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 build
+> node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts
+
+ForgeaX 0.0.0-dev.aca315b7e93a: 070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b
+node:fs:440
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/Users/maoruibin/.codex/worktrees/elsewhere-inn-r2-independent-qa/elsewhere-voxel/node_modules/@noble/hashes/package.json'
+    at readFileSync (node:fs:440:20)
+    at createImportMap (file:///Users/maoruibin/.codex/worktrees/elsewhere-inn-r2-independent-qa/elsewhere-voxel/tools/build/import-map.ts:40:33)
+    at stageGame (file:///Users/maoruibin/.codex/worktrees/elsewhere-inn-r2-independent-qa/elsewhere-voxel/tools/build/stage.ts:23:34)
+    at async file:///Users/maoruibin/.codex/worktrees/elsewhere-inn-r2-independent-qa/elsewhere-voxel/tools/build/stage.ts:110:15 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/Users/maoruibin/.codex/worktrees/elsewhere-inn-r2-independent-qa/elsewhere-voxel/node_modules/@noble/hashes/package.json'
+}
+
+Node.js v24.14.1

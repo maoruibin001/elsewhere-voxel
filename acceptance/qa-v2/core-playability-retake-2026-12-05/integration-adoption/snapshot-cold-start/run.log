@@ -1,0 +1,21 @@
+1 3364.5999999940395 3422.2000000178814 0
+2 3454.800000011921 3527.5 0
+3 3335.5999999940395 3402.5 0
+4 3714.199999988079 3769 0
+5 3885.300000011921 3946 0
+6 3482 3533.800000011921 0
+{
+  candidate: '5207a7f6e909382fc2cf905832e293e927f46b9f',
+  sdk: '070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b',
+  stageManifestSha256: '277bff1a72794fc61b0bb3e527dbbe8c7f7f90677f6369018ffc27a2be2ad21d',
+  browserMode: 'headless small-sample diagnostic',
+  samples: 6,
+  successful: 6,
+  p50Ms: 3527.5,
+  p95Ms: 3946,
+  maxMs: 3946,
+  within5000Ms: 6,
+  observedModelPostsBlocked: 0,
+  genuineModelCalls: 0,
+  diagnosticThresholdMet: true
+}

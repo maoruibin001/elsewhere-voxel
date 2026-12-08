@@ -1,0 +1,53 @@
+{
+  "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "modelBackend": "synthetic app-server via production HTTP sidecar and persistent test ledger",
+  "realModelCalls": 0,
+  "noBrowserRouteOverrides": true,
+  "browserErrors": [],
+  "start": {
+    "revision": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 1,
+    "receipt": null
+  },
+  "cleared": true,
+  "waitingBefore": {
+    "revision": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 1,
+    "receipt": null
+  },
+  "waitingAfter": {
+    "revision": 0,
+    "player": {
+      "x": 0.12468695640563965,
+      "y": 0.4999995529651642,
+      "z": 4.511367321014404
+    },
+    "frameId": 2,
+    "inputTick": 97,
+    "tick": 40,
+    "receipt": null
+  },
+  "httpStatus": 502,
+  "providerResult": {
+    "ok": false,
+    "code": "MODEL_PLAN_PROVIDER_FAILED",
+    "requestId": "541dd736-9c92-4a97-9130-a2e2fe2f9655"
+  },
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n502 !== 200\n"
+}

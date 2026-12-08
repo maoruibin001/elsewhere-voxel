@@ -1,0 +1,16 @@
+Ordinary online operations complete, waiting for real 36000-tick local archive.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Visible committed coarse frame is absent from replay ticks
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/cp05-r3-recorded-round/verify.ts:105:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

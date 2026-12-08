@@ -1,0 +1,291 @@
+{
+  "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "chrome": "158.0.8127.108",
+  "modelBackend": "synthetic app-server via production HTTP sidecar and persistent test ledger",
+  "realModelCalls": 0,
+  "noBrowserRouteOverrides": true,
+  "browserErrors": [],
+  "start": {
+    "revision": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 1,
+    "receipt": null
+  },
+  "cleared": true,
+  "waitingBefore": {
+    "revision": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 1,
+    "receipt": null
+  },
+  "waitingAfter": {
+    "revision": 0,
+    "player": {
+      "x": 0.12476415932178497,
+      "y": 0.500099778175354,
+      "z": 4.562406063079834
+    },
+    "frameId": 2,
+    "inputTick": 57,
+    "tick": 39,
+    "receipt": null
+  },
+  "httpStatus": 200,
+  "providerResult": {
+    "ok": true,
+    "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+    "route": {
+      "kind": "codex",
+      "provider": "openai",
+      "model": "gpt-6.2-sol",
+      "threadId": "fixture-browser-thread",
+      "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "serviceTier": "priority",
+      "requestedReasoningEffort": "medium"
+    }
+  },
+  "created": {
+    "revision": 1,
+    "player": {
+      "x": 0.12476415932178497,
+      "y": 0.500099778175354,
+      "z": 4.562406063079834
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 33,
+    "inputTick": 78,
+    "tick": 42,
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-browser-thread",
+        "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    }
+  },
+  "strafe": {
+    "revision": 1,
+    "player": {
+      "x": 1.5016233921051025,
+      "y": 0.5001000165939331,
+      "z": 4.562260150909424
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 33,
+    "inputTick": 111,
+    "tick": 69,
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-browser-thread",
+        "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    }
+  },
+  "wall": {
+    "revision": 1,
+    "player": {
+      "x": 1.5722473859786987,
+      "y": 0.49809959530830383,
+      "z": 2.9853532314300537
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 33,
+    "inputTick": 204,
+    "tick": 161,
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-browser-thread",
+        "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    }
+  },
+  "press": {
+    "revision": 1,
+    "player": {
+      "x": 1.5722473859786987,
+      "y": 0.49809959530830383,
+      "z": 2.987550973892212
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 33,
+    "inputTick": 226,
+    "tick": 183,
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-browser-thread",
+        "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    }
+  },
+  "retreat": {
+    "revision": 1,
+    "player": {
+      "x": 1.5722473859786987,
+      "y": 0.4995993971824646,
+      "z": 3.7525525093078613
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 33,
+    "inputTick": 242,
+    "tick": 198,
+    "receipt": {
+      "type": "build",
+      "houseId": "house-1",
+      "revision": 1,
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "gpt-6.2-sol",
+        "threadId": "fixture-browser-thread",
+        "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+        "serviceTier": "priority",
+        "requestedReasoningEffort": "medium"
+      }
+    }
+  },
+  "reopened": {
+    "revision": 1,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "house": {
+      "id": "house-1",
+      "x": 0.25,
+      "z": 0,
+      "floors": 1,
+      "doorColor": "#995d39"
+    },
+    "frameId": 2,
+    "inputTick": 0,
+    "tick": 4,
+    "receipt": null
+  },
+  "turns": [
+    {
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "turnId": "fixture-c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "tier": "priority",
+      "ledgerKindsAtTurnStart": [
+        "historical-seed",
+        "call-reserved",
+        "call-turn-dispatched"
+      ]
+    }
+  ],
+  "ledger": [
+    {
+      "kind": "historical-seed",
+      "count": 18,
+      "reconciliationStatus": "pending_reconciliation"
+    },
+    {
+      "kind": "call-reserved",
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "entryId": "f9436023-b20b-4dfe-8c0a-fb8feb3d22ac"
+    },
+    {
+      "kind": "call-turn-dispatched",
+      "requestId": "c378bfe8-e7ac-464a-a25f-262b853145ea",
+      "entryId": "f9436023-b20b-4dfe-8c0a-fb8feb3d22ac"
+    },
+    {
+      "kind": "call-settled",
+      "entryId": "f9436023-b20b-4dfe-8c0a-fb8feb3d22ac",
+      "outcome": "ok"
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,66 @@
+#!/Users/maoruibin/.nvm/versions/node/v24.14.1/bin/node
+import assert from 'node:assert/strict';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { setTimeout } from 'node:timers/promises';
+
+const send = value => process.stdout.write(JSON.stringify(value) + '\n');
+const model = 'gpt-6.2-sol';
+assert.ok(process.env.CODEX_HOME);
+const output = dirname(process.env.CODEX_HOME);
+const ledger = join(output, 'fixture-ledger.jsonl');
+const trace = join(output, 'synthetic-turns.jsonl');
+const release = join(output, 'release-fixture');
+const fixtureThread = 'fixture-browser-thread';
+for await (const line of createInterface({ input: process.stdin })) {
+  const { id, method, params } = JSON.parse(line);
+  const respond = result => send({ id, result });
+  switch (method) {
+    case 'initialize':
+      respond({ userAgent: 'qa-synthetic-browser-app-server' });
+      break;
+    case 'account/read':
+      respond({ account: { type: 'chatgpt', email: 'synthetic-fixture' } });
+      break;
+    case 'model/list':
+      respond({ data: [{ model, displayName: 'GPT-6.2 Sol', inputModalities: ['text', 'image'],
+        additionalSpeedTiers: ['fast'], defaultReasoningEffort: 'medium',
+        supportedReasoningEfforts: ['low', 'medium', 'high'].map(reasoningEffort => ({ reasoningEffort })) }], nextCursor: null });
+      break;
+    case 'thread/start':
+      assert.equal(params.allowProviderModelFallback, false);
+      assert.equal(params.serviceTier, 'priority');
+      assert.equal(params.model, model);
+      respond({ model, modelProvider: 'openai', serviceTier: params.serviceTier,
+        cwd: params.cwd, approvalPolicy: 'never', sandbox: { type: 'readOnly', networkAccess: false },
+        thread: { id: fixtureThread, ephemeral: true } });
+      break;
+    case 'turn/start': {
+      const requestId = params.clientUserMessageId;
+      const turnId = 'fixture-' + requestId;
+      const playerInput = params.input.at(0).text;
+      const prompt = playerInput.startsWith('{') ? JSON.parse(playerInput).playerRequest : playerInput;
+      assert.equal(prompt, '创造一个小屋');
+      const records = readFileSync(ledger, 'utf8').trim().split('\n').map(JSON.parse);
+      assert.ok(records.some(row => row.kind === 'call-turn-dispatched' && row.requestId === requestId));
+      appendFileSync(trace, JSON.stringify({ requestId, turnId,
+        model: params.model, effort: params.effort, tier: params.serviceTierForTurn,
+        ledgerKindsAtTurnStart: records.map(row => row.kind) }) + '\n');
+      respond({ turn: { id: turnId, model, serviceTierForTurn: params.serviceTierForTurn } });
+      const expires = Date.now() + 15000;
+      while (!existsSync(release)) {
+        assert.ok(Date.now() < expires, 'browser did not release the test turn');
+        await setTimeout(60);
+      }
+      const answer = Object.fromEntries(Object.keys(params.outputSchema.properties).map(key => [key, null]));
+      answer.action = 'build';
+      send({ method: 'item/completed', params: { threadId: fixtureThread, turnId,
+        item: { type: 'agentMessage', phase: 'final_answer', text: JSON.stringify(answer) } } });
+      send({ method: 'turn/completed', params: { threadId: fixtureThread,
+        turn: { id: turnId, status: 'completed', model, serviceTierForTurn: params.serviceTierForTurn,
+          reasoningEffort: params.effort } } });
+      break;
+    }
+  }
+}

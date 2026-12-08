@@ -1,0 +1,39 @@
+{
+  "candidate": "5207a7f6e909382fc2cf905832e293e927f46b9f",
+  "sdkSha256": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "realModelCalls": 0,
+  "online": {
+    "committedCoarse": {
+      "tickBefore": 62,
+      "tickAfter": 68
+    },
+    "committed": {
+      "tickBefore": 369,
+      "tickAfter": 374
+    },
+    "cancelledCoarse": {
+      "tickBefore": 399,
+      "tickAfter": 427
+    },
+    "cancelled": {
+      "tickBefore": 446,
+      "tickAfter": 468
+    }
+  },
+  "chrome": "158.0.8127.108",
+  "recordingStartedAt": "2026-12-06T08:56:14.045Z",
+  "turns": [
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "80bdfb34-a878-4248-80c6-88fd648c9eef"
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "id": "eae6edf2-501c-4e3a-bfa3-eb89fb898bb2"
+    }
+  ]
+}

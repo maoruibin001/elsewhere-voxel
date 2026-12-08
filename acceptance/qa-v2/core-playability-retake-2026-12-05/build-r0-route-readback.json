@@ -1,0 +1,1 @@
+{"date":"2026-12-05","base":"d85256827169d3d94e91296aeed10276f79b841f","producer":"core-20261205-build R0 delivery","runtime":"sdk-stage-28b987, 127.0.0.1:55050","provider":"local synthetic Codex-compatible STDIO","realModelCalls":0,"firstStatus":200,"firstPacketKind":"plan-stage","cancelStatus":404,"cancelBody":"","nextStatus":503,"nextCode":"MODEL_PLAN_BUSY"}

@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { LggPlan } from '../../src/contracts/command.ts';
 import type {
   ModelCatalogStatus, ModelFireWeatherContext, ModelSurfaceContext, ModelTeleportContext, ModelWaterContext,
 } from '../../src/contracts/services/planner.ts';
@@ -45,11 +46,14 @@ interface Reply {
 }
 
 interface SharedPlan {
+  readonly requestId: string;
   readonly input: string;
   readonly model: string;
   readonly formatKey: string;
   readonly controller: AbortController;
   readonly reply: Promise<Reply>;
+  coarsePlan?: LggPlan;
+  readonly coarseListeners: Set<(plan: LggPlan) => void>;
   readers: number;
   settled: boolean;
 }
@@ -62,19 +66,44 @@ function send(res: ServerResponse, status: number, body: ModelPlanStatus | Model
   }).end(JSON.stringify(body));
 }
 
-async function deliverPlan(res: ServerResponse, call: SharedPlan): Promise<void> {
+async function deliverPlan(res: ServerResponse, call: SharedPlan, streamNdjson: boolean): Promise<void> {
   call.readers++;
   let attached = true;
+  let listener: ((plan: LggPlan) => void) | undefined;
   function detach() {
     if (!attached) return;
     attached = false;
+    if (listener) call.coarseListeners.delete(listener);
     call.readers--;
     if (call.readers === 0 && !call.settled) call.controller.abort();
   }
   res.once('close', detach);
   try {
+    if (!streamNdjson) {
+      const { status, body } = await call.reply;
+      send(res, status, body);
+      return;
+    }
+    if (!res.destroyed) {
+      res.writeHead(200, {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no',
+      });
+    }
+    const writeChunk = (payload: object) => {
+      if (!res.destroyed) res.write(JSON.stringify(payload) + '\n');
+    };
+    if (call.coarsePlan) {
+      writeChunk({ kind: 'coarse-plan', requestId: call.requestId, plan: call.coarsePlan });
+    } else if (!call.settled) {
+      listener = (plan: LggPlan) => writeChunk({ kind: 'coarse-plan', requestId: call.requestId, plan });
+      call.coarseListeners.add(listener);
+    }
     const { status, body } = await call.reply;
-    send(res, status, body);
+    if (listener) call.coarseListeners.delete(listener);
+    writeChunk({ kind: 'final', status, body });
+    if (!res.destroyed) res.end();
   } finally {
     res.off('close', detach);
     detach();
@@ -252,10 +281,17 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         active = true;
         launched++;
         const controller = new AbortController();
+        const coarseListeners = new Set<(plan: LggPlan) => void>();
         const started: SharedPlan = {
-          input: plan.input, model, formatKey: plan.formatKey, controller, readers: 0, settled: false,
+          requestId: id, input: plan.input, model, formatKey: plan.formatKey, controller, coarseListeners, readers: 0, settled: false,
           reply: runCodexPlan(config, id, plan.input, env, plan.format, controller.signal, plan.image, plan.query,
-            plan.model, plan.water, plan.teleport, plan.surface, plan.fireWeather)
+            plan.model, plan.water, plan.teleport, plan.surface, plan.fireWeather, earlyPlan => {
+              if (started.settled || started.coarsePlan) return;
+              started.coarsePlan = earlyPlan;
+              for (const fn of coarseListeners) {
+                try { fn(earlyPlan); } catch {}
+              }
+            })
             .then(({ route, result, rawOutput }): Reply => ({
               status: 200, body: { ok: true, requestId: id, route, result, rawOutput },
             }))
@@ -270,7 +306,8 @@ export function createModelPlanHandler(env: NodeJS.ProcessEnv = process.env) {
         calls.set(id, call);
       }
 
-      await deliverPlan(res, call);
+      const streamNdjson = Boolean(req.headers.accept?.includes('application/x-ndjson'));
+      await deliverPlan(res, call, streamNdjson);
     } catch (error) {
       const { status, body } = replyError(error, requestId);
       req.resume();

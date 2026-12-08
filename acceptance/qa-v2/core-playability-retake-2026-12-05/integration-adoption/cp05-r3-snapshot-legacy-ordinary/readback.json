@@ -1,0 +1,254 @@
+{
+  "scope": "ordinary browser UI (repaired-old); synthetic /api/model-plan fixture; 0 live model calls; visible staged construction (no Escape skip); normal WASD without jump",
+  "candidate": "5207a7f6e909382fc2cf905832e293e927f46b9f",
+  "chrome": "158.0.8127.108",
+  "variant": "repaired-old",
+  "seenAssistantStages": [
+    "施工范围已显示",
+    "正在逐段施工",
+    "结构已经建好。"
+  ],
+  "startFeetY": 0.05000002145767213,
+  "enteredFeetY": 0.2519666051864624,
+  "upperFeetY": 2.756999979019165,
+  "climbDelta": 2.706999957561493,
+  "darknessMetrics": [
+    {
+      "label": "00-outdoor-before",
+      "width": 1280,
+      "height": 720,
+      "nearBlackPixels": 921600,
+      "totalPixels": 921600,
+      "nearBlackRatioPct": 100
+    },
+    {
+      "label": "02-entered-1f",
+      "width": 1280,
+      "height": 720,
+      "nearBlackPixels": 921600,
+      "totalPixels": 921600,
+      "nearBlackRatioPct": 100
+    },
+    {
+      "label": "03-upper-deck",
+      "width": 1280,
+      "height": 720,
+      "nearBlackPixels": 921600,
+      "totalPixels": 921600,
+      "nearBlackRatioPct": 100
+    },
+    {
+      "label": "04-upper-deck-settled",
+      "width": 1280,
+      "height": 720,
+      "nearBlackPixels": 921600,
+      "totalPixels": 921600,
+      "nearBlackRatioPct": 100
+    },
+    {
+      "label": "05-upper-deck-after-ordinary-drag",
+      "width": 1280,
+      "height": 720,
+      "nearBlackPixels": 921600,
+      "totalPixels": 921600,
+      "nearBlackRatioPct": 100
+    }
+  ],
+  "segments": [
+    {
+      "segment": "1-enter-1f-foyer",
+      "key": "KeyW",
+      "ticksHeld": 115,
+      "startPlayer": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "endPlayer": {
+        "x": 0.126824751496315,
+        "y": 0.7419666051864624,
+        "z": 0.9073635339736938
+      },
+      "endFeetY": 0.2519666051864624
+    },
+    {
+      "segment": "2-step-onto-tread-1",
+      "key": "KeyD",
+      "ticksHeld": 45,
+      "startPlayer": {
+        "x": 0.126824751496315,
+        "y": 0.7419666051864624,
+        "z": 0.9073635339736938
+      },
+      "endPlayer": {
+        "x": 1.7671321630477905,
+        "y": 0.9923825263977051,
+        "z": 0.9073516130447388
+      },
+      "endFeetY": 0.5023825263977051
+    },
+    {
+      "segment": "3-climb-flight-1",
+      "key": "KeyW",
+      "ticksHeld": 36,
+      "startPlayer": {
+        "x": 1.7671321630477905,
+        "y": 0.9923825263977051,
+        "z": 0.9073516130447388
+      },
+      "endPlayer": {
+        "x": 1.761601209640503,
+        "y": 1.7419593334197998,
+        "z": -0.8101754188537598
+      },
+      "endFeetY": 1.2519593334197998
+    },
+    {
+      "segment": "4-climb-flight-2",
+      "key": "KeyA",
+      "ticksHeld": 62,
+      "startPlayer": {
+        "x": 1.761601209640503,
+        "y": 1.7419593334197998,
+        "z": -0.8101754188537598
+      },
+      "endPlayer": {
+        "x": -1.2637556791305542,
+        "y": 2.9989073276519775,
+        "z": -0.8101754188537598
+      },
+      "endFeetY": 2.5089073276519773
+    },
+    {
+      "segment": "5-step-onto-2f-deck",
+      "key": "KeyS",
+      "ticksHeld": 19,
+      "startPlayer": {
+        "x": -1.2637556791305542,
+        "y": 2.9989073276519775,
+        "z": -0.8101754188537598
+      },
+      "endPlayer": {
+        "x": -1.2637556791305542,
+        "y": 3.246999979019165,
+        "z": 0.09230633080005646
+      },
+      "endFeetY": 2.756999979019165
+    }
+  ],
+  "built": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "houses": [],
+    "count": 0,
+    "structures": [
+      "structure-1"
+    ],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": {
+      "type": "build-structure",
+      "revision": 1,
+      "structureId": "structure-1",
+      "requestId": "c17a5c0a-3a5b-4d67-83b1-68e5f7ba65fc",
+      "origin": "text",
+      "status": "committed",
+      "modelRoute": {
+        "kind": "codex",
+        "provider": "openai",
+        "model": "local-inn-stairs-fixture",
+        "threadId": "fixture-thread",
+        "turnId": "fixture-turn-1"
+      }
+    },
+    "frame": {
+      "frameId": 147,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 224,
+    "writerEpoch": 1,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 4,
+    "viewMode": "player"
+  },
+  "reopened": {
+    "engineSha": "aca315b7e93a50ce3266c2432e82171bde1073e0",
+    "modelingGitlink": "77f74892193cbf5fc4f57b839b5450b6a0fb60bb",
+    "revision": 1,
+    "houses": [],
+    "count": 0,
+    "structures": [
+      "structure-1"
+    ],
+    "floor": 0,
+    "player": {
+      "x": 0.125,
+      "y": 0.5400000214576721,
+      "z": 6.5
+    },
+    "level": {
+      "level": {
+        "schemaVersion": 1,
+        "id": "prairie",
+        "revision": 1,
+        "title": "草原",
+        "requires": [],
+        "rules": [],
+        "panels": [],
+        "spawn": {
+          "origin": [
+            0.125,
+            0,
+            6.5
+          ],
+          "yawQuarter": 0
+        }
+      },
+      "slotId": "default",
+      "storageSlot": "prairie"
+    },
+    "receipt": null,
+    "frame": {
+      "frameId": 4,
+      "geometry": []
+    },
+    "runtime": "fixed-60hz",
+    "inputTick": 0,
+    "writerEpoch": 2,
+    "tick": 3,
+    "renderError": null,
+    "pendingCandidates": 0,
+    "structureSurfaces": 4,
+    "viewMode": "player"
+  },
+  "pageErrors": []
+}

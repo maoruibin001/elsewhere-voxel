@@ -1,0 +1,78 @@
+{
+  "candidate": "6ed785d11a912c29820baddbb37fe19cec9a5b37",
+  "releaseFinalModulesAtMs": 5083,
+  "moved": 1.325798036147605,
+  "reachedRevision": true,
+  "timeline": [
+    {
+      "ms": 5084,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在逐段施工",
+      "phase": "正在逐段施工（1/10）。"
+    },
+    {
+      "ms": 5336,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（2/10）",
+      "phase": "已接收构件 2/10，正在逐段施工。"
+    },
+    {
+      "ms": 5593,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（4/10）",
+      "phase": "已接收构件 4/10，正在逐段施工。"
+    },
+    {
+      "ms": 5845,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（5/10）",
+      "phase": "已接收构件 5/10，正在逐段施工。"
+    },
+    {
+      "ms": 6096,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（6/10）",
+      "phase": "已接收构件 6/10，正在逐段施工。"
+    },
+    {
+      "ms": 6350,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（7/10）",
+      "phase": "已接收构件 7/10，正在逐段施工。"
+    },
+    {
+      "ms": 6602,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在施工（9/10）",
+      "phase": "已接收构件 9/10，正在逐段施工。"
+    },
+    {
+      "ms": 6859,
+      "tick": 27,
+      "revision": 0,
+      "badge": "已收到方案，正在校验 · Codex · gpt-6.2-sol · 思考：中（已选） · Fast",
+      "phase": "已接收构件 10/10，正在逐段施工。"
+    },
+    {
+      "ms": 20134,
+      "tick": 27,
+      "revision": 0,
+      "badge": "正在保存结构",
+      "phase": "正在保存结构。"
+    },
+    {
+      "ms": 20386,
+      "tick": 29,
+      "revision": 1,
+      "badge": "已完成，场景已更新 · Codex · gpt-6.2-sol · 思考：中（已选） · Fast",
+      "phase": "正在保存结构。"
+    }
+  ]
+}

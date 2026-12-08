@@ -1,0 +1,188 @@
+[
+  {
+    "build": "integration",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "pony",
+    "input": "生成一匹能自己走的小马",
+    "realCalls": 0,
+    "errors": [
+      "TimeoutError: page.waitForFunction: Timeout 7000ms exceeded."
+    ],
+    "selected": "gpt-6.2-sol",
+    "wire": {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "accepts": "structure-v1"
+    },
+    "fixtureRawOutput": {
+      "action": "structure",
+      "color": null,
+      "message": null,
+      "structure": {
+        "template": "pony-v1",
+        "size": "small",
+        "coat": "chestnut",
+        "motion": "walk"
+      },
+      "query": null,
+      "water": null
+    },
+    "fixtureMotion": {
+      "kind": "ground-gait",
+      "gaitStyle": "walk",
+      "speedMetersPerSecond": 0.95,
+      "roamRadiusMeters": 3.5,
+      "turnRateRadPerSec": 1.8,
+      "stridePeriodTicks": 48,
+      "stopWhenBlockedTicks": 45
+    },
+    "cleared": true,
+    "wait": "TimeoutError",
+    "before": {
+      "revision": 0,
+      "tick": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "frameId": 2,
+      "receipt": null
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。\n\n生成一匹能自己走的小马\n\n未能取得真实模型规划。",
+    "debug": {
+      "revision": 0,
+      "tick": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "frameId": 2,
+      "receipt": null
+    }
+  },
+  {
+    "build": "integration",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "bird",
+    "input": "生成一只会低空盘旋的鸟",
+    "realCalls": 0,
+    "errors": [
+      "TimeoutError: page.waitForFunction: Timeout 7000ms exceeded."
+    ],
+    "selected": "gpt-6.2-sol",
+    "wire": {
+      "model": "gpt-6.2-sol",
+      "tier": "priority",
+      "effort": "medium",
+      "accepts": "structure-v1"
+    },
+    "fixtureRawOutput": {
+      "action": "structure",
+      "color": null,
+      "message": null,
+      "structure": {
+        "template": "bird-v1",
+        "motion": "orbit"
+      },
+      "query": null,
+      "water": null
+    },
+    "fixtureMotion": {
+      "kind": "low-flight",
+      "pattern": "orbit",
+      "altitudeMeters": 3.2,
+      "radiusMeters": 2.8,
+      "periodTicks": 240,
+      "flapPeriodTicks": 18,
+      "bobAmplitudeMeters": 0.18
+    },
+    "cleared": true,
+    "wait": "TimeoutError",
+    "before": {
+      "revision": 0,
+      "tick": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "frameId": 2,
+      "receipt": null
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。\n\n生成一只会低空盘旋的鸟\n\n未能取得真实模型规划。",
+    "debug": {
+      "revision": 0,
+      "tick": 0,
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      },
+      "frameId": 2,
+      "receipt": null
+    }
+  },
+  {
+    "build": "trial-control",
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "pony",
+    "input": "生成一匹能自己走的小马",
+    "realCalls": 0,
+    "errors": [
+      "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '正在读取'\n- 'gpt-6.2-sol'\n"
+    ],
+    "selected": "正在读取",
+    "debug": {
+      "revision": 0,
+      "tick": 1,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [],
+      "frameId": 2,
+      "receipt": null
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。"
+  },
+  {
+    "build": "trial-control",
+    "gameSha": "d85256827169d3d94e91296aeed10276f79b841f",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "trackedClean": true,
+    "chrome": "158.0.8127.108",
+    "case": "bird",
+    "input": "生成一只会低空盘旋的鸟",
+    "realCalls": 0,
+    "errors": [
+      "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ '正在读取'\n- 'gpt-6.2-sol'\n"
+    ],
+    "selected": "正在读取",
+    "debug": {
+      "revision": 0,
+      "tick": 1,
+      "player": {
+        "x": 0.125,
+        "y": 0.4999997317790985,
+        "z": 6.5
+      },
+      "actors": [],
+      "frameId": 2,
+      "receipt": null
+    },
+    "ui": "你可以说“创造一个小屋”，再沿小路走进去。"
+  }
+]

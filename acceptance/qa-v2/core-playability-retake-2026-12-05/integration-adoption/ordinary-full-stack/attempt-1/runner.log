@@ -1,0 +1,16 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 12000ms exceeded.
+Call log:
+[2m  - waiting for locator('#model-settings').getByText('已选择 GPT-6.2 Sol。', { exact: true }) to be visible[22m
+
+    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/ordinary-full-stack/player-full-stack.mjs:75:65 {
+  log: [
+    "  - waiting for locator('#model-settings').getByText('已选择 GPT-6.2 Sol。', { exact: true }) to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.1

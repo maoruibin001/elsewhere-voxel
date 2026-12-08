@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+ok 1 - seeds historical 18 calls tagged pending_reconciliation with boundBudgetCap=1000
+  ---
+  duration_ms: 161.107125
+  type: 'test'
+  ...
+# Subtest: R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+ok 2 - R3 blocking counterexamples: unauthorized reconciled seed (valid ISO date AND non-date) are both rejected with 0 extra turns and original file bytes preserved
+  ---
+  duration_ms: 1332.561917
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+ok 3 - onTurnDispatch contract records dispatch before turn/start, releases pre-dispatch rejection, and charges post-dispatch failure
+  ---
+  duration_ms: 85.729583
+  type: 'test'
+  ...
+# Subtest: ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+ok 4 - ordinary startup without ledger env vars persists counts across concurrent processes and restarts
+  ---
+  duration_ms: 661.558459
+  type: 'test'
+  ...
+# Subtest: cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+ok 5 - cross-process budget race (19 cap), concurrent same-ID idempotency, restart replay, and 409 conflict
+  ---
+  duration_ms: 981.907917
+  type: 'test'
+  ...
+# Subtest: pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+ok 6 - pre-dispatch vs post-dispatch SIGKILL crash recovery preserves fail-closed accounting
+  ---
+  duration_ms: 256.377958
+  type: 'test'
+  ...
+# Subtest: missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+ok 7 - missing seed, legacy v1 seed compatibility, corruption, unwritable path, and 1001 cap fail-closed
+  ---
+  duration_ms: 1163.203875
+  type: 'test'
+  ...
+# Subtest: live pendingReservations blocks concurrent budget exhaustion until released
+ok 8 - live pendingReservations blocks concurrent budget exhaustion until released
+  ---
+  duration_ms: 11.869417
+  type: 'test'
+  ...
+# Subtest: onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+ok 9 - onTurnDispatch happy path persists dispatch and settled cachedReceipt for restart replay
+  ---
+  duration_ms: 14.719166
+  type: 'test'
+  ...
+# Subtest: config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+ok 10 - config defaults gpt-6.2-sol to medium reasoning effort and priority (Fast) tier unless explicitly overridden
+  ---
+  duration_ms: 35.470916
+  type: 'test'
+  ...
+# Subtest: synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+ok 11 - synthetic catalog and ordinary client turn verify gpt-6.2-sol / medium / Fast end-to-end and preserve request dedup
+  ---
+  duration_ms: 708.309125
+  type: 'test'
+  ...
+# Subtest: R1 counterexample: thread/start echoing CLI default high does not block explicit medium/Fast turn override
+ok 12 - R1 counterexample: thread/start echoing CLI default high does not block explicit medium/Fast turn override
+  ---
+  duration_ms: 366.478917
+  type: 'test'
+  ...
+# Subtest: explicit non-default reasoning efforts and standard/Fast tiers override thread defaults and record effective tier in ledger
+ok 13 - explicit non-default reasoning efforts and standard/Fast tiers override thread defaults and record effective tier in ledger
+  ---
+  duration_ms: 458.713042
+  type: 'test'
+  ...
+# Subtest: catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+ok 14 - catalog never silently substitutes another model when configured default gpt-6.2-sol is absent
+  ---
+  duration_ms: 305.408542
+  type: 'test'
+  ...
+# Subtest: rejects thread-model-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 15 - rejects thread-model-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 329.346875
+  type: 'test'
+  ...
+# Subtest: rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 16 - rejects fast-omitted with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 314.930333
+  type: 'test'
+  ...
+# Subtest: rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 17 - rejects fast-downgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 307.125334
+  type: 'test'
+  ...
+# Subtest: rejects default-upgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 18 - rejects default-upgraded with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 364.0555
+  type: 'test'
+  ...
+# Subtest: rejects turn-start-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 19 - rejects turn-start-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 316.195666
+  type: 'test'
+  ...
+# Subtest: rejects turn-completed-ignores-override with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 20 - rejects turn-completed-ignores-override with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 379.03575
+  type: 'test'
+  ...
+# Subtest: rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 21 - rejects turn-tier-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 434.409458
+  type: 'test'
+  ...
+# Subtest: rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+ok 22 - rejects turn-effort-mismatch with MODEL_PLAN_ROUTE_UNVERIFIED and reconciles ledger accurately
+  ---
+  duration_ms: 338.743292
+  type: 'test'
+  ...
+# Subtest: rejects unsupported Fast or unsupported reasoningEffort before turn/start and releases ledger slot
+ok 23 - rejects unsupported Fast or unsupported reasoningEffort before turn/start and releases ledger slot
+  ---
+  duration_ms: 451.06325
+  type: 'test'
+  ...
+# Subtest: synthetic app-server observes persisted call-turn-dispatched externally on turn/start and restart preserves replay and 409 conflicts
+ok 24 - synthetic app-server observes persisted call-turn-dispatched externally on turn/start and restart preserves replay and 409 conflicts
+  ---
+  duration_ms: 326.278542
+  type: 'test'
+  ...
+# Subtest: ledger rejection (corrupt historical seed or unwritable path) results in 0 turn/start and preserves bad file bytes
+ok 25 - ledger rejection (corrupt historical seed or unwritable path) results in 0 turn/start and preserves bad file bytes
+  ---
+  duration_ms: 17.307042
+  type: 'test'
+  ...
+# Subtest: A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+ok 26 - A6 onTurnDispatch hook awaits strictly before turn/start and blocks dispatch on failure
+  ---
+  duration_ms: 1169.993166
+  type: 'test'
+  ...
+# Subtest: R2 sync failure: degraded ledgerPath after handler registration returns 503 with 0 turn/start, clears active, and recovers on retry
+ok 27 - R2 sync failure: degraded ledgerPath after handler registration returns 503 with 0 turn/start, clears active, and recovers on retry
+  ---
+  duration_ms: 332.902708
+  type: 'test'
+  ...
+# Subtest: R2 ledger serviceTier boundary: thread Fast echo never fabricates verifiedTurnServiceTier, actual turn echo is recorded, and mismatched turn tier is rejected
+ok 28 - R2 ledger serviceTier boundary: thread Fast echo never fabricates verifiedTurnServiceTier, actual turn echo is recorded, and mismatched turn tier is rejected
+  ---
+  duration_ms: 921.403875
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8513.14025

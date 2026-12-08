@@ -1,0 +1,14 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByText('模型设置', { exact: true })[22m
+
+    at /Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/slow-asset-start-probe.ts:80:47 {
+  log: [ "  - waiting for getByText('模型设置', { exact: true })" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.14.1

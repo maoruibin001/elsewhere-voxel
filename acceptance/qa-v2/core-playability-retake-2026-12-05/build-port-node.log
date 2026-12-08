@@ -1,0 +1,45 @@
+{
+  "diagnostic": "BUILD-PORT CP-04/05 normal-entry synthetic Codex verification",
+  "realModelCalls": 0,
+  "providerSpawns": 2,
+  "planPosts": 4,
+  "cancelPosts": 1,
+  "oldFlatThresholdMs": 450,
+  "continuedPastOldThreshold": true,
+  "firstComponentVisible": true,
+  "doorwayEntryPass": true,
+  "upstairsClimbPass": true,
+  "noSecondaryWriteAfterCancelOrLateFinal": true,
+  "failures": [],
+  "latenciesMs": {
+    "cancelInterruptMs": 356.82,
+    "tCoarseMs": 48.14,
+    "tFirstModuleVisibleMs": 104.73,
+    "tAllModulesMs": 777.95,
+    "tCommitMs": 2.88,
+    "tReloadMs": 1.61
+  }
+}
+✔ CP-04/05 normal player entry + synthetic Codex: continue past old threshold, cancel & late terminal no double-write, two-story inn first-component visibility + doorway entry + upstairs climb (1168.423667ms)
+✔ two-story wood-and-stone inn shows coarse frame before real modules, then grows components sequentially with strict task correlation (1.350792ms)
+✔ construction coordinator suppresses late coarse/module/commit receipts after cancellation (0.159791ms)
+✔ two-story wood-and-stone inn allows doorway entry, upstairs ascent, and persists cleanly across refresh/reload (1.870375ms)
+✔ bounded progress watchdog fails stalled turns at idleTimeoutMs, lets active progress exceed idleTimeoutMs, and caps endless trickling at maxTotalTimeoutMs (2723.883583ms)
+✔ two-story wood-and-stone inn auto-resumes after mid-stream disconnect with monotonic incremental seq, zero duplicates, and unchanged 1-request budget (759.245417ms)
+✔ client validates incremental seq, rejects foreign requestId/taskId packets, and suppresses late receipts after cancellation (2.015667ms)
+✔ explicit cancellation via client abort kills resumable sidecar task immediately and retains terminal MODEL_PLAN_CANCELLED on reconnect (325.908542ms)
+✔ malformed high-seq packets do not poison resume checkpoint or watchdog, preserve valid final clarification, keep legacy streams working, and reject partial bindings (136.014833ms)
+✔ model-plan-route dispatches /api/model-plan/cancel with Host/Origin/method guards, interrupts active synthetic STDIO turn, and unblocks next request (523.198792ms)
+✔ an unbundled model transport fails closed while the normal root and browser assets still load (224.915125ms)
+✔ only the exact same-origin browser POST (plan/cancel) and local status reach a shared transport (119.74625ms)
+✔ built stage same-origin cancel interrupts active synthetic STDIO build immediately and unblocks next request while rejecting foreign origins (443.007834ms)
+✔ static requests cannot read the server entry or private bundle, even through a stage symlink (44.383875ms)
+✔ transport errors yield a bounded structured failure without exposing exception text (45.525792ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4380.593291

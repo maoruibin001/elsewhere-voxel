@@ -1,0 +1,14 @@
+{
+  "candidate": "5207a7f6e909382fc2cf905832e293e927f46b9f",
+  "rows": 36001,
+  "first": {
+    "simTick": 11,
+    "sha256": "82ed967885821658b12250217a88b318da5a2e3939d2d3bc92d2afe58dfe3a3e"
+  },
+  "last": {
+    "simTick": 36011,
+    "sha256": "b5c944bc621847ef7f292a1e06644fa751093a8e1d5354cc9f64246d974765f8"
+  },
+  "bothMatchRecorded": true,
+  "wallMs": 11590
+}

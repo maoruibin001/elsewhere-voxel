@@ -1,0 +1,29 @@
+{
+  "origin": "local Codex app-server account/rateLimits/read",
+  "ok": true,
+  "primary": {
+    "limitId": "codex",
+    "windows": [
+      {
+        "usedUnderLimit": true,
+        "windowDurationMins": 10080,
+        "resetRecorded": true
+      }
+    ]
+  },
+  "buckets": [
+    {
+      "limitId": "codex",
+      "windows": [
+        {
+          "usedUnderLimit": true,
+          "windowDurationMins": 10080,
+          "resetRecorded": true
+        }
+      ]
+    }
+  ],
+  "historicalTurnIdsSupplied": false,
+  "realModelCalls": 0,
+  "observedAt": "2026-12-06T02:26:19.692Z"
+}

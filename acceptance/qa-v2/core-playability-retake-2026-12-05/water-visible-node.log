@@ -1,0 +1,20 @@
+✔ sidecar schema exposes structure-water when structure capability is enabled and forbids static water blocks (0.632625ms)
+✔ CP-06/07 waterfall fixture: single model intent binds 2m wall, pool, dry path and real water through gravity fall, wading, stop, reload and undo (33.822708ms)
+✔ undoing a waterfall preserves pre-existing unrelated water across live runtime and reload with exact fixed-step control (15.60375ms)
+✔ undoing a waterfall preserves pre-existing stopped residual water without blind radius clearing (4.03575ms)
+✔ rotated structure-water aligns real water source cells with rotated 2m stone wall (1.610167ms)
+✔ world-store persists waterBeforeBuild so reloading between waterfall build and undo still restores exact pre-build water (40.464209ms)
+✔ native indexed tile includes only wet tops and preserves original column height and winding (2.017709ms)
+✔ bounded native surface rejects invalid coordinates and never rounds wet state into dry state (0.479167ms)
+✔ gravity waterfall drop emits a vertical curtain between wet cliff top and lower pool and clears when dry (5.989583ms)
+✔ cross-tile lower water rise refreshes adjacent high-side tile curtain bottom from 0.25 to 0.75 and decays cleanly on stop (17.430875ms)
+✔ pure water animation advances geometry and normals with zero dirty columns and zero camera/entity displacement (1.098ms)
+✔ accept re-reads current FixedTime tick after async pipeline prepare while preserving pre-read tick for flow phase (1.166833ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1541.83125

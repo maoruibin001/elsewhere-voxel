@@ -1,0 +1,54 @@
+[
+  {
+    "material": "stone",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "browser": "158.0.8127.108",
+    "realModelCalls": 0,
+    "noBrowserRouteOverrides": true,
+    "errors": [],
+    "httpStatus": 200,
+    "trace": [
+      {
+        "requestId": "e287ad1f-c187-44a9-b4bd-d76a6b748b20",
+        "turnId": "fixture-e287ad1f-c187-44a9-b4bd-d76a6b748b20",
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "tier": "priority",
+        "permittedMaterials": [
+          "stone"
+        ],
+        "requestedMaterial": "stone",
+        "ledgerKindsAtTurnStart": [
+          "historical-seed",
+          "call-reserved",
+          "call-turn-dispatched"
+        ]
+      }
+    ],
+    "created": {
+      "structures": [
+        "structure-1"
+      ],
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      }
+    },
+    "walkThrough": true,
+    "after": {
+      "revision": 1,
+      "structures": [
+        "structure-1"
+      ],
+      "player": {
+        "x": 0.12682799994945526,
+        "y": 0.4997442960739136,
+        "z": 0.38472747802734375
+      }
+    },
+    "dialogue": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我前方造一座可以走过去的蓝色拱门\n\n结构已经建好。",
+    "probeComplete": true
+  }
+]

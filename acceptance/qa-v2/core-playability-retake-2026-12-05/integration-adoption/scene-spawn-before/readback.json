@@ -1,0 +1,116 @@
+{
+  "candidate": "62f4e95f41a5d4a12d892de7f7c79d1aa3f315ca",
+  "chrome": "158.0.8127.108",
+  "sdkDigest": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "modelCalls": 0,
+  "journeys": [
+    {
+      "label": "战术竞技场 · A 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "战术竞技场 · B 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "机体拼装与试驾场 · A 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "机体拼装与试驾场 · B 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "防洪街区 · A 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "防洪街区 · B 档",
+      "status": "找不到可站立的出生点。",
+      "title": "草原",
+      "passed": false
+    },
+    {
+      "label": "碎石庭院 · A 档",
+      "status": "已进入碎石庭院 · A 档",
+      "title": "碎石庭院",
+      "passed": true,
+      "start": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "gravel-court",
+            "revision": 1,
+            "title": "碎石庭院",
+            "requires": [
+              "chunk-patch@1"
+            ],
+            "rules": [],
+            "panels": [],
+            "spawn": {
+              "origin": [
+                0,
+                0,
+                2
+              ],
+              "yawQuarter": 2
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:gravel-court@1:A"
+        },
+        "player": {
+          "x": -0.5,
+          "y": 0.5400390625,
+          "z": 2
+        },
+        "inputTick": 301,
+        "tick": 3
+      },
+      "end": {
+        "level": {
+          "level": {
+            "schemaVersion": 1,
+            "id": "gravel-court",
+            "revision": 1,
+            "title": "碎石庭院",
+            "requires": [
+              "chunk-patch@1"
+            ],
+            "rules": [],
+            "panels": [],
+            "spawn": {
+              "origin": [
+                0,
+                0,
+                2
+              ],
+              "yawQuarter": 2
+            }
+          },
+          "slotId": "A",
+          "storageSlot": "level:gravel-court@1:A"
+        },
+        "player": {
+          "x": -0.5,
+          "y": 0.4969998896121979,
+          "z": 4.086810111999512
+        },
+        "inputTick": 343,
+        "tick": 44
+      },
+      "movedMeters": 2.0868101119995117
+    }
+  ],
+  "errors": []
+}

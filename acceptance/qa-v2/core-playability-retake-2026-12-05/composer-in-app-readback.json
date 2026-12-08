@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-05",
+  "candidate": "e8683a00f535ce74811d409733a8b6d112a30649",
+  "browser": "hidden ChatGPT in-app browser",
+  "isolatedUrl": "http://127.0.0.1:51822/",
+  "provider": "local synthetic Codex-compatible STDIO",
+  "realModelCalls": 0,
+  "inputBeforeSubmit": {"tag": "TEXTAREA", "heightPx": 118, "lineCount": 2},
+  "firstObservationAfterSubmit": {"value": "", "disabled": false, "stage": "accepted", "reply": "已收令，正在连接 Codex", "turnId": "7e256bc3-3218-4589-b5b8-d3cb277d12ff", "playerMessageCount": 1},
+  "outputWhileEditingNextDraft": {"value": "下一条独立草稿，保留我现在的文字。", "stage": "output", "reply": "Codex 已开始输出", "turnId": "7e256bc3-3218-4589-b5b8-d3cb277d12ff"},
+  "cancelViaVisibleButton": {"value": "下一条独立草稿，保留我现在的文字。", "stage": "cancelled", "reply": "已取消规划。", "turnId": "7e256bc3-3218-4589-b5b8-d3cb277d12ff"},
+  "limits": ["No image attached in this browser pass", "IME, frame time p95 and late successful final not asserted", "No world revision readback from this browser pass"]
+}

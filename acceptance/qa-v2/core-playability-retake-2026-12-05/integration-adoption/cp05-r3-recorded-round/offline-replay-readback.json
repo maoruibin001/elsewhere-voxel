@@ -1,0 +1,43 @@
+{
+  "candidate": "5207a7f6e909382fc2cf905832e293e927f46b9f",
+  "episodeTickCount": 36000,
+  "firstTick": 12,
+  "worldCommits": [
+    {
+      "requestId": "80bdfb34-a878-4248-80c6-88fd648c9eef",
+      "tick": 368,
+      "revision": 1
+    }
+  ],
+  "runs": [
+    {
+      "requestId": "80bdfb34-a878-4248-80c6-88fd648c9eef",
+      "startTick": 179,
+      "endTick": 368,
+      "outcome": "committed"
+    }
+  ],
+  "windows": {
+    "committedCoarse": {
+      "from": 62,
+      "through": 68,
+      "replayCoarseTicks": []
+    },
+    "committed": {
+      "from": 369,
+      "through": 374,
+      "replayCoarseTicks": []
+    },
+    "cancelledCoarse": {
+      "from": 399,
+      "through": 427,
+      "replayCoarseTicks": []
+    },
+    "cancelled": {
+      "from": 446,
+      "through": 468,
+      "replayCoarseTicks": []
+    }
+  },
+  "events": []
+}

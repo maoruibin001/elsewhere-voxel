@@ -1,0 +1,16 @@
+[{"label":"战术竞技场 · A 档","status":"找不到可站立的出生点。","passed":false},{"label":"战术竞技场 · B 档","status":"找不到可站立的出生点。","passed":false},{"label":"机体拼装与试驾场 · A 档","status":"找不到可站立的出生点。","passed":false},{"label":"机体拼装与试驾场 · B 档","status":"找不到可站立的出生点。","passed":false},{"label":"防洪街区 · A 档","status":"找不到可站立的出生点。","passed":false},{"label":"防洪街区 · B 档","status":"找不到可站立的出生点。","passed":false},{"label":"碎石庭院 · A 档","status":"已进入碎石庭院 · A 档","movedMeters":2.0868101119995117,"passed":true}]
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: One or more scenes did not open with a movable player
+    at file:///Users/maoruibin/extensions/github/elsewhere-voxel-wt/H/acceptance/qa-v2/core-playability-retake-2026-12-05/integration-adoption/scene-spawn.browser.mjs:78:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

@@ -25,6 +25,18 @@ export interface ModelStructurePlacementContext {
   readonly allowedMaterials: ReadonlySet<MaterialId>;
   /** Conservative bounds of the player's live collider, in world-space metres. */
   readonly playerBoundsMeters: Aabb;
+  /** Quarter-turn yaw around +Y so the front (+Z) of the creation faces the player. */
+  readonly yawQuarter?: 0 | 1 | 2 | 3;
+  /** Forward look unit vector [fx, fz] for candidate spot search when primary anchor is blocked. */
+  readonly lookForwardXZ?: readonly [number, number];
+  /** Player origin [x, y, z] in metres for candidate spot search. */
+  readonly playerOriginMeters?: Vec3;
+  /** World-space AABBs of existing obstacles (houses, trees, structures, dynamic props) to avoid. */
+  readonly obstaclesMeters?: readonly Aabb[];
+  /** Valid world horizontal/vertical bounds in metres. */
+  readonly worldBoundsMeters?: Aabb;
+  /** Optional ground height query in metres; returns null when out of bounds or unsupported. */
+  readonly sampleGroundHeight?: (xMeters: number, zMeters: number) => number | null;
 }
 
 export interface ModelStructurePreviewModule {
@@ -40,6 +52,8 @@ export interface ModelStructurePreview {
   readonly plan: LggPlan;
   /** Frozen boxes from the same compiled patch, listed in plan declaration order. */
   readonly modules: readonly ModelStructurePreviewModule[];
+  /** Module IDs whose interpenetrating solid bounds were deterministically trimmed/carved in the same request. */
+  readonly reconciledModuleIds?: readonly string[];
 }
 
 export type ModelStructurePlacementPlan =

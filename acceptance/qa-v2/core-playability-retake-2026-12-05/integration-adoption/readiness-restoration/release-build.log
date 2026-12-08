@@ -1,0 +1,7 @@
+npm warn Unknown user config "python". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> elsewhere-voxel@0.4.0 build
+> node tools/build/verify-sdk.ts && tsc --noEmit && node tools/build/stage.ts
+
+ForgeaX 0.0.0-dev.aca315b7e93a: 070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b
+/Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/.runtime-cache/sdk-stage-e9HQBM

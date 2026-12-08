@@ -1,0 +1,71 @@
+[
+  {
+    "material": "blue-stone",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "browser": "158.0.8127.108",
+    "realModelCalls": 0,
+    "noBrowserRouteOverrides": true,
+    "errors": [],
+    "httpStatus": 502,
+    "code": "MODEL_PLAN_INVALID_OUTPUT",
+    "trace": [
+      {
+        "requestId": "8f787407-92f7-4cc6-9cea-cf1aeee30952",
+        "turnId": "fixture-8f787407-92f7-4cc6-9cea-cf1aeee30952",
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "tier": "priority",
+        "permittedMaterials": [
+          "stone"
+        ],
+        "requestedMaterial": "blue-stone",
+        "ledgerKindsAtTurnStart": [
+          "historical-seed",
+          "call-reserved",
+          "call-turn-dispatched"
+        ]
+      }
+    ],
+    "after": {
+      "revision": 0,
+      "structures": [],
+      "player": {
+        "x": 0.125,
+        "y": 0.5400000214576721,
+        "z": 6.5
+      }
+    },
+    "dialogue": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在我前方造一座可以走过去的蓝色拱门\n\nCodex 返回的规划无法通过游戏校验。",
+    "probeComplete": true
+  },
+  {
+    "material": "stone",
+    "gameSha": "ce9ad652df1594096d6997588af660a77fe749ff",
+    "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+    "browser": "158.0.8127.108",
+    "realModelCalls": 0,
+    "noBrowserRouteOverrides": true,
+    "errors": [],
+    "httpStatus": 200,
+    "trace": [
+      {
+        "requestId": "3a72919d-fd02-4f3b-9710-280c0fa33cc3",
+        "turnId": "fixture-3a72919d-fd02-4f3b-9710-280c0fa33cc3",
+        "model": "gpt-6.2-sol",
+        "effort": "medium",
+        "tier": "priority",
+        "permittedMaterials": [
+          "stone"
+        ],
+        "requestedMaterial": "stone",
+        "ledgerKindsAtTurnStart": [
+          "historical-seed",
+          "call-reserved",
+          "call-turn-dispatched"
+        ]
+      }
+    ],
+    "failure": "Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'staticStructures')\n    at eval (eval at evaluate (:311:30), <anonymous>:1:54)\n    at UtilityScript.evaluate (<anonymous>:313:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+  }
+]

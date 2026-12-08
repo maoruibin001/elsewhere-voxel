@@ -1,0 +1,18 @@
+ QA-OLD-INN.json                                 |    1 +
+ browser-acceptance.inn-stairs.ts                |  137 +++
+ browser-acceptance.water-waterfall.ts           |  302 ++++--
+ game-inn-stairs-rapier.test.ts                  |  179 ++++
+ game-inn-stairs.test.ts                         |   81 ++
+ game.mjs                                        |   65 +-
+ server/mimi-sidecar/output-format.test.ts       |   28 +
+ server/mimi-sidecar/output-format.ts            |   11 +-
+ src/command/planner/structure-candidate.test.ts |   33 +
+ src/command/planner/structure-candidate.ts      |   38 +-
+ src/render/internal/water-surface-geometry.ts   |   20 +
+ src/render/internal/water-surface-render.ts     |   44 +-
+ src/render/water-surface-geometry.test.ts       |  158 ++-
+ src/world/internal/model-structure-placement.ts |   24 +-
+ src/world/internal/stair-traversal-fixtures.ts  |  135 +++
+ src/world/internal/stair-traversal.ts           | 1169 +++++++++++++++++++++++
+ src/world/stair-traversal.test.ts               |  278 ++++++
+ 17 files changed, 2578 insertions(+), 125 deletions(-)

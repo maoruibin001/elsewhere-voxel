@@ -1,0 +1,15 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: expected player feet grounded at 2F deck (+2.75m relative to start), got delta=0.201m ({"x":-1.2596614360809326,"y":0.740603506565094,"z":2.5099000930786133})
+    at file:///Users/maoruibin/.codex/worktrees/elsewhere-core-build/elsewhere-voxel/.runtime-cache/qa-af24-inn-observer.ts:127:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

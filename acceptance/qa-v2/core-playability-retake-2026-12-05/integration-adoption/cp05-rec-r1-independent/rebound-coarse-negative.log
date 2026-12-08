@@ -1,0 +1,30 @@
+{"actual":{"tick":1,"anchor":[4,0,8],"width":12},"expected":{"tick":1,"anchor":[0,0,8],"width":4}}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    anchor: [
++     4,
+      0,
+-     0,
+      8
+    ],
+    tick: 1,
++   width: 12
+-   width: 4
+  }
+
+    at file:///Users/maoruibin/.codex/worktrees/elsewhere-core-integration-qa/elsewhere-voxel/[eval1]:17:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: { tick: 1, anchor: [ 4, 0, 8 ], width: 12 },
+  expected: { tick: 1, anchor: [ 0, 0, 8 ], width: 4 },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.14.1

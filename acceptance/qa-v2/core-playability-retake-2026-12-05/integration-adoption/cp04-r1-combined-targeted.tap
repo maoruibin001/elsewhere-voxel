@@ -1,0 +1,44 @@
+✔ negative Rapier physics proof: raw legacy broken inn 0.50m first tread blocks fixed 0.30m-step capsule (97.568417ms)
+✔ positive Rapier physics proof: valid wood-stone inn and repaired legacy inn reach 2F (~2.75m) via normal WASD without jumping (57.367041ms)
+✔ positive Rapier physics proof: non-isomorphic straight-stair loft reaches 2F (~2.25m) via normal WASD without jumping (19.391625ms)
+✔ cross-module inn stairs pipeline: parseModelOutput -> compileGridLgg -> placeModelStructure -> reload (15.857709ms)
+✔ structure output format enforces 1-cell stair risers, open stairwells, daylight windows, and cutouts array (0.627708ms)
+✔ bounded JSON fixture parses half-open negative cells and reordered details (1.256208ms)
+✔ candidate rejects coordinate overflow, fractions, non-positive boxes and escaping extents (0.226333ms)
+✔ candidate rejects outside, empty and malformed cutouts (0.181417ms)
+✔ candidate rejects arbitrary cells, executable fields and host-controlled context (5.989875ms)
+✔ candidate rejects mismatched module rosters and repeated or unknown dependency IDs (0.223292ms)
+✔ candidate rejects a cycle through otherwise valid coarse dependencies (0.093709ms)
+✔ candidate caps UTF-8 bytes, module count and per-module dependencies before expansion (0.283125ms)
+✔ candidate accepts valid cutouts array for multi-opening walls and rejects malformed or conflicting cutouts (0.279125ms)
+✔ cutout partitions a half-open solid exactly without emitting air writes or per-cell objects (1.584708ms)
+✔ dependencies and output are deterministic across differently ordered equivalent inputs (0.330084ms)
+✔ same-compile ranges attribute only solid boxes when coarse module bounds overlap (5.948292ms)
+✔ ambiguous solid overlap exposes no patch or module ranges (0.923625ms)
+✔ exclusive maximum and floor division keep exact negative-edge chunk bounds (1.175375ms)
+✔ rejects untrusted malformed coordinates, writes, materials and cutouts without returning a patch (0.383667ms)
+✔ rejects missing, cyclic and repeated module references (0.66975ms)
+✔ fails closed on coordinate, occupied-cell, operation and touched-chunk budgets (4.718542ms)
+✔ outdoors preserves exact original follow camera and keeps indoor bounce lights at zero (1.5755ms)
+✔ model structure interior triggers indoor lighting covering all 6 interior face normals (zero pitch-black walls) (0.221708ms)
+✔ 2F settled corner and ordinary drag never collapse into player body or clip behind 2F south wall (21.948875ms)
+✔ procedural house remains indoors and supported alongside model structures (0.10775ms)
+✔ normal placement translates plan, module and opening once and preserves the observed world version (4.125166ms)
+✔ placement rejects invalid bounds, world overflow, materials and solids intersecting the player (1.301125ms)
+✔ prepares initial and changed layers with exact changed keys plus occupied face neighbours (13.386709ms)
+✔ legacy, house-only, and geometrically identical edits skip layer admission (4.236042ms)
+✔ uses same-compile ranges to preserve per-module geometry and returns detached immutable local boxes (1.2315ms)
+✔ rejects mispartitioned or overlapping compiled boxes without producing a durable plan (0.943292ms)
+✔ negative proof: legacy broken inn fails stair traversal due to >0.25m risers and sealed 2F slab (6.589375ms)
+✔ bounded repair transforms legacy broken inn into a 0.25m-riser traversable staircase and preserves windows/doorway (9.739ms)
+✔ valid two-storey wood-stone inn passes without unnecessary repair (1.372542ms)
+✔ non-isomorphic straight-stair loft passes validation and placement cleanly (4.352708ms)
+✔ unrepairable cramped stair tower is explicitly rejected with STAIR_UNWALKABLE without mutating scene (1.025958ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 677.863833

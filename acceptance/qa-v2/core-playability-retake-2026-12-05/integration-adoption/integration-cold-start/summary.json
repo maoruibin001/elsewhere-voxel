@@ -1,0 +1,15 @@
+{
+  "candidate": "be35c2a0e5979a978d39b47aa1d994a75569ffa4",
+  "sdk": "070659ea57569a07f0de394e738df0b7adb740025f6c152964b20c91c0b0d27b",
+  "stageManifestSha256": "2fd68e9e6a7958bfc61177a2a9c1cc35fe1b3f0c33ba1f057e503bd8e1745502",
+  "browserMode": "headless small-sample diagnostic",
+  "samples": 6,
+  "successful": 6,
+  "p50Ms": 4146.200000017881,
+  "p95Ms": 8006.0999999940395,
+  "maxMs": 8006.0999999940395,
+  "within5000Ms": 4,
+  "observedModelPostsBlocked": 0,
+  "genuineModelCalls": 0,
+  "diagnosticThresholdMet": false
+}

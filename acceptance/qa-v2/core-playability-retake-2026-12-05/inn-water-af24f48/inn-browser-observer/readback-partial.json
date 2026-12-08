@@ -1,0 +1,19 @@
+{
+  "scope": "physical start and entrance after normal UI submission; synthetic model",
+  "sha": "af24f4893aaa63a8ad4242e80e65f49b703e836d",
+  "variant": "valid",
+  "playerStart": {
+    "x": 0.125,
+    "y": 0.5400000214576721,
+    "z": 6.5
+  },
+  "playerAtEndOfW": {
+    "x": 0.12465532124042511,
+    "y": 0.7405455112457275,
+    "z": 1.3376449346542358
+  },
+  "startFeetY": 0.05000002145767213,
+  "enteredFeetY": 0.25054551124572755,
+  "pageErrors": [],
+  "browserLog": "你可以说“创造一个小屋”，再沿小路走进去。\n\n在前方建一座带楼梯和窗户的两层木石驿站\n\n「两层木石驿站」已经建好。"
+}

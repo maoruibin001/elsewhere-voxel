@@ -81,8 +81,15 @@ function intersects(a: Aabb, b: Aabb): boolean {
     a.min[2] < b.max[2] && b.min[2] < a.max[2];
 }
 
+function intersectBox(a: Aabb, b: Aabb): Aabb | null {
+  const min: Vec3 = [Math.max(a.min[0], b.min[0]), Math.max(a.min[1], b.min[1]), Math.max(a.min[2], b.min[2])];
+  const max: Vec3 = [Math.min(a.max[0], b.max[0]), Math.min(a.max[1], b.max[1]), Math.min(a.max[2], b.max[2])];
+  if (min[0] >= max[0] || min[1] >= max[1] || min[2] >= max[2]) return null;
+  return { min, max };
+}
+
 function readPlan(planValue: unknown): Map<string, CoarseModule> {
-  const plan = record(planValue, 'plan', ['planId', 'bounds', 'modules']);
+  const plan = record(planValue, 'plan', ['planId', 'title', 'mobility', 'massKg', 'bounds', 'modules']);
   id(plan.planId, 'plan.planId');
   const bounds = box(plan.bounds, 'plan.bounds');
   if (!Array.isArray(plan.modules) || plan.modules.length === 0) invalid('plan.modules', 'Expected at least one module');
@@ -162,11 +169,14 @@ function readDetails(values: unknown, modules: ReadonlyMap<string, CoarseModule>
     if (typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) || input.revision < 1) {
       invalid(`${path}.revision`, 'Expected a positive module revision');
     }
-    const description = record(input.description, `${path}.description`, ['kind', 'materialId', 'cutout']);
+    const description = record(input.description, `${path}.description`, ['kind', 'materialId', 'cutout', 'cutouts']);
     if (description.kind !== 'grid-box-v1') invalid(`${path}.description.kind`, 'Unknown structure description');
     const { materialId } = description;
     if (typeof materialId !== 'string' || materialId.length === 0 || materialId.length > 128 || !allowedMaterials.has(materialId)) {
       invalid(`${path}.description.materialId`, 'Expected a material from the active catalog');
+    }
+    if (Object.hasOwn(description, 'cutout') && Object.hasOwn(description, 'cutouts')) {
+      invalid(`${path}.description`, 'Cannot specify both cutout and cutouts');
     }
     let pieces: Aabb[] = [coarse.bounds];
     if (Object.hasOwn(description, 'cutout')) {
@@ -175,6 +185,28 @@ function readDetails(values: unknown, modules: ReadonlyMap<string, CoarseModule>
       if (!contains(coarse.bounds, cutout)) invalid(cutoutPath, 'Cutout extends outside its module');
       pieces = cutBox(coarse.bounds, cutout);
       if (pieces.length === 0) invalid(cutoutPath, 'Cutout removes the whole module');
+    } else if (Object.hasOwn(description, 'cutouts')) {
+      const cutoutsPath = `${path}.description.cutouts`;
+      if (!Array.isArray(description.cutouts) || description.cutouts.length === 0) {
+        invalid(cutoutsPath, 'Expected a non-empty cutouts array');
+      }
+      if (description.cutouts.length > 24) {
+        limit(cutoutsPath, 'Too many cutouts on a single module');
+      }
+      for (const [cutIndex, rawCutout] of description.cutouts.entries()) {
+        const itemPath = `${cutoutsPath}[${cutIndex}]`;
+        const cutout = box(rawCutout, itemPath);
+        if (!contains(coarse.bounds, cutout)) invalid(itemPath, 'Cutout extends outside its module');
+        const nextPieces: Aabb[] = [];
+        for (const piece of pieces) {
+          const sub = intersectBox(piece, cutout);
+          if (!sub) nextPieces.push(piece);
+          else nextPieces.push(...cutBox(piece, sub));
+        }
+        pieces = nextPieces;
+        if (pieces.length > opLimit) limit(cutoutsPath, 'Too many compressed fill boxes');
+      }
+      if (pieces.length === 0) invalid(cutoutsPath, 'Cutout removes the whole module');
     }
     details.set(moduleId, pieces.map(aabb => ({ type: 'fillBox', aabb, materialId })));
   }

@@ -1,0 +1,6 @@
+8c275420d63d3c38a965053bbb6d29246d9ed01267cf33dc2b6a98ebe6377e02  src/world/internal/model-structure-placement.ts
+b0c844514a3080f07838d4bb76124242d3c0cf600b0b5b33d1a915ad5c63f056  src/world/stair-traversal.test.ts
+418157fe42826a755b53bafc8c4c3335b4c10aa23b3fde48bd8d88d309c614ad  game-inn-stairs-rapier.test.ts
+c3b04b4d86c52fc84b09ef3eb066f58a3cceea39e07346064c021c41120d4936  game-inn-stairs.test.ts
+03560c2ac8a164d205adea79f5e8369b57daee37555e1f17b25ac7aa2ef5fe1c  browser-acceptance.inn-stairs.ts
+a2409cdf734f99e8db3ce0f0a03e0296972a64fa83485e6e3b19e765d36d6dab  browser-acceptance.water-waterfall.ts

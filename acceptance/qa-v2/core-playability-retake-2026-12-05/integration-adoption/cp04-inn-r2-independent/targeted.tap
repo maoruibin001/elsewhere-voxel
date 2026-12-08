@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: negative Rapier physics proof: raw legacy broken inn 0.50m first tread blocks fixed 0.30m-step capsule
+ok 1 - negative Rapier physics proof: raw legacy broken inn 0.50m first tread blocks fixed 0.30m-step capsule
+  ---
+  duration_ms: 119.286584
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: valid wood-stone inn and repaired legacy inn reach 2F (~2.75m) via normal WASD without jumping
+ok 2 - positive Rapier physics proof: valid wood-stone inn and repaired legacy inn reach 2F (~2.75m) via normal WASD without jumping
+  ---
+  duration_ms: 123.834041
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: non-isomorphic straight-stair loft reaches 2F (~2.25m) via normal WASD without jumping
+ok 3 - positive Rapier physics proof: non-isomorphic straight-stair loft reaches 2F (~2.25m) via normal WASD without jumping
+  ---
+  duration_ms: 24.487292
+  type: 'test'
+  ...
+# Subtest: negative Rapier physics proof: pre-fix flush inner corner stalls at z~-0.26m for x=1.10 at both 0.051m and 0.08333m/tick
+ok 4 - negative Rapier physics proof: pre-fix flush inner corner stalls at z~-0.26m for x=1.10 at both 0.051m and 0.08333m/tick
+  ---
+  duration_ms: 43.144125
+  type: 'test'
+  ...
+# Subtest: positive Rapier physics proof: valid and repaired inn clear corner and reach 2F across x=1.10/1.35/1.50 at default 0.051m and 0.08333m/tick
+ok 5 - positive Rapier physics proof: valid and repaired inn clear corner and reach 2F across x=1.10/1.35/1.50 at default 0.051m and 0.08333m/tick
+  ---
+  duration_ms: 554.630125
+  type: 'test'
+  ...
+# Subtest: cross-module inn stairs pipeline: parseModelOutput -> compileGridLgg -> placeModelStructure -> reload
+ok 6 - cross-module inn stairs pipeline: parseModelOutput -> compileGridLgg -> placeModelStructure -> reload
+  ---
+  duration_ms: 53.012375
+  type: 'test'
+  ...
+# Subtest: negative proof: legacy broken inn fails stair traversal due to >0.25m risers and sealed 2F slab
+ok 7 - negative proof: legacy broken inn fails stair traversal due to >0.25m risers and sealed 2F slab
+  ---
+  duration_ms: 5.20725
+  type: 'test'
+  ...
+# Subtest: bounded repair transforms legacy broken inn into a 0.25m-riser traversable staircase and preserves windows/doorway
+ok 8 - bounded repair transforms legacy broken inn into a 0.25m-riser traversable staircase and preserves windows/doorway
+  ---
+  duration_ms: 39.069125
+  type: 'test'
+  ...
+# Subtest: valid two-storey wood-stone inn passes without unnecessary repair
+ok 9 - valid two-storey wood-stone inn passes without unnecessary repair
+  ---
+  duration_ms: 3.121
+  type: 'test'
+  ...
+# Subtest: non-isomorphic straight-stair loft passes validation and placement cleanly
+ok 10 - non-isomorphic straight-stair loft passes validation and placement cleanly
+  ---
+  duration_ms: 2.934
+  type: 'test'
+  ...
+# Subtest: unrepairable cramped stair tower is explicitly rejected with STAIR_UNWALKABLE without mutating scene
+ok 11 - unrepairable cramped stair tower is explicitly rejected with STAIR_UNWALKABLE without mutating scene
+  ---
+  duration_ms: 1.33525
+  type: 'test'
+  ...
+# Subtest: inner-corner pinch detection catches flush L-turn corner and bounded repair adds 1-cell corner clearance
+ok 12 - inner-corner pinch detection catches flush L-turn corner and bounded repair adds 1-cell corner clearance
+  ---
+  duration_ms: 1.884667
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1850.756667
