@@ -359,6 +359,28 @@ test('multi-tier creature/monster and monument sculptures never false-positive a
   const hillReport = validateStairTraversal(hillPlan, hillModules);
   assert.equal(hillReport.hasStairs, false);
   assert.equal(hillReport.ok, true);
+
+  // Open-air soccer stadium with stepped spectator bleachers must never trigger STAIR_UNWALKABLE.
+  const stadiumPlan: LggPlan = {
+    planId: 'community-arena-v1',
+    title: '露天竞技场',
+    mobility: 'static',
+    bounds: { min: [-24, 0, -16], max: [24, 14, 16] },
+    modules: [
+      { moduleId: 'turf-field', bounds: { min: [-24, 0, -12], max: [24, 1, 12] }, dependsOn: [] },
+      { moduleId: 'bleacher-step-1', bounds: { min: [-16, 1, -14], max: [16, 3, -12] }, dependsOn: ['turf-field'] },
+      { moduleId: 'bleacher-step-2', bounds: { min: [-16, 1, -16], max: [16, 5, -14] }, dependsOn: ['bleacher-step-1'] },
+      { moduleId: 'press-deck', bounds: { min: [-6, 5, -16], max: [6, 6, -12] }, dependsOn: ['bleacher-step-2'] },
+    ],
+  };
+  const stadiumModules: LggModule[] = stadiumPlan.modules.map(m => ({
+    moduleId: m.moduleId,
+    revision: 1,
+    description: { kind: 'grid-box-v1', materialId: m.moduleId === 'turf-field' ? 'grass' : 'concrete' },
+  }));
+  const stadiumReport = validateStairTraversal(stadiumPlan, stadiumModules);
+  assert.equal(stadiumReport.hasStairs, false);
+  assert.equal(stadiumReport.ok, true);
 });
 
 test('geometric fallback still detects and repairs an unnamed connected ascending interior staircase', () => {

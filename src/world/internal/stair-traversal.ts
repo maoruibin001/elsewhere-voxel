@@ -18,7 +18,8 @@ const MAX_MODULES = 64;
 const MAX_CUTOUTS_PER_MODULE = 24;
 const MAX_COMPILED_BOXES = 256;
 const STAIR_ID_PATTERN = /(?:^|-)(?:stair|stairs|step|steps|riser|tread|landing|staircase|stairway)(?:-|\d|$)/i;
-const NON_BUILDING_ENTITY_PATTERN = /(?:怪兽|巨兽|猛兽|神兽|野兽|怪|恐龙|巨龙|飞龙|小马|飞马|骏马|动物|生物|雕像|雕塑|机甲|机器人|飞船|飞机|战机|直升机|汽车|卡车|坦克|轮船|帆船|山|小山|山丘|高山|山峰|丘陵|悬崖|峭壁|岩石|巨石|瀑布|海岛|小岛|树|大树|树木|森林|树林|花园|公园|草坪|水池|池塘|湖泊|小河|拱桥|monster|beast|creature|dragon|dino|dinosaur|pony|horse|animal|statue|sculpture|mech|mecha|robot|golem|aircraft|airplane|plane|helicopter|spaceship|vehicle|car|truck|tank|ship|boat|hill|mountain|peak|cliff|rock|boulder|waterfall|island|tree|forest|woods|garden|park|pond|lake|river|bridge|terrain|landscape|mound|slope)/iu;
+const NON_BUILDING_ENTITY_PATTERN = /(?:怪兽|巨兽|猛兽|神兽|野兽|怪|恐龙|巨龙|飞龙|小马|飞马|骏马|动物|生物|雕像|雕塑|机甲|机器人|飞船|飞机|战机|直升机|汽车|卡车|坦克|轮船|帆船|山|小山|山丘|高山|山峰|丘陵|悬崖|峭壁|岩石|巨石|瀑布|海岛|小岛|树|大树|树木|森林|树林|花园|公园|草坪|水池|池塘|湖泊|小河|拱桥|球场|足球场|篮球场|体育场|运动场|看台|广场|舞台|泳池|游泳池|喷泉|monster|beast|creature|dragon|dino|dinosaur|pony|horse|animal|statue|sculpture|mech|mecha|robot|golem|aircraft|airplane|plane|helicopter|spaceship|vehicle|car|truck|tank|ship|boat|hill|mountain|peak|cliff|rock|boulder|waterfall|island|tree|forest|woods|garden|park|pond|lake|river|bridge|terrain|landscape|mound|slope|stadium|pitch|soccer|football|field|court|arena|bleacher|plaza|stage|pool|fountain)/iu;
+const NON_STAIR_NAMED_PREFIX_PATTERN = /(?:bleacher|stand|seating|seat|bench|porch|terrace|tier|pool|deck|stage|podium)/i;
 const NON_STAIR_PART_PATTERN = /(?:^|-)(?:leg|legs|arm|arms|claw|claws|hand|hands|foot|feet|head|jaw|mouth|eye|eyes|horn|horns|tail|wing|wings|tooth|teeth|fang|fangs|pillar|pillars|column|columns|arch|arches|gate|door|doorway|window|wall|walls|roof|eave|eaves|beam|railing|balustrade|table|chair|sofa|couch|bed|desk|shelf|bookshelf|lamp|lantern|sign|banner|portrait|tree|trees|trunk|canopy|foliage|crown|leaf|leaves|bush|rock|boulder|hill|mound|slope|ridge|cliff|terrace|tier|body|torso|neck|chest|belly|shoulder|knee|ear|snout|wheel|propeller|fuselage|cabin|cockpit)(?:-|\d|$)/i;
 
 function isNonWalkableBuildingCandidate(plan: LggPlan): boolean {
@@ -284,8 +285,10 @@ function findPrimaryStoreyPair(plan: LggPlan, grid: VoxelGrid): { lowerFloorY: n
       m => m.bounds.max[1] === y && (m.bounds.max[1] - m.bounds.min[1]) <= 2 &&
         (m.bounds.max[0] - m.bounds.min[0]) * (m.bounds.max[2] - m.bounds.min[2]) >= 9,
     );
-    if (!hasSlabModule && enclosedAbove === 0) continue;
-    const score = solidSupport + (enclosedAbove > 0 ? 1000 : 0) + (hasSlabModule ? 500 : 0);
+    // Require real enclosed upper-storey space (walls/roof overhead) so open-air decks,
+    // stadium bleachers, terraces, and roofs are never misclassified as an enclosed 2F building.
+    if (enclosedAbove < 9) continue;
+    const score = solidSupport + enclosedAbove * 2 + (hasSlabModule ? 500 : 0);
     if (score > bestUpperScore) {
       bestUpperScore = score;
       upperFloorY = y;
@@ -318,7 +321,8 @@ function classifyStairModules(
   upperFloorY: number,
 ): readonly LggPlan['modules'][number][] {
   const byName = plan.modules.filter(
-    m => STAIR_ID_PATTERN.test(m.moduleId) && m.bounds.max[1] > lowerFloorY && m.bounds.min[1] < upperFloorY,
+    m => STAIR_ID_PATTERN.test(m.moduleId) && !NON_STAIR_NAMED_PREFIX_PATTERN.test(m.moduleId) &&
+      m.bounds.max[1] > lowerFloorY && m.bounds.min[1] < upperFloorY,
   );
   if (byName.length > 0) return byName;
 
