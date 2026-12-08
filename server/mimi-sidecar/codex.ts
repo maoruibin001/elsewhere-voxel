@@ -54,18 +54,24 @@ interface ProtocolTurnBudget {
   received: number;
 }
 
+// Each streamed token from codex app-server carries ~180-250 bytes of JSON-RPC envelope overhead,
+// so a rich 16 KB structured response legitimately generates 1.5-3.0 MiB of per-turn wire frames.
+// Keep single-line cap strictly at maxModelProtocolBytes (1 MiB) while allowing 8 MiB of framed deltas per turn.
+const MAX_TURN_WIRE_BYTES = maxModelProtocolBytes * 8;
+
 async function* protocolLines(source: AsyncIterable<Buffer>, budget: ProtocolTurnBudget) {
   let rest = '';
   const decoder = new StringDecoder('utf8');
   for await (const chunk of source) {
     budget.received += chunk.length;
-    if (budget.received > maxModelProtocolBytes) throw providerFailed();
+    if (budget.received > MAX_TURN_WIRE_BYTES) throw providerFailed();
     rest += decoder.write(chunk);
     if (rest.length > maxModelProtocolBytes) throw providerFailed();
     let newline = rest.indexOf('\n');
     while (newline >= 0) {
       const line = rest.slice(0, newline);
       rest = rest.slice(newline + 1);
+      if (line.length > maxModelProtocolBytes) throw providerFailed();
       if (line.trim()) {
         const packet: unknown = JSON.parse(line);
         if (!isRecord(packet)) throw providerFailed();

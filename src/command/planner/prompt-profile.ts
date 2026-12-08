@@ -59,7 +59,7 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
     'Set plan.title to a concise display name in the player’s language. Contacting parts must meet at shared integer faces and NEVER share overlapping interior cells.',
     'No fake ground/lawn slabs: the prairie world ALREADY has real grass ground and dirt paths. When the player says "放草坪上" / "放在地上" / "停在草地上" / "在左边放一个XX", NEVER add a grass/soil base plate or lawn pad module underneath the object — place the object’s own legs/wheels/base directly on Y=0 and use plan.placement (forwardMeters, rightMeters) to position it on the grass! (Central dirt path is near rightMeters ≈ 0; grass lawn is at |rightMeters| >= 3.0 m.)',
     'Grounded airplane shortcut: if the player asks for an airplane placed/parked on the ground/grass (e.g. "在我左边生成一个飞机，放草坪上"), emit a 2-step world-batch: [{ op: "spawn", bindRef: "$plane", structure: { template: "aircraft-v1" } }, { op: "patch", objectRef: "$plane", mobility: "static", motion: "static", snapToGround: true, destination: { kind: "player-relative", forwardMeters: 5.5, rightMeters: -4.5 }, altitudeMeters: null, quarterTurns: null, scaleFactor: null, recolor: null, rename: null }] so the clean propeller airplane sits directly on the real prairie grass with NO fake grass slab and can cleanly take off later!',
-    'Fit every module inside plan.bounds using richly detailed non-overlapping solid modules (target 10..44 modules depending on subject complexity, hard max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (with cutout/cutouts for crisp windows, archways, and recesses).',
+    'Fit every module inside plan.bounds using richly detailed non-overlapping solid modules (target 10..34 modules depending on subject complexity, hard max 64), lowercase IDs, acyclic dependsOn, revision 1, kind grid-box-v1 (with cutout/cutouts for crisp windows, archways, and recesses).',
     materialsLine,
   ];
 
@@ -72,18 +72,18 @@ export function buildSlimStructureInstructions(options: SlimStructurePromptOptio
   ];
 
   const propBlock = [
-    'Detailed props & furniture: use 8..18 non-overlapping modules with distinct legs/supports, frame/trim, cushions/panels, armrests/backrests, and contrasting material accents — never emit a bare 1..3 box stub.',
+    'Detailed props & furniture: use 8..16 non-overlapping modules with distinct legs/supports, frame/trim, cushions/panels, armrests/backrests, and contrasting material accents — never emit a bare 1..3 box stub.',
     ...mobilityBlock,
   ];
 
   const walkableBlock = [
     'Walkable openings (拱洞/石门/门洞): player capsule is 0.46 m wide x 0.98 m tall (2x4 cells); leave a clear opening Y=0..>=9 (>=2.25 m tall) and >=6 cells (1.5 m) wide along X open through Z.',
-    'Detailed buildings, arenas & landmarks: use 20..44 non-overlapping modules with layered foundations, columns/pillars, recessed doorway & window cutouts, stepped eaves/roof ridges, railings, plaques/decorations, and emissive lanterns/lights.',
+    'Detailed buildings, arenas & landmarks: use 18..34 non-overlapping modules with layered foundations, columns/pillars, recessed doorway & window cutouts, stepped eaves/roof ridges, railings, plaques/decorations, and emissive lanterns/lights.',
     ...mobilityBlock,
   ];
 
   const richSculptBlock = [
-    'Detailed creatures, monsters, mechs & landscapes: use 18..42 non-overlapping modules. For creatures/monsters/statues, sculpt articulated multi-segment legs/claws, layered torso/armor, neck, open jaw/fangs, emissive eyes, horns/crest/wings/tail. For hills/mountains/gardens/forests, sculpt asymmetric stepped terrain tiers (stone + soil + grass), multiple varied-height trees (wood trunks + multi-tier grass canopies), scattered boulders, paths, and scenic props.',
+    'Detailed creatures, monsters, mechs & landscapes: use 16..32 non-overlapping modules. For creatures/monsters/statues, sculpt articulated multi-segment legs/claws, layered torso/armor, neck, open jaw/fangs, emissive eyes, horns/crest/wings/tail. For hills/mountains/gardens/forests, sculpt asymmetric stepped terrain tiers (stone + soil + grass), multiple varied-height trees (wood trunks + multi-tier grass canopies), scattered boulders, paths, and scenic props.',
   ];
 
   if (intent === 'template-creature') {
