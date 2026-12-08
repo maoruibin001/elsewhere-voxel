@@ -1695,7 +1695,10 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     const waterBefore = sampleWaterInteraction(position());
     const inDeepWater = waterBefore.mode === 'swimming';
     if (!forward && !lateral && !verticalSpeed && !keys.has('Space') && !inDeepWater) {
-      const groundedIdle = world.get(player, CharacterController).unwrap().grounded;
+      const pNow = position();
+      const supportY = readGroundHeight(pNow.x, pNow.z);
+      const groundedIdle = world.get(player, CharacterController).unwrap().grounded ||
+        (supportY !== null && Math.abs((pNow.y + playerFootOffset) - supportY) <= 0.12);
       updatePlayerRig(0, 0, groundedIdle, 0, waterBefore.mode);
       if (hasAircraft || hasWaterAnim || hadAwakePushable || autonomousMotionHost?.hasActiveActors()) {
         step();
