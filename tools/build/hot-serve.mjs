@@ -228,7 +228,7 @@ function proxyRequest(req, res) {
     if (!res.headersSent) res.writeHead(502).end('Upstream error');
     else res.destroy();
   });
-  req.on('close', () => {
+  res.on('close', () => {
     if (!proxyReq.destroyed && !res.writableEnded) proxyReq.destroy();
   });
   req.pipe(proxyReq);
