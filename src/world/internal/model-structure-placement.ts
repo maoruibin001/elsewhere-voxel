@@ -503,11 +503,21 @@ export function resolveCandidateAnchorOffset(
     size[1] <= (indoorBounds.max[1] - indoorBounds.min[1]) - 0.05 &&
     depth <= (indoorBounds.max[2] - indoorBounds.min[2]) - 0.1,
   );
+  const localCenterX = (localPlanBounds.min[0] + localPlanBounds.max[0]) * 0.5 * cellSizeMeters;
+  const localCenterZ = (localPlanBounds.min[2] + localPlanBounds.max[2]) * 0.5 * cellSizeMeters;
 
-  function checkCandidate(candX: number, candZ: number, restrictToIndoor = false, extraAltitudeMeters = 0): Vec3 | null {
+  function checkCandidate(
+    candX: number,
+    candZ: number,
+    restrictToIndoor = false,
+    extraAltitudeMeters = 0,
+    relaxObstacleMargin = false,
+  ): Vec3 | null {
+    const centerSampleX = candX + localCenterX;
+    const centerSampleZ = candZ + localCenterZ;
     let groundY = primaryAnchor.y ?? 0;
     if (sampleGround) {
-      const centerGround = sampleGround(candX, candZ);
+      const centerGround = sampleGround(centerSampleX, centerSampleZ);
       if (centerGround === null || !Number.isFinite(centerGround)) {
         foundMissingGround = true;
         return null;
@@ -550,7 +560,7 @@ export function resolveCandidateAnchorOffset(
     }
     foundFlatGround = true;
     const playerMargin = restrictToIndoor ? 0.10 : 0.35;
-    const obstacleMargin = restrictToIndoor ? 0.03 : 0.2;
+    const obstacleMargin = restrictToIndoor ? 0.03 : (relaxObstacleMargin ? 0.05 : 0.2);
     if (aabbOverlapMeters(candidateWorld, player, playerMargin)) return null;
     for (const obs of obstacles) {
       if (aabbOverlapMeters(candidateWorld, obs, obstacleMargin)) return null;
@@ -558,8 +568,23 @@ export function resolveCandidateAnchorOffset(
     return cellOffset;
   }
 
+  function checkWorldCenter(
+    worldCenterX: number,
+    worldCenterZ: number,
+    restrictToIndoor = false,
+    extraAltitudeMeters = 0,
+    relaxObstacleMargin = false,
+  ): Vec3 | null {
+    const cx = Math.round((worldCenterX - localCenterX) / cellSizeMeters) * cellSizeMeters;
+    const cz = Math.round((worldCenterZ - localCenterZ) / cellSizeMeters) * cellSizeMeters;
+    return checkCandidate(cx, cz, restrictToIndoor, extraAltitudeMeters, relaxObstacleMargin);
+  }
+
   if (fitsInsideRoom && indoorBounds) {
-    const firstIndoor = checkCandidate(primaryAnchor.x, primaryAnchor.z, true);
+    const firstIndoor = checkCandidate(primaryAnchor.x, primaryAnchor.z, true)
+      ?? (Math.abs(localCenterX) > 1e-3 || Math.abs(localCenterZ) > 1e-3
+        ? checkWorldCenter(primaryAnchor.x, primaryAnchor.z, true)
+        : null);
     if (firstIndoor) return { ok: true, offset: firstIndoor, anchorMeters: offsetToMeters(firstIndoor) };
     if (context.playerOriginMeters && context.lookForwardXZ) {
       const [px, , pz] = context.playerOriginMeters;
@@ -571,9 +596,7 @@ export function resolveCandidateAnchorOffset(
       const indoorLaterals = [0, 0.25, -0.25, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0];
       for (const dist of indoorDistances) {
         for (const lat of indoorLaterals) {
-          const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
-          const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-          const found = checkCandidate(cx, cz, true);
+          const found = checkWorldCenter(px + fx * dist + rx * lat, pz + fz * dist + rz * lat, true);
           if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
         }
       }
@@ -597,15 +620,43 @@ export function resolveCandidateAnchorOffset(
     }
     candidates.sort((a, b) => a.distSq - b.distSq);
     for (const c of candidates) {
-      const found = checkCandidate(c.x, c.z, true);
+      const found = checkWorldCenter(c.x, c.z, true);
       if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
     }
   }
 
+  // Tier 1: Exact preferred anchor (try raw offset first, then center-aligned if local bounds are asymmetric).
   const firstTry = flying && context.playerOriginMeters && context.lookForwardXZ
-    ? null : checkCandidate(primaryAnchor.x, primaryAnchor.z, false);
+    ? null
+    : (checkCandidate(primaryAnchor.x, primaryAnchor.z, false)
+      ?? (Math.abs(localCenterX) > 1e-3 || Math.abs(localCenterZ) > 1e-3
+        ? checkWorldCenter(primaryAnchor.x, primaryAnchor.z, false)
+        : null));
   if (firstTry) return { ok: true, offset: firstTry, anchorMeters: offsetToMeters(firstTry) };
 
+  // Tier 2 (ground/non-flying): Concentric spiral around primaryAnchor so directional intent
+  // (e.g. "在我左边", "在天安门旁边", or in-place replacements) nudges cleanly off minor overlaps
+  // instead of jumping far away or failing outright.
+  if (!flying) {
+    const baseAngle = context.lookForwardXZ
+      ? Math.atan2(context.lookForwardXZ[1], context.lookForwardXZ[0])
+      : 0;
+    const spiralRadii = [0.75, 1.5, 2.5, 3.75, 5.25, 7.0, 9.5];
+    const angleSlots = 12;
+    for (const radius of spiralRadii) {
+      for (let i = 0; i < angleSlots; i++) {
+        const theta = baseAngle + (i * Math.PI * 2) / angleSlots;
+        const found = checkWorldCenter(
+          primaryAnchor.x + Math.cos(theta) * radius,
+          primaryAnchor.z + Math.sin(theta) * radius,
+          false,
+        );
+        if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+      }
+    }
+  }
+
+  // Tier 3: Wide & deep player forward view cone (airspace bands for flying, wide open meadow for ground).
   if (context.playerOriginMeters && context.lookForwardXZ) {
     const [px, , pz] = context.playerOriginMeters;
     const [fx, fz] = context.lookForwardXZ;
@@ -618,39 +669,83 @@ export function resolveCandidateAnchorOffset(
       const altitudeOffsets = [0, 2.0, 4.5, 7.5, 11.0, 15.0, 20.0];
       const lowDistances = [10.5, 11.75, 13.0, 14.5, 16.0, 18.5, 22.5, 7.5];
       const climbDistances = [8.5, 10.5, 13.0, 16.0, 20.0, 5.0];
-      const flightLaterals = [0, 2, -2, 4.5, -4.5, 8, -8, 12, -12, 16, -16];
+      const flightLaterals = [0, 2, -2, 4.5, -4.5, 8, -8, 12, -12, 16, -16, 22, -22];
       for (const extraAlt of altitudeOffsets) {
         const dists = extraAlt === 0 ? lowDistances : climbDistances;
         for (const dist of dists) {
           for (const lat of flightLaterals) {
-            const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
-            const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-            const found = checkCandidate(cx, cz, false, extraAlt);
+            const found = checkWorldCenter(px + fx * dist + rx * lat, pz + fz * dist + rz * lat, false, extraAlt);
             if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
           }
         }
       }
       // Last-resort rear airspace fallback when player stands at the map boundary facing outward
-      for (const extraAlt of [0, 4.5, 11.0]) {
-        for (const dist of [-6.0, -10.0]) {
-          for (const lat of [0, 4.5, -4.5, 9, -9]) {
-            const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
-            const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-            const found = checkCandidate(cx, cz, false, extraAlt);
+      for (const extraAlt of [0, 4.5, 11.0, 17.0]) {
+        for (const dist of [-6.0, -10.0, -16.0]) {
+          for (const lat of [0, 4.5, -4.5, 9, -9, 15, -15]) {
+            const found = checkWorldCenter(px + fx * dist + rx * lat, pz + fz * dist + rz * lat, false, extraAlt);
             if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
           }
         }
       }
     } else {
-      const minDist = Math.max(2.5, Math.hypot(width, depth) * 0.5 + 1.25);
-      const distances = [minDist, minDist + 1.25, minDist + 2.5, minDist + 4, minDist + 5.5, minDist + 8, minDist + 12];
-      const side = Math.min(12, Math.max(4.5, Math.min(width, depth) * 0.5));
-      const laterals = [0, 1.5, -1.5, 3, -3, side, -side];
+      const minDist = Math.max(2.0, Math.min(width, depth) * 0.5 + 1.0);
+      const distances = [
+        minDist, minDist + 1.5, minDist + 3, minDist + 5, minDist + 7.5,
+        minDist + 10.5, minDist + 14, minDist + 18, minDist + 24, minDist + 30,
+      ];
+      const wideSide = Math.max(12, Math.min(28, Math.max(width, depth) * 1.25));
+      const laterals = [0, 1.5, -1.5, 3, -3, 5, -5, 8, -8, 12, -12, wideSide, -wideSide];
       for (const dist of distances) {
         for (const lat of laterals) {
-          const cx = Math.round((px + fx * dist + rx * lat) / cellSizeMeters) * cellSizeMeters;
-          const cz = Math.round((pz + fz * dist + rz * lat) / cellSizeMeters) * cellSizeMeters;
-          const found = checkCandidate(cx, cz, false);
+          const found = checkWorldCenter(px + fx * dist + rx * lat, pz + fz * dist + rz * lat, false);
+          if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+        }
+      }
+    }
+  }
+
+  // Tier 4: 360-degree full-map ranked open-space solver.
+  // Guarantees that as long as any valid flat obstacle-free region exists inside worldBounds,
+  // we select the closest valid spot (gently preferring the player's front hemisphere)
+  // rather than failing because the narrow forward strip happened to be crowded or at the map edge.
+  if (worldBounds) {
+    const padX = width * 0.5 + 0.25;
+    const padZ = depth * 0.5 + 0.25;
+    const minCx = worldBounds.min[0] + padX;
+    const maxCx = worldBounds.max[0] - padX;
+    const minCz = worldBounds.min[2] + padZ;
+    const maxCz = worldBounds.max[2] - padZ;
+    if (minCx <= maxCx && minCz <= maxCz) {
+      const span = Math.max(maxCx - minCx, maxCz - minCz);
+      const step = Math.max(1.5, Math.min(4.0, span / 22));
+      const refX = primaryAnchor.x;
+      const refZ = primaryAnchor.z;
+      const origin = context.playerOriginMeters;
+      const fwd = context.lookForwardXZ;
+      const gridPoints: Array<{ x: number; z: number; score: number }> = [];
+      for (let cx = minCx; cx <= maxCx + 1e-6; cx += step) {
+        for (let cz = minCz; cz <= maxCz + 1e-6; cz += step) {
+          const dist = Math.hypot(cx - refX, cz - refZ);
+          let weight = 1.0;
+          if (origin && fwd) {
+            const dot = (cx - origin[0]) * fwd[0] + (cz - origin[2]) * fwd[1];
+            if (dot >= 0) weight = 0.78;
+          }
+          gridPoints.push({ x: cx, z: cz, score: dist * weight });
+        }
+      }
+      gridPoints.sort((a, b) => a.score - b.score);
+      if (flying) {
+        for (const extraAlt of [0, 4.5, 10.0, 16.0, 22.0]) {
+          for (const pt of gridPoints) {
+            const found = checkWorldCenter(pt.x, pt.z, false, extraAlt, true);
+            if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
+          }
+        }
+      } else {
+        for (const pt of gridPoints) {
+          const found = checkWorldCenter(pt.x, pt.z, false, 0, true);
           if (found) return { ok: true, offset: found, anchorMeters: offsetToMeters(found) };
         }
       }

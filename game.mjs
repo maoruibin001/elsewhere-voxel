@@ -2645,61 +2645,44 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
     const resolved = editContext.resolveObjectId?.(obj.ref);
     if (resolved) boundIds.set(obj.ref, resolved.id);
   }
-  // Exclude structures deleted in the same batch from spawn obstacle checks so in-place upgrades/attachments
-  // (e.g. "让马长一双翅膀，飞起来") spawn cleanly at the original object's exact position.
-  const deletedInBatchBounds = [];
+  // Exclude structures deleted in the same batch from spawn/patch obstacle checks by exact live ID
+  // so in-place upgrades/attachments (static, pushable, flying, or ground-gait) spawn cleanly in place.
+  const deletedInBatchIds = new Set();
   for (const op of operations) {
     if (op.op !== 'delete') continue;
     const delId = boundIds.get(op.objectRef);
-    const st = delId ? workingStructures.find(s => s.id === delId) : undefined;
-    if (!st?.ops?.length) continue;
-    let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-    for (const box of st.ops) {
-      if (box.aabb.min[0] < minX) minX = box.aabb.min[0];
-      if (box.aabb.min[1] < minY) minY = box.aabb.min[1];
-      if (box.aabb.min[2] < minZ) minZ = box.aabb.min[2];
-      if (box.aabb.max[0] > maxX) maxX = box.aabb.max[0];
-      if (box.aabb.max[1] > maxY) maxY = box.aabb.max[1];
-      if (box.aabb.max[2] > maxZ) maxZ = box.aabb.max[2];
-    }
-    deletedInBatchBounds.push({
-      min: [minX * 0.25, minY * 0.25, minZ * 0.25],
-      max: [maxX * 0.25, maxY * 0.25, maxZ * 0.25],
-    });
+    if (delId) deletedInBatchIds.add(delId);
   }
-  const filterDeletedObstacles = (obstacles) => {
-    if (!deletedInBatchBounds.length || !Array.isArray(obstacles)) return obstacles;
-    return obstacles.filter(obs => !deletedInBatchBounds.some(del =>
-      Math.abs(obs.min[0] - del.min[0]) < 0.2 && Math.abs(obs.min[2] - del.min[2]) < 0.2 &&
-      Math.abs(obs.max[0] - del.max[0]) < 0.2 && Math.abs(obs.max[2] - del.max[2]) < 0.2,
-    ));
-  };
+  const batchSpawnedStructures = [];
 
-  function buildWorkingSnapshot(revOverride = before.revision, includeEdits = true) {
+  function structureCreatedRev(id) {
+    const m = /^structure-(\d+)/.exec(String(id));
+    return m ? Number(m[1]) : 0;
+  }
+
+  function structureSubIdx(id) {
+    const m = /^structure-\d+-(\d+)$/.exec(String(id));
+    return m ? Number(m[1]) : 1;
+  }
+
+  function compareStructureOrder(a, b) {
+    return (structureCreatedRev(a.id) - structureCreatedRev(b.id)) || (structureSubIdx(a.id) - structureSubIdx(b.id));
+  }
+
+  function buildWorkingSnapshot(revOverride = before.revision, includeEdits = true, maxCreatedRev = revOverride) {
     const { structureState: _s, waterState: _w, environmentState: _e, fireWeatherState: _f, ...base } = before;
     const next = { ...base, revision: revOverride };
+    const filteredStructures = workingStructures.filter(s => structureCreatedRev(s.id) <= maxCreatedRev);
     const editsToKeep = includeEdits ? workingEdits : [];
-    if (workingStructures.length > 0 || editsToKeep.length > 0) {
+    if (filteredStructures.length > 0 || editsToKeep.length > 0) {
       next.structureState = editsToKeep.length > 0
-        ? { schemaVersion: 1, structures: workingStructures, edits: editsToKeep }
-        : { schemaVersion: 1, structures: workingStructures };
+        ? { schemaVersion: 1, structures: filteredStructures, edits: editsToKeep }
+        : { schemaVersion: 1, structures: filteredStructures };
     }
     if (workingWaterState) next.waterState = workingWaterState;
     if (workingEnvState) next.environmentState = workingEnvState;
     if (workingFireWeatherState) next.fireWeatherState = workingFireWeatherState;
     return next;
-  }
-
-  function structureCreatedRev(id) {
-    return Number(String(id).slice('structure-'.length));
-  }
-
-  function findFreeStructureId() {
-    const used = new Set(workingStructures.map(s => structureCreatedRev(s.id)));
-    for (let rev = targetRevision; rev >= 1; rev--) {
-      if (!used.has(rev)) return `structure-${rev}`;
-    }
-    return null;
   }
 
   for (let opIndex = 0; opIndex < operations.length; opIndex++) {
@@ -2711,26 +2694,61 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         ...(estimated.y !== undefined && { y: estimated.y }),
         z: estimated.z,
       };
-      const spawnBase = buildWorkingSnapshot(before.revision, false);
-      const rawPlacement = scene.collectPlacementContext?.() ?? {};
-      const placed = await placeSingleModelStructure(spawnBase, op.structure, spawnAnchor, playerBoundsMeters,
-        deletedInBatchBounds.length ? { obstaclesMeters: filterDeletedObstacles(rawPlacement.obstaclesMeters) } : undefined);
+      // Only include pre-existing structures (createdRev <= before.revision) in spawnBase so
+      // placeModelStructure's revision invariant holds cleanly across multi-spawn world-batches.
+      const spawnBase = buildWorkingSnapshot(before.revision, false, before.revision);
+      const rawPlacement = scene.collectPlacementContext?.({ excludeStructureIds: deletedInBatchIds }) ?? {};
+      let extraPlacement = { ...rawPlacement };
+      if (batchSpawnedStructures.length > 0) {
+        const planBounds = op.structure.plan?.bounds;
+        const spanX = planBounds ? (planBounds.max[0] - planBounds.min[0]) * 0.25 : 2;
+        const spanZ = planBounds ? (planBounds.max[2] - planBounds.min[2]) * 0.25 : 2;
+        const allowRestingOnBatchFloor = (spanX * spanZ) < 25 && op.structure.plan?.mobility !== 'flying';
+        const batchObstacles = [];
+        const batchFloorSlabs = [];
+        for (const prev of batchSpawnedStructures) {
+          for (const fill of prev.ops ?? []) {
+            if (fill.materialId === 'water') continue;
+            const boxMeters = {
+              min: [fill.aabb.min[0] * 0.25, fill.aabb.min[1] * 0.25, fill.aabb.min[2] * 0.25],
+              max: [fill.aabb.max[0] * 0.25, fill.aabb.max[1] * 0.25, fill.aabb.max[2] * 0.25],
+            };
+            const isFlatFloorSlab = (boxMeters.max[1] - boxMeters.min[1]) <= 0.75 && boxMeters.min[1] <= 0.5 &&
+              (boxMeters.max[0] - boxMeters.min[0]) >= 2.0 && (boxMeters.max[2] - boxMeters.min[2]) >= 2.0;
+            if (allowRestingOnBatchFloor && isFlatFloorSlab) {
+              batchFloorSlabs.push(boxMeters);
+            } else {
+              batchObstacles.push(boxMeters);
+            }
+          }
+        }
+        const baseObstacles = Array.isArray(rawPlacement.obstaclesMeters) ? rawPlacement.obstaclesMeters : [];
+        extraPlacement.obstaclesMeters = [...baseObstacles, ...batchObstacles];
+        if (batchFloorSlabs.length > 0 && typeof rawPlacement.sampleGroundHeight === 'function') {
+          const baseGround = rawPlacement.sampleGroundHeight;
+          extraPlacement.sampleGroundHeight = (xMeters, zMeters) => {
+            const g = baseGround(xMeters, zMeters);
+            if (g === null || !Number.isFinite(g)) return g;
+            let top = g;
+            for (const slab of batchFloorSlabs) {
+              if (xMeters >= slab.min[0] - 0.05 && xMeters <= slab.max[0] + 0.05 &&
+                  zMeters >= slab.min[2] - 0.05 && zMeters <= slab.max[2] + 0.05) {
+                if (slab.max[1] > top) top = slab.max[1];
+              }
+            }
+            return top;
+          };
+        }
+      }
+      const placed = await placeSingleModelStructure(spawnBase, op.structure, spawnAnchor, playerBoundsMeters, extraPlacement);
       if (!placed.ok) return placed;
       let added = structuredClone(placed.nextState.structureState.structures.at(-1));
-      if (spawnedCount > 0) {
-        const freeId = findFreeStructureId();
-        if (freeId) {
-          added = { ...added, id: freeId };
-          workingStructures = [...workingStructures, added].sort((a, b) => structureCreatedRev(a.id) - structureCreatedRev(b.id));
-        } else if (workingStructures.length > 0) {
-          // Revision 0→1 multi-spawn edge case: merge into first spawned structure so revision stays strictly valid
-          const prev = workingStructures[workingStructures.length - 1];
-          workingStructures[workingStructures.length - 1] = { ...prev, ops: [...prev.ops, ...added.ops] };
-          added = workingStructures[workingStructures.length - 1];
-        }
-      } else {
-        workingStructures = [...workingStructures, added];
-      }
+      const assignedId = spawnedCount === 0
+        ? `structure-${targetRevision}`
+        : `structure-${targetRevision}-${spawnedCount + 1}`;
+      added = { ...added, id: assignedId };
+      workingStructures = [...workingStructures, added].sort(compareStructureOrder);
+      batchSpawnedStructures.push(added);
       spawnedCount++;
       structureMutationCount++;
       if (op.bindRef) boundIds.set(op.bindRef, added.id);
@@ -2761,12 +2779,9 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
           viewRightXZ: editContext.viewRightXZ,
         };
       }
-      const livePlacement = scene.collectPlacementContext?.() ?? {};
-      const filteredLivePlacement = deletedInBatchBounds.length
-        ? { ...livePlacement, obstaclesMeters: filterDeletedObstacles(livePlacement.obstaclesMeters) }
-        : livePlacement;
+      const livePlacement = scene.collectPlacementContext?.({ excludeStructureIds: deletedInBatchIds }) ?? {};
       const patchRevision = Math.max(before.revision, structureCreatedRev(targetBefore.id));
-      const patchBase = buildWorkingSnapshot(patchRevision, structureMutationCount === 0);
+      const patchBase = buildWorkingSnapshot(patchRevision, structureMutationCount === 0, patchRevision);
       const patched = storedStructures.planPatch?.(patchBase, {
         expectedRevision: patchRevision,
         structureId: targetBefore.id,
@@ -2781,7 +2796,7 @@ async function executeWorldBatch(before, operations, { requestId, anchor, player
         ...(op.rename !== undefined ? { rename: op.rename } : {}),
         allowedMaterials: ALL_STRUCTURE_MATERIALS,
         playerBoundsMeters,
-        ...filteredLivePlacement,
+        ...livePlacement,
       });
       if (!patched?.ok) return patched ?? { ok: false, reason: 'UNSUPPORTED', message: '当前版本不支持统一组件编辑。' };
       workingStructures = patched.nextState.structureState.structures.map(s => structuredClone(s));

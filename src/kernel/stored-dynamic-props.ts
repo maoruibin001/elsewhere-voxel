@@ -4,7 +4,7 @@ import type {
 import { isStructureRevision } from './stored-structure-data.ts';
 
 const maxDynamicProps = 128;
-const safeId = /^structure-[1-9][0-9]*$/u;
+const safeId = /^structure-[1-9][0-9]*(?:-(?:[2-9]|[1-9][0-9]+))?$/u;
 const maxCoord = 10_000;
 
 function isPlainRecord(value: unknown, required: readonly string[]): value is Record<string, unknown> {

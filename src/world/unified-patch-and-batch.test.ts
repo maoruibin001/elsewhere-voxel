@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { BrowserWorldState, StoredStructure } from '../contracts/services/world.ts';
+import { isStoredStructureSnapshot } from '../kernel/index.ts';
 import { storedStructures } from './internal/stored-structures.ts';
 
 function baseWorld(structures: readonly StoredStructure[] = [], revision = structures.length): BrowserWorldState {
@@ -144,4 +145,42 @@ test('planPatch strips accidental bottom grass/soil lawn slabs when lifting a gr
   assert.equal(airborne.mobility, 'flying');
   assert.equal(airborne.ops.some(op => op.materialId === 'grass'), false, 'flying aircraft must NOT carry a grass lawn slab into the sky');
   assert.equal(airborne.ops.length, 2);
+});
+
+test('multi-spawn world-batch same-revision IDs (structure-N + structure-N-2) validate and patch cleanly', () => {
+  const pitch: StoredStructure = {
+    id: 'structure-4',
+    houseUndoDepth: 0,
+    name: '足球场',
+    pose: { pivotCells: [0, 0, -24], yawQuarter: 0 },
+    ops: [
+      { type: 'fillBox', materialId: 'grass', aabb: { min: [-24, 0, -40], max: [24, 1, -8] } },
+      { type: 'fillBox', materialId: 'stone', aabb: { min: [-6, 1, -40], max: [6, 8, -39] } },
+    ],
+  };
+  const ball: StoredStructure = {
+    id: 'structure-4-2',
+    houseUndoDepth: 0,
+    name: '足球',
+    mobility: 'pushable',
+    massKg: 12,
+    pose: { pivotCells: [0, 1, -24], yawQuarter: 0 },
+    ops: [
+      { type: 'fillBox', materialId: 'plaster', aabb: { min: [-1, 1, -25], max: [1, 3, -23] } },
+    ],
+  };
+  const world = baseWorld([pitch, ball], 4);
+  assert.equal(isStoredStructureSnapshot(world), true, 'same-revision multi-spawn snapshot must validate');
+
+  const patched = storedStructures.planPatch!(world, {
+    expectedRevision: 4,
+    structureId: 'structure-4-2',
+    recolor: { fromMaterialId: '*', toMaterialId: 'emissive' },
+    playerBoundsMeters: playerBounds,
+  });
+  assert.equal(patched.ok, true);
+  if (!patched.ok) return;
+  const updatedBall = patched.nextState.structureState!.structures.find(s => s.id === 'structure-4-2');
+  assert.equal(updatedBall?.ops[0]?.materialId, 'emissive');
+  assert.equal(isStoredStructureSnapshot(patched.nextState), true);
 });

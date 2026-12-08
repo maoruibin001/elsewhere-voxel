@@ -1989,9 +1989,14 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
     return null;
   }
 
-  function collectPlacementContext() {
+  function collectPlacementContext(options = {}) {
     const pPos = position();
     const indoorRoom = readIndoorRoom();
+    const excludeIds = options?.excludeStructureIds instanceof Set
+      ? options.excludeStructureIds
+      : Array.isArray(options?.excludeStructureIds)
+        ? new Set(options.excludeStructureIds)
+        : null;
     const obstaclesMeters = [];
     for (const house of houses) {
       if (indoorRoom?.kind === 'house' && indoorRoom.id === house.id) {
@@ -2011,6 +2016,7 @@ export async function createPrairieScene(canvas, createCaptureSource, fullCaptur
       obstaclesMeters.push(boundsForRegions(regionsForHouse(house.floors), house));
     }
     for (const st of committedStructures) {
+      if (excludeIds?.has(st.id)) continue;
       if (indoorRoom?.kind === 'structure' && indoorRoom.id === st.id) {
         for (const op of st.ops) {
           if (op.materialId === 'water') continue;

@@ -15,7 +15,7 @@ const boxLimit = 256;
 const chunkLimit = 256;
 const cellWriteLimit = 1_048_576;
 const chunkEdge = 32;
-const structureIdPattern = /^structure-([1-9][0-9]*)$/;
+const structureIdPattern = /^structure-([1-9][0-9]*)(?:-([2-9]|[1-9][0-9]+))?$/;
 const levelIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const structureMutationReceipts = Object.freeze({
@@ -140,7 +140,18 @@ export function inspectStoredLevelBase(value: unknown) {
 }
 
 export function structureCreationRevision(id: StoredStructure['id']): number {
-  return Number(id.slice('structure-'.length));
+  const match = structureIdPattern.exec(id);
+  return match ? Number(match[1]) : Number.NaN;
+}
+
+function structureCreationSubIndex(id: StoredStructure['id']): number {
+  const match = structureIdPattern.exec(id);
+  return match?.[2] ? Number(match[2]) : 1;
+}
+
+function compareStructureIds(left: StoredStructure['id'], right: StoredStructure['id']): number {
+  const revDiff = structureCreationRevision(left) - structureCreationRevision(right);
+  return revDiff !== 0 ? revDiff : structureCreationSubIndex(left) - structureCreationSubIndex(right);
 }
 
 export function isStoredStructureName(value: unknown): value is string {
@@ -278,15 +289,18 @@ export function inspectStoredStructureLayer(value: unknown): {
   if (!list(structureState.structures)) invalid();
 
   let lastRevision = 0;
+  let lastSubIndex = 0;
   let lastDepth = 0;
   const structures: StoredStructure[] = [];
   for (const entry of structureState.structures) {
     const structure = inspectStructure(entry, revision, undo.length, usage);
     const created = structureCreationRevision(structure.id);
-    if (created <= lastRevision || structure.houseUndoDepth < lastDepth) invalid();
+    const subIndex = structureCreationSubIndex(structure.id);
+    if (created < lastRevision || (created === lastRevision && subIndex <= lastSubIndex) || structure.houseUndoDepth < lastDepth) invalid();
     structures.push(structure);
     ops.push(...structure.ops);
     lastRevision = created;
+    lastSubIndex = subIndex;
     lastDepth = structure.houseUndoDepth;
   }
   if (keys.length === 3) inspectEdits(structureState.edits, structures, revision, undo.length);
@@ -379,7 +393,7 @@ export function undoStoredStructure(state: BrowserWorldState) {
   }
   const { kind, before } = latest.entry;
   const restored = kind === 'delete'
-    ? [...structures, before].sort((left, right) => structureCreationRevision(left.id) - structureCreationRevision(right.id))
+    ? [...structures, before].sort((left, right) => compareStructureIds(left.id, right.id))
     : structures.map(structure => structure.id === before.id ? before : structure);
   return {
     nextState: withStoredStructureLayer(state, revision, restored, edits.slice(0, -1)),

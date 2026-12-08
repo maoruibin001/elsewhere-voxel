@@ -8,6 +8,7 @@ import type { Aabb } from '../contracts/world.ts';
 import { bootstrap, measureStructureBoxes } from '../kernel/index.ts';
 import { module } from './index.ts';
 import { storedStructures } from './internal/stored-structures.ts';
+import { resolveCandidateAnchorOffset } from './internal/model-structure-placement.ts';
 
 const initial: BrowserWorldState = { schemaVersion: 1, revision: 0, houses: [], undo: [], lastHouseId: null };
 const bounds = { min: [-2, 0, -1], max: [2, 3, 1] } as const satisfies Aabb;
@@ -247,4 +248,50 @@ test('rejects mispartitioned or overlapping compiled boxes without producing a d
     });
     assert.ok(!result.ok && result.reason === 'INVALID_INPUT');
   }
+});
+
+test('4-tier placement solver nudges around blocked primaryAnchor and falls back to open map space when forward strip is blocked', () => {
+  const worldBounds: Aabb = { min: [-40, -4, -40], max: [40, 48, 40] };
+  const localBox: Aabb = { min: [-8, 0, -8], max: [8, 8, 8] }; // 4m x 2m x 4m
+  const stubCompiler = {} as unknown as LggCompiler;
+
+  // Case 1: primaryAnchor on player's left (-6, 0) clips an obstacle -> Tier 2 tight spiral stays near (-6, 0) on the left.
+  const leftNudge = resolveCandidateAnchorOffset(
+    localBox,
+    { x: -6, z: 0 },
+    {
+      compiler: stubCompiler,
+      allowedMaterials: new Set(['stone']),
+      playerBoundsMeters: { min: [-0.23, 0, -0.23], max: [0.23, 0.98, 0.23] },
+      playerOriginMeters: [0, 0, 0],
+      lookForwardXZ: [0, -1],
+      obstaclesMeters: [{ min: [-7, 0, -1], max: [-5, 4, 1] }],
+      worldBoundsMeters: worldBounds,
+      sampleGroundHeight: () => 0,
+    },
+    false,
+  );
+  assert.equal(leftNudge.ok, true);
+  if (leftNudge.ok) {
+    const distFromIntent = Math.hypot(leftNudge.anchorMeters[0] - (-6), leftNudge.anchorMeters[2] - 0);
+    assert.ok(distFromIntent <= 5.5, `expected tight nudge near (-6, 0), got ${JSON.stringify(leftNudge.anchorMeters)}`);
+  }
+
+  // Case 2: Player stands at north edge facing outward (-Z) with forward view outside map -> Tier 4 finds open map space cleanly.
+  const edgeFallback = resolveCandidateAnchorOffset(
+    { min: [0, 0, 0], max: [24, 12, 24] }, // Asymmetric 6m x 3m x 6m local bounds!
+    { x: 0, z: -42 },
+    {
+      compiler: stubCompiler,
+      allowedMaterials: new Set(['grass']),
+      playerBoundsMeters: { min: [-0.23, 0, -38.23], max: [0.23, 0.98, -37.77] },
+      playerOriginMeters: [0, 0, -38],
+      lookForwardXZ: [0, -1],
+      obstaclesMeters: [{ min: [-12, 0, -36], max: [12, 6, -24] }],
+      worldBoundsMeters: worldBounds,
+      sampleGroundHeight: () => 0,
+    },
+    false,
+  );
+  assert.equal(edgeFallback.ok, true, 'edge/asymmetric placement should find nearest open space inside worldBounds');
 });

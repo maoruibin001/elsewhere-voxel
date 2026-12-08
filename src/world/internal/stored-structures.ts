@@ -185,7 +185,7 @@ export const storedStructures: StoredStructureService = {
     try {
       validateBase(state);
       if (!request || !isStructureRevision(request.expectedRevision) ||
-          typeof request.structureId !== 'string' || !/^structure-[1-9][0-9]*$/.test(request.structureId) ||
+          typeof request.structureId !== 'string' || !/^structure-[1-9][0-9]*(?:-(?:[2-9]|[1-9][0-9]+))?$/.test(request.structureId) ||
           !isStoredStructureName(request.name)) return failure('INVALID_INPUT', '请选择结构并输入 1 到 80 个字符的名称。');
       if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
       if (state.revision >= Number.MAX_SAFE_INTEGER) return exhausted();
@@ -206,7 +206,7 @@ export const storedStructures: StoredStructureService = {
       validateBase(state);
       const factor = normalizeStructureScale(request?.factor);
       if (!request || !isStructureRevision(request.expectedRevision) || typeof request.structureId !== 'string' ||
-          !/^structure-[1-9][0-9]*$/.test(request.structureId) || !factor) {
+          !/^structure-[1-9][0-9]*(?:-(?:[2-9]|[1-9][0-9]+))?$/.test(request.structureId) || !factor) {
         return failure('INVALID_INPUT', '请选择结构并输入有效的正比例。');
       }
       if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');
@@ -231,7 +231,7 @@ export const storedStructures: StoredStructureService = {
     try {
       validateBase(state);
       if (!request || !isStructureRevision(request.expectedRevision) || typeof request.structureId !== 'string' ||
-          !/^structure-[1-9][0-9]*$/.test(request.structureId)) {
+          !/^structure-[1-9][0-9]*(?:-(?:[2-9]|[1-9][0-9]+))?$/.test(request.structureId)) {
         return failure('INVALID_INPUT', '请选择需要修改的对象。');
       }
       if (request.expectedRevision !== state.revision) return failure('CONFLICT', '世界已有新修改，请重新选择。');

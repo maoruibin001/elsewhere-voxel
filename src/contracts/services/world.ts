@@ -86,8 +86,8 @@ export interface StoredLevelBase {
 }
 
 export interface StoredStructure {
-  /** Stable identity derived from the creation world revision. */
-  readonly id: `structure-${number}`;
+  /** Stable identity derived from the creation world revision (with optional batch sub-index for multi-spawn world-batch ops). */
+  readonly id: `structure-${number}` | `structure-${number}-${number}`;
   /** Positions the structure among legacy house edits without changing their undo format. */
   readonly houseUndoDepth: number;
   readonly ops: readonly StoredStructureFill[];
